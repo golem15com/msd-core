@@ -81,6 +81,9 @@ if [[ "$install_deps" == true ]]; then
   npm ci
 fi
 
+echo "==> Building runtime hooks from the private checkout"
+npm run build:hooks
+
 echo "==> Installing GSD for Claude Code (profile: $profile)"
 node bin/install.js --claude --global "--profile=$profile"
 
