@@ -591,7 +591,8 @@ map is refreshed first. (`drift_action: auto-remap` stays at `execute:wave:post`
 ls "${PHASE_DIR}"/*-PLAN.md 2>/dev/null || true
 ```
 
-**If exists AND no `--reviews` flag:** Offer: 1) Add more plans, 2) View existing, 3) Replan from scratch.
+**If exists AND no `--reviews` flag:** Offer: 1) Verify existing plans (resume an interrupted run;
+proceed to step 10), 2) Add more plans, 3) View existing, 4) Replan from scratch.
 
 ## 7. Use Context Paths from INIT
 
@@ -729,7 +730,14 @@ Read+execute `gsd-core/workflows/plan-phase/steps/stall-detection-helpers.md` (d
 `gsd_stall_should_recover`/`gsd_stall_watch`, and how `{outputFile}` below is bound;
 independent of the teams-status guard above, AC2).
 
+## 7.995. Agent Recovery and Stage Timing
+
+Read+execute `gsd-core/workflows/plan-phase/steps/agent-recovery-and-timing.md`. Its retry guard,
+quota classifier, and stage timers apply to planner, checker, and revision dispatches.
+
 ## 8. Spawn gsd-planner Agent
+
+Run `gsd_plan_stage_start planner` immediately before dispatch.
 
 Display banner:
 ```
@@ -966,6 +974,8 @@ If `section_manifest` is `null` or `"chunked-planning-mode"` is in its `included
 
 ## 9. Handle Planner Return
 
+Call `gsd_plan_stage_end` with the outcome. Before fallback or retry, apply step 7.995.
+
 - **`## PLANNING COMPLETE`:** Display plan count. If `--skip-verify` or `plan_checker_enabled` is false (from init): skip to step 13. Otherwise: step 10.
 - **`## PHASE SPLIT RECOMMENDED`:** The planner determined the phase exceeds the context budget for full-fidelity implementation of all source items. Handle in step 9b.
 - **`## ⚠ Source Audit: Unplanned Items Found`:** The planner's multi-source coverage audit found items from REQUIREMENTS.md, RESEARCH.md, ROADMAP goal, or CONTEXT.md decisions that are not covered by any plan. Handle in step 9c.
@@ -978,7 +988,7 @@ If `section_manifest` is `null` or `"chunked-planning-mode"` is in its `included
 **Triggered when:** Agent() returns but the return contains no recognized marker (`## PLANNING COMPLETE`, `## PHASE SPLIT RECOMMENDED`, `## ⚠ Source Audit`, `## CHECKPOINT REACHED`, `## PLANNING INCONCLUSIVE`).
 
 ```bash
-DISK_PLANS=$(gsd_run query find-phase "${PHASE_NUMBER}" | jq -r '.plan_count_all // 0')
+DISK_PLANS=$(gsd_run query find-phase "${phase_number}" | jq -r '.plan_count_all // 0')
 ```
 
 If `DISK_PLANS` is greater than 0 (a known Windows stdio hang pattern — the planner wrote plans to disk but the return never arrived), offer: 1) Accept plans (treat as `## PLANNING COMPLETE`), 2) Retry planner (return to step 8), 3) Stop. If it is 0 and no marker, treat as `## PLANNING INCONCLUSIVE`. Full banner text: `gsd-core/workflows/plan-phase/detail/elaboration.md` § 9a.
@@ -992,6 +1002,8 @@ When the planner returns `## PHASE SPLIT RECOMMENDED`, the phase's source items 
 When the planner returns `## ⚠ Source Audit: Unplanned Items Found`, items from REQUIREMENTS.md, RESEARCH.md, ROADMAP goal, or CONTEXT.md decisions have no corresponding plan. Present each gap to the user with three options: Add a plan (return to planner, step 8), Split phase (`/gsd:phase --insert`, then replan), or Defer (record in CONTEXT.md `## Deferred Ideas` with developer confirmation, proceed to step 10). Full banner text: `gsd-core/workflows/plan-phase/detail/elaboration.md` § 9c.
 
 ## 10. Spawn gsd-plan-checker Agent
+
+Run `gsd_plan_stage_start checker` immediately before dispatch.
 
 Display banner:
 ```
@@ -1094,6 +1106,8 @@ Agent(
 
 ## 11. Handle Checker Return
 
+Call `gsd_plan_stage_end` with the outcome. Before fallback or retry, apply step 7.995.
+
 - **`marker_received` + `## VERIFICATION PASSED`:** Display confirmation, proceed to step 13.
 - **`marker_received` + `## ISSUES FOUND`:** Display issues, check iteration count, proceed to step 12.
 - **`stalled`:** Automatically surface 11a's recovery choice (Accept verification / Retry checker / Stop) — no manual interrupt needed.
@@ -1106,7 +1120,7 @@ Agent(
 **Triggered when:** Checker Agent() returns but the return contains neither `## VERIFICATION PASSED` nor `## ISSUES FOUND`.
 
 ```bash
-DISK_PLANS=$(gsd_run query find-phase "${PHASE_NUMBER}" | jq -r '.plan_count_all // 0')
+DISK_PLANS=$(gsd_run query find-phase "${phase_number}" | jq -r '.plan_count_all // 0')
 ```
 
 If `DISK_PLANS` is greater than 0 (plans exist on disk; a known Windows stdio hang pattern), offer: 1) Accept verification (treat as `## VERIFICATION PASSED`, continue to step 13), 2) Retry checker (return to step 10), 3) Stop. If it is 0, something is seriously wrong — display error and stop. Full banner text: `gsd-core/workflows/plan-phase/detail/elaboration.md` § 11a.
@@ -1144,6 +1158,9 @@ Display (only when entering the revision loop — skip if the paragraph above al
 Set `prev_issue_count = issue_count`.
 
 Revision prompt:
+
+Before dispatch, run the stale-run guard from step 7.995, then `gsd_plan_stage_start revision`.
+On return, call `gsd_plan_stage_end` and apply step 7.995 before any retry.
 
 ```markdown
 <revision_context>
