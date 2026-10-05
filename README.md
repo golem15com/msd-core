@@ -115,6 +115,16 @@ Troubleshooting? See [docs/how-to/recover-and-troubleshoot.md](docs/how-to/recov
 
 ---
 
+## What MSD stands for
+
+**Make Software Done.** The runners-up, preserved for posterity:
+
+- Mostly Sane Development
+- Minimum Suffering Delivery
+- Merge, Ship, Disappear
+
+---
+
 ## License
 
 MIT License. See [LICENSE](LICENSE) for details.
