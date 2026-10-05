@@ -5,7 +5,7 @@
  * #3309, ADR-3180 §8.2/§8.3/§8.5) — the "Phase directory structure" rule
  * group: W005, W023, I001, W009.
  *
- * Design:       .gsd/phase/refactor-3309-health-diagnostic-rule-table/40-design.md
+ * Design:       .msd/phase/refactor-3309-health-diagnostic-rule-table/40-design.md
  *
  * Fixture provenance (§8.5 + CONTRIBUTING "Fixture provenance (#2371)"):
  * - W005/W023 are MECHANICAL MUTATION — a malformed directory name / two
@@ -42,8 +42,8 @@ const path = require('node:path');
 
 const { createTempDir, cleanup } = require('../helpers.cjs');
 
-const { buildPlanningSnapshot } = require('../../gsd-core/bin/lib/planning-snapshot.cjs');
-const { RULES } = require('../../gsd-core/bin/lib/health-diagnostic-rules/phase-structure.cjs');
+const { buildPlanningSnapshot } = require('../../msd-core/bin/lib/planning-snapshot.cjs');
+const { RULES } = require('../../msd-core/bin/lib/health-diagnostic-rules/phase-structure.cjs');
 
 const ruleByCode = Object.fromEntries(RULES.map((r) => [r.code, r]));
 
@@ -94,7 +94,7 @@ function baseFixture(cwd) {
 
 describe('W005 — phase directory naming', () => {
   test('MECHANICAL MUTATION: a directory name with no NN- prefix fires W005', (t) => {
-    const cwd = createTempDir('gsd-3309-w005-');
+    const cwd = createTempDir('msd-3309-w005-');
     t.after(() => cleanup(cwd));
     baseFixture(cwd);
     makeCompletePhaseDir(cwd, '.planning/phases/01-foo');
@@ -116,7 +116,7 @@ describe('W005 — phase directory naming', () => {
   });
 
   test('baseline: only well-formed directory names produces no diagnostics', (t) => {
-    const cwd = createTempDir('gsd-3309-w005-neg-');
+    const cwd = createTempDir('msd-3309-w005-neg-');
     t.after(() => cleanup(cwd));
     baseFixture(cwd);
     makeCompletePhaseDir(cwd, '.planning/phases/01-foo');
@@ -131,7 +131,7 @@ describe('W005 — phase directory naming', () => {
 
 describe('W023 — colliding phase directories', () => {
   test('MECHANICAL MUTATION: two directories that normalize to the same key fire W023', (t) => {
-    const cwd = createTempDir('gsd-3309-w023-');
+    const cwd = createTempDir('msd-3309-w023-');
     t.after(() => cleanup(cwd));
     baseFixture(cwd);
     // extractPhaseToken("05-real") === "05"; extractPhaseToken("05-real-stray")
@@ -159,7 +159,7 @@ describe('W023 — colliding phase directories', () => {
   });
 
   test('baseline: distinct phase keys produce no diagnostics', (t) => {
-    const cwd = createTempDir('gsd-3309-w023-neg-');
+    const cwd = createTempDir('msd-3309-w023-neg-');
     t.after(() => cleanup(cwd));
     baseFixture(cwd);
     makeCompletePhaseDir(cwd, '.planning/phases/01-foo');
@@ -174,7 +174,7 @@ describe('W023 — colliding phase directories', () => {
 
 describe('I001 — unsummarized plans', () => {
   test('STRUCTURAL ABSENCE: a PLAN.md with no matching SUMMARY.md fires I001', (t) => {
-    const cwd = createTempDir('gsd-3309-i001-');
+    const cwd = createTempDir('msd-3309-i001-');
     t.after(() => cleanup(cwd));
     baseFixture(cwd);
     writeFile(cwd, '.planning/phases/01-foo/01-01-PLAN.md', '# Plan\n');
@@ -194,7 +194,7 @@ describe('I001 — unsummarized plans', () => {
   });
 
   test('baseline: matched plan/summary pairs produce no diagnostics', (t) => {
-    const cwd = createTempDir('gsd-3309-i001-neg-');
+    const cwd = createTempDir('msd-3309-i001-neg-');
     t.after(() => cleanup(cwd));
     baseFixture(cwd);
     makeCompletePhaseDir(cwd, '.planning/phases/01-foo');
@@ -208,7 +208,7 @@ describe('I001 — unsummarized plans', () => {
 
 describe('W009 — missing VALIDATION.md', () => {
   test('STRUCTURAL ABSENCE: RESEARCH.md has Validation Architecture but no VALIDATION.md fires W009', (t) => {
-    const cwd = createTempDir('gsd-3309-w009-');
+    const cwd = createTempDir('msd-3309-w009-');
     t.after(() => cleanup(cwd));
     baseFixture(cwd);
     makeCompletePhaseDir(cwd, '.planning/phases/01-foo');
@@ -236,7 +236,7 @@ describe('W009 — missing VALIDATION.md', () => {
   });
 
   test('baseline: VALIDATION.md present alongside Validation Architecture produces no diagnostics', (t) => {
-    const cwd = createTempDir('gsd-3309-w009-neg-');
+    const cwd = createTempDir('msd-3309-w009-neg-');
     t.after(() => cleanup(cwd));
     baseFixture(cwd);
     makeCompletePhaseDir(cwd, '.planning/phases/01-foo');
@@ -252,7 +252,7 @@ describe('W009 — missing VALIDATION.md', () => {
   });
 
   test('baseline: RESEARCH.md without Validation Architecture heading produces no diagnostics', (t) => {
-    const cwd = createTempDir('gsd-3309-w009-neg2-');
+    const cwd = createTempDir('msd-3309-w009-neg2-');
     t.after(() => cleanup(cwd));
     baseFixture(cwd);
     makeCompletePhaseDir(cwd, '.planning/phases/01-foo');
@@ -267,7 +267,7 @@ describe('W009 — missing VALIDATION.md', () => {
 
 describe('rule/severity 1:1 (§8.2 rule 1)', () => {
   test('every emitted diagnostic carries the same severity as its rule entry', (t) => {
-    const cwd = createTempDir('gsd-3309-sev-');
+    const cwd = createTempDir('msd-3309-sev-');
     t.after(() => cleanup(cwd));
     baseFixture(cwd);
     makeCompletePhaseDir(cwd, '.planning/phases/01-foo');

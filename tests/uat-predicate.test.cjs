@@ -20,14 +20,14 @@ const {
   parseUatResultItems,
   analyzeMarkdown,
   evaluateUatPassed,
-} = require('../gsd-core/bin/lib/uat-predicate.cjs');
-const { parseUatItemsWithStats } = require('../gsd-core/bin/lib/uat.cjs');
+} = require('../msd-core/bin/lib/uat-predicate.cjs');
+const { parseUatItemsWithStats } = require('../msd-core/bin/lib/uat.cjs');
 const { cleanup } = require('./helpers.cjs');
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function makeTmpDir() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-uat-pred-test-'));
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'msd-uat-pred-test-'));
 }
 
 function rmDir(dir) {
@@ -1081,7 +1081,7 @@ describe('#3511: evaluateUatPassed — cross-phase stray files do not contribute
   let phaseDir;
 
   beforeEach(() => {
-    baseDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-3511-uat-pred-'));
+    baseDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-3511-uat-pred-'));
     // Phase-shaped basename ("03-…") so isPhaseArtifact actually scopes —
     // extractPhaseToken('03-uat-predicate') derives token "03".
     phaseDir = path.join(baseDir, '03-uat-predicate');
@@ -1524,7 +1524,7 @@ describe('evaluateUatPassed — property: wrapping in false-positive context nev
         ].join('\n');
 
         // Write to a unique tmp file to avoid cross-test state
-        const fcDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-fc-uat-'));
+        const fcDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-fc-uat-'));
         try {
           fs.writeFileSync(path.join(fcDir, 'feature-UAT.md'), fullContent, 'utf-8');
           const report = evaluateUatPassed(fcDir);

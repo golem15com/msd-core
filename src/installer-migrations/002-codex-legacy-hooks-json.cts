@@ -1,5 +1,5 @@
 /**
- * Installer migration: remove legacy Codex hooks.json GSD hook registrations.
+ * Installer migration: remove legacy Codex hooks.json MSD hook registrations.
  *
  * ADR-457 build-at-publish: the hand-written
  * bin/lib/installer-migrations/002-codex-legacy-hooks-json.cjs collapsed to a
@@ -107,8 +107,8 @@ function pruneLegacyCodexHooksJsonValue(value: JsonValue, configDir: string): Pr
 
 const migration: InstallerMigration = {
   id: '2026-05-11-codex-legacy-hooks-json',
-  title: 'Remove legacy Codex hooks.json GSD hook registrations',
-  description: 'Remove legacy Codex hooks.json GSD hook registrations after config.toml migration.',
+  title: 'Remove legacy Codex hooks.json MSD hook registrations',
+  description: 'Remove legacy Codex hooks.json MSD hook registrations after config.toml migration.',
   introducedIn: '1.50.0',
   runtimes: ['codex'],
   scopes: ['global', 'local'],
@@ -128,8 +128,8 @@ const migration: InstallerMigration = {
         relPath: 'hooks.json',
         value: pruned.value,
         deleteIfEmpty: true,
-        reason: 'legacy Codex hooks.json GSD registration retired by installer migration',
-        ownershipEvidence: 'pruned command matches generated GSD hook command under the install hooks directory',
+        reason: 'legacy Codex hooks.json MSD registration retired by installer migration',
+        ownershipEvidence: 'pruned command matches generated MSD hook command under the install hooks directory',
       },
     ];
   },

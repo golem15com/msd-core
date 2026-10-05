@@ -1,5 +1,5 @@
 'use strict';
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 /**
  * tests/registry-reviewer-parity.test.cjs — regression coverage for issue
@@ -8,7 +8,7 @@ process.env.GSD_TEST_MODE = '1';
  * `scripts/registry-schema.cjs`'s reviewer vocabulary
  * (`REVIEWER_LANE_TRANSPORTS`, `REVIEWER_EVIDENCE_CLASSES`,
  * `REVIEWER_SLUG_RE`, `REVIEWER_FLAG_RE`) and
- * `gsd-core/bin/lib/capability-validator.cjs`'s runtime reviewer-lane
+ * `msd-core/bin/lib/capability-validator.cjs`'s runtime reviewer-lane
  * vocabulary (`VALID_LANE_TRANSPORTS`, `VALID_EVIDENCE_CLASSES`,
  * `LANE_SLUG_RE`, `LANE_FLAG_RE`) are two independent, hand-written mirrors
  * of the same underlying grammar — the registry is a third-party
@@ -16,7 +16,7 @@ process.env.GSD_TEST_MODE = '1';
  * is the RUNTIME manifest validator that actually gates what a shipped
  * `capabilities/<id>/capability.json`'s `reviewer` body may declare. Nothing
  * imports one from the other (capability-validator.cjs's own header comment,
- * `gsd-core/bin/lib/capability-validator.cjs:798-810`, explains why: the
+ * `msd-core/bin/lib/capability-validator.cjs:798-810`, explains why: the
  * canonical descriptor `LANE_SLUG_RE` mirrors lives in
  * `src/review-lane-descriptor.cts`, which compiles to gitignored build
  * output that this committed plain `.cjs` cannot depend on before
@@ -61,7 +61,7 @@ const {
   VALID_EVIDENCE_CLASSES,
   LANE_SLUG_RE,
   LANE_FLAG_RE,
-} = require(path.join(__dirname, '..', 'gsd-core', 'bin', 'lib', 'capability-validator.cjs'));
+} = require(path.join(__dirname, '..', 'msd-core', 'bin', 'lib', 'capability-validator.cjs'));
 
 // ─── Parity: transport / evidence-class vocabularies ───────────────────────
 

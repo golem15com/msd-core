@@ -106,7 +106,7 @@ function relToRoot(fullPath) {
  *   empty by default, which keeps every existing row's runtime unaffected: a
  *   per-call `extraRoot` is always created (never shared/reused across
  *   calls, so nothing leaks between rows) and set as
- *   `GSD_LINT_ALLOW_TEST_RULE_EXTRA_ROOT`; with no `extraFiles` it stays an
+ *   `MSD_LINT_ALLOW_TEST_RULE_EXTRA_ROOT`; with no `extraFiles` it stays an
  *   empty directory, so every non-`tests/` glob costs one cheap empty
  *   `readdirSync`, never a real-repo scan.
  */
@@ -150,11 +150,11 @@ function runLint({
     timeoutMs: PROBE_TIMEOUT_MS,
     env: {
       ...process.env,
-      GSD_LINT_ALLOW_TEST_RULE_TESTS_DIR: testsDir,
-      GSD_LINT_ALLOW_TEST_RULE_EXTRA_ROOT: extraRoot,
-      GSD_LINT_ALLOW_TEST_RULE_ALLOWLIST: allowlistPath,
-      GSD_LINT_ALLOW_TEST_RULE_EFFECTIVE_CEILING: effectiveCeilingPath,
-      GSD_LINT_ALLOW_TEST_RULE_UNVERIFIED_CEILING: unverifiedCeilingPath,
+      MSD_LINT_ALLOW_TEST_RULE_TESTS_DIR: testsDir,
+      MSD_LINT_ALLOW_TEST_RULE_EXTRA_ROOT: extraRoot,
+      MSD_LINT_ALLOW_TEST_RULE_ALLOWLIST: allowlistPath,
+      MSD_LINT_ALLOW_TEST_RULE_EFFECTIVE_CEILING: effectiveCeilingPath,
+      MSD_LINT_ALLOW_TEST_RULE_UNVERIFIED_CEILING: unverifiedCeilingPath,
     },
   });
   return { ...toLegacyResult(result), relpaths, testsDir, extraRoot };
@@ -162,7 +162,7 @@ function runLint({
 
 describe('lint-allow-test-rule-refs', () => {
   before(() => {
-    sandbox = createTempDir('gsd-lint-allow-test-rule-');
+    sandbox = createTempDir('msd-lint-allow-test-rule-');
   });
 
   after(() => {
@@ -545,11 +545,11 @@ describe('lint-allow-test-rule-refs', () => {
       timeoutMs: PROBE_TIMEOUT_MS,
       env: {
         ...process.env,
-        GSD_LINT_ALLOW_TEST_RULE_TESTS_DIR: testsDir,
-        GSD_LINT_ALLOW_TEST_RULE_EXTRA_ROOT: extraRoot,
-        GSD_LINT_ALLOW_TEST_RULE_ALLOWLIST: allowlistPath,
-        GSD_LINT_ALLOW_TEST_RULE_EFFECTIVE_CEILING: effectiveCeilingPath,
-        GSD_LINT_ALLOW_TEST_RULE_UNVERIFIED_CEILING: unverifiedCeilingPath,
+        MSD_LINT_ALLOW_TEST_RULE_TESTS_DIR: testsDir,
+        MSD_LINT_ALLOW_TEST_RULE_EXTRA_ROOT: extraRoot,
+        MSD_LINT_ALLOW_TEST_RULE_ALLOWLIST: allowlistPath,
+        MSD_LINT_ALLOW_TEST_RULE_EFFECTIVE_CEILING: effectiveCeilingPath,
+        MSD_LINT_ALLOW_TEST_RULE_UNVERIFIED_CEILING: unverifiedCeilingPath,
       },
     });
     const r = toLegacyResult(result);

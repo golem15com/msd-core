@@ -13,11 +13,11 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const fc = require('./helpers/fast-check-setup.cjs');
-const { runGsdTools, createTempProject, cleanup, readWorkflowCombined } = require('./helpers.cjs');
-const { escapeRegex } = require('../gsd-core/bin/lib/pattern.cjs');
+const { runMsdTools, createTempProject, cleanup, readWorkflowCombined } = require('./helpers.cjs');
+const { escapeRegex } = require('../msd-core/bin/lib/pattern.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
-const WORKFLOWS = path.join(ROOT, 'gsd-core', 'workflows');
+const WORKFLOWS = path.join(ROOT, 'msd-core', 'workflows');
 
 /**
  * Does this body state the omit rule? The rule is "omit the model= param when the
@@ -55,7 +55,7 @@ function statesOmitRule(content) {
  * `workflows/<wf>/steps/*.md` fragments), not the bare host file. The
  * fragment model can move a workflow's own omit-rule prose (e.g.
  * quick.md's rule lives in `quick/steps/research-phase.md` behind a
- * `<!-- gsd:section -->` stub) out of the host without moving its
+ * `<!-- msd:section -->` stub) out of the host without moving its
  * `model="{…}"` dispatch site, so a host-only read would report a
  * false positive for a workflow that still documents the rule.
  */
@@ -89,7 +89,7 @@ test('#2517: every workflow that dispatches model= documents omitting it on inhe
       'Without the rule, model="" is passed verbatim and 404s on every runtime lacking ' +
       'native tier aliases — which is the DEFAULT state on non-Claude runtimes, where ' +
       'the installer writes resolve_model_ids:"omit". See ' +
-      'gsd-core/references/model-profile-resolution.md.',
+      'msd-core/references/model-profile-resolution.md.',
   );
 });
 
@@ -125,7 +125,7 @@ test('#2711: the guarded set is derived from dispatch sites, not hand-maintained
 });
 
 test('#2711: detects a dispatching workflow that lacks the rule', () => {
-  const site = 'Agent(subagent_type="gsd-planner", model="{planner_model}")';
+  const site = 'Agent(subagent_type="msd-planner", model="{planner_model}")';
 
   assert.equal(statesOmitRule(`# doc\n${site}\n`), false, 'a bare dispatch site must be reported');
 
@@ -149,7 +149,7 @@ test('#2711: rule detection is CRLF-safe', () => {
   const body = [
     '# doc',
     '**#2517:** omit the `model=` param when the bound `planner_model` is `"inherit"` or empty.',
-    'Agent(subagent_type="gsd-planner", model="{planner_model}")',
+    'Agent(subagent_type="msd-planner", model="{planner_model}")',
     '',
   ];
   assert.equal(statesOmitRule(body.join('\n')), true);
@@ -165,7 +165,7 @@ test('#2711: rule detection is CRLF-safe', () => {
 //
 // A dispatch site may only substitute a field its OWN workflow binds. Three
 // binding sources, any one sufficient:
-//   (a) a shell assignment in the same file:  NAME=$(gsd_run query resolve-model …)
+//   (a) a shell assignment in the same file:  NAME=$(msd_run query resolve-model …)
 //   (b) a key actually emitted by an init surface the file queries (invoked for real)
 //   (c) the file's declared parse list ("Parse JSON for:" / "Extract from init JSON:")
 // ---------------------------------------------------------------------------
@@ -209,7 +209,7 @@ const _initKeyCache = new Map();
 function initPayloadKeys(surface) {
   if (_initKeyCache.has(surface)) return _initKeyCache.get(surface);
   let keys = null;
-  const res = runGsdTools(['query', surface], ROOT);
+  const res = runMsdTools(['query', surface], ROOT);
   if (res.success) {
     try {
       keys = new Set(Object.keys(JSON.parse(res.output)));
@@ -274,7 +274,7 @@ test('#2684: detects an unbound placeholder in a synthetic workflow', () => {
   // limit+1 — two unbound alongside one bound; only the unbound are reported.
   const many = [
     '# doc',
-    'REAL_MODEL=$(gsd_run query resolve-model gsd-planner --raw)',
+    'REAL_MODEL=$(msd_run query resolve-model msd-planner --raw)',
     'Agent(subagent_type="a", model="{REAL_MODEL}")',
     'Agent(subagent_type="b", model="{ghost_one}")',
     'Agent(subagent_type="c", model="{ghost_two}")',
@@ -287,7 +287,7 @@ test('#2684: binding detection is CRLF-safe', () => {
   const noInit = () => null;
   const body = [
     '# doc',
-    'BOUND_MODEL=$(gsd_run query resolve-model gsd-planner --raw)',
+    'BOUND_MODEL=$(msd_run query resolve-model msd-planner --raw)',
     'Parse JSON for: `declared_model`.',
     'Agent(subagent_type="a", model="{BOUND_MODEL}")',
     'Agent(subagent_type="b", model="{declared_model}")',
@@ -317,7 +317,7 @@ test('#2684: placeholder extraction round-trips (property)', () => {
 });
 
 test('#2684: the model-profile reference does not instruct emitting an inherit/empty model=', () => {
-  const rel = 'gsd-core/references/model-profile-resolution.md';
+  const rel = 'msd-core/references/model-profile-resolution.md';
   const content = fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
   assert.ok(
@@ -374,7 +374,7 @@ test('#2684: ship.md validates capability-supplied ref.agent before it reaches a
   const shape = new RegExp(gate[1]); // allow-adhoc-regex-escape: runtime-contract-is-the-product
 
   // Legitimate agent names the capability system actually dispatches.
-  for (const ok of ['gsd-mempalace-curator', 'gsd-code-reviewer', 'my.agent_v2', 'a']) {
+  for (const ok of ['msd-mempalace-curator', 'msd-code-reviewer', 'my.agent_v2', 'a']) {
     assert.ok(shape.test(ok), `validation gate must accept the real agent name ${ok}`);
   }
 
@@ -407,13 +407,13 @@ test('#2684: an unknown agent type resolves to an empty model, so dispatch must 
   // ship.md dispatches `ref.agent` — an arbitrary capability-supplied agent name that need
   // not be in MODEL_PROFILES. This pins that such a name resolves to the EMPTY string, so
   // the consumer must omit `model=` rather than emit `model=""` (the #2517 404).
-  const dir = createTempProject('gsd-2684-');
+  const dir = createTempProject('msd-2684-');
   try {
     fs.writeFileSync(
       path.join(dir, '.planning', 'config.json'),
       JSON.stringify({ model_profile: 'balanced', resolve_model_ids: 'omit', runtime: 'claude' }),
     );
-    const res = runGsdTools(['query', 'resolve-model', 'not-a-real-agent'], dir);
+    const res = runMsdTools(['query', 'resolve-model', 'not-a-real-agent'], dir);
     assert.ok(res.success, `resolve-model failed (exit ${res.exitCode}): ${res.error}`);
     const parsed = JSON.parse(res.output);
     assert.equal(parsed.unknown_agent, true, 'an agent absent from MODEL_PROFILES must be flagged');
@@ -430,7 +430,7 @@ test('#2684: an unknown agent type resolves to an empty model, so dispatch must 
 });
 
 // ---------------------------------------------------------------------------
-// #3602 — every spawned gsd-* subagent gets a model resolution.
+// #3602 — every spawned msd-* subagent gets a model resolution.
 //
 // ingest-docs.md and import.md spawned their agents with ZERO model bindings,
 // so every spawn silently inherited the caller's model regardless of
@@ -454,8 +454,8 @@ test('#2684: an unknown agent type resolves to an empty model, so dispatch must 
 //   SECOND, unbound spawn and still pass. Direct per-agent resolution (route a)
 //   is what this PR shipped for every file it touched; a per-site guard would
 //   need delimited Agent-block parsing the corpus's prose spawns don't have.
-// - The prose collector misses "Delegate to `gsd-x`", "Invoke the gsd-x agent",
-//   and mid-sentence "then spawn `gsd-x`" shapes; every live instance of those
+// - The prose collector misses "Delegate to `msd-x`", "Invoke the msd-x agent",
+//   and mid-sentence "then spawn `msd-x`" shapes; every live instance of those
 //   today is also collected via a dispatch shape in the same combined body.
 // - readWorkflowCombined inlines only <wf>/steps/ fragments, so dispatches in
 //   e.g. discuss-phase/modes/*.md are invisible here (all currently compliant).
@@ -465,22 +465,22 @@ test('#2684: an unknown agent type resolves to an empty model, so dispatch must 
  * from the text sources (shell assignment / parse line) alone. */
 const noInit = () => null;
 
-/** gsd-* agent types this workflow spawns, by any spawn shape the corpus uses.
+/** msd-* agent types this workflow spawns, by any spawn shape the corpus uses.
  *
- * The prose shape collects an instruction ("spawn `gsd-x` in parallel",
- * "**Spawn gsd-user-profiler agent using Task tool:**") but not a description of
+ * The prose shape collects an instruction ("spawn `msd-x` in parallel",
+ * "**Spawn msd-user-profiler agent using Task tool:**") but not a description of
  * what a NESTED workflow does — plan-review-convergence.md runs plan-phase inline
- * and its "inline plan-phase can spawn gsd-planner / plan-phase spawn gsd-planner"
+ * and its "inline plan-phase can spawn msd-planner / plan-phase spawn msd-planner"
  * mentions describe plan-phase's dispatches, whose bindings live in plan-phase.md.
  * Discriminator: a descriptive continuation is always preceded by a lowercase word
  * ("it can spawn", "phase spawn"); an instruction follows a comma, `**`, punctuation,
- * or line start. Mid-sentence imperatives ("then spawn `gsd-x`") are a known
+ * or line start. Mid-sentence imperatives ("then spawn `msd-x`") are a known
  * under-collection — the dispatch shape remains the primary collector.
  */
 function spawnedAgentTypes(content) {
-  const dispatchShaped = [...content.matchAll(/subagent_type[=:]\s*"?(gsd-[a-z0-9-]+)"?/g)].map((m) => m[1]);
+  const dispatchShaped = [...content.matchAll(/subagent_type[=:]\s*"?(msd-[a-z0-9-]+)"?/g)].map((m) => m[1]);
   const proseShaped = [
-    ...content.matchAll(/(?<![a-z] )\bspawn(?:s|ing)?\s+`?(gsd-[a-z0-9-]+)/gi),
+    ...content.matchAll(/(?<![a-z] )\bspawn(?:s|ing)?\s+`?(msd-[a-z0-9-]+)/gi),
   ].map((m) => m[1]);
   return [...new Set([...dispatchShaped, ...proseShaped])];
 }
@@ -505,7 +505,7 @@ function boundModelNames(content, resolveInit = initPayloadKeys) {
   return bound;
 }
 
-/** Uncovered spawns in one body: `gsd-x` agent types with no resolution behind them. */
+/** Uncovered spawns in one body: `msd-x` agent types with no resolution behind them. */
 function uncoveredSpawnedAgents(content, resolveInit = initPayloadKeys) {
   const agents = spawnedAgentTypes(content);
   if (agents.length === 0) return [];
@@ -522,7 +522,7 @@ function uncoveredSpawnedAgents(content, resolveInit = initPayloadKeys) {
   });
 }
 
-test('#3602: every workflow that spawns a gsd-* subagent resolves a model for it', () => {
+test('#3602: every workflow that spawns a msd-* subagent resolves a model for it', () => {
   const findings = [];
   let spawningFiles = 0;
   let coveredSpawns = 0;
@@ -561,8 +561,8 @@ test('#3602: prose mentions that are not spawns are not flagged', () => {
   const body = [
     '## Anti-Patterns',
     '',
-    '- Use `gsd-plan-checker` and `gsd-planner` — never the pbr ones',
-    '- Valid types: gsd-debugger — investigates bugs',
+    '- Use `msd-plan-checker` and `msd-planner` — never the pbr ones',
+    '- Valid types: msd-debugger — investigates bugs',
     '',
   ].join('\n');
   assert.deepEqual(
@@ -572,10 +572,10 @@ test('#3602: prose mentions that are not spawns are not flagged', () => {
   );
 
   // Counter-case: the same agent name preceded by a spawn verb IS collected.
-  const spawnProse = 'For each doc, spawn `gsd-doc-classifier` in parallel.\n';
+  const spawnProse = 'For each doc, spawn `msd-doc-classifier` in parallel.\n';
   assert.deepEqual(
     uncoveredSpawnedAgents(spawnProse, noInit),
-    ['gsd-doc-classifier'],
+    ['msd-doc-classifier'],
     'a prose spawn with no binding behind it must be reported — that is the #3602 shape',
   );
 });
@@ -584,22 +584,22 @@ test('#3602: a literal model= value is not a binding', () => {
   const literal = [
     'Agent(',
     '  prompt="fix it",',
-    '  subagent_type="gsd-executor",',
+    '  subagent_type="msd-executor",',
     '  model="haiku"',
     ')',
     '',
   ].join('\n');
   assert.deepEqual(
     uncoveredSpawnedAgents(literal, noInit),
-    ['gsd-executor'],
+    ['msd-executor'],
     'model="haiku" hardcodes a tier — it is a value, not a resolution, and must not count as coverage',
   );
 
   const bound = [
-    'EXECUTOR_MODEL=$(gsd_run query resolve-model gsd-executor --raw)',
+    'EXECUTOR_MODEL=$(msd_run query resolve-model msd-executor --raw)',
     'Agent(',
     '  prompt="fix it",',
-    '  subagent_type="gsd-executor",',
+    '  subagent_type="msd-executor",',
     '  model="{EXECUTOR_MODEL}"',
     ')',
     '',
@@ -610,7 +610,7 @@ test('#3602: a literal model= value is not a binding', () => {
     'a shell-assigned resolve-model binding referenced at the dispatch site is coverage',
   );
 
-  const bareForm = 'Parse from init JSON: `executor_model`.\nAgent(subagent_type="gsd-executor", model=executor_model)\n';
+  const bareForm = 'Parse from init JSON: `executor_model`.\nAgent(subagent_type="msd-executor", model=executor_model)\n';
   assert.deepEqual(
     uncoveredSpawnedAgents(bareForm, noInit),
     [],
@@ -619,7 +619,7 @@ test('#3602: a literal model= value is not a binding', () => {
 });
 
 test('#3602: spawn-site extraction round-trips (property)', () => {
-  const name = fc.stringMatching(/^gsd-[a-z0-9]{1,18}$/);
+  const name = fc.stringMatching(/^msd-[a-z0-9]{1,18}$/);
   fc.assert(
     fc.property(fc.array(name, { minLength: 1, maxLength: 10 }), (names) => {
       const distinct = [...new Set(names)];
@@ -637,14 +637,14 @@ test('#3602: spawn-site extraction round-trips (property)', () => {
 test('#3602: spawn coverage detection is CRLF-safe', () => {
 
   const unbound = [
-    'For each doc, spawn `gsd-doc-classifier` in parallel.',
-    'Agent(subagent_type="gsd-doc-synthesizer")',
+    'For each doc, spawn `msd-doc-classifier` in parallel.',
+    'Agent(subagent_type="msd-doc-synthesizer")',
     '',
   ].join('\n');
   const unboundLf = uncoveredSpawnedAgents(unbound, noInit);
   assert.deepEqual(
     [...unboundLf].sort(),
-    ['gsd-doc-classifier', 'gsd-doc-synthesizer'],
+    ['msd-doc-classifier', 'msd-doc-synthesizer'],
     'with no binding anywhere in the file, both spawn shapes are uncovered',
   );
   assert.deepEqual(
@@ -654,8 +654,8 @@ test('#3602: spawn coverage detection is CRLF-safe', () => {
   );
 
   const bound = [
-    'CLASSIFIER_MODEL=$(gsd_run query resolve-model gsd-doc-classifier --raw)',
-    'Agent(subagent_type="gsd-doc-synthesizer", model="{CLASSIFIER_MODEL}")',
+    'CLASSIFIER_MODEL=$(msd_run query resolve-model msd-doc-classifier --raw)',
+    'Agent(subagent_type="msd-doc-synthesizer", model="{CLASSIFIER_MODEL}")',
     '',
   ].join('\n');
   const boundLf = uncoveredSpawnedAgents(bound, noInit);

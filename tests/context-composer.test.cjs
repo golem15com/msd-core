@@ -7,13 +7,13 @@
  * assert exact outputs (exact content, exact metadata arrays, exact thrown
  * errors).
  *
- * Module: gsd-core/bin/lib/context-composer.cjs
+ * Module: msd-core/bin/lib/context-composer.cjs
  */
 
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { composeWithinBudget } = require('../gsd-core/bin/lib/context-composer.cjs');
+const { composeWithinBudget } = require('../msd-core/bin/lib/context-composer.cjs');
 
 const measureChars4 = (text) => (text ? Math.ceil(text.length / 4) : 0);
 

@@ -9,11 +9,11 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 
-const WORKFLOW = path.join(__dirname, '..', 'gsd-core', 'workflows', 'verify-work.md');
-const VERIFY_WORK_STEPS_DIR = path.join(__dirname, '..', 'gsd-core', 'workflows', 'verify-work', 'steps');
+const WORKFLOW = path.join(__dirname, '..', 'msd-core', 'workflows', 'verify-work.md');
+const VERIFY_WORK_STEPS_DIR = path.join(__dirname, '..', 'msd-core', 'workflows', 'verify-work', 'steps');
 
 /**
- * verify-work.md was fragmented (#2994) into gsd-core/workflows/verify-work/steps/*.md.
+ * verify-work.md was fragmented (#2994) into msd-core/workflows/verify-work/steps/*.md.
  * The MVP-mode UAT framing content (verify-mvp-mode.md reference, user-flow-first
  * ordering, deferred-technical-checks clause) now lives in
  * verify-work/steps/mvp-uat-framing.md, only read at all when
@@ -103,7 +103,7 @@ const fs = require('fs');
 const path = require('path');
 
 const VERIFY_PHASE_PATH = path.join(
-  __dirname, '..', 'gsd-core', 'references', 'verifier-phase-gates.md'
+  __dirname, '..', 'msd-core', 'references', 'verifier-phase-gates.md'
 );
 
 /**
@@ -122,7 +122,7 @@ describe('bug #2504: UAT auto-pass for foundation/infrastructure phases', () => 
   test('verifier-phase-gates reference file exists', () => {
     assert.ok(
       fs.existsSync(VERIFY_PHASE_PATH),
-      'gsd-core/references/verifier-phase-gates.md should exist'
+      'msd-core/references/verifier-phase-gates.md should exist'
     );
   });
 

@@ -1,7 +1,7 @@
 'use strict';
 // hooks/lib/isolation-deny-reason.js — shared, frozen reason-code enum for
 // the #3045 dispatch-isolation guards' block/deny decisions
-// (hooks/gsd-agent-isolation-guard.js, hooks/gsd-cursor-subagent-start.js).
+// (hooks/msd-agent-isolation-guard.js, hooks/msd-cursor-subagent-start.js).
 //
 // CONTRIBUTING.md ("Prohibited: Raw Text Matching on Test Outputs") bans
 // asserting on a hook's free-form, human-readable reason/user_message prose
@@ -10,12 +10,12 @@
 // one of these STABLE codes (surfaced on the hook's stdout JSON as
 // `reason_code`), so tests assert `out.reason_code === REASON_CODE.X`
 // instead of regexing the message (mirrors the REASON enum convention in
-// gsd-core/bin/verify-reapply-patches.cjs).
+// msd-core/bin/verify-reapply-patches.cjs).
 //
 // Adding a new code requires updating this enum AND any test that locks the
 // documented set.
 const REASON_CODE = Object.freeze({
-  // The compiled runtime library (gsd-core/bin/lib/*.cjs) is missing and
+  // The compiled runtime library (msd-core/bin/lib/*.cjs) is missing and
   // could not be self-built (ensure-runtime-build.cjs's RuntimeBuildError).
   RUNTIME_BUILD_FAILED: 'runtime_build_failed',
   // The project's dispatch-isolation configuration ('.planning/config.json')
@@ -26,7 +26,7 @@ const REASON_CODE = Object.freeze({
   // is missing the harness's isolation flag/kwarg.
   HARNESS_FLAG_MISSING: 'harness_flag_missing',
   // Isolation resolves to "harness-worktree" but the dispatch payload carries
-  // no usable subagent_type, so the guard cannot confirm it is a GSD executor.
+  // no usable subagent_type, so the guard cannot confirm it is a MSD executor.
   NO_SUBAGENT_TYPE: 'no_subagent_type',
   // Isolation resolves to "harness-worktree" but whether the workspace root
   // is an isolated worktree could not be determined (e.g. git unresponsive).
@@ -44,8 +44,8 @@ const REASON_CODE = Object.freeze({
 // (same discipline as escaping an untrusted token before embedding it in a
 // message, e.g. phase-plan-index's `depends_on` warning).
 //
-// Originally duplicated byte-for-byte in hooks/gsd-agent-isolation-guard.js
-// and hooks/gsd-cursor-subagent-start.js (#4594 F2 review finding) — both
+// Originally duplicated byte-for-byte in hooks/msd-agent-isolation-guard.js
+// and hooks/msd-cursor-subagent-start.js (#4594 F2 review finding) — both
 // hooks already require this dependency-free module, so there is no
 // cold-load justification for the duplication the way there is for
 // hooks/lib/dispatch-identity.js's grammar mirror. Moved here as the single

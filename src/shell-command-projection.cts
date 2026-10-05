@@ -2,7 +2,7 @@
  * Shell Command Projection Module
  *
  * Tracer-bullet seam for runtime-aware projection of serialized command text
- * that GSD writes into runtime config or prints for copy/paste. This module
+ * that MSD writes into runtime config or prints for copy/paste. This module
  * does NOT execute commands; it only renders command text for external shells
  * and runtimes.
  *
@@ -211,78 +211,78 @@ export function projectManagedHookCommand({ absoluteRunner, scriptPath, runtime 
 
 const MANAGED_HOOK_BASENAMES_BY_SURFACE: Record<string, Set<string>> = {
   'settings-json': new Set([
-    'gsd-check-update.js',
-    'gsd-config-reload.js',
-    'gsd-statusline.js',
-    'gsd-context-monitor.js',
-    'gsd-prompt-guard.js',
-    'gsd-read-guard.js',
-    'gsd-read-injection-scanner.js',
-    'gsd-update-banner.js',
-    'gsd-workflow-guard.js',
-    // #3662: the three PreToolUse guards are GSD-managed JS hooks (registered
+    'msd-check-update.js',
+    'msd-config-reload.js',
+    'msd-statusline.js',
+    'msd-context-monitor.js',
+    'msd-prompt-guard.js',
+    'msd-read-guard.js',
+    'msd-read-injection-scanner.js',
+    'msd-update-banner.js',
+    'msd-workflow-guard.js',
+    // #3662: the three PreToolUse guards are MSD-managed JS hooks (registered
     // only-if-absent by applySettingsJsonHooks) but sat outside this set, so
     // the #2979 runner rewriter never reached them — the issue's reported
     // mixed state lived on exactly these hooks.
-    'gsd-write-guard.js',
-    'gsd-agent-isolation-guard.js',
-    'gsd-worktree-path-guard.js',
+    'msd-write-guard.js',
+    'msd-agent-isolation-guard.js',
+    'msd-worktree-path-guard.js',
     // #4221: secret-file read guard (Read|Grep|Bash).
-    'gsd-secret-read-guard.js',
+    'msd-secret-read-guard.js',
   ]),
   'codex-toml': new Set([
-    'gsd-check-update.js',
+    'msd-check-update.js',
   ]),
 };
 
 const MANAGED_HOOK_COMMAND_BASENAMES_BY_SURFACE: Record<string, Set<string>> = {
   'settings-json': new Set([
-    'gsd-check-update.js',
-    'gsd-config-reload.js',
-    'gsd-statusline.js',
-    'gsd-context-monitor.js',
-    'gsd-prompt-guard.js',
-    'gsd-read-guard.js',
-    'gsd-read-injection-scanner.js',
-    'gsd-update-banner.js',
-    'gsd-workflow-guard.js',
-    'gsd-session-state.sh',
-    'gsd-validate-commit.sh',
-    'gsd-phase-boundary.sh',
-    'gsd-graphify-update.sh',
+    'msd-check-update.js',
+    'msd-config-reload.js',
+    'msd-statusline.js',
+    'msd-context-monitor.js',
+    'msd-prompt-guard.js',
+    'msd-read-guard.js',
+    'msd-read-injection-scanner.js',
+    'msd-update-banner.js',
+    'msd-workflow-guard.js',
+    'msd-session-state.sh',
+    'msd-validate-commit.sh',
+    'msd-phase-boundary.sh',
+    'msd-graphify-update.sh',
     // #3662: same three guards as MANAGED_HOOK_BASENAMES_BY_SURFACE above —
     // their absence here meant isManagedHookCommand never recognized them, so
     // the settings.json→settings.local.json migration filter (and uninstall
-    // cleanup) skipped GSD's own guard entries. Folded-in fix, surfaced by the
+    // cleanup) skipped MSD's own guard entries. Folded-in fix, surfaced by the
     // #3662 issue thread.
-    'gsd-write-guard.js',
-    'gsd-agent-isolation-guard.js',
-    'gsd-worktree-path-guard.js',
+    'msd-write-guard.js',
+    'msd-agent-isolation-guard.js',
+    'msd-worktree-path-guard.js',
     // #4221: secret-file read guard (Read|Grep|Bash).
-    'gsd-secret-read-guard.js',
+    'msd-secret-read-guard.js',
   ]),
   'codex-toml': new Set([
-    'gsd-check-update.js',
+    'msd-check-update.js',
   ]),
   'codex-hooks-json': new Set([
-    'gsd-check-update.js',
+    'msd-check-update.js',
     // #3426: Windows .cmd shim for Codex hook — must be treated as managed so
     // reconcileCodexHooksJsonSessionStart can replace stale node-runner commands
     // with the .cmd shim on reinstall (and vice-versa on cross-platform moves).
-    'gsd-check-update.cmd',
+    'msd-check-update.cmd',
     // #772: context-monitor is now registered for Codex SubagentStart/Stop/PostToolUse.
-    'gsd-context-monitor.js',
-    // #772: Windows .cmd shim for gsd-context-monitor — same #3426 pattern.
-    'gsd-context-monitor.cmd',
+    'msd-context-monitor.js',
+    // #772: Windows .cmd shim for msd-context-monitor — same #3426 pattern.
+    'msd-context-monitor.cmd',
   ]),
 };
 
 const LEGACY_MANAGED_HOOK_ALIASES_BY_SURFACE: Record<string, Set<string>> = {
   'codex-toml': new Set([
-    'gsd-update-check.js',
+    'msd-update-check.js',
   ]),
   'codex-hooks-json': new Set([
-    'gsd-update-check.js',
+    'msd-update-check.js',
   ]),
 };
 
@@ -316,7 +316,7 @@ export function isManagedHookCommand(commandText: unknown, opts: { surface?: str
   // args-form check: the managed hook filename may appear in args[] rather than
   // in command when a windowless launcher wraps the Node invocation. (#976)
   // Only treat as managed when an arg basename matches the managed hook set —
-  // prevents false-positives for non-GSD entries that happen to share a path segment.
+  // prevents false-positives for non-MSD entries that happen to share a path segment.
   if (Array.isArray(opts.args) && opts.args.length > 0) {
     for (const arg of opts.args) {
       if (typeof arg !== 'string') continue;
@@ -344,7 +344,7 @@ export function isManagedHookCommand(commandText: unknown, opts: { surface?: str
  * Detect a `"$VAR"/rest` anchored hook-script token — a path whose leading
  * shell variable is already double-quoted with the remainder left bare (the
  * shape `projectLocalHookPrefix` emits for local installs, e.g.
- * `"$CLAUDE_PROJECT_DIR"/.claude/hooks/gsd-x.js`). Such a token is ALREADY a
+ * `"$CLAUDE_PROJECT_DIR"/.claude/hooks/msd-x.js`). Such a token is ALREADY a
  * valid, correctly-quoted shell argument and must never be re-quoted.
  */
 const ANCHORED_HOOK_SCRIPT_TOKEN = /^"\$[A-Za-z_][A-Za-z0-9_]*"\//;
@@ -686,7 +686,7 @@ export function execNpm(args: string[], opts: { cwd?: string; timeout?: number }
 
 /**
  * Default PATHEXT when Windows does not supply one. Matches the value
- * `gsd-tools.cjs`'s `resolveSpawnBinary` shipped in #3275; kept identical so the
+ * `msd-tools.cjs`'s `resolveSpawnBinary` shipped in #3275; kept identical so the
  * delegation is a behavior-preserving move rather than a redefinition.
  */
 const DEFAULT_PATHEXT = '.EXE;.CMD;.BAT;.COM';
@@ -759,7 +759,7 @@ function _buildVerbatimCmdLine(target: string, args: string[]): string {
  *
  * This is the seam `CONTEXT.md` declares as "All OS-facing I/O; single platform
  * seam". Four divergent implementations of this logic existed (#3411): `execNpm`'s
- * `shell:true`, `execTool`'s absence of any handling, `gsd-tools.cjs`'s private
+ * `shell:true`, `execTool`'s absence of any handling, `msd-tools.cjs`'s private
  * scan, and `fallow-runner.cts`'s own candidate array. #3275 folded two of them
  * together in `bin/`; this lifts that resolver into the seam so `bin/` delegates
  * instead of owning a copy.
@@ -783,7 +783,7 @@ function _buildVerbatimCmdLine(target: string, args: string[]): string {
  *
  * **`opts.prependPaths`** — directories searched BEFORE `env.PATH`, in array
  * order (e.g. a project-local `node_modules/.bin`). Defaults to `[]`, so
- * Phase 1's callers (`execTool`, and `gsd-tools.cjs`'s `resolveSpawnBinary` /
+ * Phase 1's callers (`execTool`, and `msd-tools.cjs`'s `resolveSpawnBinary` /
  * `deps.spawn` / `hasBinary`), which set neither new option, are byte-identical
  * to today. The existing per-directory candidate logic (win32 as-is-then-append-
  * PATHEXT; POSIX bare name) applies to prepended directories exactly as it does
@@ -924,7 +924,7 @@ export function projectSpawnInvocation(
   // Mediate against the resolved path when we have one, else against the declared
   // name. An unresolved name is mediated ONLY when it already declares .cmd/.bat:
   // PATH-only resolution misses a batch file sitting in the current directory,
-  // which `cmd.exe /c` still finds — the behavior gsd-tools.cjs shipped before
+  // which `cmd.exe /c` still finds — the behavior msd-tools.cjs shipped before
   // this consolidation, preserved here rather than silently narrowed.
   const target = resolved ?? command;
   if (!CMD_MEDIATED_EXT.test(path.basename(target))) {
@@ -978,13 +978,13 @@ export function execTool(program: string, args: string[], opts: { cwd?: string; 
 }
 
 /**
- * Result shape for {@link dispatchGsdCommand}. Modeled on the existing
+ * Result shape for {@link dispatchMsdCommand}. Modeled on the existing
  * `{exitCode,stdout,stderr,signal,error}` seam above, but flattened to the
  * fields callers actually need (never leaks a raw Error/signal — see
  * `timedOut`), per the "Unbounded Subprocesses" contract (CLAUDE.md):
  * degrade to a structured result on timeout/ENOENT, never throw.
  */
-export interface DispatchGsdCommandResult {
+export interface DispatchMsdCommandResult {
   ok: boolean;
   stdout: string;
   stderr: string;
@@ -993,27 +993,27 @@ export interface DispatchGsdCommandResult {
 }
 
 /**
- * Resolve the absolute path to gsd-tools.cjs relative to THIS module.
+ * Resolve the absolute path to msd-tools.cjs relative to THIS module.
  *
- * This file compiles to gsd-core/bin/lib/shell-command-projection.cjs — a
- * sibling of gsd-core/bin/gsd-tools.cjs — so the relative walk-up is stable
+ * This file compiles to msd-core/bin/lib/shell-command-projection.cjs — a
+ * sibling of msd-core/bin/msd-tools.cjs — so the relative walk-up is stable
  * regardless of install location (global/local/dev-repo layouts all ship
- * gsd-core/bin/ as a unit).
+ * msd-core/bin/ as a unit).
  */
-export function resolveGsdToolsPath(): string {
-  return path.resolve(__dirname, '..', 'gsd-tools.cjs');
+export function resolveMsdToolsPath(): string {
+  return path.resolve(__dirname, '..', 'msd-tools.cjs');
 }
 
 /**
- * Subprocess-shim dispatch to gsd-tools.cjs (ADR-1239 #2102 Stage 2).
+ * Subprocess-shim dispatch to msd-tools.cjs (ADR-1239 #2102 Stage 2).
  *
  * No fully-populated in-process command-routing hub exists anywhere in the
  * tree — every `createHub()` caller (cjs-command-router-adapter.cts,
  * phase-command-router.cts, command-routing-hub.cts's own tests) builds a
  * single-family hub for its own narrow purpose. The ONLY dispatch path that
- * covers the FULL family/subcommand surface is the gsd-tools.cjs CLI itself.
+ * covers the FULL family/subcommand surface is the msd-tools.cjs CLI itself.
  * This mirrors the SUBPROCESS-REUSE precedent already established for the
- * OpenCode/Kilo hook bridge (see .opencode/plugins/gsd-core.js header:
+ * OpenCode/Kilo hook bridge (see .opencode/plugins/msd-core.js header:
  * "Architecture: SUBPROCESS REUSE ... spawns existing hook scripts as child
  * processes") — the same pattern, applied to command dispatch instead of
  * hook dispatch.
@@ -1023,51 +1023,51 @@ export function resolveGsdToolsPath(): string {
  * programmatically-consumable stdout on success) and `--json-errors` (a
  * structured `{ok:false,reason,message}` JSON object on stderr, with a
  * non-zero exit, instead of a free-text "Error: ..." line). Both are global
- * flags accepted by every gsd-tools.cjs family/subcommand, so passing them
+ * flags accepted by every msd-tools.cjs family/subcommand, so passing them
  * unconditionally is safe for the full command surface.
  *
- * `family` maps 1:1 onto gsd-tools.cjs's first positional argv token;
+ * `family` maps 1:1 onto msd-tools.cjs's first positional argv token;
  * `subcommand` (when present) onto the second — e.g.
- * `{family:'phase', subcommand:'add'}` → `gsd-tools.cjs phase add`. An empty
+ * `{family:'phase', subcommand:'add'}` → `msd-tools.cjs phase add`. An empty
  * `subcommand` is omitted entirely (some families, e.g. `config-path`, take
  * no subcommand).
  *
  * NEVER throws. Degrades to `{ ok:false, ... }` on:
  *   - a missing/invalid "family" (validated locally, no subprocess spawned)
- *   - ENOENT / a missing gsd-tools.cjs (via the injectable `gsdToolsPath`)
+ *   - ENOENT / a missing msd-tools.cjs (via the injectable `msdToolsPath`)
  *   - a wall-clock timeout (`timedOut:true`, via the shared `isSpawnTimeout`
  *     predicate defined above in this file — also used by worktree-safety.cts
  *     and worktree-base-ref.cts)
  *   - any other unanticipated throw from the underlying spawn (defensive
  *     try/catch — execTool itself is spawnSync-based and does not throw).
  */
-export function dispatchGsdCommand({
+export function dispatchMsdCommand({
   family,
   subcommand,
   args = [],
   cwd,
   timeout = 30_000,
-  gsdToolsPath,
+  msdToolsPath,
 }: {
   family?: string;
   subcommand?: string;
   args?: string[];
   cwd?: string;
   timeout?: number;
-  gsdToolsPath?: string;
-} = {}): DispatchGsdCommandResult {
+  msdToolsPath?: string;
+} = {}): DispatchMsdCommandResult {
   if (typeof family !== 'string' || family.length === 0) {
     return {
       ok: false,
       stdout: '',
-      stderr: 'dispatchGsdCommand requires a non-empty string "family".',
+      stderr: 'dispatchMsdCommand requires a non-empty string "family".',
       code: null,
       timedOut: false,
     };
   }
 
   const resolvedCwd = cwd || process.cwd();
-  const toolsPath = gsdToolsPath || resolveGsdToolsPath();
+  const toolsPath = msdToolsPath || resolveMsdToolsPath();
   const argv = [
     toolsPath,
     family,

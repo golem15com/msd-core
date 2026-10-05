@@ -1,7 +1,7 @@
 'use strict';
 
-const { scanFencedBlocks } = require('../../gsd-core/bin/lib/markdown-sectionizer.cjs');
-const { splitLines } = require('../../gsd-core/bin/lib/text-lines.cjs');
+const { scanFencedBlocks } = require('../../msd-core/bin/lib/markdown-sectionizer.cjs');
+const { splitLines } = require('../../msd-core/bin/lib/text-lines.cjs');
 
 /**
  * Fold unquoted shell backslash-newline continuations into logical lines.

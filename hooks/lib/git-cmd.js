@@ -21,17 +21,17 @@
  *   const { isGitSubcommand } = require(path.join(__dirname, 'lib', 'git-cmd.js'));
  *
  * `tokenize()` delegates to the shared `src/token-scanner.cts` seam (ADR-3212
- * §4, epic #3212 Phase 3, #3414) — the built `gsd-core/bin/lib/token-scanner.cjs`
+ * §4, epic #3212 Phase 3, #3414) — the built `msd-core/bin/lib/token-scanner.cjs`
  * artifact, not a sibling hooks/-tree file, because hook scripts are staged as
  * standalone files at install time and a sibling require is a staging
- * dependency that can fail silently (see gsd-workflow-guard.js's own
+ * dependency that can fail silently (see msd-workflow-guard.js's own
  * KIMI_TOOL_NAMES comment for the precedent this follows). Re-exported here
  * unchanged — every existing caller's behavior is identical (parity-asserted
  * in tests/token-scanner.test.cjs row 5).
  */
 
 const path = require('path');
-const { tokenizeShellLike } = require(path.join(__dirname, '..', '..', 'gsd-core', 'bin', 'lib', 'token-scanner.cjs'));
+const { tokenizeShellLike } = require(path.join(__dirname, '..', '..', 'msd-core', 'bin', 'lib', 'token-scanner.cjs'));
 
 /**
  * Git global options that take a following argument.
@@ -195,7 +195,7 @@ function isGitSubcommand(cmd, sub) {
  * `git commit -m WIP`. All were allowed upstream and would have started being
  * blocked. Reported in review of #3802.
  *
- * The defect this DOES fix: `gsd-validate-commit.sh` captured the message with
+ * The defect this DOES fix: `msd-validate-commit.sh` captured the message with
  * `-m[[:space:]]+"([^"]+)"`, and bash `[^"]` matches newlines, so the widely
  * used agent-authored commit idiom
  *
@@ -224,7 +224,7 @@ function isGitSubcommand(cmd, sub) {
  * See the expansion guard in the body (review of #3816, round 4).
  *
  * KNOWN LIMIT: the DOUBLE-QUOTED delimiter spelling (`<<"EOF"`) is resolvable
- * here but unreachable through the caller — `gsd-validate-commit.sh`'s
+ * here but unreachable through the caller — `msd-validate-commit.sh`'s
  * double-quoted `-m` capture stops at the first `"`, which in that spelling is
  * the delimiter's own quote, so the resolver only ever sees a truncated opener
  * and the commit stays blocked. Its single-quoted `-m` capture DOES deliver the

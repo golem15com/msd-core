@@ -3,14 +3,14 @@
 /**
  * cline createAgentModel UPGRADE — ADR-1239 / #2090 AC (upgrade 2).
  *
- * Proves GSD's per-subagent `model_overrides` / `model_profile_overrides`
+ * Proves MSD's per-subagent `model_overrides` / `model_profile_overrides`
  * resolution (already used for OpenCode/Codex) now applies to cline subagents
  * via `DefaultGateway.createAgentModel({ providerId, modelId })`, instead of
  * leaving model selection untouched. Cline's `modelMode: active` (the host
  * exposes provider registration via createLlmsRuntime) is what makes this
  * wiring possible — passive hosts can only inject a per-agent model field.
  *
- * The binding resolves the createAgentModel call parameters from GSD config;
+ * The binding resolves the createAgentModel call parameters from MSD config;
  * the real gateway call is the host's responsibility (mocked here, same pattern
  * as tests/fixtures/vscode-host-binding.cjs).
  *
@@ -28,7 +28,7 @@ const {
   resolveClineAgentModelParams,
   inferProviderId,
   DEFAULT_CLINE_PROVIDER_ID,
-} = require('../gsd-core/bin/lib/host-integration-adapters/cline-sdk-binding.cjs');
+} = require('../msd-core/bin/lib/host-integration-adapters/cline-sdk-binding.cjs');
 
 // -- upgrade 2: provider inference from a model id --------------------------
 
@@ -122,7 +122,7 @@ test('a resolved override drives DefaultGateway.createAgentModel with the right 
   assert.equal(model.modelId, 'claude-sonnet-4-5');
 });
 
-test('no override → createAgentModel is NOT called (gateway default, not GSD override)', () => {
+test('no override → createAgentModel is NOT called (gateway default, not MSD override)', () => {
   const calls = [];
   const fakeGateway = {
     createAgentModel(selection) { calls.push(selection); return {}; },
@@ -134,7 +134,7 @@ test('no override → createAgentModel is NOT called (gateway default, not GSD o
     profile: 'balanced',
   });
   if (params) fakeGateway.createAgentModel(params);
-  assert.equal(calls.length, 0, 'no override → gateway must use its own default, GSD does not call createAgentModel');
+  assert.equal(calls.length, 0, 'no override → gateway must use its own default, MSD does not call createAgentModel');
 });
 
 // -- upgrade 2: fail-safe / malformed config --------------------------------

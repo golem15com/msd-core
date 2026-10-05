@@ -17,7 +17,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const WORKFLOWS_DIR = path.join(__dirname, '..', 'gsd-core', 'workflows');
+const WORKFLOWS_DIR = path.join(__dirname, '..', 'msd-core', 'workflows');
 
 /**
  * Byte size of a file, counted as on an LF (Unix) checkout.
@@ -61,7 +61,7 @@ function listWorkflowStems(dir = WORKFLOWS_DIR) {
 /**
  * Measure every top-level `.md` file in `dir`, keyed by filename, byte sizes.
  * Generic over directory and an optional filename predicate — used for both
- * workflows (`gsd-core/workflows/*.md`) and agents (`agents/gsd-*.md`) so the
+ * workflows (`msd-core/workflows/*.md`) and agents (`agents/msd-*.md`) so the
  * size guards and the baseline generator share one measurement path (#1074).
  * Non-recursive by design.
  *

@@ -13,7 +13,7 @@
  *
  * NOT to be confused with `scripts/gen-capability-registry.cjs`: that script
  * generates the RUNTIME capability manifest consumed by the host at runtime
- * (`gsd-core/bin/lib/capability-registry.cjs`, built from every
+ * (`msd-core/bin/lib/capability-registry.cjs`, built from every
  * `capabilities/<id>/capability.json` declaration). THIS script instead
  * generates the human-facing DOCUMENTATION catalog pages
  * (`docs/registries/*.md`) from the third-party discoverability registry
@@ -35,7 +35,7 @@ const path = require('node:path');
 
 const { ExitError, runMain } = require('./lib/cli-exit.cjs');
 const { renderMarkdown } = require('./registry-schema.cjs');
-const { normalizeEol } = require('../gsd-core/bin/lib/text-lines.cjs');
+const { normalizeEol } = require('../msd-core/bin/lib/text-lines.cjs');
 
 const SOURCES = [
   { type: 'capability', jsonFile: 'capabilities.json', mdFile: 'capability-registry.md' },

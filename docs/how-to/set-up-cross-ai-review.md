@@ -8,9 +8,9 @@
 
 ## Decide which reviewers to use
 
-GSD Core can route review requests to any combination of: Claude (separate session), Codex CLI, CodeRabbit, OpenCode, Qwen Code, Cursor, Antigravity CLI, Ollama, LM Studio, llama.cpp, and Kimi Code.
+MSD Core can route review requests to any combination of: Claude (separate session), Codex CLI, CodeRabbit, OpenCode, Qwen Code, Cursor, Antigravity CLI, Ollama, LM Studio, llama.cpp, and Kimi Code.
 
-That list is not fixed. Each of those is a declared reviewer lane, and a capability can ship its own — see [Ship a reviewer lane in your capability](ship-a-reviewer-lane.md). To see exactly which lanes your installation has, run `gsd-tools review-lane sections`.
+That list is not fixed. Each of those is a declared reviewer lane, and a capability can ship its own — see [Ship a reviewer lane in your capability](ship-a-reviewer-lane.md). To see exactly which lanes your installation has, run `msd-tools review-lane sections`.
 
 Each reviewer runs the same structured prompt against your `PLAN.md` files independently. Because different models have different blind spots, multi-reviewer consensus catches more issues than any single reviewer.
 
@@ -28,23 +28,23 @@ npm install -g @openai/codex
 
 ## Set default reviewers (optional)
 
-By default, `/gsd-review` runs all detected CLIs. To pin a subset as project defaults:
+By default, `/msd-review` runs all detected CLIs. To pin a subset as project defaults:
 
 ```bash
-/gsd-config --integrations
+/msd-config --integrations
 ```
 
 The integrations wizard covers API keys, code-review CLI routing, and the `review.default_reviewers` list. Set the list to the reviewers you want as the no-flag default — for example `["codex","claude"]`.
 
-Alternatively, set it directly with `gsd-tools`:
+Alternatively, set it directly with `msd-tools`:
 
 ```bash
-gsd config-set review.default_reviewers '["codex","claude"]'
+msd config-set review.default_reviewers '["codex","claude"]'
 ```
 
 For the full integration settings schema (API keys, model overrides per reviewer, local server host addresses), see [Configuration](../CONFIGURATION.md).
 
-If you need multiple independent reviewer voices from the same adapter, configure `review.reviewer_instances` and add those instance names to `review.default_reviewers`. Instance names run only through `review.default_reviewers`; they are not valid `/gsd-review` flags. See [Reviewer instances](../CONFIGURATION.md#reviewer-instances) for the schema.
+If you need multiple independent reviewer voices from the same adapter, configure `review.reviewer_instances` and add those instance names to `review.default_reviewers`. Instance names run only through `review.default_reviewers`; they are not valid `/msd-review` flags. See [Reviewer instances](../CONFIGURATION.md#reviewer-instances) for the schema.
 
 ---
 
@@ -53,17 +53,17 @@ If you need multiple independent reviewer voices from the same adapter, configur
 ### Standard review (uses your configured defaults or all detected CLIs)
 
 ```bash
-/gsd-review --phase 3
+/msd-review --phase 3
 ```
 
-GSD invokes each reviewer in sequence, collects structured feedback (Summary, Strengths, Concerns at HIGH/MEDIUM/LOW, Suggestions, Risk Assessment), and writes the combined output to `.planning/phases/03-.../03-REVIEWS.md`.
+MSD invokes each reviewer in sequence, collects structured feedback (Summary, Strengths, Concerns at HIGH/MEDIUM/LOW, Suggestions, Risk Assessment), and writes the combined output to `.planning/phases/03-.../03-REVIEWS.md`.
 
 ### Select a single reviewer for a one-off run
 
 ```bash
-/gsd-review --phase 3 --agy
-/gsd-review --phase 3 --codex
-/gsd-review --phase 3 --cursor
+/msd-review --phase 3 --agy
+/msd-review --phase 3 --codex
+/msd-review --phase 3 --cursor
 ```
 
 Any explicit flag overrides both the `--all` default and `review.default_reviewers` for that run.
@@ -71,7 +71,7 @@ Any explicit flag overrides both the `--all` default and `review.default_reviewe
 ### Run every available reviewer in parallel
 
 ```bash
-/gsd-review --phase 3 --all
+/msd-review --phase 3 --all
 ```
 
 `--all` always overrides config and runs the full detected set, including any configured local model servers (Ollama, LM Studio, llama.cpp).
@@ -81,11 +81,11 @@ Any explicit flag overrides both the `--all` default and `review.default_reviewe
 If you run Ollama or LM Studio locally, they are included automatically with `--all` when the server is reachable. You can also target them explicitly:
 
 ```bash
-/gsd-review --phase 3 --ollama
-/gsd-review --phase 3 --lm-studio
+/msd-review --phase 3 --ollama
+/msd-review --phase 3 --lm-studio
 ```
 
-Configure the host addresses and model selection under `review.*` keys via `/gsd-config --integrations` if the defaults (`localhost:11434` / `localhost:1234`) do not apply.
+Configure the host addresses and model selection under `review.*` keys via `/msd-config --integrations` if the defaults (`localhost:11434` / `localhost:1234`) do not apply.
 
 ---
 
@@ -106,7 +106,7 @@ If a reviewer's entry reads `unknown`, pin it: set `review.models.<slug>` for th
 
 Some `unknown` values are expected, not a bug to chase: lanes that accept no model at all (`cursor`, `qwen`, `coderabbit`), and any lane whose CLI didn't disclose one on this run. `pinned` is a certain value; `banner` and `transcript` are recovered from third-party CLI output and can degrade to `unknown` after an upstream release changes that output.
 
-A `models:` entry like `gpt-5.6-sol (reasoning=high)` is not a formatting quirk: the `(reasoning=<level>)` suffix reflects a reasoning effort GSD itself applied to that lane, driven by your `effort.*` config — not the CLI's own default.
+A `models:` entry like `gpt-5.6-sol (reasoning=high)` is not a formatting quirk: the `(reasoning=<level>)` suffix reflects a reasoning effort MSD itself applied to that lane, driven by your `effort.*` config — not the CLI's own default.
 
 ---
 
@@ -115,7 +115,7 @@ A `models:` entry like `gpt-5.6-sol (reasoning=high)` is not a formatting quirk:
 Once you have reviewed the output, replan incorporating the feedback:
 
 ```bash
-/gsd-plan-phase 3 --reviews
+/msd-plan-phase 3 --reviews
 ```
 
 The planner reads `REVIEWS.md` and adjusts the plans to address the concerns before saving.
@@ -127,7 +127,7 @@ The planner reads `REVIEWS.md` and adjusts the plans to address the concerns bef
 For phases where you want to iterate until all HIGH-severity concerns are resolved, use the convergence loop:
 
 ```bash
-/gsd-plan-review-convergence 3
+/msd-plan-review-convergence 3
 ```
 
 This runs `plan-phase → review → replan → re-review` up to three cycles (default). The loop exits when the HIGH-concern count reaches zero.
@@ -135,17 +135,17 @@ This runs `plan-phase → review → replan → re-review` up to three cycles (d
 ### Convergence with a specific reviewer
 
 ```bash
-/gsd-plan-review-convergence 3 --codex
-/gsd-plan-review-convergence 3 --agy
+/msd-plan-review-convergence 3 --codex
+/msd-plan-review-convergence 3 --agy
 ```
 
 ### Convergence with all reviewers and a higher cycle cap
 
 ```bash
-/gsd-plan-review-convergence 3 --all --max-cycles 5
+/msd-plan-review-convergence 3 --all --max-cycles 5
 ```
 
-**Stall detection:** if the HIGH-concern count is not decreasing across cycles, GSD warns you. When the cycle cap is reached with open HIGH concerns, an escalation gate asks whether to proceed or review manually.
+**Stall detection:** if the HIGH-concern count is not decreasing across cycles, MSD warns you. When the cycle cap is reached with open HIGH concerns, an escalation gate asks whether to proceed or review manually.
 
 ---
 
@@ -158,15 +158,15 @@ This runs `plan-phase → review → replan → re-review` up to three cycles (d
 | Your project is OpenAI-heavy | add `--codex` for an OpenAI-model perspective |
 | You want GitHub Copilot's model | add `--opencode` |
 | You want to avoid API costs entirely | configure Ollama with a local model and use `--ollama` |
-| You need maximum coverage before a release | `/gsd-plan-review-convergence N --all` |
-| You're iterating quickly and want fast feedback | pick one CLI: `/gsd-review --phase N --agy` |
+| You need maximum coverage before a release | `/msd-plan-review-convergence N --all` |
+| You're iterating quickly and want fast feedback | pick one CLI: `/msd-review --phase N --agy` |
 
 ---
 
 ## Related
 
 - [Verify and ship](verify-and-ship.md)
-- [Ship a reviewer lane in your capability](ship-a-reviewer-lane.md) — add a reviewer GSD does not ship with, by declaring it in a capability manifest
+- [Ship a reviewer lane in your capability](ship-a-reviewer-lane.md) — add a reviewer MSD does not ship with, by declaring it in a capability manifest
 - [Configuration](../CONFIGURATION.md)
 - [Commands](../COMMANDS.md)
 - [docs index](../README.md)

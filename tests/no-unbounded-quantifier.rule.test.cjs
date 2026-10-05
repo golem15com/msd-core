@@ -5,7 +5,7 @@
  *
  * RuleTester unit tests for the local/no-unbounded-quantifier ESLint rule
  * (ADR-3212 §5/§7, epic #3212 Phase 4, #3415). Rows 1-13 per
- * .gsd/phase/chore-3415-prohibition-with-teeth/50-test-matrix.md.
+ * .msd/phase/chore-3415-prohibition-with-teeth/50-test-matrix.md.
  *
  * NOTE: Fixture code strings must encode actual regex-literal backslashes
  * (e.g. `\s`, `\S`, `\n`, `\d`) as doubled `\\s`/`\\S`/`\\n`/`\\d` inside the

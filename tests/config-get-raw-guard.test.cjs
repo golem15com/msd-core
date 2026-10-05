@@ -23,7 +23,7 @@ const path = require('node:path');
 
 const REPO_ROOT = path.join(__dirname, '..');
 const SCAN_ROOTS = [
-  'gsd-core/workflows',
+  'msd-core/workflows',
   'commands',
   'agents',
   'skills',
@@ -45,7 +45,7 @@ function walk(dir, out) {
 }
 
 // A config-get COMMAND SUBSTITUTION: any command substitution containing
-// config-get — `$(gsd_run query config-get ...)`, `$(gsd-tools ... config-get
+// config-get — `$(msd_run query config-get ...)`, `$(msd-tools ... config-get
 // ...)`, etc. Prose mentions (no `$(`) do not match; nested `$( )` inside the
 // substitution is not a shape the shipped trees use for config-get calls.
 const SUBSTITUTION_RE = /\$\([^)]*config-get[^)]*\)/g;

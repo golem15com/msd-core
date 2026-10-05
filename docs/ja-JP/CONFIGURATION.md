@@ -1,4 +1,4 @@
-# GSD 設定リファレンス
+# MSD 設定リファレンス
 
 > 設定スキーマの全容、ワークフロートグル、モデルプロファイル、Git ブランチオプション。機能の詳細については[機能リファレンス](FEATURES.md)を参照してください。
 
@@ -6,7 +6,7 @@
 
 ## 設定ファイル
 
-GSD はプロジェクト設定を `.planning/config.json` に保存します。`/gsd-new-project` 実行時に作成され、`/gsd-settings` で更新できます。
+MSD はプロジェクト設定を `.planning/config.json` に保存します。`/msd-new-project` 実行時に作成され、`/msd-settings` で更新できます。
 
 ### 完全スキーマ
 
@@ -50,8 +50,8 @@ GSD はプロジェクト設定を `.planning/config.json` に保存します。
   },
   "git": {
     "branching_strategy": "none",
-    "phase_branch_template": "gsd/phase-{phase}-{slug}",
-    "milestone_branch_template": "gsd/{milestone}-{slug}",
+    "phase_branch_template": "msd/phase-{phase}-{slug}",
+    "milestone_branch_template": "msd/{milestone}-{slug}",
     "quick_branch_template": null
   },
   "gates": {
@@ -97,15 +97,15 @@ GSD はプロジェクト設定を `.planning/config.json` に保存します。
 | `workflow.auto_advance` | boolean | `false` | discuss → plan → execute を停止せずに自動連鎖 |
 | `workflow.nyquist_validation` | boolean | `true` | plan-phase のリサーチ中にテストカバレッジマッピングを実施 |
 | `workflow.ui_phase` | boolean | `true` | フロントエンドフェーズで UI デザインコントラクトを生成 |
-| `workflow.ui_safety_gate` | boolean | `true` | plan-phase 中にフロントエンドフェーズに対して /gsd-ui-phase の実行を促すプロンプトを表示 |
+| `workflow.ui_safety_gate` | boolean | `true` | plan-phase 中にフロントエンドフェーズに対して /msd-ui-phase の実行を促すプロンプトを表示 |
 | `workflow.node_repair` | boolean | `true` | 検証失敗時にタスクを自律的に修復 |
 | `workflow.node_repair_budget` | number | `2` | 失敗タスクあたりの最大修復試行回数 |
 | `workflow.research_before_questions` | boolean | `false` | ディスカッション質問の後ではなく前にリサーチを実行 |
 | `workflow.use_worktrees` | boolean | `true` | `false` の場合、git worktree 分離を無効化 (v1.31) |
-| `workflow.discuss_mode` | string | `'discuss'` | `/gsd-discuss-phase` のコンテキスト収集方法を制御。`'discuss'`（デフォルト）は質問を1つずつ行います。`'assumptions'` はまずコードベースを読み取り、信頼度レベル付きの構造化された仮説を生成し、誤っている点のみ修正を求めます。v1.28 で追加 |
-| `workflow.skip_discuss` | boolean | `false` | `true` の場合、`/gsd-autonomous` は discuss-phase を完全にスキップし、ROADMAP のフェーズ目標から最小限の CONTEXT.md を作成します。開発者の要望が PROJECT.md/REQUIREMENTS.md に十分に記載されているプロジェクトに適しています。v1.28 で追加 |
+| `workflow.discuss_mode` | string | `'discuss'` | `/msd-discuss-phase` のコンテキスト収集方法を制御。`'discuss'`（デフォルト）は質問を1つずつ行います。`'assumptions'` はまずコードベースを読み取り、信頼度レベル付きの構造化された仮説を生成し、誤っている点のみ修正を求めます。v1.28 で追加 |
+| `workflow.skip_discuss` | boolean | `false` | `true` の場合、`/msd-autonomous` は discuss-phase を完全にスキップし、ROADMAP のフェーズ目標から最小限の CONTEXT.md を作成します。開発者の要望が PROJECT.md/REQUIREMENTS.md に十分に記載されているプロジェクトに適しています。v1.28 で追加 |
 | `workflow.text_mode` | boolean | `false` | AskUserQuestion の TUI メニューをプレーンテキストの番号付きリストに置き換えます。TUI メニューが表示されない Claude Code リモートセッション（`/rc` モード）で必要です。discuss-phase で `--text` フラグを使用してセッションごとに設定することもできます。v1.28 で追加 |
-| `planner.stall_detection_enabled` | boolean | `true` | 標準プランナー、チャンク化されたアウトライン/プラン別プランナー、プランチェッカー、改訂プランナーの有界な停止検出を制御します。`gsd config-set planner.stall_detection_enabled false` を設定すると watchdog ポーリングを省略し、各エージェントをランタイムネイティブの完了機構で待機します。**警告:** `false` はランタイムが完了通知を失った場合の有界な復旧を放棄します。既存のファイルシステムフォールバックを使うために中断が必要になることがあります。 |
+| `planner.stall_detection_enabled` | boolean | `true` | 標準プランナー、チャンク化されたアウトライン/プラン別プランナー、プランチェッカー、改訂プランナーの有界な停止検出を制御します。`msd config-set planner.stall_detection_enabled false` を設定すると watchdog ポーリングを省略し、各エージェントをランタイムネイティブの完了機構で待機します。**警告:** `false` はランタイムが完了通知を失った場合の有界な復旧を放棄します。既存のファイルシステムフォールバックを使うために中断が必要になることがあります。 |
 
 ### 推奨プリセット
 
@@ -122,7 +122,7 @@ GSD はプロジェクト設定を `.planning/config.json` に保存します。
 | 設定 | 型 | デフォルト | 説明 |
 |------|-----|-----------|------|
 | `planning.commit_docs` | boolean | `true` | `.planning/` ファイルを git にコミットするかどうか |
-| `planning.pr_strict` | boolean | `false` | `/gsd-pr-branch` のフィルタモード。`false` は STATE.md、ROADMAP.md、MILESTONES.md、PROJECT.md、REQUIREMENTS.md、milestones/ などの構造的なプランニング状態を PR ブランチに残す。`true` はすべての `.planning/` パスを削除する |
+| `planning.pr_strict` | boolean | `false` | `/msd-pr-branch` のフィルタモード。`false` は STATE.md、ROADMAP.md、MILESTONES.md、PROJECT.md、REQUIREMENTS.md、milestones/ などの構造的なプランニング状態を PR ブランチに残す。`true` はすべての `.planning/` パスを削除する |
 | `planning.search_gitignored` | boolean | `false` | `.planning/` を含めるために広範な検索に `--no-ignore` を追加 |
 
 ### 自動検出
@@ -136,9 +136,9 @@ GSD はプロジェクト設定を `.planning/config.json` に保存します。
 | 設定 | 型 | デフォルト | 説明 |
 |------|-----|-----------|------|
 | `hooks.context_warnings` | boolean | `true` | コンテキストモニターフックによるコンテキストウィンドウ使用量の警告を表示 |
-| `hooks.workflow_guard` | boolean | `false` | GSD ワークフローのコンテキスト外でファイル編集が行われた場合に警告（`/gsd-quick` または `/gsd-fast` の使用を推奨） |
+| `hooks.workflow_guard` | boolean | `false` | MSD ワークフローのコンテキスト外でファイル編集が行われた場合に警告（`/msd-quick` または `/msd-fast` の使用を推奨） |
 
-プロンプトインジェクションガードフック（`gsd-prompt-guard.js`）は常に有効であり、無効にすることはできません。これはワークフロートグルではなく、セキュリティ機能です。
+プロンプトインジェクションガードフック（`msd-prompt-guard.js`）は常に有効であり、無効にすることはできません。これはワークフロートグルではなく、セキュリティ機能です。
 
 ### プライベートプランニングのセットアップ
 
@@ -170,9 +170,9 @@ GSD はプロジェクト設定を `.planning/config.json` に保存します。
 | 設定 | 型 | デフォルト | 説明 |
 |------|-----|-----------|------|
 | `git.branching_strategy` | enum | `none` | `none`、`phase`、または `milestone` |
-| `git.phase_branch_template` | string | `gsd/phase-{phase}-{slug}` | phase 戦略のブランチ名テンプレート |
-| `git.milestone_branch_template` | string | `gsd/{milestone}-{slug}` | milestone 戦略のブランチ名テンプレート |
-| `git.quick_branch_template` | string or null | `null` | `/gsd-quick` タスク用のオプションのブランチ名テンプレート |
+| `git.phase_branch_template` | string | `msd/phase-{phase}-{slug}` | phase 戦略のブランチ名テンプレート |
+| `git.milestone_branch_template` | string | `msd/{milestone}-{slug}` | milestone 戦略のブランチ名テンプレート |
+| `git.quick_branch_template` | string or null | `null` | `/msd-quick` タスク用のオプションのブランチ名テンプレート |
 
 ### 戦略の比較
 
@@ -195,7 +195,7 @@ quick タスクのブランチ設定例：
 
 ```json
 "git": {
-  "quick_branch_template": "gsd/quick-{num}-{slug}"
+  "quick_branch_template": "msd/quick-{num}-{slug}"
 }
 ```
 
@@ -270,18 +270,18 @@ quick タスクのブランチ設定例：
 
 | エージェント | `quality` | `balanced` | `budget` | `inherit` |
 |------------|-----------|------------|----------|-----------|
-| gsd-planner | Opus | Opus | Sonnet | Inherit |
-| gsd-roadmapper | Opus | Sonnet | Sonnet | Inherit |
-| gsd-executor | Opus | Sonnet | Sonnet | Inherit |
-| gsd-phase-researcher | Opus | Sonnet | Haiku | Inherit |
-| gsd-project-researcher | Opus | Sonnet | Haiku | Inherit |
-| gsd-research-synthesizer | Sonnet | Sonnet | Haiku | Inherit |
-| gsd-debugger | Opus | Sonnet | Sonnet | Inherit |
-| gsd-codebase-mapper | Sonnet | Haiku | Haiku | Inherit |
-| gsd-verifier | Sonnet | Sonnet | Haiku | Inherit |
-| gsd-plan-checker | Sonnet | Sonnet | Haiku | Inherit |
-| gsd-integration-checker | Sonnet | Sonnet | Haiku | Inherit |
-| gsd-nyquist-auditor | Sonnet | Sonnet | Haiku | Inherit |
+| msd-planner | Opus | Opus | Sonnet | Inherit |
+| msd-roadmapper | Opus | Sonnet | Sonnet | Inherit |
+| msd-executor | Opus | Sonnet | Sonnet | Inherit |
+| msd-phase-researcher | Opus | Sonnet | Haiku | Inherit |
+| msd-project-researcher | Opus | Sonnet | Haiku | Inherit |
+| msd-research-synthesizer | Sonnet | Sonnet | Haiku | Inherit |
+| msd-debugger | Opus | Sonnet | Sonnet | Inherit |
+| msd-codebase-mapper | Sonnet | Haiku | Haiku | Inherit |
+| msd-verifier | Sonnet | Sonnet | Haiku | Inherit |
+| msd-plan-checker | Sonnet | Sonnet | Haiku | Inherit |
+| msd-integration-checker | Sonnet | Sonnet | Haiku | Inherit |
+| msd-nyquist-auditor | Sonnet | Sonnet | Haiku | Inherit |
 
 ### エージェントごとのオーバーライド
 
@@ -291,8 +291,8 @@ quick タスクのブランチ設定例：
 {
   "model_profile": "balanced",
   "model_overrides": {
-    "gsd-executor": "opus",
-    "gsd-planner": "haiku"
+    "msd-executor": "opus",
+    "msd-planner": "haiku"
   }
 }
 ```
@@ -301,7 +301,7 @@ quick タスクのブランチ設定例：
 
 ### 非 Claude ランタイム（Codex、OpenCode、Antigravity CLI、Kilo）
 
-GSD が非 Claude ランタイム向けにインストールされると、インストーラーは自動的に `~/.gsd/defaults.json` に `resolve_model_ids: "omit"` を設定します。これにより GSD はすべてのエージェントに対して空のモデルパラメータを返し、各エージェントはランタイムで設定されたモデルを使用します。デフォルトの場合、追加のセットアップは不要です。
+MSD が非 Claude ランタイム向けにインストールされると、インストーラーは自動的に `~/.msd/defaults.json` に `resolve_model_ids: "omit"` を設定します。これにより MSD はすべてのエージェントに対して空のモデルパラメータを返し、各エージェントはランタイムで設定されたモデルを使用します。デフォルトの場合、追加のセットアップは不要です。
 
 異なるエージェントに異なるモデルを使用させたい場合は、ランタイムが認識する完全修飾モデル ID で `model_overrides` を使用してください：
 
@@ -309,10 +309,10 @@ GSD が非 Claude ランタイム向けにインストールされると、イ�
 {
   "resolve_model_ids": "omit",
   "model_overrides": {
-    "gsd-planner": "o3",
-    "gsd-executor": "o4-mini",
-    "gsd-debugger": "o3",
-    "gsd-codebase-mapper": "o4-mini"
+    "msd-planner": "o3",
+    "msd-executor": "o4-mini",
+    "msd-debugger": "o3",
+    "msd-codebase-mapper": "o4-mini"
   }
 }
 ```
@@ -354,7 +354,7 @@ GSD が非 Claude ランタイム向けにインストールされると、イ�
 | `CLAUDE_CONFIG_DIR` | デフォルトの設定ディレクトリ（`~/.claude/`）をオーバーライド |
 | `GEMINI_API_KEY` | コンテキストモニターがフックイベント名を切り替えるために検出 |
 | `WSL_DISTRO_NAME` | インストーラーが WSL のパス処理のために検出 |
-| `GSD_SKIP_SCHEMA_CHECK` | スキーマドリフト検出をバイパス (v1.31) |
+| `MSD_SKIP_SCHEMA_CHECK` | スキーマドリフト検出をバイパス (v1.31) |
 
 ---
 
@@ -362,6 +362,6 @@ GSD が非 Claude ランタイム向けにインストールされると、イ�
 
 将来のプロジェクト向けにグローバルデフォルトとして設定を保存できます。
 
-**保存場所:** `~/.gsd/defaults.json`
+**保存場所:** `~/.msd/defaults.json`
 
-`/gsd-new-project` が新しい `config.json` を作成する際、グローバルデフォルトを読み込み、初期設定としてマージします。プロジェクトごとの設定は常にグローバル設定を上書きします。
+`/msd-new-project` が新しい `config.json` を作成する際、グローバルデフォルトを読み込み、初期設定としてマージします。プロジェクトごとの設定は常にグローバル設定を上書きします。

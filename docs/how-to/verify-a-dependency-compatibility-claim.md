@@ -2,9 +2,9 @@
 
 **Goal:** Turn a compatibility claim that came back `[ASSUMED]` — "this library does not support that runtime version" — into either a `[VERIFIED]` claim backed by a real probe, a `[CITED]` claim backed by an affirmative sentence in the vendor's own docs, or a decision you deliberately take without locking. The point is that an *absence* of metadata never becomes a constraint by default, so the version bound you end up pinning is the one the world actually imposes rather than the one a missing field seemed to imply.
 
-**Prerequisites:** A phase whose `/gsd-plan-phase` research pass has produced a RESEARCH.md. The absent-evidence provenance rule runs inside `gsd-phase-researcher` automatically — there is no flag and nothing to enable. You reach this guide because a claim you expected to be settled is tagged `[ASSUMED]` and `/gsd-discuss-phase` is asking you to confirm it before it can lock a decision.
+**Prerequisites:** A phase whose `/msd-plan-phase` research pass has produced a RESEARCH.md. The absent-evidence provenance rule runs inside `msd-phase-researcher` automatically — there is no flag and nothing to enable. You reach this guide because a claim you expected to be settled is tagged `[ASSUMED]` and `/msd-discuss-phase` is asking you to confirm it before it can lock a decision.
 
-For the rule itself and the other two provenance rules beside it, see [`/gsd-plan-phase` in COMMANDS.md](../COMMANDS.md#gsd-plan-phase). This guide covers only how to *act* on the claim.
+For the rule itself and the other two provenance rules beside it, see [`/msd-plan-phase` in COMMANDS.md](../COMMANDS.md#msd-plan-phase). This guide covers only how to *act* on the claim.
 
 ---
 
@@ -69,7 +69,7 @@ Record the result:
 
 Sometimes the probe is genuinely unavailable: no interpreter for that version, no reachable target host, no network in this environment. That is a normal outcome and the rule is built for it.
 
-Leave the claim `[ASSUMED]` and tell `/gsd-discuss-phase` to proceed without locking. The claim still reaches the planner and can still shape a plan — it simply cannot become a locked `CONTEXT.md` decision that downstream phases treat as settled. **A probe you cannot run costs you a confirmation checkpoint, not a blocked plan.**
+Leave the claim `[ASSUMED]` and tell `/msd-discuss-phase` to proceed without locking. The claim still reaches the planner and can still shape a plan — it simply cannot become a locked `CONTEXT.md` decision that downstream phases treat as settled. **A probe you cannot run costs you a confirmation checkpoint, not a blocked plan.**
 
 What you should *not* do is confirm the claim at the checkpoint to make the prompt go away. Confirming is you asserting the premise on your own authority; it will be treated as settled by every phase after this one, and the checkpoint is the last place anybody will look at it.
 
@@ -93,6 +93,6 @@ The failure this rule exists to prevent, from the report that prompted it ([#295
 
 ## Related
 
-- [`/gsd-plan-phase`](../COMMANDS.md#gsd-plan-phase) — the two sibling provenance rules: package-name legitimacy, and in-repo value citation
+- [`/msd-plan-phase`](../COMMANDS.md#msd-plan-phase) — the two sibling provenance rules: package-name legitimacy, and in-repo value citation
 - [Discuss a phase](discuss-a-phase.md) — where an `[ASSUMED]` claim reaches its confirmation checkpoint
-- [gsd-phase-researcher](../AGENTS.md#gsd-phase-researcher) — the agent that applies the rule
+- [msd-phase-researcher](../AGENTS.md#msd-phase-researcher) — the agent that applies the rule

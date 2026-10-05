@@ -5,10 +5,10 @@
  * scripts/validate-registry.cjs — CLI validator for the third-party
  * discoverability catalogs (issue #2182, plus #2904):
  *
- *   - docs/registries/capabilities.json  ("GSD Community Capability Registry")
- *   - docs/registries/eos.json           ("GSD EoS Registry", PR2 — optional
+ *   - docs/registries/capabilities.json  ("MSD Community Capability Registry")
+ *   - docs/registries/eos.json           ("MSD EoS Registry", PR2 — optional
  *     until that JSON file ships)
- *   - docs/registries/reviewers.json     ("GSD Reviewer Lane Registry",
+ *   - docs/registries/reviewers.json     ("MSD Reviewer Lane Registry",
  *     issue #2904 — optional until that JSON file ships)
  *
  * Validates each source's JSON array against the closed schema in

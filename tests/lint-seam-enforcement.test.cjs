@@ -9,8 +9,8 @@
  * injected fakes, so this test never depends on eslint.config.mjs or CONTEXT.md
  * shape churn — plus a final "real repo" integration block.
  *
- * Design:      .gsd/phase/feat-3626-context-seam-claim-gate/40-design.md
- * Test matrix: .gsd/phase/feat-3626-context-seam-claim-gate/50-test-matrix.md
+ * Design:      .msd/phase/feat-3626-context-seam-claim-gate/40-design.md
+ * Test matrix: .msd/phase/feat-3626-context-seam-claim-gate/50-test-matrix.md
  */
 
 const { test, describe } = require('node:test');
@@ -40,7 +40,7 @@ describe('lint-seam-enforcement: extractSeamFacts', () => {
   });
 
   test('row 13: an unrelated <NAME>.SEAM.<subkey>= line is NOT captured (anchored regex, not <id>.owns|enforced-by)', () => {
-    const text = '`WORKTREE.SEAM.files=[gsd-core/bin/lib/worktree-safety.cjs]`';
+    const text = '`WORKTREE.SEAM.files=[msd-core/bin/lib/worktree-safety.cjs]`';
     const { owns, enforcedBy } = extractSeamFacts(text);
     assert.equal(owns.size, 0);
     assert.equal(enforcedBy.size, 0);

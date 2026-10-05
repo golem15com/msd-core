@@ -1,7 +1,7 @@
 'use strict';
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
-const evalMod = require('../gsd-core/bin/lib/eval.cjs');
+const evalMod = require('../msd-core/bin/lib/eval.cjs');
 
 function capture(fn) {
   const orig = process.stdout.write;

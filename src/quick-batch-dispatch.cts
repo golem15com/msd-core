@@ -2,7 +2,7 @@
  * Quick-Batch Dispatch Core (#3676, Phase 4 of epic #3344 / ADR-1239
  * "Quick-batch binding").
  *
- * PURE decision logic for `/gsd:quick-batch`: argument validation, effective
+ * PURE decision logic for `/msd:quick-batch`: argument validation, effective
  * concurrency, deterministic merge ordering, spawn backpressure, and
  * failure/verification routing. This module answers "what should happen
  * next" — it NEVER performs `Agent()` dispatch, `git worktree` I/O, or writes
@@ -12,7 +12,7 @@
  *
  * Capacity and isolation are CALLER-SUPPLIED inputs here — the CLI layer
  * resolves those via the existing `dispatch-capacity`/`dispatch-isolation`
- * queries (`gsd-core/bin/gsd-tools.cjs`'s `routeDispatchCapacity`/
+ * queries (`msd-core/bin/msd-tools.cjs`'s `routeDispatchCapacity`/
  * `routeDispatchIsolation`); this module never re-derives that negotiation.
  *
  * The one exception to "never performs I/O" is `buildCleanupManifestEntry`,
@@ -20,10 +20,10 @@
  * parses it via the existing `parsePlanDocument` (`src/plan-document.cts`) —
  * no filesystem access happens inside this module.
  *
- * Design lock: `.gsd/phase/feat-3676-quick-batch-command-workflow/40-design.md`.
- * Test matrix: `.gsd/phase/feat-3676-quick-batch-command-workflow/50-test-matrix.md`.
+ * Design lock: `.msd/phase/feat-3676-quick-batch-command-workflow/40-design.md`.
+ * Test matrix: `.msd/phase/feat-3676-quick-batch-command-workflow/50-test-matrix.md`.
  *
- * ADR-457 build-at-publish: compiled by tsc to gsd-core/bin/lib/quick-batch-dispatch.cjs.
+ * ADR-457 build-at-publish: compiled by tsc to msd-core/bin/lib/quick-batch-dispatch.cjs.
  */
 
 import type { Result } from './write-set.cjs';
@@ -33,7 +33,7 @@ const { parsePlanDocument } = planDocumentMod;
 
 // ─── Argument validation (design rows 5,7-10,13-15) ────────────────────────
 
-/** Parsed, validated `/gsd:quick-batch` arguments. */
+/** Parsed, validated `/msd:quick-batch` arguments. */
 interface QuickBatchArgs {
   jobs: 'auto' | number;
   validate: boolean;
@@ -43,7 +43,7 @@ interface QuickBatchArgs {
 }
 
 /**
- * Validate `/gsd:quick-batch` CLI args BEFORE any dispatch. Rejects
+ * Validate `/msd:quick-batch` CLI args BEFORE any dispatch. Rejects
  * `--discuss`/`--full` outright (v1 exclusion, design rows 7-9,13-15 — a
  * mixed valid+rejected-flag invocation is still rejected: presence alone is
  * sufficient, regardless of other flags), and rejects a malformed `--jobs`
@@ -55,7 +55,7 @@ function parseQuickBatchArgs(args: string[]): Result<QuickBatchArgs> {
     return { ok: false, reason: 'quick-batch args must be an array' };
   }
   if (args.includes('--discuss')) {
-    return { ok: false, reason: 'quick-batch does not support --discuss in v1 — use /gsd:quick --discuss per item instead' };
+    return { ok: false, reason: 'quick-batch does not support --discuss in v1 — use /msd:quick --discuss per item instead' };
   }
   if (args.includes('--full')) {
     return { ok: false, reason: 'quick-batch does not support --full in v1' };
@@ -278,7 +278,7 @@ interface FilterAlreadyExecutedResult {
 
 /**
  * Crash-window duplicate-dispatch guard
- * (`.gsd/phase/feat-3677-quick-batch-hardening-acceptance/40-design.md` §1).
+ * (`.msd/phase/feat-3677-quick-batch-hardening-acceptance/40-design.md` §1).
  * `quick-batch resume`'s `eligible` is purely status/dependency-derived —
  * it has no awareness that an item already finished executing (a real
  * commit, `SUMMARY.md` written) before a coordinator crash left

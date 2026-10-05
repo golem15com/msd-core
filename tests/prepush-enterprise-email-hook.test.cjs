@@ -32,7 +32,7 @@ function writeMock(tmpDir, name, content) {
 
 describe('.githooks/pre-push enterprise email guard', () => {
   test('blocks push when any to-be-pushed commit matches local blocked regex', (t) => {
-    const tmpDir = createTempDir('gsd-prepush-hook-');
+    const tmpDir = createTempDir('msd-prepush-hook-');
     t.after(() => cleanup(tmpDir));
 
     const mockGit = writeMock(tmpDir, 'git', `#!/usr/bin/env bash
@@ -61,7 +61,7 @@ exit 1
         env: {
           ...process.env,
           GIT_OVERRIDE: mockGit,
-          GSD_BLOCKED_AUTHOR_REGEX: '@example-corp\\.com$',
+          MSD_BLOCKED_AUTHOR_REGEX: '@example-corp\\.com$',
         },
         input: 'refs/heads/pr refs-local-sha refs/heads/pr refs-remote-sha\n',
         timeoutMs: HOOK_FANOUT_TIMEOUT_MS,
@@ -71,7 +71,7 @@ exit 1
   });
 
   test('allows push when to-be-pushed commits are non-enterprise emails', (t) => {
-    const tmpDir = createTempDir('gsd-prepush-hook-');
+    const tmpDir = createTempDir('msd-prepush-hook-');
     t.after(() => cleanup(tmpDir));
 
     const mockGit = writeMock(tmpDir, 'git', `#!/usr/bin/env bash
@@ -94,7 +94,7 @@ exit 1
       env: {
         ...process.env,
         GIT_OVERRIDE: mockGit,
-        GSD_BLOCKED_AUTHOR_REGEX: '@example-corp\\.com$',
+        MSD_BLOCKED_AUTHOR_REGEX: '@example-corp\\.com$',
       },
       input: 'refs/heads/pr refs-local-sha refs/heads/pr refs-remote-sha\n',
       timeoutMs: HOOK_FANOUT_TIMEOUT_MS,

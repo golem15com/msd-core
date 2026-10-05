@@ -28,11 +28,11 @@
  * (`verify.cts:2233-2242`) via `PlanningSnapshot.cwd` — see `checkW027`'s own
  * comment below for the mechanism.
  *
- * Design: .gsd/phase/refactor-3309-health-diagnostic-rule-table/40-design.md
+ * Design: .msd/phase/refactor-3309-health-diagnostic-rule-table/40-design.md
  *
  * ADR-457 build-at-publish: source in
  * src/health-diagnostic-rules/worktree-health.cts, compiled to
- * gsd-core/bin/lib/health-diagnostic-rules/worktree-health.cjs (gitignored).
+ * msd-core/bin/lib/health-diagnostic-rules/worktree-health.cjs (gitignored).
  */
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports

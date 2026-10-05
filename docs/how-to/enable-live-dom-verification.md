@@ -1,6 +1,6 @@
 # How to enable live-DOM verification
 
-Let GSD open a real browser and check a phase's UI acceptance criteria against the live DOM —
+Let MSD open a real browser and check a phase's UI acceptance criteria against the live DOM —
 during execution, not only after it — without widening what the plan executor can reach.
 
 > **Default-off, and deliberately so.** A browser MCP server you configured for unrelated work
@@ -10,7 +10,7 @@ during execution, not only after it — without widening what the plan executor 
 
 **What you need:**
 
-- GSD installed with the `full` profile (the capability is `tier: full`).
+- MSD installed with the `full` profile (the capability is `tier: full`).
 - A browser MCP server registered in your runtime — either
   [`chrome-devtools-mcp`](https://github.com/ChromeDevTools/chrome-devtools-mcp) (exposes
   `mcp__chrome-devtools__*`) or Claude-in-Chrome (exposes `mcp__claude-in-chrome__*`).
@@ -22,17 +22,17 @@ during execution, not only after it — without widening what the plan executor 
 ## Step 1 — Turn the key on
 
 ```bash
-gsd-tools query config-set workflow.live_dom_uat true
+msd-tools query config-set workflow.live_dom_uat true
 ```
 
 Verify it took:
 
 ```bash
-gsd-tools query config-get workflow.live_dom_uat
+msd-tools query config-get workflow.live_dom_uat
 # → true
 ```
 
-That one key gates both halves: the `gsd-dom-verifier` step that runs after each execution
+That one key gates both halves: the `msd-dom-verifier` step that runs after each execution
 wave, and the extra browser families the orchestrator's own UI-verification step will consider.
 With it off, neither reaches a browser.
 
@@ -47,9 +47,9 @@ With it off, neither reaches a browser.
 The browser is already running for <dir>. Use --isolated to run multiple browser instances.
 ```
 
-GSD runs execution waves in parallel, so two verifiers can reach for one profile. **GSD cannot
+MSD runs execution waves in parallel, so two verifiers can reach for one profile. **MSD cannot
 fix this for you** — `--isolated` is a flag on *your* MCP server registration, not something
-GSD passes. Add it there:
+MSD passes. Add it there:
 
 ```jsonc
 {
@@ -72,7 +72,7 @@ lost the race, never a failed wave.
 
 ## Step 3 — Run a phase and read the report
 
-Execute normally. After each wave, `gsd-dom-verifier` writes
+Execute normally. After each wave, `msd-dom-verifier` writes
 `.planning/phases/<phase>/<n>-DOM-VERIFY.md`:
 
 ```markdown
@@ -114,8 +114,8 @@ found nothing to check.
 
 - **It never blocks.** The step is advisory by construction — it cannot fail a task, fail a
   wave, or stop a phase. Findings are findings; the executor still owns task outcomes.
-- **It does not widen the executor.** `gsd-executor` carries no browser tools in any
-  configuration. The browser reach lives in `gsd-dom-verifier` alone.
+- **It does not widen the executor.** `msd-executor` carries no browser tools in any
+  configuration. The browser reach lives in `msd-dom-verifier` alone.
 - **It does not sandbox the browser.** Once the key is on there is no domain allowlist and
   nothing inspects what a page fetched. Turn it on for projects where that is acceptable.
 - **It observes the DOM only.** No screenshot diffing, no accessibility audit, no performance
@@ -126,7 +126,7 @@ found nothing to check.
 ## Turning it back off
 
 ```bash
-gsd-tools query config-set workflow.live_dom_uat false
+msd-tools query config-set workflow.live_dom_uat false
 ```
 
 The capability resolves inactive immediately and the hook stops rendering. See

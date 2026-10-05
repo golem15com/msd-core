@@ -4,7 +4,7 @@
 // Per CONTRIBUTING.md exception matrix.
 
 /**
- * GSD Tools Tests - discuss-phase incremental checkpoint saves
+ * MSD Tools Tests - discuss-phase incremental checkpoint saves
  *
  * Validates that the discuss-phase workflow includes incremental
  * checkpoint logic to prevent answer loss on session interruption.
@@ -18,11 +18,11 @@ const fs = require('fs');
 const path = require('path');
 
 describe('discuss-phase incremental checkpoint saves (#1485)', () => {
-  const workflowPath = path.join(__dirname, '..', 'gsd-core', 'workflows', 'discuss-phase.md');
+  const workflowPath = path.join(__dirname, '..', 'msd-core', 'workflows', 'discuss-phase.md');
   // After the discuss-phase progressive-disclosure split (#717), checkpoint logic lives in the
   // default mode file and the JSON schema lives in the templates directory.
-  const defaultModePath = path.join(__dirname, '..', 'gsd-core', 'workflows', 'discuss-phase', 'modes', 'default.md');
-  const checkpointTplPath = path.join(__dirname, '..', 'gsd-core', 'workflows', 'discuss-phase', 'templates', 'checkpoint.json');
+  const defaultModePath = path.join(__dirname, '..', 'msd-core', 'workflows', 'discuss-phase', 'modes', 'default.md');
+  const checkpointTplPath = path.join(__dirname, '..', 'msd-core', 'workflows', 'discuss-phase', 'templates', 'checkpoint.json');
 
   function readAll() {
     // Fail loudly if any required source is missing — silent filtering would

@@ -1,7 +1,7 @@
 /**
  * Shared cross-process mutual-exclusion lock primitive — #1459 finding 4 + #1462 finding 1.
  *
- * A SINGLE hardened lockfile protocol shared by BOTH capability-lifecycle (the `.gsd/capabilities/.lock`
+ * A SINGLE hardened lockfile protocol shared by BOTH capability-lifecycle (the `.msd/capabilities/.lock`
  * mutation lock) and capability-consent (the consent-store `.consent.lock`). Before this extraction the
  * two locks had DIFFERENT, divergent steal policies: the lifecycle lock was hardened (#1462 — pid +
  * process-start-time identity + hard deadman, never steals a verified-live same-host holder), while the

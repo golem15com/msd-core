@@ -3,18 +3,18 @@
 const { describe, test, before, after, beforeEach, afterEach, mock } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { routeRoadmapCommand } = require('../gsd-core/bin/lib/roadmap-command-router.cjs');
-const roadmapUpgrade = require('../gsd-core/bin/lib/roadmap-upgrade.cjs');
+const { routeRoadmapCommand } = require('../msd-core/bin/lib/roadmap-command-router.cjs');
+const roadmapUpgrade = require('../msd-core/bin/lib/roadmap-upgrade.cjs');
 
 // These tests exercise router dispatch with a deterministic runtime context.
 let _prevWorkstream;
 before(() => {
-  _prevWorkstream = process.env.GSD_WORKSTREAM;
-  process.env.GSD_WORKSTREAM = 'test-unit';
+  _prevWorkstream = process.env.MSD_WORKSTREAM;
+  process.env.MSD_WORKSTREAM = 'test-unit';
 });
 after(() => {
-  if (_prevWorkstream === undefined) delete process.env.GSD_WORKSTREAM;
-  else process.env.GSD_WORKSTREAM = _prevWorkstream;
+  if (_prevWorkstream === undefined) delete process.env.MSD_WORKSTREAM;
+  else process.env.MSD_WORKSTREAM = _prevWorkstream;
 });
 
 describe('roadmap-command-router', () => {

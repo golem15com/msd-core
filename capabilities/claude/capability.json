@@ -7,7 +7,7 @@
   "tier": "core",
   "requires": [],
   "engines": {
-    "gsd": ">=1.6.0"
+    "msd": ">=1.6.0"
   },
   "runtime": {
     "configHome": {
@@ -24,7 +24,7 @@
         {
           "kind": "skills",
           "destSubpath": "skills",
-          "prefix": "gsd-",
+          "prefix": "msd-",
           "nesting": "flat",
           "recursive": false,
           "converter": "convertClaudeCommandToClaudeSkill"
@@ -32,7 +32,7 @@
         {
           "kind": "agents",
           "destSubpath": "agents",
-          "prefix": "gsd-",
+          "prefix": "msd-",
           "nesting": "flat",
           "recursive": false,
           "converter": null
@@ -42,7 +42,7 @@
         {
           "kind": "commands",
           "destSubpath": "commands",
-          "prefix": "gsd-",
+          "prefix": "msd-",
           "nesting": "flat",
           "recursive": false,
           "converter": null
@@ -50,7 +50,7 @@
         {
           "kind": "agents",
           "destSubpath": "agents",
-          "prefix": "gsd-",
+          "prefix": "msd-",
           "nesting": "flat",
           "recursive": false,
           "converter": null
@@ -105,15 +105,15 @@
         "local": "settings.local.json",
         "global": "settings.json"
       },
-      "sourceMarkerFile": ".gsd-source",
+      "sourceMarkerFile": ".msd-source",
       "agentFrontmatterExtensions": [
         "effort"
       ],
       "ownsClaudePaths": true,
       "nativeModelAliases": true,
       "skillsGlobalOnboarding": true,
-      "legacyCommandsGsdInstallMigration": true,
-      "legacyCommandsGsdUninstall": "global",
+      "legacyCommandsMsdInstallMigration": true,
+      "legacyCommandsMsdUninstall": "global",
       "hyphenNameAgentBody": true
     }
   },

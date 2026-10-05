@@ -4,11 +4,11 @@
  * pi imperative reference host — ADR-1239 Phase D / #1682 Slice 3.
  *
  * Proves the Programmatic-CLI reference binding for pi via the ExtensionAPI
- * imperative adapter (#1682 AC: "invoke gsd tools/commands in pi via the
+ * imperative adapter (#1682 AC: "invoke msd tools/commands in pi via the
  * ExtensionAPI imperative adapter"):
  *   1. createImperativeAdapter({runtime:'pi'}) classifies as imperative + composes the registry.
  *   2. pi's axes (imperative + bun) classify as 'programmatic-cli' (the reference profile).
- *   3. the reference pi host-plugin binds GSD via ExtensionAPI (registers command + tool + event).
+ *   3. the reference pi host-plugin binds MSD via ExtensionAPI (registers command + tool + event).
  *
  * Full `--pi` installable-runtime integration shipped in #2102 Stage 1
  * (capabilities/pi/capability.json + bin/install.js wiring + golden parity
@@ -19,9 +19,9 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { createImperativeAdapter } = require('../gsd-core/bin/lib/adapter-imperative.cjs');
-const { profileOf } = require('../gsd-core/bin/lib/host-integration.cjs');
-const gsdPiPlugin = require('./fixtures/pi-host-plugin.cjs');
+const { createImperativeAdapter } = require('../msd-core/bin/lib/adapter-imperative.cjs');
+const { profileOf } = require('../msd-core/bin/lib/host-integration.cjs');
+const msdPiPlugin = require('./fixtures/pi-host-plugin.cjs');
 
 // Mock pi ExtensionAPI: records registrations so the plugin is testable without
 // a live pi runtime. Records the full command/tool definitions (not just
@@ -53,11 +53,11 @@ test('pi axes classify as the programmatic-cli reference profile', () => {
   assert.notEqual(profileOf({ embeddingMode: 'imperative', runtime: 'bun' }), 'ide');
 });
 
-test('the pi reference host-plugin binds GSD via the ExtensionAPI (command + tool + event)', () => {
+test('the pi reference host-plugin binds MSD via the ExtensionAPI (command + tool + event)', () => {
   const pi = mockPi();
-  gsdPiPlugin(pi);
-  assert.ok(pi._recorded.commands.includes('gsd'), 'registers the /gsd command');
-  assert.ok(pi._recorded.tools.includes('gsd_invoke'), 'registers the gsd_invoke tool');
+  msdPiPlugin(pi);
+  assert.ok(pi._recorded.commands.includes('msd'), 'registers the /msd command');
+  assert.ok(pi._recorded.tools.includes('msd_invoke'), 'registers the msd_invoke tool');
   assert.ok(pi._recorded.events.includes('tool_call'), 'subscribes to the tool_call event');
 });
 
@@ -66,23 +66,23 @@ test('the pi reference host-plugin binds GSD via the ExtensionAPI (command + too
 // a 5-arg `execute(toolCallId, params, signal, onUpdate, ctx)` for
 // registerTool. Locks the shape so a future drift back to the wrong contract
 // is a visible test failure.
-test('the /gsd command registers a handler(args, ctx) — not execute(ctx)', () => {
+test('the /msd command registers a handler(args, ctx) — not execute(ctx)', () => {
   const pi = mockPi();
-  gsdPiPlugin(pi);
-  const def = pi._recorded.commandDefs['gsd'];
+  msdPiPlugin(pi);
+  const def = pi._recorded.commandDefs['msd'];
   assert.equal(typeof def.handler, 'function', 'registerCommand takes handler(args, ctx), pi\'s real ExtensionAPI shape');
   assert.equal(def.execute, undefined, 'must not use the wrong execute(ctx) shape');
 });
 
-test('the gsd_invoke tool registers a 5-arg execute(toolCallId, params, signal, onUpdate, ctx)', () => {
+test('the msd_invoke tool registers a 5-arg execute(toolCallId, params, signal, onUpdate, ctx)', () => {
   const pi = mockPi();
-  gsdPiPlugin(pi);
-  const def = pi._recorded.toolDefs['gsd_invoke'];
+  msdPiPlugin(pi);
+  const def = pi._recorded.toolDefs['msd_invoke'];
   assert.equal(typeof def.execute, 'function');
-  assert.equal(def.execute.length, 5, 'gsd_invoke.execute must declare pi\'s real 5-arg tool-execute signature');
+  assert.equal(def.execute.length, 5, 'msd_invoke.execute must declare pi\'s real 5-arg tool-execute signature');
 });
 
-test('gsdPiPlugin throws if the pi ExtensionAPI is not provided (fail-closed)', () => {
-  assert.throws(() => gsdPiPlugin(null), /ExtensionAPI is required/);
-  assert.throws(() => gsdPiPlugin(undefined), /ExtensionAPI is required/);
+test('msdPiPlugin throws if the pi ExtensionAPI is not provided (fail-closed)', () => {
+  assert.throws(() => msdPiPlugin(null), /ExtensionAPI is required/);
+  assert.throws(() => msdPiPlugin(undefined), /ExtensionAPI is required/);
 });

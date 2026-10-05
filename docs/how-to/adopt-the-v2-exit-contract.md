@@ -1,6 +1,6 @@
 # How to adopt the v2 exit contract
 
-`gsd-tools` runs, by default, under exit-contract **`v1`** — every observable exit code is
+`msd-tools` runs, by default, under exit-contract **`v1`** — every observable exit code is
 byte-identical to every prior release. **`v2`** is an opt-in projection, per
 [ADR-3889](../adr/3889-process-exit-contract.md) §4, that turns a small set of previously
 same-looking outcomes into distinct, non-zero exit codes a CI gate can branch on without parsing
@@ -9,7 +9,7 @@ today treats "any non-zero exit" as fatal.
 
 ## Should you turn this on?
 
-Turn it on if a script or CI gate wraps `gsd-tools` and needs to tell "ran fine", "you called it
+Turn it on if a script or CI gate wraps `msd-tools` and needs to tell "ran fine", "you called it
 wrong", "there was nothing to find", "a prerequisite was missing", "it crashed", and "it ran but is
 reporting a condition in its payload" apart **from the exit code alone**, instead of parsing JSON on
 stdout to find out. If your caller only ever needs pass/fail, `v1` already gives you that — there is
@@ -22,14 +22,14 @@ given in the same invocation.
 
 ```bash
 # Per-invocation (preferred in test code and one-off scripts):
-node gsd-tools.cjs --exit-contract=v2 state validate --strict
+node msd-tools.cjs --exit-contract=v2 state validate --strict
 
 # Process-wide (preferred for CI and shell wrappers):
-export GSD_EXIT_CONTRACT=v2
-gsd-tools state validate --strict
+export MSD_EXIT_CONTRACT=v2
+msd-tools state validate --strict
 ```
 
-The flag works in any argv position — before the subcommand or after it — and `gsd-tools` strips
+The flag works in any argv position — before the subcommand or after it — and `msd-tools` strips
 it before dispatch, exactly as it already does for `--json-errors`.
 
 Only the exact lowercase tokens `v1`/`v2` are accepted. Anything else present — a typo, `V2`,
@@ -38,13 +38,13 @@ a selector for a contract whose whole point is "nothing fails with success" must
 open. That throw surfaces as a stack trace at exit `1`, not as a tidy `USAGE` `64`, and that is
 deliberate: the failure is *the version being unresolvable*, so there is no contract version yet
 under which to project a code. Loud and coarse beats quiet and wrong. An empty
-`GSD_EXIT_CONTRACT=` (nothing after the `=`) reads as **unset**, not as an explicit selection, so a
+`MSD_EXIT_CONTRACT=` (nothing after the `=`) reads as **unset**, not as an explicit selection, so a
 shell that exports it empty still gets `v1`.
 
 ## Step 2 — read the code table
 
 `v2` projects a declared outcome through one generated registry
-(`gsd-core/bin/lib/exit-code-registry.cjs`). Every code below is stable and machine-checked; do not
+(`msd-core/bin/lib/exit-code-registry.cjs`). Every code below is stable and machine-checked; do not
 hardcode the integers in your own scripts — call `exitCodeFor(name)` if you are writing Node, or
 just compare against the number after reading it here once.
 
@@ -58,14 +58,14 @@ just compare against the number after reading it here once.
 | `70` | `INTERNAL` | Self-failure — the run itself broke (crash, timeout, killed subprocess), not its inputs. |
 | `80` | `DEGRADED` | Ran to completion and is **reporting a condition through its result payload**, not failing as a process. |
 
-`2` is reserved to the Claude Code hook-protocol deny and is never produced by `gsd-tools` itself —
+`2` is reserved to the Claude Code hook-protocol deny and is never produced by `msd-tools` itself —
 you will not see it from a CLI invocation.
 
 ## Step 3 — understand `80` specifically
 
 `80` (`DEGRADED`) is the one code most CI authors get wrong, because it is the one code where "ran
 to completion" and "found a problem" are the same event. It fires when a command's JSON payload
-carries a **serializable** `error` key — for example `gsd-tools state-snapshot` in a project with
+carries a **serializable** `error` key — for example `msd-tools state-snapshot` in a project with
 no `STATE.md` returns `{"error": "STATE.md not found"}`. Under `v1` that exits `0`; under `v2` it
 exits `80`.
 
@@ -82,8 +82,8 @@ diagnosed.
 The naive shell form,
 
 ```sh
-if ! gsd-tools state-snapshot > snap.json; then
-  echo "gsd-tools failed" >&2
+if ! msd-tools state-snapshot > snap.json; then
+  echo "msd-tools failed" >&2
   exit 1
 fi
 ```
@@ -95,7 +95,7 @@ still hard-fail on `USAGE`/`UNAVAILABLE`/`INTERNAL`":
 
 ```sh
 set +e
-gsd-tools --exit-contract=v2 state-snapshot > snap.json
+msd-tools --exit-contract=v2 state-snapshot > snap.json
 code=$?
 set -e
 
@@ -103,10 +103,10 @@ case "$code" in
   0)   ;;                                            # PASS
   80)  echo "degraded result — inspect snap.json" >&2 ;;  # ran, reported a condition — your call whether this gates the pipeline
   64|66|69|70)
-       echo "gsd-tools failed (exit $code)" >&2
+       echo "msd-tools failed (exit $code)" >&2
        exit 1
        ;;
-  *)   echo "gsd-tools failed (unrecognized exit $code)" >&2
+  *)   echo "msd-tools failed (unrecognized exit $code)" >&2
        exit 1
        ;;
 esac

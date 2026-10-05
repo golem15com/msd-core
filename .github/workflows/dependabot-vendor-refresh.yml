@@ -1,6 +1,6 @@
 name: Dependabot Vendor Refresh
 
-# #4573: scripts/lint-vendored-deps.cjs gates gsd-core/bin/lib/vendor/{js-yaml.cjs,re2js.cjs}
+# #4573: scripts/lint-vendored-deps.cjs gates msd-core/bin/lib/vendor/{js-yaml.cjs,re2js.cjs}
 # for byte-freshness against node_modules, and requires package.json's
 # devDependencies pin to literally match the installed version. Dependabot
 # regularly opens lockfile-only PRs that bump these packages within the
@@ -29,7 +29,7 @@ name: Dependabot Vendor Refresh
 # checkout below pins `ref` to the PR head SHA of that same-repo branch.
 #
 # Why pushing here is not a bypass of the real check: the push (via
-# GSD_BOT_PR_TOKEN, falling back to GITHUB_TOKEN — see
+# MSD_BOT_PR_TOKEN, falling back to GITHUB_TOKEN — see
 # auto-backmerge.yml's "Open or update PR" step for the same fallback
 # pattern) lands a new commit on the PR branch, which re-triggers this
 # workflow's own `synchronize` trigger AND the `pull_request: synchronize`
@@ -71,7 +71,7 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
         with:
           ref: ${{ github.event.pull_request.head.sha }}
-          token: ${{ secrets.GSD_BOT_PR_TOKEN || secrets.GITHUB_TOKEN }}
+          token: ${{ secrets.MSD_BOT_PR_TOKEN || secrets.GITHUB_TOKEN }}
           persist-credentials: false
 
       - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f  # v6.3.0
@@ -101,12 +101,12 @@ jobs:
       - name: Commit and push the mechanical refresh
         if: steps.fix.outputs.exit_code == '0' && steps.diff.outputs.dirty == 'true'
         env:
-          GH_TOKEN: ${{ secrets.GSD_BOT_PR_TOKEN || secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.MSD_BOT_PR_TOKEN || secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A -- gsd-core/bin/lib/vendor package.json
+          git add -A -- msd-core/bin/lib/vendor package.json
           git commit -m "chore: refresh vendored deps to match dependency bump"
           git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
           git push origin HEAD:${{ github.head_ref }}

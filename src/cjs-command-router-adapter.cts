@@ -1,7 +1,7 @@
 /**
  * CJS Command Router Adapter Module
  *
- * Compatibility routing for gsd-tools.cjs command families. Uses generated
+ * Compatibility routing for msd-tools.cjs command families. Uses generated
  * command metadata for availability and small family-local argument shapers for
  * CJS handler calls.
  *
@@ -14,7 +14,7 @@
 import commandRoutingHub = require('./command-routing-hub.cjs');
 const { createHub, ERROR_KINDS } = commandRoutingHub;
 // #2620 (ADR-0174 §6): the Hub defaults to a no-op logger and the live CLI
-// dispatch path never injected the reference DispatchLogger, so GSD_AUDIT and
+// dispatch path never injected the reference DispatchLogger, so MSD_AUDIT and
 // config.audit.enabled were inert. Inject the reference logger ONLY when
 // observability is opt-in enabled; when off, inject nothing so the Hub stays
 // byte-for-byte silent (preserving the default dispatch output contract, incl.
@@ -162,7 +162,7 @@ function routeHubCommandFamily({
   if (result.ok) return;
   if (result.kind === ERROR_KINDS.UnknownCommand) {
     // Phase 2 (#1646): pass SDK_UNKNOWN_COMMAND as the second arg so the
-    // JSON-error envelope (GSD_JSON_ERRORS=1) preserves the typed reason
+    // JSON-error envelope (MSD_JSON_ERRORS=1) preserves the typed reason
     // for downstream consumers. Additive for host routers (their existing
     // one-arg `error` callbacks ignore the second arg); required for
     // capability routers whose tests assert on `reason === 'sdk_unknown_command'`.
@@ -172,7 +172,7 @@ function routeHubCommandFamily({
   if (result.kind === ERROR_KINDS.InvalidArgs) {
     // Amendment #1642 (#1644): when the handler provided exitReason, pass it
     // as the second arg to error() so the JSON-error envelope
-    // (GSD_JSON_ERRORS=1) preserves the typed ERROR_REASON value for
+    // (MSD_JSON_ERRORS=1) preserves the typed ERROR_REASON value for
     // downstream consumers. When exitReason is absent, call error(msg) with
     // exactly one arg — byte-identical with prior behavior.
     const invalidArgs = result as { reason: string; exitReason?: string };

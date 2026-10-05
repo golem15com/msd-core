@@ -1,17 +1,17 @@
 'use strict';
 
 /**
- * Dedicated coverage for src/secrets.cts (compiled to gsd-core/bin/lib/secrets.cjs).
+ * Dedicated coverage for src/secrets.cts (compiled to msd-core/bin/lib/secrets.cjs).
  * Closes #3322 (H8 of epic #3053): the module previously had one incidental masking
  * assertion (landed via #2299) exercising only the >8-char branch; the s.length < 8
- * reveal boundary was uncovered. See .gsd/phase/test-3322-secrets-reveal-boundary-coverage/
+ * reveal boundary was uncovered. See .msd/phase/test-3322-secrets-reveal-boundary-coverage/
  * for the design rationale and full test matrix.
  */
 
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { maskSecret, isSecretKey, maskIfSecret } = require('../gsd-core/bin/lib/secrets.cjs');
+const { maskSecret, isSecretKey, maskIfSecret } = require('../msd-core/bin/lib/secrets.cjs');
 
 describe('maskSecret — unset triad', () => {
   test('maskSecretReturnsUnsetForNull', () => {

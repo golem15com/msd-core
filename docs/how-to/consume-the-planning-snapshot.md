@@ -1,6 +1,6 @@
 # Consume the planning snapshot
 
-You are building something that needs to know where a GSD project stands —
+You are building something that needs to know where a MSD project stands —
 a dashboard, a status page, a harness UI, a bot that comments on a pull request.
 `planning inspect` gives you that as one JSON document, so you never have to
 parse `ROADMAP.md`, `REQUIREMENTS.md`, `*-PLAN.md`, or `*-SUMMARY.md` yourself.
@@ -11,30 +11,30 @@ apart from **"could not look."**
 
 ## Before you start
 
-You need `gsd-tools` on the machine, and a project directory containing
+You need `msd-tools` on the machine, and a project directory containing
 `.planning/`. Nothing has to be enabled or configured — the command is read-only
 and always available.
 
 ## 1. Get a snapshot
 
 ```bash
-gsd-tools query planning inspect
+msd-tools query planning inspect
 ```
 
 The dotted form is identical, if that reads better in your code:
 
 ```bash
-gsd-tools query planning.inspect
+msd-tools query planning.inspect
 ```
 
 The command takes no arguments. If you pass one, it fails loudly rather than
 ignoring it — see [Troubleshooting](#troubleshooting).
 
 To inspect a project other than your current directory, use the global `--cwd`
-flag, which every `gsd-tools` command accepts:
+flag, which every `msd-tools` command accepts:
 
 ```bash
-gsd-tools query planning inspect --cwd /path/to/project
+msd-tools query planning inspect --cwd /path/to/project
 ```
 
 ## 2. Check the schema version first
@@ -167,9 +167,9 @@ An empty `diagnostics[]` means every value in the snapshot is a real answer.
 
 ## 8. Handle a large payload
 
-On a big project the JSON can exceed the ~50 KB console limit. `gsd-tools`
+On a big project the JSON can exceed the ~50 KB console limit. `msd-tools`
 handles this for you: it writes to a temp file and resolves the reference before
-writing to stdout, so you always receive JSON. If you are invoking `gsd-tools`
+writing to stdout, so you always receive JSON. If you are invoking `msd-tools`
 through a shell wrapper that captures stdout directly, no special handling is
 needed.
 
@@ -184,7 +184,7 @@ ignoring them — silently returning an unscoped snapshot to a caller who asked
 for a scoped one would be worse. Filter the `phases[]` array on your side.
 
 **Everything is `unknown` and `diagnostics[0].code` is `planning_root_absent`**
-You are not in a GSD project directory. Use `--cwd`, or `cd` first.
+You are not in a MSD project directory. Use `--cwd`, or `cd` first.
 
 **A phase you expect is missing from `phases[]`**
 Check `orphan_phase_dirs[]`. `phases[]` is scoped to the phases the current

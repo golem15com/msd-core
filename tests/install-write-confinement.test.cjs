@@ -18,7 +18,7 @@ const path = require('node:path');
 
 const { cleanup } = require('./helpers.cjs');
 
-process.env['GSD_TEST_MODE'] = '1';
+process.env['MSD_TEST_MODE'] = '1';
 const {
   copyWithPathReplacement,
   installCodexConfig,
@@ -29,23 +29,23 @@ const {
 } = require('../bin/install.js');
 const {
   _copyStaged,
-} = require('../gsd-core/bin/lib/install-engine.cjs');
+} = require('../msd-core/bin/lib/install-engine.cjs');
 
 // #2875 (epic #2866 Phase 6): user-artifact-staging confinement rows (E1-E5).
 // Top-level (not inside any of the folded `__foldDescribe` sections below,
 // which each scope their own requires to their own closure).
 const {
   assertDestWithinConfigHome: _uasAssertDestWithinConfigHome,
-} = require('../gsd-core/bin/lib/runtime-artifact-install-plan.cjs');
+} = require('../msd-core/bin/lib/runtime-artifact-install-plan.cjs');
 const {
   _resolveUserArtifactStagingRoot,
   _tryResolveUserArtifactStagingRoot,
-} = require('../gsd-core/bin/lib/install-engine.cjs');
+} = require('../msd-core/bin/lib/install-engine.cjs');
 const {
   recoverOrphanedUserArtifacts,
   stageUserArtifacts,
   restoreStagedUserArtifacts,
-} = require('../gsd-core/bin/lib/user-artifact-staging.cjs');
+} = require('../msd-core/bin/lib/user-artifact-staging.cjs');
 
 // ---------------------------------------------------------------------------
 // copyWithPathReplacement
@@ -53,9 +53,9 @@ const {
 
 describe('copyWithPathReplacement write-confinement', () => {
   test('1. happy path: file is written under confinementRoot', () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-cwpr-happy-'));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-cwpr-happy-'));
     try {
-      const srcDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-cwpr-src-'));
+      const srcDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-cwpr-src-'));
       try {
         fs.writeFileSync(path.join(srcDir, 'test.md'), '---\nname: test\n---\nbody\n', 'utf8');
         const destDir = path.join(root, 'sub', 'dest');
@@ -76,11 +76,11 @@ describe('copyWithPathReplacement write-confinement', () => {
   });
 
   test('2. escape rejected: destDir outside confinementRoot → throws, nothing written at escape path', () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-cwpr-root-'));
-    const escapeName = 'gsd-cwpr-escape-' + Date.now();
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-cwpr-root-'));
+    const escapeName = 'msd-cwpr-escape-' + Date.now();
     const escapePath = path.join(os.tmpdir(), escapeName);
     try {
-      const srcDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-cwpr-src2-'));
+      const srcDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-cwpr-src2-'));
       try {
         fs.writeFileSync(path.join(srcDir, 'evil.md'), '# evil\n', 'utf8');
         // destDir resolves outside root via parent traversal
@@ -102,9 +102,9 @@ describe('copyWithPathReplacement write-confinement', () => {
   });
 
   test('3. dest === root rejected: throws when destDir equals confinementRoot', () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-cwpr-eqroot-'));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-cwpr-eqroot-'));
     try {
-      const srcDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-cwpr-src3-'));
+      const srcDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-cwpr-src3-'));
       try {
         fs.writeFileSync(path.join(srcDir, 'x.md'), '# x\n', 'utf8');
         assert.throws(
@@ -120,9 +120,9 @@ describe('copyWithPathReplacement write-confinement', () => {
   });
 
   test('4. fail-closed: omitting confinementRoot throws with descriptive message', () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-cwpr-fc-'));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-cwpr-fc-'));
     try {
-      const srcDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-cwpr-src4-'));
+      const srcDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-cwpr-src4-'));
       try {
         fs.writeFileSync(path.join(srcDir, 'y.md'), '# y\n', 'utf8');
         const destDir = path.join(root, 'sub');
@@ -139,10 +139,10 @@ describe('copyWithPathReplacement write-confinement', () => {
   });
 
   test('5. symlink escape: destDir via symlink outside root → throws', (t) => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-cwpr-syml-'));
-    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-cwpr-out-'));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-cwpr-syml-'));
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-cwpr-out-'));
     try {
-      const srcDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-cwpr-src5-'));
+      const srcDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-cwpr-src5-'));
       try {
         fs.writeFileSync(path.join(srcDir, 'z.md'), '# z\n', 'utf8');
         const linkPath = path.join(root, 'link');
@@ -178,20 +178,20 @@ describe('copyWithPathReplacement write-confinement', () => {
 
 describe('installCodexConfig write-confinement', () => {
   test('6. happy path: config.toml and agents/<name>.toml written under targetDir', () => {
-    const targetDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-icc-happy-'));
+    const targetDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-icc-happy-'));
     try {
-      const agentsSrc = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-icc-src-'));
+      const agentsSrc = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-icc-src-'));
       try {
         // Minimal valid agent frontmatter
         fs.writeFileSync(
-          path.join(agentsSrc, 'gsd-foo.md'),
-          '---\nname: gsd-foo\ndescription: x\n---\nbody\n',
+          path.join(agentsSrc, 'msd-foo.md'),
+          '---\nname: msd-foo\ndescription: x\n---\nbody\n',
           'utf8',
         );
         const count = installCodexConfig(targetDir, agentsSrc);
         assert.strictEqual(count, 1, 'must return count of 1 agent processed');
         assert.ok(fs.existsSync(path.join(targetDir, 'config.toml')), 'config.toml must exist under targetDir');
-        assert.ok(fs.existsSync(path.join(targetDir, 'agents', 'gsd-foo.toml')), 'agents/gsd-foo.toml must exist under targetDir');
+        assert.ok(fs.existsSync(path.join(targetDir, 'agents', 'msd-foo.toml')), 'agents/msd-foo.toml must exist under targetDir');
       } finally {
         cleanup(agentsSrc);
       }
@@ -201,7 +201,7 @@ describe('installCodexConfig write-confinement', () => {
   });
 
   test('7a. name-injection rejected: frontmatter name "../../evil" must throw, nothing written at escape', () => {
-    const targetDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-icc-inj-'));
+    const targetDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-icc-inj-'));
     // Use a unique escape name derived from the targetDir basename so the escape
     // path can never collide with pre-existing files in os.tmpdir().
     // agentsTomlDir = resolve(targetDir, 'agents'); ../../<escapeName>.toml from
@@ -209,10 +209,10 @@ describe('installCodexConfig write-confinement', () => {
     const escapeName = path.basename(targetDir) + '-escape';
     const escapePath = path.join(path.dirname(targetDir), escapeName + '.toml');
     try {
-      const agentsSrc = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-icc-src-inj-'));
+      const agentsSrc = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-icc-src-inj-'));
       try {
         fs.writeFileSync(
-          path.join(agentsSrc, 'gsd-evil.md'),
+          path.join(agentsSrc, 'msd-evil.md'),
           `---\nname: ../../${escapeName}\ndescription: injected\n---\nbody\n`,
           'utf8',
         );
@@ -239,12 +239,12 @@ describe('installCodexConfig write-confinement', () => {
     // Both must throw regardless of whether they escape targetDir.
 
     // Case A: "../config" — would clobber config.toml, must throw.
-    const targetDirA = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-icc-inj2a-'));
+    const targetDirA = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-icc-inj2a-'));
     try {
-      const agentsSrcA = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-icc-src-inj2a-'));
+      const agentsSrcA = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-icc-src-inj2a-'));
       try {
         fs.writeFileSync(
-          path.join(agentsSrcA, 'gsd-clobber.md'),
+          path.join(agentsSrcA, 'msd-clobber.md'),
           '---\nname: ../config\ndescription: clobber attempt\n---\nbody\n',
           'utf8',
         );
@@ -261,12 +261,12 @@ describe('installCodexConfig write-confinement', () => {
     }
 
     // Case B: "../evil" — escapes agents/, must throw (new behavior with agentsTomlDir root).
-    const targetDirB = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-icc-inj2b-'));
+    const targetDirB = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-icc-inj2b-'));
     try {
-      const agentsSrcB = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-icc-src-inj2b-'));
+      const agentsSrcB = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-icc-src-inj2b-'));
       try {
         fs.writeFileSync(
-          path.join(agentsSrcB, 'gsd-up.md'),
+          path.join(agentsSrcB, 'msd-up.md'),
           '---\nname: ../up-escape-attempt\ndescription: boundary test\n---\nbody\n',
           'utf8',
         );
@@ -283,12 +283,12 @@ describe('installCodexConfig write-confinement', () => {
     }
 
     // Case C: "../../evil" still throws (escapes both agents/ and targetDir).
-    const targetDirC = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-icc-inj2c-'));
+    const targetDirC = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-icc-inj2c-'));
     try {
-      const agentsSrcC = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-icc-src-inj2c-'));
+      const agentsSrcC = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-icc-src-inj2c-'));
       try {
         fs.writeFileSync(
-          path.join(agentsSrcC, 'gsd-deep.md'),
+          path.join(agentsSrcC, 'msd-deep.md'),
           '---\nname: ../../deep-escape\ndescription: deep escape\n---\nbody\n',
           'utf8',
         );
@@ -305,14 +305,14 @@ describe('installCodexConfig write-confinement', () => {
   });
 
   test('10. symlink-escape: agents/ is a symlink outside targetDir → throws', (t) => {
-    const targetDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-icc-syml-'));
-    const outsideDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-icc-syml-out-'));
+    const targetDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-icc-syml-'));
+    const outsideDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-icc-syml-out-'));
     try {
-      const agentsSrc = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-icc-syml-src-'));
+      const agentsSrc = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-icc-syml-src-'));
       try {
         fs.writeFileSync(
-          path.join(agentsSrc, 'gsd-foo.md'),
-          '---\nname: gsd-foo\ndescription: x\n---\nbody\n',
+          path.join(agentsSrc, 'msd-foo.md'),
+          '---\nname: msd-foo\ndescription: x\n---\nbody\n',
           'utf8',
         );
         const agentsLink = path.join(targetDir, 'agents');
@@ -346,13 +346,13 @@ describe('installCodexConfig write-confinement', () => {
 
 describe('_copyStaged write-confinement', () => {
   test('8. escape rejected (regression): destDir escaping configDir → throws', () => {
-    const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-cs-cfg-'));
-    const stagedDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-cs-staged-'));
-    const outsideDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-cs-outside-'));
+    const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-cs-cfg-'));
+    const stagedDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-cs-staged-'));
+    const outsideDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-cs-outside-'));
     try {
       fs.writeFileSync(path.join(stagedDir, 'help.md'), '# help\n', 'utf8');
       assert.throws(
-        () => _copyStaged(stagedDir, outsideDir, { kind: 'commands', destSubpath: 'commands', prefix: 'gsd-' }, configDir),
+        () => _copyStaged(stagedDir, outsideDir, { kind: 'commands', destSubpath: 'commands', prefix: 'msd-' }, configDir),
         /escap|strict subpath|refusing|configHome/i,
       );
     } finally {
@@ -363,9 +363,9 @@ describe('_copyStaged write-confinement', () => {
   });
 
   test('9. symlink escape rejected: destDir containing symlink to outside → throws', (t) => {
-    const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-cs-syml-'));
-    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-cs-syml-out-'));
-    const stagedDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-cs-staged2-'));
+    const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-cs-syml-'));
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-cs-syml-out-'));
+    const stagedDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-cs-staged2-'));
     try {
       fs.writeFileSync(path.join(stagedDir, 'help.md'), '# help\n', 'utf8');
       const linkPath = path.join(configDir, 'link');
@@ -378,7 +378,7 @@ describe('_copyStaged write-confinement', () => {
       }
       const destDir = path.join(linkPath, 'sub');
       assert.throws(
-        () => _copyStaged(stagedDir, destDir, { kind: 'commands', destSubpath: 'commands/link/sub', prefix: 'gsd-' }, configDir),
+        () => _copyStaged(stagedDir, destDir, { kind: 'commands', destSubpath: 'commands/link/sub', prefix: 'msd-' }, configDir),
         /symlink|escap|confinement|install root/i,
       );
       assert.strictEqual(fs.readdirSync(outside).length, 0, 'must not have written to outside dir');
@@ -391,12 +391,12 @@ describe('_copyStaged write-confinement', () => {
   });
 
   test('11. fail-closed: omitting configDir throws with descriptive message', () => {
-    const stagedDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-cs-fc-staged-'));
-    const destDir = path.join(os.tmpdir(), 'gsd-cs-fc-dest-' + Date.now());
+    const stagedDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-cs-fc-staged-'));
+    const destDir = path.join(os.tmpdir(), 'msd-cs-fc-dest-' + Date.now());
     try {
       fs.writeFileSync(path.join(stagedDir, 'help.md'), '# help\n', 'utf8');
       assert.throws(
-        () => _copyStaged(stagedDir, destDir, { kind: 'commands', destSubpath: 'commands', prefix: 'gsd-' }, undefined),
+        () => _copyStaged(stagedDir, destDir, { kind: 'commands', destSubpath: 'commands', prefix: 'msd-' }, undefined),
         /configDir.*required|required to confine/i,
       );
     } finally {
@@ -415,21 +415,21 @@ describe('_copyStaged write-confinement', () => {
   __foldDescribe("folded:bug-2998-pristine-dir-populated (consolidation epic #1969 B1 #1970)", () => {
 'use strict';
 
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 /**
- * Bug #2998: gsd-pristine/ snapshot is documented but never populated by
+ * Bug #2998: msd-pristine/ snapshot is documented but never populated by
  * the installer. saveLocalPatches declared a pristineDir variable and
- * promised "saves pristine copies (from manifest) to gsd-pristine/ to
+ * promised "saves pristine copies (from manifest) to msd-pristine/ to
  * enable three-way merge during reapply-patches" -- but no code ever
- * wrote to that directory. Effect: the /gsd-reapply-patches Step 5
+ * wrote to that directory. Effect: the /msd-reapply-patches Step 5
  * verifier (#2972) silently degrades to its over-broad fallback heuristic
  * ("every significant backup line"), exactly the silent-success-on-lost-
  * content failure mode #2969 was designed to prevent.
  *
  * Fix: new populatePristineDir({...}) helper runs the install transform
  * pipeline (copyWithPathReplacement) into a tmp staging dir, then copies
- * out the modified-file paths into gsd-pristine/. saveLocalPatches now
+ * out the modified-file paths into msd-pristine/. saveLocalPatches now
  * accepts a pristineCtx and calls the helper when local patches are
  * detected.
  */
@@ -456,11 +456,11 @@ describe('Bug #2998: populatePristineDir is exported and writes pristine for mod
   });
 
   test('returns 0 when no files are modified (no-op)', () => {
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-2998-'));
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-2998-'));
     try {
       const written = INSTALL.populatePristineDir({
         packageSrc: ROOT,
-        pristineDir: path.join(tmp, 'gsd-pristine'),
+        pristineDir: path.join(tmp, 'msd-pristine'),
         modified: [],
         runtime: 'claude',
         pathPrefix: '$HOME/.claude/',
@@ -473,14 +473,14 @@ describe('Bug #2998: populatePristineDir is exported and writes pristine for mod
   });
 
   test('writes one pristine file per modified path that exists in source', () => {
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-2998-'));
-    const pristineDir = path.join(tmp, 'gsd-pristine');
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-2998-'));
+    const pristineDir = path.join(tmp, 'msd-pristine');
     try {
       // Pick a real installed-side relPath from the package source. The
-      // install transforms map source `gsd-core/<rel>` to installed
-      // `gsd-core/<rel>` for skills-aware runtimes (like claude),
+      // install transforms map source `msd-core/<rel>` to installed
+      // `msd-core/<rel>` for skills-aware runtimes (like claude),
       // so the relPath is the same on both sides.
-      const candidate = path.join('gsd-core', 'workflows', 'reapply-patches.md');
+      const candidate = path.join('msd-core', 'workflows', 'reapply-patches.md');
       const sourcePath = path.join(ROOT, candidate);
       assert.equal(fs.existsSync(sourcePath), true,
         `precondition: source file exists at ${candidate}`);
@@ -508,19 +508,19 @@ describe('Bug #2998: populatePristineDir is exported and writes pristine for mod
   });
 
   test('skips paths not present in source (does not corrupt pristine with stale data)', () => {
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-2998-'));
-    const pristineDir = path.join(tmp, 'gsd-pristine');
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-2998-'));
+    const pristineDir = path.join(tmp, 'msd-pristine');
     try {
       const written = INSTALL.populatePristineDir({
         packageSrc: ROOT,
         pristineDir,
-        modified: ['gsd-core/this-path-does-not-exist.md'],
+        modified: ['msd-core/this-path-does-not-exist.md'],
         runtime: 'claude',
         pathPrefix: '$HOME/.claude/',
         isGlobal: true,
       });
       assert.equal(written, 0, 'expected zero pristine files for non-existent source paths');
-      const out = path.join(pristineDir, 'gsd-core/this-path-does-not-exist.md');
+      const out = path.join(pristineDir, 'msd-core/this-path-does-not-exist.md');
       assert.equal(fs.existsSync(out), false, 'pristine should not contain ghost paths');
     } finally {
       cleanup(tmp);
@@ -531,10 +531,10 @@ describe('Bug #2998: populatePristineDir is exported and writes pristine for mod
     // Determinism is what makes the verifier's hash check meaningful:
     // backup-meta.json records pristine_hashes computed at this same step,
     // so re-running with the same inputs must yield byte-identical files.
-    const tmp1 = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-2998-d1-'));
-    const tmp2 = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-2998-d2-'));
+    const tmp1 = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-2998-d1-'));
+    const tmp2 = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-2998-d2-'));
     try {
-      const candidate = path.join('gsd-core', 'workflows', 'reapply-patches.md');
+      const candidate = path.join('msd-core', 'workflows', 'reapply-patches.md');
       const ctx = {
         packageSrc: ROOT,
         modified: [candidate],
@@ -542,10 +542,10 @@ describe('Bug #2998: populatePristineDir is exported and writes pristine for mod
         pathPrefix: '$HOME/.claude/',
         isGlobal: true,
       };
-      INSTALL.populatePristineDir(Object.assign({ pristineDir: path.join(tmp1, 'gsd-pristine') }, ctx));
-      INSTALL.populatePristineDir(Object.assign({ pristineDir: path.join(tmp2, 'gsd-pristine') }, ctx));
-      const a = fs.readFileSync(path.join(tmp1, 'gsd-pristine', candidate));
-      const b = fs.readFileSync(path.join(tmp2, 'gsd-pristine', candidate));
+      INSTALL.populatePristineDir(Object.assign({ pristineDir: path.join(tmp1, 'msd-pristine') }, ctx));
+      INSTALL.populatePristineDir(Object.assign({ pristineDir: path.join(tmp2, 'msd-pristine') }, ctx));
+      const a = fs.readFileSync(path.join(tmp1, 'msd-pristine', candidate));
+      const b = fs.readFileSync(path.join(tmp2, 'msd-pristine', candidate));
       assert.equal(sha256(a), sha256(b), 'two runs of the same inputs must yield identical pristine content');
     } finally {
       cleanup(tmp1);
@@ -558,10 +558,10 @@ describe('Bug #2998: populatePristineDir is exported and writes pristine for mod
 
 describe('Bug #2998 (#3004 CR): pristine expansion covers every manifest install root', () => {
   test('paths under agents/ are staged via copyWithPathReplacement, not silently skipped', () => {
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-2998-multi-'));
-    const pristineDir = path.join(tmp, 'gsd-pristine');
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-2998-multi-'));
+    const pristineDir = path.join(tmp, 'msd-pristine');
     try {
-      const candidate = path.join('agents', 'gsd-planner.md');
+      const candidate = path.join('agents', 'msd-planner.md');
       const sourcePath = path.join(ROOT, candidate);
       assert.equal(fs.existsSync(sourcePath), true,
         `precondition: source file exists at ${candidate}`);
@@ -580,12 +580,12 @@ describe('Bug #2998 (#3004 CR): pristine expansion covers every manifest install
     }
   });
 
-  test('a mix of gsd-core/ and agents/ paths in modified list are all staged', () => {
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-2998-mix-'));
-    const pristineDir = path.join(tmp, 'gsd-pristine');
+  test('a mix of msd-core/ and agents/ paths in modified list are all staged', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-2998-mix-'));
+    const pristineDir = path.join(tmp, 'msd-pristine');
     try {
-      const a = path.join('gsd-core', 'workflows', 'reapply-patches.md');
-      const b = path.join('agents', 'gsd-planner.md');
+      const a = path.join('msd-core', 'workflows', 'reapply-patches.md');
+      const b = path.join('agents', 'msd-planner.md');
       assert.equal(fs.existsSync(path.join(ROOT, a)), true);
       assert.equal(fs.existsSync(path.join(ROOT, b)), true);
       const written = INSTALL.populatePristineDir({
@@ -628,33 +628,33 @@ describe('Bug #2998: saveLocalPatches no longer leaves the pristineDir variable 
   __foldDescribe("folded:bug-3407-pristine-stale-content (consolidation epic #1969 B1 #1970)", () => {
 'use strict';
 
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 /**
- * Bug #3407: Installer leaves stale content in gsd-pristine/
+ * Bug #3407: Installer leaves stale content in msd-pristine/
  *
  * Root cause: populatePristineDir() in saveLocalPatches() snapshots from
  * pristineCtx.packageSrc — the NEWLY-downloaded release tree — and writes
- * those bytes into gsd-pristine/.  For files changed between the old and new
+ * those bytes into msd-pristine/.  For files changed between the old and new
  * release, this writes the NEW bytes into the pristine baseline instead of
  * the OLD bytes.  The three-way-diff verifier then classifies upstream-changed
  * lines as user-added → Step 5a gate fails with false FAIL_USER_LINES_MISSING.
  *
  * The #3657 fix (OK_PRISTINE_DRIFT_DETECTED) was a symptom workaround: the
  * verifier detects hash mismatch (backup-meta.json records old-release hash
- * but gsd-pristine/ has new-release bytes) and skips to over-broad mode
+ * but msd-pristine/ has new-release bytes) and skips to over-broad mode
  * instead of false-failing.  The root-cause stale write was never fixed.
  *
- * Fix: when a correctly-populated gsd-pristine/ already exists from the
+ * Fix: when a correctly-populated msd-pristine/ already exists from the
  * previous install (i.e., the file's sha256 matches the originalHash recorded
  * in the manifest), preserve it — do NOT wipe and re-populate from the new
- * release source.  This ensures gsd-pristine/ holds old-release bytes even
+ * release source.  This ensures msd-pristine/ holds old-release bytes even
  * after an upgrade where the file content changed upstream.
  *
  * Regression contract (byte-comparison):
  *   After saveLocalPatches() is called with a user-modified file whose
- *   gsd-pristine/ entry was correctly set by the previous install, the
- *   gsd-pristine/ file MUST still contain the old-release bytes, not the
+ *   msd-pristine/ entry was correctly set by the previous install, the
+ *   msd-pristine/ file MUST still contain the old-release bytes, not the
  *   new-release bytes supplied in pristineCtx.packageSrc.
  *
  * Closes: #3407
@@ -671,14 +671,14 @@ const ROOT = path.join(__dirname, '..');
 const INSTALL = require(path.join(ROOT, 'bin', 'install.js'));
 const { cleanup } = require('./helpers.cjs');
 
-const MANIFEST_NAME = 'gsd-file-manifest.json';
-const PATCHES_DIR_NAME = 'gsd-local-patches';
+const MANIFEST_NAME = 'msd-file-manifest.json';
+const PATCHES_DIR_NAME = 'msd-local-patches';
 
 function sha256(content) {
   return crypto.createHash('sha256').update(content instanceof Buffer ? content : Buffer.from(content)).digest('hex');
 }
 
-// ─── Bug #3407: gsd-pristine/ must preserve OLD-release bytes across upgrade ──
+// ─── Bug #3407: msd-pristine/ must preserve OLD-release bytes across upgrade ──
 
 describe('Bug #3407: saveLocalPatches preserves old-release pristine across upgrade', () => {
   let tmpDir;
@@ -686,7 +686,7 @@ describe('Bug #3407: saveLocalPatches preserves old-release pristine across upgr
   let fakeSrcDir;
 
   beforeEach((t) => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-3407-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-3407-'));
     configDir = path.join(tmpDir, 'config');
     fakeSrcDir = path.join(tmpDir, 'new-release-src');
     fs.mkdirSync(configDir, { recursive: true });
@@ -700,17 +700,17 @@ describe('Bug #3407: saveLocalPatches preserves old-release pristine across upgr
    * Core regression test.
    *
    * Timeline:
-   *   Install v1: file content = OLD_RELEASE_CONTENT, gsd-pristine/ROOT_FILE
+   *   Install v1: file content = OLD_RELEASE_CONTENT, msd-pristine/ROOT_FILE
    *               = OLD_RELEASE_CONTENT (correctly set by previous install),
    *               manifest hash = sha256(OLD_RELEASE_CONTENT)
    *   User edits: configDir/ROOT_FILE = USER_MODIFIED_CONTENT
    *   Upgrade v2: pristineCtx.packageSrc has NEW_RELEASE_CONTENT for ROOT_FILE
    *   saveLocalPatches is called before the wipe.
    *
-   * Expected AFTER fix: gsd-pristine/ROOT_FILE still == OLD_RELEASE_CONTENT
-   * Actual BEFORE fix:  gsd-pristine/ROOT_FILE == NEW_RELEASE_CONTENT (stale)
+   * Expected AFTER fix: msd-pristine/ROOT_FILE still == OLD_RELEASE_CONTENT
+   * Actual BEFORE fix:  msd-pristine/ROOT_FILE == NEW_RELEASE_CONTENT (stale)
    */
-  test('gsd-pristine/ retains old-release bytes when upgrading a user-modified file', () => {
+  test('msd-pristine/ retains old-release bytes when upgrading a user-modified file', () => {
     const OLD_RELEASE_CONTENT = '# Old Release Content\nThis is v1 pristine.\n';
     const NEW_RELEASE_CONTENT = '# New Release Content\nThis is v2 — upstream changed this line.\n';
     const USER_MODIFIED_CONTENT = '# Old Release Content\nThis is v1 pristine.\n## User addition\nUser customization here.\n';
@@ -731,8 +731,8 @@ describe('Bug #3407: saveLocalPatches preserves old-release pristine across upgr
     // Set up fakeSrcDir (new release): the file has NEW content
     fs.writeFileSync(path.join(fakeSrcDir, relPath), NEW_RELEASE_CONTENT);
 
-    // Set up gsd-pristine/ with OLD content (as correctly populated by previous install)
-    const pristineDir = path.join(configDir, 'gsd-pristine');
+    // Set up msd-pristine/ with OLD content (as correctly populated by previous install)
+    const pristineDir = path.join(configDir, 'msd-pristine');
     fs.mkdirSync(pristineDir, { recursive: true });
     fs.writeFileSync(path.join(pristineDir, relPath), OLD_RELEASE_CONTENT);
 
@@ -744,11 +744,11 @@ describe('Bug #3407: saveLocalPatches preserves old-release pristine across upgr
       isGlobal: true,
     });
 
-    // Assert: gsd-pristine/ must still contain OLD-release bytes
+    // Assert: msd-pristine/ must still contain OLD-release bytes
     const pristineFile = path.join(pristineDir, relPath);
     assert.ok(
       fs.existsSync(pristineFile),
-      `gsd-pristine/${relPath} must exist after saveLocalPatches`
+      `msd-pristine/${relPath} must exist after saveLocalPatches`
     );
 
     const actualPristineContent = fs.readFileSync(pristineFile, 'utf8');
@@ -756,7 +756,7 @@ describe('Bug #3407: saveLocalPatches preserves old-release pristine across upgr
       sha256(actualPristineContent),
       oldHash,
       [
-        `gsd-pristine/${relPath} must contain OLD-release bytes (sha256=${oldHash.slice(0, 12)}…)`,
+        `msd-pristine/${relPath} must contain OLD-release bytes (sha256=${oldHash.slice(0, 12)}…)`,
         `but got sha256=${sha256(actualPristineContent).slice(0, 12)}…`,
         `(If equal to sha256(NEW_RELEASE_CONTENT)=${sha256(NEW_RELEASE_CONTENT).slice(0, 12)}… then #3407 is NOT fixed)`,
       ].join(' ')
@@ -778,7 +778,7 @@ describe('Bug #3407: saveLocalPatches preserves old-release pristine across upgr
   });
 
   /**
-   * Regression test for Codex finding: when gsd-pristine/ entry is absent
+   * Regression test for Codex finding: when msd-pristine/ entry is absent
    * (e.g., post-buggy-run deletion or first upgrade without prior pristine)
    * but the file is UNCHANGED between old and new release, the hash-validated
    * regeneration path must restore the pristine entry using new-release source.
@@ -791,7 +791,7 @@ describe('Bug #3407: saveLocalPatches preserves old-release pristine across upgr
    * left absent unconditionally, causing permanent over-broad fallback even
    * when the file was unchanged upstream.
    */
-  test('gsd-pristine/ is regenerated for missing entries when file is unchanged between releases', () => {
+  test('msd-pristine/ is regenerated for missing entries when file is unchanged between releases', () => {
     const SHARED_RELEASE_CONTENT = '# Shared Content\nThis file is identical in v1 and v2.\n';
     const USER_MODIFIED_CONTENT = '# Shared Content\nThis file is identical in v1 and v2.\n## User addition\nCustom.\n';
 
@@ -808,7 +808,7 @@ describe('Bug #3407: saveLocalPatches preserves old-release pristine across upgr
     // fakeSrcDir (new release) has the SAME content — file was not changed upstream
     fs.writeFileSync(path.join(fakeSrcDir, relPath), SHARED_RELEASE_CONTENT);
 
-    // NOTE: gsd-pristine/ does NOT exist (simulating post-buggy-run or first-time scenario)
+    // NOTE: msd-pristine/ does NOT exist (simulating post-buggy-run or first-time scenario)
 
     INSTALL.saveLocalPatches(configDir, {
       packageSrc: fakeSrcDir,
@@ -818,12 +818,12 @@ describe('Bug #3407: saveLocalPatches preserves old-release pristine across upgr
     });
 
     // The regeneration path should have detected that sha256(new-release candidate)
-    // === originalHash, and promoted the candidate into gsd-pristine/.
-    const pristineFile = path.join(configDir, 'gsd-pristine', relPath);
+    // === originalHash, and promoted the candidate into msd-pristine/.
+    const pristineFile = path.join(configDir, 'msd-pristine', relPath);
     assert.ok(
       fs.existsSync(pristineFile),
       [
-        `gsd-pristine/${relPath} must exist after hash-validated regeneration.`,
+        `msd-pristine/${relPath} must exist after hash-validated regeneration.`,
         `When new-release bytes hash to originalHash, the file was unchanged between`,
         `releases and the candidate should be promoted to restore the pristine baseline.`,
       ].join(' ')
@@ -834,7 +834,7 @@ describe('Bug #3407: saveLocalPatches preserves old-release pristine across upgr
       sha256(actualContent),
       oldHash,
       [
-        `gsd-pristine/${relPath} must contain bytes matching originalHash after regeneration`,
+        `msd-pristine/${relPath} must contain bytes matching originalHash after regeneration`,
         `(sha256=${oldHash.slice(0, 12)}…)`,
       ].join(' ')
     );
@@ -844,7 +844,7 @@ describe('Bug #3407: saveLocalPatches preserves old-release pristine across upgr
    * Stale-pristine recovery test (pre-fix bug artifact).
    *
    * Timeline:
-   *   Buggy run:  gsd-pristine/<rel> was written with NEW_RELEASE_CONTENT
+   *   Buggy run:  msd-pristine/<rel> was written with NEW_RELEASE_CONTENT
    *               (the exact #3407 artifact — stale bytes from a buggy populatePristineDir).
    *   Fix run:    saveLocalPatches detects the hash mismatch
    *               (sha256(NEW_RELEASE_CONTENT) !== originalHash recorded in manifest),
@@ -853,17 +853,17 @@ describe('Bug #3407: saveLocalPatches preserves old-release pristine across upgr
    * When the file CHANGED between releases (NEW !== OLD):
    *   - The stale entry is removed.
    *   - Regeneration discards the new-release candidate (hash mismatch).
-   *   - gsd-pristine/<rel> must be ABSENT (over-broad fallback — correct).
+   *   - msd-pristine/<rel> must be ABSENT (over-broad fallback — correct).
    *
    * When the file is UNCHANGED between releases (NEW === OLD):
    *   - The stale entry (which happens to have correct bytes despite the bug) is
    *     detected as correct (hash matches originalHash) and PRESERVED.
-   *   - gsd-pristine/<rel> must remain present with the correct bytes.
+   *   - msd-pristine/<rel> must remain present with the correct bytes.
    *
    * This test covers the "file changed across release boundary" case.
    * The "unchanged" case is already covered by the regeneration test above.
    */
-  test('stale gsd-pristine/ entry (new-release bytes) is removed when file changed between releases', () => {
+  test('stale msd-pristine/ entry (new-release bytes) is removed when file changed between releases', () => {
     const OLD_RELEASE_CONTENT = '# Old Release\nv1 content here.\n';
     const NEW_RELEASE_CONTENT = '# New Release\nv2 content — upstream changed this.\n';
     const USER_MODIFIED_CONTENT = '# Old Release\nv1 content here.\n## User section\nCustom work.\n';
@@ -881,10 +881,10 @@ describe('Bug #3407: saveLocalPatches preserves old-release pristine across upgr
     // fakeSrcDir (new release): contains the NEW content
     fs.writeFileSync(path.join(fakeSrcDir, relPath), NEW_RELEASE_CONTENT);
 
-    // Pre-populate gsd-pristine/ with NEW_RELEASE_CONTENT — the exact pre-fix bug artifact.
+    // Pre-populate msd-pristine/ with NEW_RELEASE_CONTENT — the exact pre-fix bug artifact.
     // This simulates a prior buggy run that wrote new-release bytes into the pristine baseline.
     const STALE_BYTES = NEW_RELEASE_CONTENT; // named constant for clarity
-    const pristineDir = path.join(configDir, 'gsd-pristine');
+    const pristineDir = path.join(configDir, 'msd-pristine');
     fs.mkdirSync(pristineDir, { recursive: true });
     fs.writeFileSync(path.join(pristineDir, relPath), STALE_BYTES);
 
@@ -905,13 +905,13 @@ describe('Bug #3407: saveLocalPatches preserves old-release pristine across upgr
 
     // The fix must detect the hash mismatch (stale entry) and remove it.
     // The regeneration path discards the new-release candidate (its hash !== oldHash).
-    // Result: gsd-pristine/<rel> must be ABSENT — over-broad fallback is the safe outcome.
+    // Result: msd-pristine/<rel> must be ABSENT — over-broad fallback is the safe outcome.
     const pristineFile = path.join(pristineDir, relPath);
     assert.strictEqual(
       fs.existsSync(pristineFile),
       false,
       [
-        `expected gsd-pristine/${relPath} to be absent after stale-pristine recovery.`,
+        `expected msd-pristine/${relPath} to be absent after stale-pristine recovery.`,
         `The stale entry (new-release bytes, sha256=${sha256(STALE_BYTES).slice(0, 12)}…)`,
         `must be removed; regeneration must discard the candidate because`,
         `sha256(new-release)=${sha256(NEW_RELEASE_CONTENT).slice(0, 12)}… !== originalHash=${oldHash.slice(0, 12)}….`,
@@ -921,13 +921,13 @@ describe('Bug #3407: saveLocalPatches preserves old-release pristine across upgr
   });
 
   /**
-   * Second scenario: gsd-pristine/ does NOT pre-exist (first upgrade with no
+   * Second scenario: msd-pristine/ does NOT pre-exist (first upgrade with no
    * prior pristine population).  In this case there is no way to obtain the
    * old-release pristine bytes — populatePristineDir must NOT write the new-
-   * release bytes either.  The correct outcome is: gsd-pristine/ stays empty
+   * release bytes either.  The correct outcome is: msd-pristine/ stays empty
    * for this file, and the verifier falls back to over-broad mode (safe).
    */
-  test('gsd-pristine/ stays empty when no prior pristine exists (first upgrade, no stale write)', () => {
+  test('msd-pristine/ stays empty when no prior pristine exists (first upgrade, no stale write)', () => {
     const OLD_RELEASE_CONTENT = '# Old Release Content\nThis is v1.\n';
     const NEW_RELEASE_CONTENT = '# New Release Content\nThis is v2 — changed.\n';
     const USER_MODIFIED_CONTENT = '# Old Release Content\nThis is v1.\n## User addition\nCustom.\n';
@@ -945,7 +945,7 @@ describe('Bug #3407: saveLocalPatches preserves old-release pristine across upgr
     // fakeSrcDir (new release) has new content
     fs.writeFileSync(path.join(fakeSrcDir, relPath), NEW_RELEASE_CONTENT);
 
-    // NOTE: gsd-pristine/ does NOT exist yet (first upgrade)
+    // NOTE: msd-pristine/ does NOT exist yet (first upgrade)
 
     INSTALL.saveLocalPatches(configDir, {
       packageSrc: fakeSrcDir,
@@ -954,12 +954,12 @@ describe('Bug #3407: saveLocalPatches preserves old-release pristine across upgr
       isGlobal: true,
     });
 
-    const pristineFile = path.join(configDir, 'gsd-pristine', relPath);
+    const pristineFile = path.join(configDir, 'msd-pristine', relPath);
     assert.strictEqual(
       fs.existsSync(pristineFile),
       false,
       [
-        `expected gsd-pristine/${relPath} to be absent when file changed across release boundary.`,
+        `expected msd-pristine/${relPath} to be absent when file changed across release boundary.`,
         `Writing new-release bytes as pristine for a file whose hash is unknown leads to`,
         `false FAIL_USER_LINES_MISSING in the reapply-patches verifier (#3407).`,
         `Over-broad fallback mode is the correct outcome here.`,
@@ -1006,14 +1006,14 @@ const {
   assertDestWithinConfigHome,
   createRuntimeArtifactInstallPlan,
   createRuntimeArtifactUninstallPlan,
-} = require('../gsd-core/bin/lib/runtime-artifact-install-plan.cjs');
+} = require('../msd-core/bin/lib/runtime-artifact-install-plan.cjs');
 
 const {
   migrateLegacyDevPreferencesToSkill,
   installOpencodeFamilySkills,
   installRuntimeArtifacts,
   _copyStaged,
-} = require('../gsd-core/bin/lib/install-engine.cjs');
+} = require('../msd-core/bin/lib/install-engine.cjs');
 
 const { createTempDir, cleanup } = require('./helpers.cjs');
 
@@ -1025,7 +1025,7 @@ describe('assertDestWithinConfigHome', () => {
   let configDir;
 
   beforeEach(() => {
-    configDir = createTempDir('gsd-confine-test-');
+    configDir = createTempDir('msd-confine-test-');
   });
 
   afterEach(() => {
@@ -1131,10 +1131,10 @@ describe('assertDestWithinConfigHome', () => {
     assert.strictEqual(result, path.join(path.resolve(configDir), 'skills'));
   });
 
-  test('accepts "commands/gsd" and returns path under configDir', () => {
-    const result = assertDestWithinConfigHome(configDir, 'commands/gsd');
+  test('accepts "commands/msd" and returns path under configDir', () => {
+    const result = assertDestWithinConfigHome(configDir, 'commands/msd');
     assert.ok(result.startsWith(path.resolve(configDir)));
-    assert.strictEqual(result, path.join(path.resolve(configDir), 'commands', 'gsd'));
+    assert.strictEqual(result, path.join(path.resolve(configDir), 'commands', 'msd'));
   });
 
   test('accepts "./skills" and returns resolved path under configDir', () => {
@@ -1144,7 +1144,7 @@ describe('assertDestWithinConfigHome', () => {
   });
 
   test('does not match a sibling directory with a shared prefix', () => {
-    // configDir = /tmp/gsd-foo; a sibling like /tmp/gsd-foobar must NOT be accepted.
+    // configDir = /tmp/msd-foo; a sibling like /tmp/msd-foobar must NOT be accepted.
     // The path.sep guard in the implementation prevents a startsWith match
     // from crossing directory boundaries. We verify the happy-path: a valid
     // nested subpath resolves to a path strictly under configDir (includes sep).
@@ -1161,7 +1161,7 @@ describe('createRuntimeArtifactInstallPlan destSubpath confinement', () => {
   let configDir;
 
   beforeEach(() => {
-    configDir = createTempDir('gsd-plan-confine-');
+    configDir = createTempDir('msd-plan-confine-');
   });
 
   afterEach(() => {
@@ -1181,7 +1181,7 @@ describe('createRuntimeArtifactInstallPlan destSubpath confinement', () => {
         {
           kind: 'skills',
           destSubpath,
-          prefix: 'gsd-',
+          prefix: 'msd-',
           stage: noopStage,
         },
       ],
@@ -1211,7 +1211,7 @@ describe('createRuntimeArtifactInstallPlan destSubpath confinement', () => {
   });
 
   test('normal destSubpath produces plan with destDir under configDir', () => {
-    const stagedDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-staged-'));
+    const stagedDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-staged-'));
     try {
       const layout = {
         runtime: 'claude',
@@ -1221,7 +1221,7 @@ describe('createRuntimeArtifactInstallPlan destSubpath confinement', () => {
           {
             kind: 'skills',
             destSubpath: 'skills',
-            prefix: 'gsd-',
+            prefix: 'msd-',
             stage: () => stagedDir,
           },
         ],
@@ -1257,7 +1257,7 @@ describe('createRuntimeArtifactUninstallPlan destSubpath confinement', () => {
   let configDir;
 
   beforeEach(() => {
-    configDir = createTempDir('gsd-uninstall-confine-');
+    configDir = createTempDir('msd-uninstall-confine-');
   });
 
   afterEach(() => {
@@ -1272,7 +1272,7 @@ describe('createRuntimeArtifactUninstallPlan destSubpath confinement', () => {
         {
           kind: 'skills',
           destSubpath,
-          prefix: 'gsd-',
+          prefix: 'msd-',
           stage: () => '/tmp/staged-noop',
         },
       ],
@@ -1314,8 +1314,8 @@ describe('createRuntimeArtifactUninstallPlan destSubpath confinement', () => {
     assert.strictEqual(destDir, path.join(path.resolve(configDir), 'skills'));
   });
 
-  test('normal nested destSubpath ("commands/gsd") produces uninstall plan with destDir under configDir', () => {
-    const layout = makeUninstallLayout('commands/gsd');
+  test('normal nested destSubpath ("commands/msd") produces uninstall plan with destDir under configDir', () => {
+    const layout = makeUninstallLayout('commands/msd');
     const plan = createRuntimeArtifactUninstallPlan(layout);
     assert.strictEqual(plan.items.length, 1);
     const destDir = plan.items[0].destDir;
@@ -1323,7 +1323,7 @@ describe('createRuntimeArtifactUninstallPlan destSubpath confinement', () => {
       destDir.startsWith(path.resolve(configDir)),
       `destDir (${destDir}) must be under configDir (${configDir})`,
     );
-    assert.strictEqual(destDir, path.join(path.resolve(configDir), 'commands', 'gsd'));
+    assert.strictEqual(destDir, path.join(path.resolve(configDir), 'commands', 'msd'));
   });
 });
 
@@ -1336,8 +1336,8 @@ describe('F4: migrateLegacyDevPreferencesToSkill confinement', () => {
   let outsideDir;
 
   beforeEach(() => {
-    configDir = createTempDir('gsd-f4-confine-');
-    outsideDir = createTempDir('gsd-f4-outside-');
+    configDir = createTempDir('msd-f4-confine-');
+    outsideDir = createTempDir('msd-f4-outside-');
   });
 
   afterEach(() => {
@@ -1405,8 +1405,8 @@ describe('F2: installOpencodeFamilySkills rejects symlink-escaping destDir', () 
   let symlinkTarget;
 
   beforeEach(() => {
-    configDir = createTempDir('gsd-f2-config-');
-    outsideDir = createTempDir('gsd-f2-outside-');
+    configDir = createTempDir('msd-f2-config-');
+    outsideDir = createTempDir('msd-f2-outside-');
     // Create a symlink inside configDir pointing outside
     symlinkTarget = path.join(configDir, 'skills');
     fs.symlinkSync(outsideDir, symlinkTarget);
@@ -1421,7 +1421,7 @@ describe('F2: installOpencodeFamilySkills rejects symlink-escaping destDir', () 
 
   test('F2: installOpencodeFamilySkills throws when skills/ is a symlink pointing outside configDir', () => {
     // Create a minimal rawCommandsDir with one .md file
-    const rawDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-f2-raw-'));
+    const rawDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-f2-raw-'));
     try {
       fs.writeFileSync(path.join(rawDir, 'help.md'), '# help\n', 'utf8');
 
@@ -1458,8 +1458,8 @@ describe('M1: _copyStaged rejects dest equal to configRoot', () => {
   let stagedDir;
 
   beforeEach(() => {
-    configDir = createTempDir('gsd-m1-config-');
-    stagedDir = createTempDir('gsd-m1-staged-');
+    configDir = createTempDir('msd-m1-config-');
+    stagedDir = createTempDir('msd-m1-staged-');
     // Write a dummy file into stagedDir so _copyStaged has something to copy
     fs.writeFileSync(path.join(stagedDir, 'help.md'), '# help\n', 'utf8');
   });
@@ -1473,7 +1473,7 @@ describe('M1: _copyStaged rejects dest equal to configRoot', () => {
     // dest === configRoot: the canonical gate (assertDestWithinConfigHome) rejects
     // resolved === root with "escapes configHome" / "not configHome itself".
     assert.throws(
-      () => _copyStaged(stagedDir, configDir, { kind: 'commands', destSubpath: '.', prefix: 'gsd-' }, configDir),
+      () => _copyStaged(stagedDir, configDir, { kind: 'commands', destSubpath: '.', prefix: 'msd-' }, configDir),
       (err) => {
         assert.ok(err instanceof Error, 'must be an Error');
         assert.ok(
@@ -1489,10 +1489,10 @@ describe('M1: _copyStaged rejects dest equal to configRoot', () => {
   });
 
   test('M1: _copyStaged throws when destDir is outside configRoot', () => {
-    const outsideDir = createTempDir('gsd-m1-outside-');
+    const outsideDir = createTempDir('msd-m1-outside-');
     try {
       assert.throws(
-        () => _copyStaged(stagedDir, outsideDir, { kind: 'commands', destSubpath: 'commands', prefix: 'gsd-' }, configDir),
+        () => _copyStaged(stagedDir, outsideDir, { kind: 'commands', destSubpath: 'commands', prefix: 'msd-' }, configDir),
         (err) => {
           assert.ok(err instanceof Error, 'must be an Error');
           assert.ok(
@@ -1512,11 +1512,11 @@ describe('M1: _copyStaged rejects dest equal to configRoot', () => {
   });
 
   test('M1: _copyStaged accepts destDir strictly under configRoot', () => {
-    const destDir = path.join(configDir, 'commands', 'gsd');
+    const destDir = path.join(configDir, 'commands', 'msd');
     fs.mkdirSync(destDir, { recursive: true });
     // Should not throw — just copies (stagedDir has help.md, kind=commands)
     assert.doesNotThrow(
-      () => _copyStaged(stagedDir, destDir, { kind: 'commands', destSubpath: 'commands/gsd', prefix: 'gsd-' }, configDir),
+      () => _copyStaged(stagedDir, destDir, { kind: 'commands', destSubpath: 'commands/msd', prefix: 'msd-' }, configDir),
     );
   });
 });
@@ -1530,8 +1530,8 @@ describe('L2: installRuntimeArtifacts rejects symlink-escaping dest before mkdir
   let outsideDir;
 
   beforeEach(() => {
-    configDir = createTempDir('gsd-l2-config-');
-    outsideDir = createTempDir('gsd-l2-outside-');
+    configDir = createTempDir('msd-l2-config-');
+    outsideDir = createTempDir('msd-l2-outside-');
     // Create configDir/skills as a symlink pointing outside
     fs.symlinkSync(outsideDir, path.join(configDir, 'skills'));
   });
@@ -1577,8 +1577,8 @@ describe('L1: migrateLegacyDevPreferencesToSkill rejects symlink-escaping skillD
   let outsideDir;
 
   beforeEach(() => {
-    configDir = createTempDir('gsd-l1-config-');
-    outsideDir = createTempDir('gsd-l1-outside-');
+    configDir = createTempDir('msd-l1-config-');
+    outsideDir = createTempDir('msd-l1-outside-');
     // Create configDir/skills as a symlink pointing outside
     fs.symlinkSync(outsideDir, path.join(configDir, 'skills'));
   });
@@ -1641,7 +1641,7 @@ describe('L3: assertDestWithinConfigHome handles relative configDir', () => {
   });
 
   test('L3: accepts "skills" under relative "./somedir" and returns absolute path', () => {
-    const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-l3-'));
+    const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-l3-'));
     const relDir = path.relative(process.cwd(), tmpBase);
     try {
       const result = assertDestWithinConfigHome(relDir, 'skills');
@@ -1663,10 +1663,10 @@ describe('L3: assertDestWithinConfigHome handles relative configDir', () => {
 
 describe('N1: sibling directory with shared prefix is rejected', () => {
   test('N1: rejects sibling path sharing a prefix with configDir', () => {
-    // /tmp/gsd-foobar is NOT inside /tmp/gsd-foo — must throw despite the
+    // /tmp/msd-foobar is NOT inside /tmp/msd-foo — must throw despite the
     // startsWith prefix overlap at the string level (the sep-check prevents it).
     assert.throws(
-      () => assertDestWithinConfigHome('/tmp/gsd-foo', '../gsd-foobar'),
+      () => assertDestWithinConfigHome('/tmp/msd-foo', '../msd-foobar'),
       (err) => {
         assert.ok(err instanceof Error, 'must be an Error');
         assert.ok(
@@ -1679,24 +1679,24 @@ describe('N1: sibling directory with shared prefix is rejected', () => {
   });
 
   test('N1: accepts a true child subpath inside configDir', () => {
-    // 'bar' appended INSIDE /tmp/gsd-foo => the child path — accepted.
+    // 'bar' appended INSIDE /tmp/msd-foo => the child path — accepted.
     // Compute expected via path.resolve (the same primitive the helper uses) so
     // the assertion is platform-portable: on Windows path.resolve prepends the
     // cwd drive (C:\...) and uses backslashes, which a hardcoded posix literal /
     // path.join (no drive) would not match (#1679 Windows-CI portability).
-    const root = path.resolve('/tmp/gsd-foo');
-    const result = assertDestWithinConfigHome('/tmp/gsd-foo', 'bar');
-    assert.strictEqual(result, path.resolve('/tmp/gsd-foo', 'bar'));
+    const root = path.resolve('/tmp/msd-foo');
+    const result = assertDestWithinConfigHome('/tmp/msd-foo', 'bar');
+    assert.strictEqual(result, path.resolve('/tmp/msd-foo', 'bar'));
     assert.ok(result.startsWith(root + path.sep));
   });
 
   test('N1: the accepted child does not imply the sibling is accepted', () => {
-    // Double-check: 'bar' inside is fine, but '../gsd-foobar' (the sibling) is not.
-    // 'bar' resolves to /tmp/gsd-foo/bar  ✓
-    assert.doesNotThrow(() => assertDestWithinConfigHome('/tmp/gsd-foo', 'bar'));
-    // '../gsd-foobar' resolves to /tmp/gsd-foobar — NOT inside /tmp/gsd-foo
+    // Double-check: 'bar' inside is fine, but '../msd-foobar' (the sibling) is not.
+    // 'bar' resolves to /tmp/msd-foo/bar  ✓
+    assert.doesNotThrow(() => assertDestWithinConfigHome('/tmp/msd-foo', 'bar'));
+    // '../msd-foobar' resolves to /tmp/msd-foobar — NOT inside /tmp/msd-foo
     assert.throws(
-      () => assertDestWithinConfigHome('/tmp/gsd-foo', '../gsd-foobar'),
+      () => assertDestWithinConfigHome('/tmp/msd-foo', '../msd-foobar'),
       /escapes configHome/,
     );
   });
@@ -1757,9 +1757,9 @@ describe('N3: Windows-separator confinement logic (path.win32 semantics)', () =>
     assert.ok(result.startsWith(winRoot + path.win32.sep));
   });
 
-  test('N3: accepts "commands\\gsd" (Windows nested path) under Windows root', () => {
-    const result = assertDestWithinConfigHomeWin32(winRoot, 'commands\\gsd');
-    assert.strictEqual(result, path.win32.join(winRoot, 'commands', 'gsd'));
+  test('N3: accepts "commands\\msd" (Windows nested path) under Windows root', () => {
+    const result = assertDestWithinConfigHomeWin32(winRoot, 'commands\\msd');
+    assert.strictEqual(result, path.win32.join(winRoot, 'commands', 'msd'));
     assert.ok(result.startsWith(winRoot + path.win32.sep));
   });
 
@@ -1780,7 +1780,7 @@ describe('N3: Windows-separator confinement logic (path.win32 semantics)', () =>
   const { describe: __foldDescribe } = require('node:test');
   __foldDescribe("folded:bug-2995-post-install-script-paths (consolidation epic #1969 B6 #1975)", () => {
 'use strict';
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 const { test, describe, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -1795,7 +1795,7 @@ const { auditWorkflowScriptPaths, AUDIT_FINDING } = require(
 const { cleanup } = require('./helpers.cjs');
 
 // auditWorkflowScriptPaths is a pure function: it walks workflowsDir,
-// extracts every ${GSD_HOME}/<path> script reference, and returns a
+// extracts every ${MSD_HOME}/<path> script reference, and returns a
 // structured report. Tests assert on the typed report — no regex on
 // console output.
 
@@ -1804,10 +1804,10 @@ const { cleanup } = require('./helpers.cjs');
 // in before() but never used it, leaking each fixture's mkdtempSync dir.
 let tmpRoot;
 function fixtureRepo({ workflows, files }) {
-  // workflows: { 'foo.md': '...content with ${GSD_HOME}/...' }
-  // files:     [ 'gsd-core/bin/x.cjs', ... ]  — files to create in repo
+  // workflows: { 'foo.md': '...content with ${MSD_HOME}/...' }
+  // files:     [ 'msd-core/bin/x.cjs', ... ]  — files to create in repo
   const repoRoot = fs.mkdtempSync(path.join(tmpRoot, 'repo-'));
-  const workflowsDir = path.join(repoRoot, 'gsd-core', 'workflows');
+  const workflowsDir = path.join(repoRoot, 'msd-core', 'workflows');
   fs.mkdirSync(workflowsDir, { recursive: true });
   for (const [name, body] of Object.entries(workflows || {})) {
     fs.writeFileSync(path.join(workflowsDir, name), body);
@@ -1820,7 +1820,7 @@ function fixtureRepo({ workflows, files }) {
   return { repoRoot, workflowsDir };
 }
 
-before(() => { tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-2995-')); });
+before(() => { tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-2995-')); });
 after(() => { cleanup(tmpRoot); });
 
 describe('Bug #2995: post-install script-paths audit (#2995)', () => {
@@ -1834,14 +1834,14 @@ describe('Bug #2995: post-install script-paths audit (#2995)', () => {
   test('returns { ok: true, findings: [] } when workflow refs an existing, installed-path script', () => {
     const { repoRoot, workflowsDir } = fixtureRepo({
       workflows: {
-        'good.md': 'node "${GSD_HOME}/gsd-core/bin/foo.cjs" --json\n',
+        'good.md': 'node "${MSD_HOME}/msd-core/bin/foo.cjs" --json\n',
       },
-      files: ['gsd-core/bin/foo.cjs'],
+      files: ['msd-core/bin/foo.cjs'],
     });
     const r = auditWorkflowScriptPaths({
       workflowsDir,
       repoRoot,
-      installedPrefixes: ['gsd-core', 'commands', 'agents', 'hooks'],
+      installedPrefixes: ['msd-core', 'commands', 'agents', 'hooks'],
     });
     assert.deepEqual(r, { ok: true, findings: [] });
   });
@@ -1853,20 +1853,20 @@ describe('Bug #2995: detection paths', () => {
   test('reports MISSING_FROM_REPO when the referenced file does not exist in the repo', () => {
     const { repoRoot, workflowsDir } = fixtureRepo({
       workflows: {
-        'foo.md': 'node "${GSD_HOME}/gsd-core/bin/typo.cjs" --json\n',
+        'foo.md': 'node "${MSD_HOME}/msd-core/bin/typo.cjs" --json\n',
       },
       files: [],
     });
     const r = auditWorkflowScriptPaths({
       workflowsDir,
       repoRoot,
-      installedPrefixes: ['gsd-core'],
+      installedPrefixes: ['msd-core'],
     });
     assert.equal(r.ok, false);
     assert.equal(r.findings.length, 1);
     assert.deepEqual(r.findings[0], {
       workflow: 'foo.md',
-      path: 'gsd-core/bin/typo.cjs',
+      path: 'msd-core/bin/typo.cjs',
       kind: AUDIT_FINDING.MISSING_FROM_REPO,
     });
   });
@@ -1874,14 +1874,14 @@ describe('Bug #2995: detection paths', () => {
   test('reports NOT_INSTALLED when first path segment is outside installedPrefixes (the #2994 case)', () => {
     const { repoRoot, workflowsDir } = fixtureRepo({
       workflows: {
-        'foo.md': 'node "${GSD_HOME}/scripts/verify-reapply-patches.cjs"\n',
+        'foo.md': 'node "${MSD_HOME}/scripts/verify-reapply-patches.cjs"\n',
       },
       files: ['scripts/verify-reapply-patches.cjs'],  // file exists, but `scripts/` not in installed prefixes
     });
     const r = auditWorkflowScriptPaths({
       workflowsDir,
       repoRoot,
-      installedPrefixes: ['gsd-core', 'commands', 'agents', 'hooks'],
+      installedPrefixes: ['msd-core', 'commands', 'agents', 'hooks'],
     });
     assert.equal(r.ok, false);
     assert.equal(r.findings.length, 1);
@@ -1892,17 +1892,17 @@ describe('Bug #2995: detection paths', () => {
     });
   });
 
-  test('handles ${GSD_HOME:-$HOME/.claude}/... default-fallback syntax', () => {
+  test('handles ${MSD_HOME:-$HOME/.claude}/... default-fallback syntax', () => {
     const { repoRoot, workflowsDir } = fixtureRepo({
       workflows: {
-        'a.md': 'node "${GSD_HOME:-$HOME/.claude}/gsd-core/bin/x.cjs"\n',
+        'a.md': 'node "${MSD_HOME:-$HOME/.claude}/msd-core/bin/x.cjs"\n',
       },
-      files: ['gsd-core/bin/x.cjs'],
+      files: ['msd-core/bin/x.cjs'],
     });
     const r = auditWorkflowScriptPaths({
       workflowsDir,
       repoRoot,
-      installedPrefixes: ['gsd-core'],
+      installedPrefixes: ['msd-core'],
     });
     assert.deepEqual(r, { ok: true, findings: [] });
   });
@@ -1911,17 +1911,17 @@ describe('Bug #2995: detection paths', () => {
     const { repoRoot, workflowsDir } = fixtureRepo({
       workflows: {
         'multi.md': [
-          'node "${GSD_HOME}/scripts/a.cjs"',
-          'node "${GSD_HOME}/gsd-core/bin/b.cjs"',
-          'node "${GSD_HOME}/gsd-core/bin/missing.cjs"',
+          'node "${MSD_HOME}/scripts/a.cjs"',
+          'node "${MSD_HOME}/msd-core/bin/b.cjs"',
+          'node "${MSD_HOME}/msd-core/bin/missing.cjs"',
         ].join('\n') + '\n',
       },
-      files: ['scripts/a.cjs', 'gsd-core/bin/b.cjs'],
+      files: ['scripts/a.cjs', 'msd-core/bin/b.cjs'],
     });
     const r = auditWorkflowScriptPaths({
       workflowsDir,
       repoRoot,
-      installedPrefixes: ['gsd-core'],
+      installedPrefixes: ['msd-core'],
     });
     assert.equal(r.ok, false);
     assert.equal(r.findings.length, 2);
@@ -1929,7 +1929,7 @@ describe('Bug #2995: detection paths', () => {
     assert.deepEqual(kinds, [AUDIT_FINDING.MISSING_FROM_REPO, AUDIT_FINDING.NOT_INSTALLED]);
   });
 
-  test('extracts no findings from a workflow without GSD_HOME script refs', () => {
+  test('extracts no findings from a workflow without MSD_HOME script refs', () => {
     const { repoRoot, workflowsDir } = fixtureRepo({
       workflows: {
         'plain.md': '# A workflow\n\nSome prose, no script refs.\n',
@@ -1938,7 +1938,7 @@ describe('Bug #2995: detection paths', () => {
     const r = auditWorkflowScriptPaths({
       workflowsDir,
       repoRoot,
-      installedPrefixes: ['gsd-core'],
+      installedPrefixes: ['msd-core'],
     });
     assert.deepEqual(r, { ok: true, findings: [] });
   });
@@ -1951,23 +1951,23 @@ describe('Bug #2995: real workflow audit', () => {
   // copies into ${configDir}/. Touching this set requires updating both
   // bin/install.js AND this constant — the parity is intentional.
   const INSTALLED_PREFIXES = [
-    'gsd-core',  // workflows, references, bin/lib, templates
-    'commands',       // commands/gsd/*.md (Claude Code local + Gemini global)
-    'skills',         // skills/gsd-*/SKILL.md (Claude Code 2.1.88+ global, Codex, etc.)
-    'agents',         // agents/gsd-*.md
-    'hooks',          // hooks/gsd-*.{sh,js}
+    'msd-core',  // workflows, references, bin/lib, templates
+    'commands',       // commands/msd/*.md (Claude Code local + Gemini global)
+    'skills',         // skills/msd-*/SKILL.md (Claude Code 2.1.88+ global, Codex, etc.)
+    'agents',         // agents/msd-*.md
+    'hooks',          // hooks/msd-*.{sh,js}
   ];
 
   // Known existing gaps tracked in their own issues. Removing an entry should
   // land in the same PR that fixes the underlying issue; CI surfaces any NEW
   // gap as a hard failure.
   // (#2994 entry removed: this PR moves verify-reapply-patches.cjs to
-  // gsd-core/bin/ which IS an installed prefix, closing the gap.)
+  // msd-core/bin/ which IS an installed prefix, closing the gap.)
   const KNOWN_GAPS = new Set();
 
   test('no NEW workflow refs fail to resolve at the deployed path (KNOWN_GAPS allow-listed)', () => {
     const r = auditWorkflowScriptPaths({
-      workflowsDir: require('node:path').join(ROOT, 'gsd-core', 'workflows'),
+      workflowsDir: require('node:path').join(ROOT, 'msd-core', 'workflows'),
       repoRoot: ROOT,
       installedPrefixes: INSTALLED_PREFIXES,
     });
@@ -1994,14 +1994,14 @@ describe('Bug #2995: real workflow audit', () => {
   test('a reference that is both not-installed AND missing-from-repo emits both findings (no short-circuit)', () => {
     const { repoRoot, workflowsDir } = fixtureRepo({
       workflows: {
-        'foo.md': '```bash\nnode "${GSD_HOME}/scripts/missing.cjs"\n```\n',
+        'foo.md': '```bash\nnode "${MSD_HOME}/scripts/missing.cjs"\n```\n',
       },
       // Note: scripts/missing.cjs intentionally NOT created in the repo.
     });
     const r = auditWorkflowScriptPaths({
       workflowsDir,
       repoRoot,
-      installedPrefixes: ['gsd-core', 'agents', 'hooks', 'commands'],
+      installedPrefixes: ['msd-core', 'agents', 'hooks', 'commands'],
     });
     assert.equal(r.ok, false);
     const kinds = r.findings.filter((f) => f.path === 'scripts/missing.cjs').map((f) => f.kind).sort();
@@ -2014,7 +2014,7 @@ describe('Bug #2995: real workflow audit', () => {
 
   test('KNOWN_GAPS entries still match real findings — fixed gaps must be removed from the allow-list', () => {
     const r = auditWorkflowScriptPaths({
-      workflowsDir: require('node:path').join(ROOT, 'gsd-core', 'workflows'),
+      workflowsDir: require('node:path').join(ROOT, 'msd-core', 'workflows'),
       repoRoot: ROOT,
       installedPrefixes: INSTALLED_PREFIXES,
     });
@@ -2039,7 +2039,7 @@ describe('Bug #2995: real workflow audit', () => {
   __foldDescribe("folded:bug-3442-shim-projection-drift-guard (consolidation epic #1969 B6 #1975)", () => {
 'use strict';
 
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -2062,7 +2062,7 @@ function runLint(targetFile) {
   return result;
 }
 
-// (The buildWindowsShimTriple parity test was removed with the gsd-sdk shim,
+// (The buildWindowsShimTriple parity test was removed with the msd-sdk shim,
 // #191. The serialized-command drift guard below is retained and unaffected.)
 
 describe('bug #3442: shim/wrapper serialized-command drift guard', () => {
@@ -2072,7 +2072,7 @@ describe('bug #3442: shim/wrapper serialized-command drift guard', () => {
   });
 
   test('drift guard fails when install-owned inline shim text builder is present', () => {
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-3442-'));
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-3442-'));
     try {
       const fixture = path.join(tmp, 'install-inline-builder.js');
       fs.writeFileSync(
@@ -2092,7 +2092,7 @@ describe('bug #3442: shim/wrapper serialized-command drift guard', () => {
   });
 
   test('drift guard does not block safe subprocess execution patterns', () => {
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-3442-'));
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-3442-'));
     try {
       const fixture = path.join(tmp, 'install-subprocess-safe.js');
       fs.writeFileSync(
@@ -2114,7 +2114,7 @@ describe('bug #3442: shim/wrapper serialized-command drift guard', () => {
   });
 }
 
-// ─── #2393: GSD_ALLOW_SYMLINKED_DEST opt-in for intentional symlinked-dest layouts ────
+// ─── #2393: MSD_ALLOW_SYMLINKED_DEST opt-in for intentional symlinked-dest layouts ────
 //
 // Three reporter layouts, all refused by the pre-#2393 guard with no opt-out:
 //   (lars-hh) CLAUDE_CONFIG_DIR=~/.claude-personal with skills/hooks symlinked to
@@ -2122,28 +2122,28 @@ describe('bug #3442: shim/wrapper serialized-command drift guard', () => {
 //   (Mamiki)   ~/.claude/skills is a Windows Junction to D:\claude-shared-resources\skills
 //   (Azd325)   ~/.claude itself is a symlink to a dotfiles repo (root-is-symlink)
 //
-// Fix: GSD_ALLOW_SYMLINKED_DEST=1 follows symlinks instead of refusing them,
+// Fix: MSD_ALLOW_SYMLINKED_DEST=1 follows symlinks instead of refusing them,
 // while preserving the load-bearing refusals from #1704 / ADR-1239 Phase B:
 //   (a) path-traversal in the destSubpath string itself ('../../etc')
-//   (b) a resolved symlink target equal to the install root (would let _removeGsdEntries
+//   (b) a resolved symlink target equal to the install root (would let _removeMsdEntries
 //       wipe the root — the config-root-wipe threat)
 
-describe('#2393: GSD_ALLOW_SYMLINKED_DEST opt-in for intentional symlinked-dest layouts', () => {
-  const { hasExistingSymlinkBetween } = require('../gsd-core/bin/lib/install-engine.cjs');
+describe('#2393: MSD_ALLOW_SYMLINKED_DEST opt-in for intentional symlinked-dest layouts', () => {
+  const { hasExistingSymlinkBetween } = require('../msd-core/bin/lib/install-engine.cjs');
 
   beforeEach(() => {
-    delete process.env.GSD_ALLOW_SYMLINKED_DEST;
+    delete process.env.MSD_ALLOW_SYMLINKED_DEST;
   });
 
   afterEach(() => {
-    delete process.env.GSD_ALLOW_SYMLINKED_DEST;
+    delete process.env.MSD_ALLOW_SYMLINKED_DEST;
   });
 
   // Reporter case (lars-hh / Mamiki): a child component of configHome is a symlink
   // to a user-owned dir outside configHome. Default refuses; opt-in follows.
-  test('child-symlink layout: default refuses, GSD_ALLOW_SYMLINKED_DEST=1 allows', (t) => {
-    const configHome = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-2393-cfg-'));
-    const outsideTarget = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-2393-out-'));
+  test('child-symlink layout: default refuses, MSD_ALLOW_SYMLINKED_DEST=1 allows', (t) => {
+    const configHome = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-2393-cfg-'));
+    const outsideTarget = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-2393-out-'));
     try {
       const linkPath = path.join(configHome, 'skills');
       try {
@@ -2152,7 +2152,7 @@ describe('#2393: GSD_ALLOW_SYMLINKED_DEST opt-in for intentional symlinked-dest 
         t.skip('symlink creation unsupported on this platform/privilege');
         return;
       }
-      const destDir = path.join(linkPath, 'gsd-foo');
+      const destDir = path.join(linkPath, 'msd-foo');
 
       // Default: refuse (existing pre-#2393 behavior unchanged).
       assert.strictEqual(
@@ -2165,7 +2165,7 @@ describe('#2393: GSD_ALLOW_SYMLINKED_DEST opt-in for intentional symlinked-dest 
       assert.strictEqual(
         hasExistingSymlinkBetween(configHome, destDir, { allowOptInFollow: true }),
         false,
-        'GSD_ALLOW_SYMLINKED_DEST=1 must allow intentional user-owned child symlink',
+        'MSD_ALLOW_SYMLINKED_DEST=1 must allow intentional user-owned child symlink',
       );
     } finally {
       try { fs.unlinkSync(path.join(configHome, 'skills')); } catch { /* already gone */ }
@@ -2177,8 +2177,8 @@ describe('#2393: GSD_ALLOW_SYMLINKED_DEST opt-in for intentional symlinked-dest 
   // Reporter case (Azd325): the install root ITSELF is a symlink. The pre-#2393
   // guard had an early-return for this before the component loop even ran.
   test('root-is-symlink layout (Azd325/nix-darwin): default refuses, opt-in allows', (t) => {
-    const dotfilesTarget = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-2393-dot-'));
-    const rootLink = path.join(os.tmpdir(), 'gsd-2393-rootlink-' + Date.now());
+    const dotfilesTarget = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-2393-dot-'));
+    const rootLink = path.join(os.tmpdir(), 'msd-2393-rootlink-' + Date.now());
     try {
       try {
         fs.symlinkSync(dotfilesTarget, rootLink);
@@ -2188,7 +2188,7 @@ describe('#2393: GSD_ALLOW_SYMLINKED_DEST opt-in for intentional symlinked-dest 
       }
       // Inside the dotfiles target, skills is a real dir (not a symlink).
       fs.mkdirSync(path.join(dotfilesTarget, 'skills'), { recursive: true });
-      const destDir = path.join(rootLink, 'skills', 'gsd-foo');
+      const destDir = path.join(rootLink, 'skills', 'msd-foo');
 
       // Default: refuse (root itself is a symlink → early-return true).
       assert.strictEqual(
@@ -2201,7 +2201,7 @@ describe('#2393: GSD_ALLOW_SYMLINKED_DEST opt-in for intentional symlinked-dest 
       assert.strictEqual(
         hasExistingSymlinkBetween(rootLink, destDir, { allowOptInFollow: true }),
         false,
-        'GSD_ALLOW_SYMLINKED_DEST=1 must follow a root symlink whose target has no further symlinks',
+        'MSD_ALLOW_SYMLINKED_DEST=1 must follow a root symlink whose target has no further symlinks',
       );
     } finally {
       try { fs.unlinkSync(rootLink); } catch { /* already gone */ }
@@ -2212,7 +2212,7 @@ describe('#2393: GSD_ALLOW_SYMLINKED_DEST opt-in for intentional symlinked-dest 
   // Load-bearing refusal (a): path-traversal in the destSubpath string itself.
   // MUST refuse regardless of opt-in — this is the #1704 threat (a).
   test('path-traversal destSubpath ("../../etc") refused EVEN WITH opt-in', () => {
-    const configHome = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-2393-trav-'));
+    const configHome = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-2393-trav-'));
     try {
       const escapePath = path.join(configHome, '..', '..', 'etc-passwd-' + Date.now());
       assert.strictEqual(
@@ -2226,9 +2226,9 @@ describe('#2393: GSD_ALLOW_SYMLINKED_DEST opt-in for intentional symlinked-dest 
   });
 
   // Load-bearing refusal (b): a symlink whose resolved target equals the install root
-  // itself would let _removeGsdEntries wipe the root. MUST refuse regardless of opt-in.
+  // itself would let _removeMsdEntries wipe the root. MUST refuse regardless of opt-in.
   test('resolved-target-equals-install-root refused EVEN WITH opt-in (wipe protection)', (t) => {
-    const configHome = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-2393-wipe-'));
+    const configHome = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-2393-wipe-'));
     try {
       // Symlink configHome/loop -> configHome (circular). Resolved target == install root.
       const loopLink = path.join(configHome, 'loop');
@@ -2238,7 +2238,7 @@ describe('#2393: GSD_ALLOW_SYMLINKED_DEST opt-in for intentional symlinked-dest 
         t.skip('symlink creation unsupported on this platform/privilege');
         return;
       }
-      const destDir = path.join(loopLink, 'gsd-foo');
+      const destDir = path.join(loopLink, 'msd-foo');
 
       // Default refuses.
       assert.strictEqual(
@@ -2271,7 +2271,7 @@ describe('#2393: GSD_ALLOW_SYMLINKED_DEST opt-in for intentional symlinked-dest 
       t.skip('test exercises the macOS /var → /private/var symlink — darwin only');
       return;
     }
-    const configHome = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-2393-realpath-'));
+    const configHome = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-2393-realpath-'));
     try {
       // `os.tmpdir()` is spelled with `/var/...` on macOS; realpathSync resolves it
       // to `/private/var/...`. The lexical resolvedRoot and the real realRoot differ.
@@ -2292,7 +2292,7 @@ describe('#2393: GSD_ALLOW_SYMLINKED_DEST opt-in for intentional symlinked-dest 
         t.skip('symlink creation unsupported on this platform/privilege');
         return;
       }
-      const destDir = path.join(loopLink, 'gsd-foo');
+      const destDir = path.join(loopLink, 'msd-foo');
 
       // The fix compares against BOTH lexical and real forms — guard fires.
       assert.strictEqual(
@@ -2329,17 +2329,17 @@ describe('#2393: GSD_ALLOW_SYMLINKED_DEST opt-in for intentional symlinked-dest 
   // refuses too (fail-closed on a broken symlink, same posture used elsewhere in
   // this function for a `realpathSync` failure).
   test('broken symlink: now refused by both the default and opt-in paths (#2875 fix)', (t) => {
-    const configHome = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-2393-broken-'));
+    const configHome = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-2393-broken-'));
     try {
       const danglingLink = path.join(configHome, 'skills');
-      const notPresentTarget = path.join(os.tmpdir(), 'gsd-2393-not-present-' + Date.now());
+      const notPresentTarget = path.join(os.tmpdir(), 'msd-2393-not-present-' + Date.now());
       try {
         fs.symlinkSync(notPresentTarget, danglingLink);
       } catch (_e) {
         t.skip('symlink creation unsupported on this platform/privilege');
         return;
       }
-      const destDir = path.join(danglingLink, 'gsd-foo');
+      const destDir = path.join(danglingLink, 'msd-foo');
 
       // lstatSync(danglingLink) succeeds (it IS a symlink, just a dangling one) —
       // the segment loop now sees it as a symlink component and refuses.
@@ -2367,9 +2367,9 @@ describe('#2393: GSD_ALLOW_SYMLINKED_DEST opt-in for intentional symlinked-dest 
   // a confining boundary. Test pins the documented behavior so a future change is
   // deliberate. (Default behavior refuses at the first symlink.)
   test('transitive symlink chain: opt-in follows transitively; default refuses at first hop', (t) => {
-    const configHome = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-2393-trans-'));
-    const outside1 = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-2393-t1-'));
-    const outside2 = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-2393-t2-'));
+    const configHome = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-2393-trans-'));
+    const outside1 = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-2393-t1-'));
+    const outside2 = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-2393-t2-'));
     try {
       // configHome/outer -> outside1, outside1/inner -> outside2 (two-hop chain).
       try {
@@ -2379,7 +2379,7 @@ describe('#2393: GSD_ALLOW_SYMLINKED_DEST opt-in for intentional symlinked-dest 
         t.skip('symlink creation unsupported on this platform/privilege');
         return;
       }
-      const destDir = path.join(configHome, 'outer', 'inner', 'gsd-foo');
+      const destDir = path.join(configHome, 'outer', 'inner', 'msd-foo');
 
       // Default: refuses at the first hop (configHome/outer is a symlink).
       assert.strictEqual(
@@ -2408,7 +2408,7 @@ describe('#2393: GSD_ALLOW_SYMLINKED_DEST opt-in for intentional symlinked-dest 
   // behavioral — a typo in the env-var name or an accepted-values change would
   // silently disable the opt-in. Pin the contract directly via the exported helper.
   test('isSymlinkedDestOptIn: accepts only documented values (1, true)', () => {
-    const installEngine = require('../gsd-core/bin/lib/install-engine.cjs');
+    const installEngine = require('../msd-core/bin/lib/install-engine.cjs');
     if (typeof installEngine.isSymlinkedDestOptIn !== 'function') {
       // Skipping — helper not exported in this build (assertion-only test).
       return;
@@ -2426,12 +2426,12 @@ describe('#2393: GSD_ALLOW_SYMLINKED_DEST opt-in for intentional symlinked-dest 
       { v: undefined, expected: false }, // unset
     ];
     for (const { v, expected } of cases) {
-      if (v === undefined) delete process.env.GSD_ALLOW_SYMLINKED_DEST;
-      else process.env.GSD_ALLOW_SYMLINKED_DEST = v;
+      if (v === undefined) delete process.env.MSD_ALLOW_SYMLINKED_DEST;
+      else process.env.MSD_ALLOW_SYMLINKED_DEST = v;
       assert.strictEqual(
         installEngine.isSymlinkedDestOptIn(),
         expected,
-        `GSD_ALLOW_SYMLINKED_DEST=${JSON.stringify(v)} should yield isSymlinkedDestOptIn()=${expected}`,
+        `MSD_ALLOW_SYMLINKED_DEST=${JSON.stringify(v)} should yield isSymlinkedDestOptIn()=${expected}`,
       );
     }
   });
@@ -2443,35 +2443,35 @@ describe('#2393: GSD_ALLOW_SYMLINKED_DEST opt-in for intentional symlinked-dest 
 //
 // The native-plugin copy previously confined only `nativePlugin.dir`, then
 // joined `nativePlugin.file` onto the validated directory unchecked. #2470
-// makes `file` a field we actively change (pi: gsd.cjs -> gsd.js), so the full
+// makes `file` a field we actively change (pi: msd.cjs -> msd.js), so the full
 // dest path is now confined. Descriptors are first-party and compiled into the
 // capability registry at build time, so this was never reachable in a shipped
 // build — these tests keep it that way.
 
 describe('_installNativePluginIfDeclared write-confinement', () => {
-  const engine = require('../gsd-core/bin/lib/install-engine.cjs');
+  const engine = require('../msd-core/bin/lib/install-engine.cjs');
 
   /** Build a src tree containing the declared plugin source. */
   function stageSource() {
-    const src = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-np-src-'));
-    const full = path.join(src, 'pi', 'gsd.cjs');
+    const src = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-np-src-'));
+    const full = path.join(src, 'pi', 'msd.cjs');
     fs.mkdirSync(path.dirname(full), { recursive: true });
     fs.writeFileSync(full, "'use strict';\n// plugin\n", 'utf8');
     return src;
   }
 
   const behaviorsWith = (file) => ({
-    nativePlugin: { dir: 'extensions', file, source: 'pi/gsd.cjs' },
+    nativePlugin: { dir: 'extensions', file, source: 'pi/msd.cjs' },
   });
 
   test('happy path: declared dir/file lands inside configDir', () => {
-    const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-np-cfg-'));
+    const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-np-cfg-'));
     const src = stageSource();
     try {
-      engine._installNativePluginIfDeclared('pi', configDir, behaviorsWith('gsd.js'), src);
+      engine._installNativePluginIfDeclared('pi', configDir, behaviorsWith('msd.js'), src);
       assert.ok(
-        fs.existsSync(path.join(configDir, 'extensions', 'gsd.js')),
-        'plugin should be copied to <configDir>/extensions/gsd.js',
+        fs.existsSync(path.join(configDir, 'extensions', 'msd.js')),
+        'plugin should be copied to <configDir>/extensions/msd.js',
       );
     } finally {
       cleanup(configDir);
@@ -2482,12 +2482,12 @@ describe('_installNativePluginIfDeclared write-confinement', () => {
   const ESCAPE_CASES = [
     ['traversal', '../../evil.js'],
     ['deep traversal', '../../../../../../tmp/evil.js'],
-    ['NUL byte', 'gsd\u0000.js'],
+    ['NUL byte', 'msd\u0000.js'],
   ];
 
   for (const [label, file] of ESCAPE_CASES) {
     test(`escape rejected: nativePlugin.file with ${label} → throws`, () => {
-      const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-np-esc-'));
+      const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-np-esc-'));
       const src = stageSource();
       try {
         assert.throws(
@@ -2503,8 +2503,8 @@ describe('_installNativePluginIfDeclared write-confinement', () => {
   }
 
   test('nothing is written outside configDir when file tries to escape', () => {
-    const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-np-out-'));
-    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-np-outside-'));
+    const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-np-out-'));
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-np-outside-'));
     const src = stageSource();
     try {
       const escapeFile = path.join('..', '..', path.basename(outside), 'pwned.js');
@@ -2524,13 +2524,13 @@ describe('_installNativePluginIfDeclared write-confinement', () => {
   });
 
   test('missing source is a silent no-op (unchanged behavior)', () => {
-    const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-np-nosrc-'));
-    const src = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-np-emptysrc-'));
+    const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-np-nosrc-'));
+    const src = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-np-emptysrc-'));
     try {
       assert.doesNotThrow(() =>
-        engine._installNativePluginIfDeclared('pi', configDir, behaviorsWith('gsd.js'), src),
+        engine._installNativePluginIfDeclared('pi', configDir, behaviorsWith('msd.js'), src),
       );
-      assert.ok(!fs.existsSync(path.join(configDir, 'extensions', 'gsd.js')));
+      assert.ok(!fs.existsSync(path.join(configDir, 'extensions', 'msd.js')));
     } finally {
       cleanup(configDir);
       cleanup(src);
@@ -2540,7 +2540,7 @@ describe('_installNativePluginIfDeclared write-confinement', () => {
 
 // ---------------------------------------------------------------------------
 // #2875 (epic #2866 Phase 6): User Artifact Staging confinement — E1-E5
-// (.gsd/phase/feat-2875-materialization-primitives/50-test-matrix.md
+// (.msd/phase/feat-2875-materialization-primitives/50-test-matrix.md
 // "E. Confinement"). Every row reuses assertDestWithinConfigHome /
 // hasExistingSymlinkBetween rather than a bespoke check — see
 // _resolveUserArtifactStagingRoot's own doc comment (install-engine.cts) and
@@ -2549,9 +2549,9 @@ describe('_installNativePluginIfDeclared write-confinement', () => {
 
 describe('#2875: user-artifact-staging confinement (E1-E5)', () => {
   test('E1: the staging root resolves through assertDestWithinConfigHome — an escaping subpath is refused by the SAME guard _resolveUserArtifactStagingRoot uses', () => {
-    const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-uas-e1-'));
+    const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-uas-e1-'));
     try {
-      // The real staging subpath ('.gsd-staging/user-artifacts') is a fixed
+      // The real staging subpath ('.msd-staging/user-artifacts') is a fixed
       // literal that can never escape — so this asserts the PROPERTY the
       // call site depends on directly against the same primitive, rather
       // than trying to force an unreachable escape through the real API.
@@ -2568,10 +2568,10 @@ describe('#2875: user-artifact-staging confinement (E1-E5)', () => {
   });
 
   test('E2: recovery refuses a record naming a destDir outside confinement — never writes outside it', () => {
-    const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-uas-e2-'));
-    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-uas-e2-outside-'));
+    const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-uas-e2-'));
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-uas-e2-outside-'));
     try {
-      const stagingRoot = path.join(configDir, '.gsd-staging', 'user-artifacts');
+      const stagingRoot = path.join(configDir, '.msd-staging', 'user-artifacts');
       const entryDir = path.join(stagingRoot, 'attackerentry0000');
       fs.mkdirSync(path.join(entryDir, 'files'), { recursive: true });
       fs.writeFileSync(path.join(entryDir, 'files', 'pwned.md'), 'attacker-controlled content');
@@ -2594,10 +2594,10 @@ describe('#2875: user-artifact-staging confinement (E1-E5)', () => {
   });
 
   test('E3: ..-traversal in a staged file name is rejected', () => {
-    const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-uas-e3-'));
+    const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-uas-e3-'));
     try {
-      const stagingRoot = path.join(configDir, '.gsd-staging', 'user-artifacts');
-      const destDir = path.join(configDir, 'gsd-core');
+      const stagingRoot = path.join(configDir, '.msd-staging', 'user-artifacts');
+      const destDir = path.join(configDir, 'msd-core');
       fs.mkdirSync(destDir, { recursive: true });
       const entryDir = path.join(stagingRoot, 'traversalentry000');
       fs.mkdirSync(path.join(entryDir, 'files'), { recursive: true });
@@ -2634,14 +2634,14 @@ describe('#2875: user-artifact-staging confinement (E1-E5)', () => {
   });
 
   test('E4: a symlinked staging root is refused — same refusal as the existing dest guard', () => {
-    const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-uas-e4-'));
-    const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-uas-e4-elsewhere-'));
+    const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-uas-e4-'));
+    const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-uas-e4-elsewhere-'));
     try {
-      // Pre-create .gsd-staging as a symlink pointing outside configDir —
+      // Pre-create .msd-staging as a symlink pointing outside configDir —
       // exactly the threat hasExistingSymlinkBetween's root-symlink refusal
       // (install-engine.cts) already covers for every other write on this
       // call tree.
-      fs.symlinkSync(elsewhere, path.join(configDir, '.gsd-staging'));
+      fs.symlinkSync(elsewhere, path.join(configDir, '.msd-staging'));
       assert.throws(
         () => _resolveUserArtifactStagingRoot(configDir),
         /symlink/i,
@@ -2653,10 +2653,10 @@ describe('#2875: user-artifact-staging confinement (E1-E5)', () => {
   });
 
   test('E5: a NUL byte in a staged file name is rejected', () => {
-    const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-uas-e5-'));
+    const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-uas-e5-'));
     try {
-      const stagingRoot = path.join(configDir, '.gsd-staging', 'user-artifacts');
-      const destDir = path.join(configDir, 'gsd-core');
+      const stagingRoot = path.join(configDir, '.msd-staging', 'user-artifacts');
+      const destDir = path.join(configDir, 'msd-core');
       fs.mkdirSync(destDir, { recursive: true });
       const entryDir = path.join(stagingRoot, 'nulbyteentry00000');
       fs.mkdirSync(path.join(entryDir, 'files'), { recursive: true });
@@ -2678,12 +2678,12 @@ describe('#2875: user-artifact-staging confinement (E1-E5)', () => {
   // destination let `copyFileSync`/`symlinkSync` (which DO follow it) write
   // outside `configDir`.
   test('E6: a dangling symlink at the recovered destination is treated as already-present, never written through', () => {
-    const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-uas-e6-cfg-'));
-    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-uas-e6-outside-'));
+    const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-uas-e6-cfg-'));
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-uas-e6-outside-'));
     try {
-      const destDir = path.join(configDir, 'gsd-core');
+      const destDir = path.join(configDir, 'msd-core');
       fs.mkdirSync(destDir, { recursive: true });
-      const stagingRoot = path.join(configDir, '.gsd-staging', 'user-artifacts');
+      const stagingRoot = path.join(configDir, '.msd-staging', 'user-artifacts');
       fs.writeFileSync(path.join(destDir, 'USER-PROFILE.md'), 'orphaned-content');
       // user-artifact-staging.cts's owner-liveness guard (recoverOrphanedUserArtifacts)
       // treats a record whose `runId` belongs to a currently-live process as
@@ -2718,12 +2718,12 @@ describe('#2875: user-artifact-staging confinement (E1-E5)', () => {
   // #2875 defect fix: restoreStagedUserArtifacts had no guard at all against
   // a dangling symlink at the destination — the identical hole as E6.
   test('E7: restoreStagedUserArtifacts refuses a dangling symlink at the destination', () => {
-    const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-uas-e7-cfg-'));
-    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-uas-e7-outside-'));
+    const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-uas-e7-cfg-'));
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-uas-e7-outside-'));
     try {
-      const destDir = path.join(configDir, 'gsd-core');
+      const destDir = path.join(configDir, 'msd-core');
       fs.mkdirSync(destDir, { recursive: true });
-      const stagingRoot = path.join(configDir, '.gsd-staging', 'user-artifacts');
+      const stagingRoot = path.join(configDir, '.msd-staging', 'user-artifacts');
       fs.writeFileSync(path.join(destDir, 'USER-PROFILE.md'), 'current-content');
       const staged = stageUserArtifacts(destDir, ['USER-PROFILE.md'], stagingRoot);
       cleanup(path.join(destDir, 'USER-PROFILE.md'));
@@ -2753,11 +2753,11 @@ describe('#2875: user-artifact-staging confinement (E1-E5)', () => {
   // assertDestWithinConfigHome alone already refused; this row covers the
   // case that actually failed before this fix.
   test('E8: recovery refuses a destDir reached only through a symlinked ANCESTOR directory', () => {
-    const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-uas-e8-cfg-'));
-    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-uas-e8-outside-'));
+    const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-uas-e8-cfg-'));
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-uas-e8-outside-'));
     try {
       fs.symlinkSync(outside, path.join(configDir, 'linkdir'));
-      const stagingRoot = path.join(configDir, '.gsd-staging', 'user-artifacts');
+      const stagingRoot = path.join(configDir, '.msd-staging', 'user-artifacts');
       const entryDir = path.join(stagingRoot, 'e8entry00000000');
       fs.mkdirSync(path.join(entryDir, 'files'), { recursive: true });
       fs.writeFileSync(path.join(entryDir, 'files', 'USER-PROFILE.md'), 'attacker-controlled content');
@@ -2793,11 +2793,11 @@ describe('#2875: user-artifact-staging confinement (E1-E5)', () => {
   // module doc previously claimed separator names were already rejected;
   // they were not.
   test('E9: a staged/recorded name containing a path separator is rejected, never nested under destDir', () => {
-    const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-uas-e9-cfg-'));
+    const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-uas-e9-cfg-'));
     try {
-      const destDir = path.join(configDir, 'gsd-core');
+      const destDir = path.join(configDir, 'msd-core');
       fs.mkdirSync(destDir, { recursive: true });
-      const stagingRoot = path.join(configDir, '.gsd-staging', 'user-artifacts');
+      const stagingRoot = path.join(configDir, '.msd-staging', 'user-artifacts');
       const entryDir = path.join(stagingRoot, 'e9entry000000000');
       fs.mkdirSync(path.join(entryDir, 'files', 'nested'), { recursive: true });
       fs.writeFileSync(path.join(entryDir, 'files', 'nested', 'x.md'), 'should never land');
@@ -2821,15 +2821,15 @@ describe('#2875: user-artifact-staging confinement (E1-E5)', () => {
   // `stagedCopy` read below `filesDir`, copying victim-readable content into
   // an attacker-named path inside `configDir`.
   test('E10: recovery refuses an entryDir whose `files` child is a symlink — never dereferences the source side', () => {
-    const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-uas-e10-cfg-'));
-    const victim = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-uas-e10-victim-'));
+    const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-uas-e10-cfg-'));
+    const victim = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-uas-e10-victim-'));
     try {
       fs.writeFileSync(path.join(victim, 'attacker-chosen-name.md'), 'VICTIM SECRET CONTENT');
-      const stagingRoot = path.join(configDir, '.gsd-staging', 'user-artifacts');
+      const stagingRoot = path.join(configDir, '.msd-staging', 'user-artifacts');
       const entryDir = path.join(stagingRoot, 'e10entry0000000');
       fs.mkdirSync(entryDir, { recursive: true });
       fs.symlinkSync(victim, path.join(entryDir, 'files'));
-      const destDir = path.join(configDir, 'gsd-core');
+      const destDir = path.join(configDir, 'msd-core');
       fs.mkdirSync(destDir, { recursive: true });
       fs.writeFileSync(
         path.join(entryDir, 'record.json'),
@@ -2860,15 +2860,15 @@ describe('#2875: user-artifact-staging confinement (E1-E5)', () => {
   // ALREADY-resolved absolute `destDir`; a relative one only ever reaches
   // recovery via a forged/hand-edited record.
   test('E11: recovery refuses a RELATIVE record.destDir — confinement never depends on process.cwd()', (t) => {
-    const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-uas-e11-cfg-'));
+    const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-uas-e11-cfg-'));
     t.after(() => cleanup(configDir));
-    const stagingRoot = path.join(configDir, '.gsd-staging', 'user-artifacts');
+    const stagingRoot = path.join(configDir, '.msd-staging', 'user-artifacts');
     const entryDir = path.join(stagingRoot, 'e11entry0000000');
     fs.mkdirSync(path.join(entryDir, 'files'), { recursive: true });
     fs.writeFileSync(path.join(entryDir, 'files', 'x.md'), 'x');
     fs.writeFileSync(
       path.join(entryDir, 'record.json'),
-      JSON.stringify({ destDir: 'gsd-core', names: ['x.md'], timestamp: new Date().toISOString() }),
+      JSON.stringify({ destDir: 'msd-core', names: ['x.md'], timestamp: new Date().toISOString() }),
     );
 
     // Run from a cwd that resolves the relative destDir straight back to
@@ -2885,21 +2885,21 @@ describe('#2875: user-artifact-staging confinement (E1-E5)', () => {
   });
 
   // #2875 security-review finding: E10 covers the default (no opt-in) case.
-  // `GSD_ALLOW_SYMLINKED_DEST` is documented (install-engine.cts
+  // `MSD_ALLOW_SYMLINKED_DEST` is documented (install-engine.cts
   // `isSymlinkedDestOptIn`) as relaxing only the DESTINATION-side
   // pre-existing-symlink refusal — the user asserting they own/trust a
   // symlinked WRITE destination. `entryDir`/`filesDir` here is the staging
-  // SOURCE, GSD-owned internal state this module creates itself, never a
+  // SOURCE, MSD-owned internal state this module creates itself, never a
   // user-authored layout — the opt-in must NOT relax this read-side check.
-  test('E12: recovery refuses the source-side `files/` symlink even with GSD_ALLOW_SYMLINKED_DEST=1 — the dest opt-in never relaxes the source-side read', (t) => {
-    const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-uas-e12-cfg-'));
-    const victim = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-uas-e12-victim-'));
+  test('E12: recovery refuses the source-side `files/` symlink even with MSD_ALLOW_SYMLINKED_DEST=1 — the dest opt-in never relaxes the source-side read', (t) => {
+    const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-uas-e12-cfg-'));
+    const victim = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-uas-e12-victim-'));
     t.after(() => {
       cleanup(configDir);
       cleanup(victim);
     });
     fs.writeFileSync(path.join(victim, 'attacker-chosen-name.md'), 'VICTIM SECRET CONTENT');
-    const stagingRoot = path.join(configDir, '.gsd-staging', 'user-artifacts');
+    const stagingRoot = path.join(configDir, '.msd-staging', 'user-artifacts');
     const entryDir = path.join(stagingRoot, 'e12entry0000000');
     fs.mkdirSync(entryDir, { recursive: true });
     try {
@@ -2908,15 +2908,15 @@ describe('#2875: user-artifact-staging confinement (E1-E5)', () => {
       t.skip('symlink creation unsupported on this platform/privilege');
       return;
     }
-    const destDir = path.join(configDir, 'gsd-core');
+    const destDir = path.join(configDir, 'msd-core');
     fs.mkdirSync(destDir, { recursive: true });
     fs.writeFileSync(
       path.join(entryDir, 'record.json'),
       JSON.stringify({ destDir: path.resolve(destDir), names: ['attacker-chosen-name.md'], timestamp: new Date().toISOString() }),
     );
 
-    process.env.GSD_ALLOW_SYMLINKED_DEST = '1';
-    t.after(() => delete process.env.GSD_ALLOW_SYMLINKED_DEST);
+    process.env.MSD_ALLOW_SYMLINKED_DEST = '1';
+    t.after(() => delete process.env.MSD_ALLOW_SYMLINKED_DEST);
     const result = recoverOrphanedUserArtifacts(stagingRoot, configDir);
 
     assert.equal(result.recovered.length, 0, 'must refuse — the source-side files/ symlink is never relaxed by the dest opt-in');
@@ -2939,7 +2939,7 @@ describe('#2875: user-artifact-staging confinement (E1-E5)', () => {
   // -------------------------------------------------------------------------
 
   test('parity: install-engine.cts and bin/install.js copies of _resolveUserArtifactStagingRoot resolve the SAME root for the same configDir', () => {
-    const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-uas-parity-happy-'));
+    const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-uas-parity-happy-'));
     try {
       const fromEngine = _resolveUserArtifactStagingRoot(configDir);
       const fromInstallJs = _installJsResolveUserArtifactStagingRoot(configDir);
@@ -2950,12 +2950,12 @@ describe('#2875: user-artifact-staging confinement (E1-E5)', () => {
   });
 
   test('parity: both copies refuse a symlinked staging root identically', () => {
-    const configDirEngine = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-uas-parity-sym-engine-'));
-    const configDirInstallJs = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-uas-parity-sym-installjs-'));
-    const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-uas-parity-sym-elsewhere-'));
+    const configDirEngine = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-uas-parity-sym-engine-'));
+    const configDirInstallJs = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-uas-parity-sym-installjs-'));
+    const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-uas-parity-sym-elsewhere-'));
     try {
-      fs.symlinkSync(elsewhere, path.join(configDirEngine, '.gsd-staging'));
-      fs.symlinkSync(elsewhere, path.join(configDirInstallJs, '.gsd-staging'));
+      fs.symlinkSync(elsewhere, path.join(configDirEngine, '.msd-staging'));
+      fs.symlinkSync(elsewhere, path.join(configDirInstallJs, '.msd-staging'));
 
       let engineThrew = false;
       let engineMessage = '';
@@ -3000,7 +3000,7 @@ describe('#2875: user-artifact-staging confinement (E1-E5)', () => {
   // -------------------------------------------------------------------------
 
   test('parity: install-engine.cts and bin/install.js copies of _tryResolveUserArtifactStagingRoot resolve the SAME root for the same configDir (happy path)', (t) => {
-    const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-uas-try-parity-happy-'));
+    const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-uas-try-parity-happy-'));
     t.after(() => cleanup(configDir));
     const fromEngine = _tryResolveUserArtifactStagingRoot(configDir);
     const fromInstallJs = _installJsTryResolveUserArtifactStagingRoot(configDir);
@@ -3009,16 +3009,16 @@ describe('#2875: user-artifact-staging confinement (E1-E5)', () => {
   });
 
   test('parity: both copies of _tryResolveUserArtifactStagingRoot degrade to null (never throw) for the SAME symlinked staging root', (t) => {
-    const configDirEngine = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-uas-try-parity-sym-engine-'));
-    const configDirInstallJs = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-uas-try-parity-sym-installjs-'));
-    const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-uas-try-parity-sym-elsewhere-'));
+    const configDirEngine = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-uas-try-parity-sym-engine-'));
+    const configDirInstallJs = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-uas-try-parity-sym-installjs-'));
+    const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-uas-try-parity-sym-elsewhere-'));
     t.after(() => {
       cleanup(configDirEngine);
       cleanup(configDirInstallJs);
       cleanup(elsewhere);
     });
-    fs.symlinkSync(elsewhere, path.join(configDirEngine, '.gsd-staging'));
-    fs.symlinkSync(elsewhere, path.join(configDirInstallJs, '.gsd-staging'));
+    fs.symlinkSync(elsewhere, path.join(configDirEngine, '.msd-staging'));
+    fs.symlinkSync(elsewhere, path.join(configDirInstallJs, '.msd-staging'));
 
     let engineThrew = false;
     let engineResult;
@@ -3054,14 +3054,14 @@ describe('#2875: user-artifact-staging confinement (E1-E5)', () => {
 // ---------------------------------------------------------------------------
 
 describe('migrateLegacyDevPreferencesToSkill — dangling-symlink leaf write', () => {
-  const { migrateLegacyDevPreferencesToSkill } = require('../gsd-core/bin/lib/install-engine.cjs');
+  const { migrateLegacyDevPreferencesToSkill } = require('../msd-core/bin/lib/install-engine.cjs');
 
   test('refuses to write through a dangling symlink planted at the skill-file leaf', () => {
-    const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-migrate-sym-'));
-    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-migrate-sym-outside-'));
+    const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-migrate-sym-'));
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-migrate-sym-outside-'));
     const attackerTarget = path.join(outside, 'authorized_keys');
     try {
-      const skillDir = path.join(configDir, 'skills', 'gsd-dev-preferences');
+      const skillDir = path.join(configDir, 'skills', 'msd-dev-preferences');
       fs.mkdirSync(skillDir, { recursive: true });
       const skillFile = path.join(skillDir, 'SKILL.md');
       fs.symlinkSync(attackerTarget, skillFile); // dangling — target does not exist
@@ -3081,9 +3081,9 @@ describe('migrateLegacyDevPreferencesToSkill — dangling-symlink leaf write', (
   });
 
   test('a real, already-migrated skill file (not a symlink) still short-circuits as before', () => {
-    const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-migrate-real-'));
+    const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-migrate-real-'));
     try {
-      const skillDir = path.join(configDir, 'skills', 'gsd-dev-preferences');
+      const skillDir = path.join(configDir, 'skills', 'msd-dev-preferences');
       fs.mkdirSync(skillDir, { recursive: true });
       const skillFile = path.join(skillDir, 'SKILL.md');
       fs.writeFileSync(skillFile, 'already migrated\n', 'utf8');
@@ -3109,16 +3109,16 @@ describe('migrateLegacyDevPreferencesToSkill — dangling-symlink leaf write', (
 // ---------------------------------------------------------------------------
 
 describe('uninstallRuntimeArtifacts — staged dev-preferences.md symlink dereference', () => {
-  const { uninstallRuntimeArtifacts } = require('../gsd-core/bin/lib/install-engine.cjs');
+  const { uninstallRuntimeArtifacts } = require('../msd-core/bin/lib/install-engine.cjs');
 
   test('a symlinked staged dev-preferences.md is skipped (never dereferenced) and uninstall does not throw', () => {
-    const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-uninstall-sym-'));
-    const secretFile = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-uninstall-sym-secret-'));
+    const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-uninstall-sym-'));
+    const secretFile = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-uninstall-sym-secret-'));
     const secretPath = path.join(secretFile, 'id_rsa');
     fs.writeFileSync(secretPath, 'PRIVATE KEY MATERIAL\n', 'utf8');
     try {
-      // Claude global uses the legacy commands/gsd/ location.
-      const legacyDir = path.join(configDir, 'commands', 'gsd');
+      // Claude global uses the legacy commands/msd/ location.
+      const legacyDir = path.join(configDir, 'commands', 'msd');
       fs.mkdirSync(legacyDir, { recursive: true });
       fs.symlinkSync(secretPath, path.join(legacyDir, 'dev-preferences.md'));
 
@@ -3126,7 +3126,7 @@ describe('uninstallRuntimeArtifacts — staged dev-preferences.md symlink derefe
       // symlink's referent content into any installed skill file.
       assert.doesNotThrow(() => uninstallRuntimeArtifacts('claude', configDir, 'global'));
 
-      const skillFile = path.join(configDir, 'skills', 'gsd-dev-preferences', 'SKILL.md');
+      const skillFile = path.join(configDir, 'skills', 'msd-dev-preferences', 'SKILL.md');
       if (fs.existsSync(skillFile)) {
         const content = fs.readFileSync(skillFile, 'utf8');
         assert.ok(!content.includes('PRIVATE KEY MATERIAL'), 'the symlink referent must never be migrated into SKILL.md');
@@ -3140,23 +3140,23 @@ describe('uninstallRuntimeArtifacts — staged dev-preferences.md symlink derefe
 
 // ---------------------------------------------------------------------------
 // #2875 defect fix (security/regression): a staging-root resolution failure
-// (e.g. `.gsd-staging/user-artifacts` is/contains a symlink) must DEGRADE —
+// (e.g. `.msd-staging/user-artifacts` is/contains a symlink) must DEGRADE —
 // skip staging for that step, warn — rather than abort install()/uninstall()
 // entirely. Before this fix, `_resolveUserArtifactStagingRoot` was called
 // UNGUARDED as the first statement of both, so a hostile/broken
-// `.gsd-staging` path bricked BOTH commands, including uninstall — the
+// `.msd-staging` path bricked BOTH commands, including uninstall — the
 // remedy for the first problem.
 // ---------------------------------------------------------------------------
 
 describe('install()/uninstall() degrade (never abort) on a staging-root resolution failure', () => {
   function withHostileStagingSymlink(runFn) {
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-staging-degrade-'));
-    const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-staging-degrade-elsewhere-'));
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-staging-degrade-'));
+    const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-staging-degrade-elsewhere-'));
     const previousCwd = process.cwd();
     process.chdir(tmp);
     try {
-      fs.mkdirSync(path.join(tmp, '.gsd-staging'));
-      fs.symlinkSync(elsewhere, path.join(tmp, '.gsd-staging', 'user-artifacts'));
+      fs.mkdirSync(path.join(tmp, '.msd-staging'));
+      fs.symlinkSync(elsewhere, path.join(tmp, '.msd-staging', 'user-artifacts'));
       runFn(tmp);
     } finally {
       process.chdir(previousCwd);
@@ -3165,21 +3165,21 @@ describe('install()/uninstall() degrade (never abort) on a staging-root resoluti
     }
   }
 
-  test('install() proceeds and still writes gsd-core/ when the staging root is a hostile symlink', () => {
+  test('install() proceeds and still writes msd-core/ when the staging root is a hostile symlink', () => {
     withHostileStagingSymlink((tmp) => {
       assert.doesNotThrow(() => install(false, 'cline'), 'install() must degrade, never throw, on a staging-root failure');
-      assert.ok(fs.existsSync(path.join(tmp, 'gsd-core')), 'gsd-core/ must still be installed despite the staging-root failure');
+      assert.ok(fs.existsSync(path.join(tmp, 'msd-core')), 'msd-core/ must still be installed despite the staging-root failure');
     });
   });
 
-  test('uninstall() proceeds and still removes gsd-core/ when the staging root is a hostile symlink', () => {
+  test('uninstall() proceeds and still removes msd-core/ when the staging root is a hostile symlink', () => {
     withHostileStagingSymlink((tmp) => {
       // Bypass the (also-degrading) install() path to set up a realistic
-      // pre-existing gsd-core/ without depending on install() itself.
-      fs.mkdirSync(path.join(tmp, 'gsd-core'), { recursive: true });
-      fs.writeFileSync(path.join(tmp, 'gsd-core', 'USER-PROFILE.md'), 'user content');
+      // pre-existing msd-core/ without depending on install() itself.
+      fs.mkdirSync(path.join(tmp, 'msd-core'), { recursive: true });
+      fs.writeFileSync(path.join(tmp, 'msd-core', 'USER-PROFILE.md'), 'user content');
       assert.doesNotThrow(() => uninstall(false, 'cline'), 'uninstall() must degrade, never throw, on a staging-root failure');
-      assert.ok(!fs.existsSync(path.join(tmp, 'gsd-core')), 'gsd-core/ must still be removed despite the staging-root failure');
+      assert.ok(!fs.existsSync(path.join(tmp, 'msd-core')), 'msd-core/ must still be removed despite the staging-root failure');
     });
   });
 });
@@ -3195,7 +3195,7 @@ describe('install()/uninstall() degrade (never abort) on a staging-root resoluti
  * destSubpath to whatever root it is given, and here the root IS the escaped home.
  *
  * The live defect: an in-process caller that forgot to sandbox HOME pruned the
- * real ~/.agents/skills — 71 gsd-* dirs deleted, a foreign `cloudflare` skill
+ * real ~/.agents/skills — 71 msd-* dirs deleted, a foreign `cloudflare` skill
  * surviving, suite still exit 0, because the runtime's own config home was
  * untouched and the manifest kept reporting a healthy install.
  *
@@ -3213,10 +3213,10 @@ describe('install()/uninstall() degrade (never abort) on a staging-root resoluti
  */
 describe('#3712 in-process home confinement', () => {
   const { createTempDir, sandboxHome } = require('./helpers.cjs');
-  const installEngine = require('../gsd-core/bin/lib/install-engine.cjs');
-  const surface = require('../gsd-core/bin/lib/surface.cjs');
-  const runtimeArtifactLayout = require('../gsd-core/bin/lib/runtime-artifact-layout.cjs');
-  const testHomeGuard = require('../gsd-core/bin/lib/real-home-guard.cjs');
+  const installEngine = require('../msd-core/bin/lib/install-engine.cjs');
+  const surface = require('../msd-core/bin/lib/surface.cjs');
+  const runtimeArtifactLayout = require('../msd-core/bin/lib/runtime-artifact-layout.cjs');
+  const testHomeGuard = require('../msd-core/bin/lib/real-home-guard.cjs');
 
   const escapingKinds = (home) => [{ kind: 'skills', home, destSubpath: 'skills' }];
   const confinedKinds = [{ kind: 'skills', destSubpath: 'skills' }];
@@ -3233,7 +3233,7 @@ describe('#3712 in-process home confinement', () => {
 
   describe('predicate', () => {
     test('refuses a destination that lands inside the real home', (t) => {
-      const realHome = createTempDir('gsd-3712-real-');
+      const realHome = createTempDir('msd-3712-real-');
       t.after(() => cleanup(realHome));
       assert.throws(
         () => testHomeGuard.assertTestHomeSandboxed('installRuntimeArtifacts', 'codex',
@@ -3244,8 +3244,8 @@ describe('#3712 in-process home confinement', () => {
     });
 
     test('allows a destination outside the real home — the correct-usage path', (t) => {
-      const realHome = createTempDir('gsd-3712-real2-');
-      const sandbox = createTempDir('gsd-3712-sandbox-');
+      const realHome = createTempDir('msd-3712-real2-');
+      const sandbox = createTempDir('msd-3712-sandbox-');
       t.after(() => { cleanup(realHome); cleanup(sandbox); });
       assert.doesNotThrow(() => testHomeGuard.assertTestHomeSandboxed(
         'installRuntimeArtifacts', 'codex',
@@ -3260,8 +3260,8 @@ describe('#3712 in-process home confinement', () => {
     // applySurface takes an already-resolved layout, so this is reachable, not
     // theoretical. Asking about the DESTINATION is what closes it.
     test('refuses a STALE layout resolved before HOME was sandboxed', (t) => {
-      const realHome = createTempDir('gsd-3712-stale-real-');
-      const sandbox = createTempDir('gsd-3712-stale-sandbox-');
+      const realHome = createTempDir('msd-3712-stale-real-');
+      const sandbox = createTempDir('msd-3712-stale-sandbox-');
       t.after(() => { cleanup(realHome); cleanup(sandbox); });
       // kind.home captured the REAL home; HOME is now the sandbox.
       assert.throws(
@@ -3287,9 +3287,9 @@ describe('#3712 in-process home confinement', () => {
     // the "is HOME sandboxed?" check the row above rejects; the row below holds
     // that line.
     test('allows a sandbox nested INSIDE the real home — the Windows temp-root shape', (t) => {
-      const realHome = createTempDir('gsd-3712-nested-home-');
+      const realHome = createTempDir('msd-3712-nested-home-');
       t.after(() => cleanup(realHome));
-      const sandbox = path.join(realHome, 'AppData', 'Local', 'Temp', 'gsd-sandbox-a');
+      const sandbox = path.join(realHome, 'AppData', 'Local', 'Temp', 'msd-sandbox-a');
       fs.mkdirSync(sandbox, { recursive: true });
       assert.doesNotThrow(() => testHomeGuard.assertTestHomeSandboxed(
         'installRuntimeArtifacts', 'codex',
@@ -3303,9 +3303,9 @@ describe('#3712 in-process home confinement', () => {
     // the sandbox existed, so the destination still names the real home's
     // `.agents`. HOME is sandboxed and the write is still fatal.
     test('a nested sandbox does NOT excuse a STALE destination in the real home', (t) => {
-      const realHome = createTempDir('gsd-3712-nested-stale-');
+      const realHome = createTempDir('msd-3712-nested-stale-');
       t.after(() => cleanup(realHome));
-      const sandbox = path.join(realHome, 'AppData', 'Local', 'Temp', 'gsd-sandbox-b');
+      const sandbox = path.join(realHome, 'AppData', 'Local', 'Temp', 'msd-sandbox-b');
       fs.mkdirSync(sandbox, { recursive: true });
       assert.throws(
         () => testHomeGuard.assertTestHomeSandboxed('applySurface', 'codex',
@@ -3323,7 +3323,7 @@ describe('#3712 in-process home confinement', () => {
     // sandbox — it is the real home spelled more widely — and without the third
     // conjunct it exempts a stale destination pointing straight at ~/.agents.
     test('a HOME that is an ANCESTOR of the real home is not a sandbox', (t) => {
-      const container = createTempDir('gsd-3712-ancestor-');
+      const container = createTempDir('msd-3712-ancestor-');
       t.after(() => cleanup(container));
       const realHome = path.join(container, 'someone');
       fs.mkdirSync(path.join(realHome, '.agents'), { recursive: true });
@@ -3345,11 +3345,11 @@ describe('#3712 in-process home confinement', () => {
     // sandbox while the write lands in `$REAL/.agents`. On Windows the alias
     // would be a junction; the mechanism is the same.
     test('refuses a sandbox whose .agents is an ALIAS onto the real one', (t) => {
-      const realHome = createTempDir('gsd-3712-alias-');
+      const realHome = createTempDir('msd-3712-alias-');
       t.after(() => cleanup(realHome));
       const realAgents = path.join(realHome, '.agents');
       fs.mkdirSync(path.join(realAgents, 'skills'), { recursive: true });
-      const sandbox = path.join(realHome, 'AppData', 'Local', 'Temp', 'gsd-sandbox-c');
+      const sandbox = path.join(realHome, 'AppData', 'Local', 'Temp', 'msd-sandbox-c');
       fs.mkdirSync(sandbox, { recursive: true });
       fs.symlinkSync(realAgents, path.join(sandbox, '.agents'), 'dir');
       assert.throws(
@@ -3363,10 +3363,10 @@ describe('#3712 in-process home confinement', () => {
 
     // The refusal happens before any write, so it is not a partial install.
     // bin/install.js reads this to decide NOT to run its pre-config rollback,
-    // which would otherwise delete and recreate every snapshotted gsd-* dir in
+    // which would otherwise delete and recreate every snapshotted msd-* dir in
     // the real skills root — the exact mutation this guard exists to prevent.
     test('a refusal is marked so callers can tell it from a partial install', (t) => {
-      const realHome = createTempDir('gsd-3712-flag-');
+      const realHome = createTempDir('msd-3712-flag-');
       t.after(() => cleanup(realHome));
       let caught;
       try {
@@ -3386,7 +3386,7 @@ describe('#3712 in-process home confinement', () => {
     // cannot-tell branches have to refuse. Mutating either of them to `true`
     // left the whole suite green before this row existed.
     test('refuses when HOME cannot be placed at all, rather than exempting it', (t) => {
-      const realHome = createTempDir('gsd-3712-nohome-place-');
+      const realHome = createTempDir('msd-3712-nohome-place-');
       t.after(() => cleanup(realHome));
       const unplaceable = {
         'an empty homedir': () => '',
@@ -3405,7 +3405,7 @@ describe('#3712 in-process home confinement', () => {
     });
 
     test('the message names the operation and the fix, so it is not silenced blindly', (t) => {
-      const realHome = createTempDir('gsd-3712-msg-');
+      const realHome = createTempDir('msd-3712-msg-');
       t.after(() => cleanup(realHome));
       let message = '';
       try {
@@ -3422,7 +3422,7 @@ describe('#3712 in-process home confinement', () => {
     test('is inert outside a test runner — real codex installs still write to $HOME/.agents', (t) => {
       // The override exists so a REAL install lands in the user's home. Blocking
       // that would break codex installs outright, so this row is load-bearing.
-      const realHome = createTempDir('gsd-3712-prod-');
+      const realHome = createTempDir('msd-3712-prod-');
       t.after(() => cleanup(realHome));
       assert.doesNotThrow(() => testHomeGuard.assertTestHomeSandboxed(
         'installRuntimeArtifacts', 'codex',
@@ -3432,7 +3432,7 @@ describe('#3712 in-process home confinement', () => {
     });
 
     test('ignores kinds with no home override — they cannot escape configDir', (t) => {
-      const realHome = createTempDir('gsd-3712-nohome-');
+      const realHome = createTempDir('msd-3712-nohome-');
       t.after(() => cleanup(realHome));
       assert.doesNotThrow(() => testHomeGuard.assertTestHomeSandboxed(
         'installRuntimeArtifacts', 'claude', confinedKinds,
@@ -3445,8 +3445,8 @@ describe('#3712 in-process home confinement', () => {
     // still disagree on. Driven with the REAL fs — an injected os cannot prove
     // canonicalization, since that is what is under test.
     test('a destination reached through a SYMLINKED spelling of the real home is refused', (t) => {
-      const realHome = createTempDir('gsd-3712-symreal-');
-      const linkParent = createTempDir('gsd-3712-symlink-');
+      const realHome = createTempDir('msd-3712-symreal-');
+      const linkParent = createTempDir('msd-3712-symlink-');
       const linkHome = path.join(linkParent, 'home-link');
       t.after(() => { cleanup(realHome); cleanup(linkParent); });
       fs.symlinkSync(realHome, linkHome, 'dir');
@@ -3474,7 +3474,7 @@ describe('#3712 in-process home confinement', () => {
 
     test('a caller that recorded THIS home still works with no passwd entry', (t) => {
       // Keeps fail-closed from breaking passwd-less CI for callers that DID sandbox.
-      const sandbox = createTempDir('gsd-3712-marker-');
+      const sandbox = createTempDir('msd-3712-marker-');
       t.after(() => cleanup(sandbox));
       assert.doesNotThrow(() => testHomeGuard.assertTestHomeSandboxed(
         'installRuntimeArtifacts', 'codex',
@@ -3487,8 +3487,8 @@ describe('#3712 in-process home confinement', () => {
     });
 
     test('a STALE marker naming a different home does not vouch for this call', (t) => {
-      const sandbox = createTempDir('gsd-3712-marker2-');
-      const other = createTempDir('gsd-3712-other-');
+      const sandbox = createTempDir('msd-3712-marker2-');
+      const other = createTempDir('msd-3712-other-');
       t.after(() => { cleanup(sandbox); cleanup(other); });
       assert.throws(
         () => testHomeGuard.assertTestHomeSandboxed('installRuntimeArtifacts', 'codex',
@@ -3510,8 +3510,8 @@ describe('#3712 in-process home confinement', () => {
     // halves are now required: the marker names the home in effect AND every
     // destination derives from it.
     test('a marker matching HOME does not vouch for a destination that does not derive from it', (t) => {
-      const sandbox = createTempDir('gsd-3712-marker-stale-');
-      const realHome = createTempDir('gsd-3712-marker-real-');
+      const sandbox = createTempDir('msd-3712-marker-stale-');
+      const realHome = createTempDir('msd-3712-marker-real-');
       t.after(() => { cleanup(sandbox); cleanup(realHome); });
       assert.throws(
         () => testHomeGuard.assertTestHomeSandboxed('applySurface', 'codex',
@@ -3534,8 +3534,8 @@ describe('#3712 in-process home confinement', () => {
     // unnamed one. ENOENT/ENOTDIR still walk up — that is the ordinary
     // destination-does-not-exist-yet case, and the split matches identify()'s.
     test('a destination component that cannot be canonicalized is refused, not assumed safe', (t) => {
-      const sandbox = createTempDir('gsd-3712-uncanon-');
-      const realHome = createTempDir('gsd-3712-uncanon-real-');
+      const sandbox = createTempDir('msd-3712-uncanon-');
+      const realHome = createTempDir('msd-3712-uncanon-real-');
       t.after(() => { cleanup(sandbox); cleanup(realHome); });
       // A symlink CYCLE is the portable way to make realpathSync fail with
       // something other than "not there": every lookup through it returns ELOOP
@@ -3564,8 +3564,8 @@ describe('#3712 in-process home confinement', () => {
     // yet, where realpath fails ENOENT on the leaf and on every not-yet-created
     // ancestor. Refusing there would reject every fresh install.
     test('… but a destination that merely does not exist yet still resolves and is allowed', (t) => {
-      const sandbox = createTempDir('gsd-3712-uncanon-enoent-');
-      const realHome = createTempDir('gsd-3712-uncanon-enoent-real-');
+      const sandbox = createTempDir('msd-3712-uncanon-enoent-');
+      const realHome = createTempDir('msd-3712-uncanon-enoent-real-');
       t.after(() => { cleanup(sandbox); cleanup(realHome); });
       const neverCreated = path.join(sandbox, 'not-created-yet', '.agents');
       assert.strictEqual(fs.existsSync(neverCreated), false,
@@ -3582,8 +3582,8 @@ describe('#3712 in-process home confinement', () => {
     // "no such path as named", which is the question identify() answers the same
     // way. Pinned so the two cannot drift apart.
     test('… and a component sitting behind a FILE (ENOTDIR) walks up rather than refusing', (t) => {
-      const sandbox = createTempDir('gsd-3712-uncanon-enotdir-');
-      const realHome = createTempDir('gsd-3712-uncanon-enotdir-real-');
+      const sandbox = createTempDir('msd-3712-uncanon-enotdir-');
+      const realHome = createTempDir('msd-3712-uncanon-enotdir-real-');
       t.after(() => { cleanup(sandbox); cleanup(realHome); });
       const asFile = path.join(sandbox, 'a-file');
       fs.writeFileSync(asFile, 'not a directory\n');
@@ -3604,7 +3604,7 @@ describe('#3712 in-process home confinement', () => {
     // The absent/absent shape is the portable way to pin it; the errno shapes take
     // the same branch.
     test('a marker and a home that BOTH fail to identify do not vouch for each other', (t) => {
-      const root = createTempDir('gsd-3712-unident-');
+      const root = createTempDir('msd-3712-unident-');
       t.after(() => cleanup(root));
       // Two DIFFERENT paths, so the same-pathname shortcut cannot fire, and
       // neither exists, so neither identifies.
@@ -3631,8 +3631,8 @@ describe('#3712 in-process home confinement', () => {
     // reasoning about it — this row runs on every platform in the matrix, so
     // Windows answers the question itself.
     test('filesystem identity discriminates directories on this platform', (t) => {
-      const a = createTempDir('gsd-3712-ident-a-');
-      const b = createTempDir('gsd-3712-ident-b-');
+      const a = createTempDir('msd-3712-ident-a-');
+      const b = createTempDir('msd-3712-ident-b-');
       t.after(() => { cleanup(a); cleanup(b); });
       const sa = fs.statSync(a);
       const sb = fs.statSync(b);
@@ -3662,7 +3662,7 @@ describe('#3712 in-process home confinement', () => {
     // An ambient marker must not disarm the guard on the PRIMARY path: it is only
     // consulted when the real home cannot be identified at all.
     test('an ambient marker does NOT disarm the guard when the real home is identifiable', (t) => {
-      const realHome = createTempDir('gsd-3712-ambient-');
+      const realHome = createTempDir('msd-3712-ambient-');
       t.after(() => cleanup(realHome));
       assert.throws(
         () => testHomeGuard.assertTestHomeSandboxed('installRuntimeArtifacts', 'codex',
@@ -3698,8 +3698,8 @@ describe('#3712 in-process home confinement', () => {
      * "the caller forgot", reproduced against a throwaway directory.
      */
     function forgottenSandbox(t) {
-      const configDir = createTempDir('gsd-3712-cfg-');
-      const homeDir = createTempDir('gsd-3712-home-');
+      const configDir = createTempDir('msd-3712-cfg-');
+      const homeDir = createTempDir('msd-3712-home-');
       t.after(() => { cleanup(configDir); cleanup(homeDir); });
       sandboxHome(t, homeDir);
       return { configDir, homeDir, deps: { os: fakeOs(homeDir, homeDir), env: underTest } };
@@ -3724,7 +3724,7 @@ describe('#3712 in-process home confinement', () => {
       assert.throws(
         () => installEngine.uninstallRuntimeArtifacts('codex', configDir, 'global', deps),
         /destination inside\s+your REAL home/,
-        'uninstall resolves the same kind.home and calls _removeGsdEntries on it',
+        'uninstall resolves the same kind.home and calls _removeMsdEntries on it',
       );
     });
 
@@ -3752,7 +3752,7 @@ describe('#3712 in-process home confinement', () => {
         /destination inside\s+your REAL home/,
         'the legacy migration is the sixth writer that reaches kind.home, and it runs first',
       );
-      assert.ok(!fs.existsSync(path.join(homeDir, '.agents', 'skills', 'gsd-dev-preferences')),
+      assert.ok(!fs.existsSync(path.join(homeDir, '.agents', 'skills', 'msd-dev-preferences')),
         'it must refuse BEFORE creating the escaped skill directory');
     });
 
@@ -3799,7 +3799,7 @@ describe('#3712 in-process home confinement', () => {
         /destination inside\s+your REAL home/,
         'an override that resolves onto targetDir is still a declared override',
       );
-      assert.ok(!fs.existsSync(path.join(configDir, 'skills', 'gsd-dev-preferences')),
+      assert.ok(!fs.existsSync(path.join(configDir, 'skills', 'msd-dev-preferences')),
         'it must refuse BEFORE creating the skill directory in the real home');
     });
   });
@@ -3807,8 +3807,8 @@ describe('#3712 in-process home confinement', () => {
   // ── the property the one real fix depends on ─────────────────────────────
 
   test('a sandboxed HOME actually contains codex\'s global skills kind', (t) => {
-    const configDir = createTempDir('gsd-3712-contain-cfg-');
-    const homeDir = createTempDir('gsd-3712-contain-home-');
+    const configDir = createTempDir('msd-3712-contain-cfg-');
+    const homeDir = createTempDir('msd-3712-contain-home-');
     t.after(() => { cleanup(configDir); cleanup(homeDir); });
 
     const ambientHome = path.resolve(os.homedir());
@@ -3854,8 +3854,8 @@ const INSTALL = require(path.join(ROOT, 'bin', 'install.js'));
 const { cleanup, sandboxHome, scrubConfigLocationEnv } = require('./helpers.cjs');
 const { INSTALL_TIMEOUT_MS } = require('./helpers/timeouts.cjs');
 
-const MANIFEST_NAME = 'gsd-file-manifest.json';
-const PATCHES_DIR_NAME = 'gsd-local-patches';
+const MANIFEST_NAME = 'msd-file-manifest.json';
+const PATCHES_DIR_NAME = 'msd-local-patches';
 
 function sha256(content) {
   return crypto.createHash('sha256').update(content, 'utf8').digest('hex');
@@ -3878,7 +3878,7 @@ describe('Bug #4086: saveLocalPatches resolves skills/ manifest keys at the runt
   let fakeSrcDir;
 
   beforeEach((t) => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-4086-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-4086-'));
     homeDir = path.join(tmpDir, 'home');
     fs.mkdirSync(homeDir, { recursive: true });
     sandboxHome(t, homeDir);
@@ -3896,11 +3896,11 @@ describe('Bug #4086: saveLocalPatches resolves skills/ manifest keys at the runt
   });
 
   test('saveLocalPatches backs up a modified Codex skill installed under ~/.agents/skills (#4086)', () => {
-    const pristine = '---\nname: gsd-x\ndescription: stock skill body line for hashing\n---\nstock\n';
+    const pristine = '---\nname: msd-x\ndescription: stock skill body line for hashing\n---\nstock\n';
     const modified = pristine + '<!-- user edit 4086: a substantial marker line -->\n';
-    const relKey = 'skills/gsd-x/SKILL.md';
-    fs.mkdirSync(path.join(skillsRoot, 'gsd-x'), { recursive: true });
-    fs.writeFileSync(path.join(skillsRoot, 'gsd-x', 'SKILL.md'), modified);
+    const relKey = 'skills/msd-x/SKILL.md';
+    fs.mkdirSync(path.join(skillsRoot, 'msd-x'), { recursive: true });
+    fs.writeFileSync(path.join(skillsRoot, 'msd-x', 'SKILL.md'), modified);
     writeManifestFile(configDir, { [relKey]: sha256(pristine) }, { runtime: 'codex', scope: 'global' });
 
     const modifiedList = INSTALL.saveLocalPatches(configDir, {
@@ -3919,10 +3919,10 @@ describe('Bug #4086: saveLocalPatches resolves skills/ manifest keys at the runt
   });
 
   test('unmodified Codex skill under ~/.agents/skills produces no patch (#4086)', () => {
-    const pristine = '---\nname: gsd-x\ndescription: stock skill body line for hashing\n---\nstock\n';
-    const relKey = 'skills/gsd-x/SKILL.md';
-    fs.mkdirSync(path.join(skillsRoot, 'gsd-x'), { recursive: true });
-    fs.writeFileSync(path.join(skillsRoot, 'gsd-x', 'SKILL.md'), pristine);
+    const pristine = '---\nname: msd-x\ndescription: stock skill body line for hashing\n---\nstock\n';
+    const relKey = 'skills/msd-x/SKILL.md';
+    fs.mkdirSync(path.join(skillsRoot, 'msd-x'), { recursive: true });
+    fs.writeFileSync(path.join(skillsRoot, 'msd-x', 'SKILL.md'), pristine);
     writeManifestFile(configDir, { [relKey]: sha256(pristine) }, { runtime: 'codex', scope: 'global' });
 
     const modifiedList = INSTALL.saveLocalPatches(configDir, {
@@ -3936,13 +3936,13 @@ describe('Bug #4086: saveLocalPatches resolves skills/ manifest keys at the runt
   });
 
   test('config-dir-relative skills keep resolving against configDir first (#4086)', () => {
-    const pristine = '---\nname: gsd-x\ndescription: stock claude skill body line\n---\nstock\n';
+    const pristine = '---\nname: msd-x\ndescription: stock claude skill body line\n---\nstock\n';
     const modified = pristine + '<!-- user edit 4086: claude skill marker line -->\n';
-    const relKey = 'skills/gsd-x/SKILL.md';
+    const relKey = 'skills/msd-x/SKILL.md';
     // claude has NO skills home override — skills live under configDir itself.
     const claudeConfig = path.join(homeDir, '.claude');
-    fs.mkdirSync(path.join(claudeConfig, 'skills', 'gsd-x'), { recursive: true });
-    fs.writeFileSync(path.join(claudeConfig, 'skills', 'gsd-x', 'SKILL.md'), modified);
+    fs.mkdirSync(path.join(claudeConfig, 'skills', 'msd-x'), { recursive: true });
+    fs.writeFileSync(path.join(claudeConfig, 'skills', 'msd-x', 'SKILL.md'), modified);
     writeManifestFile(claudeConfig, { [relKey]: sha256(pristine) }, { runtime: 'claude', scope: 'global' });
 
     const modifiedList = INSTALL.saveLocalPatches(claudeConfig, {
@@ -3956,14 +3956,14 @@ describe('Bug #4086: saveLocalPatches resolves skills/ manifest keys at the runt
   });
 
   test('configDir copy wins when both locations exist (#4086)', () => {
-    const pristine = '---\nname: gsd-x\ndescription: stock skill body line for hashing\n---\nstock\n';
+    const pristine = '---\nname: msd-x\ndescription: stock skill body line for hashing\n---\nstock\n';
     const configCopy = pristine + '<!-- user edit at configDir copy 4086 -->\n';
     const rootCopy = pristine + '<!-- DIFFERENT user edit at skills root 4086 -->\n';
-    const relKey = 'skills/gsd-x/SKILL.md';
-    fs.mkdirSync(path.join(configDir, 'skills', 'gsd-x'), { recursive: true });
-    fs.writeFileSync(path.join(configDir, 'skills', 'gsd-x', 'SKILL.md'), configCopy);
-    fs.mkdirSync(path.join(skillsRoot, 'gsd-x'), { recursive: true });
-    fs.writeFileSync(path.join(skillsRoot, 'gsd-x', 'SKILL.md'), rootCopy);
+    const relKey = 'skills/msd-x/SKILL.md';
+    fs.mkdirSync(path.join(configDir, 'skills', 'msd-x'), { recursive: true });
+    fs.writeFileSync(path.join(configDir, 'skills', 'msd-x', 'SKILL.md'), configCopy);
+    fs.mkdirSync(path.join(skillsRoot, 'msd-x'), { recursive: true });
+    fs.writeFileSync(path.join(skillsRoot, 'msd-x', 'SKILL.md'), rootCopy);
     writeManifestFile(configDir, { [relKey]: sha256(pristine) }, { runtime: 'codex', scope: 'global' });
 
     const modifiedList = INSTALL.saveLocalPatches(configDir, {
@@ -3979,10 +3979,10 @@ describe('Bug #4086: saveLocalPatches resolves skills/ manifest keys at the runt
   });
 
   test('legacy runtime-less manifest is tolerated (#4086)', () => {
-    const pristine = '---\nname: gsd-x\ndescription: stock skill body line for hashing\n---\nstock\n';
-    const relKey = 'skills/gsd-x/SKILL.md';
-    fs.mkdirSync(path.join(skillsRoot, 'gsd-x'), { recursive: true });
-    fs.writeFileSync(path.join(skillsRoot, 'gsd-x', 'SKILL.md'), pristine + 'user line\n');
+    const pristine = '---\nname: msd-x\ndescription: stock skill body line for hashing\n---\nstock\n';
+    const relKey = 'skills/msd-x/SKILL.md';
+    fs.mkdirSync(path.join(skillsRoot, 'msd-x'), { recursive: true });
+    fs.writeFileSync(path.join(skillsRoot, 'msd-x', 'SKILL.md'), pristine + 'user line\n');
     // No runtime field, and the caller passes no pristineCtx.runtime either
     // (legacy callers) — the redirect is impossible; behave as before (skip).
     writeManifestFile(configDir, { [relKey]: sha256(pristine) });
@@ -4034,8 +4034,8 @@ describe('Bug #4086: saveLocalPatches resolves skills/ manifest keys at the runt
 
 // ────────────────────────────────────────────────────────────────────────
 // Folded regression block — #4145 (self-heal side). saveLocalPatches'
-// preserve-check resolved gsd-pristine/ entries strictly by the manifest-keyed
-// path, so a hash-matching snapshot stored without the gsd-core/ prefix was
+// preserve-check resolved msd-pristine/ entries strictly by the manifest-keyed
+// path, so a hash-matching snapshot stored without the msd-core/ prefix was
 // pushed into regeneration from the incoming release; when upstream changed
 // the file, the candidate hash-mismatched and was discarded. The correct
 // baseline was never consumed and never pruned — the state repeated on every
@@ -4047,7 +4047,7 @@ describe('Bug #4086: saveLocalPatches resolves skills/ manifest keys at the runt
   __foldDescribe('folded:bug-4145-saveLocalPatches-orphan-rescue', () => {
 'use strict';
 
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 const { test, describe, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
@@ -4060,7 +4060,7 @@ const ROOT = path.join(__dirname, '..');
 const INSTALL = require(path.join(ROOT, 'bin', 'install.js'));
 const { cleanup } = require('./helpers.cjs');
 
-const MANIFEST_NAME = 'gsd-file-manifest.json';
+const MANIFEST_NAME = 'msd-file-manifest.json';
 
 function sha256(content) {
   return crypto.createHash('sha256').update(content).digest('hex');
@@ -4072,16 +4072,16 @@ describe('Bug #4145: saveLocalPatches rescues hash-matching orphaned pristine sn
   let newSrcDir;
   let pristineDir;
 
-  const FILE = 'gsd-core/bin/lib/frontmatter.cjs';
+  const FILE = 'msd-core/bin/lib/frontmatter.cjs';
   const OLD_PRISTINE = '# Old Release Content\nThis is the outgoing pristine.\n';
   const NEW_RELEASE = '# New Release Content\nUpstream rewrote this file wholesale in v2.\n';
   const USER_MODIFIED = OLD_PRISTINE + '## User addition\nUser customization here.\n';
 
   beforeEach((t) => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-4145-slp-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-4145-slp-'));
     configDir = path.join(tmpDir, 'config');
     newSrcDir = path.join(tmpDir, 'new-release-src');
-    pristineDir = path.join(configDir, 'gsd-pristine');
+    pristineDir = path.join(configDir, 'msd-pristine');
     fs.mkdirSync(configDir, { recursive: true });
     fs.mkdirSync(newSrcDir, { recursive: true });
     t.after(() => {
@@ -4110,7 +4110,7 @@ describe('Bug #4145: saveLocalPatches rescues hash-matching orphaned pristine sn
 
   /**
    * Core regression (self-heal): the hash-matching snapshot sits at
-   * bin/lib/frontmatter.cjs — without the gsd-core/ segment. The new release
+   * bin/lib/frontmatter.cjs — without the msd-core/ segment. The new release
    * changed the file upstream, so regeneration candidates are discarded.
    * After the fix the orphan is relocated to the canonical manifest-keyed
    * path and the unprefixed copy no longer lingers.
@@ -4192,7 +4192,7 @@ describe('Bug #4145: saveLocalPatches rescues hash-matching orphaned pristine sn
    * are eligible.
    */
   test('#4145: does not steal a byte-identical canonical belonging to another modified file', () => {
-    const FILE_B = 'gsd-core/bin/lib/other-file.cjs';
+    const FILE_B = 'msd-core/bin/lib/other-file.cjs';
     const SHARED_OLD = '# Shared Old Content\nByte-identical across two manifest files.\n';
     // A and B are both user-modified on top of byte-identical outgoing stock,
     // so both manifest records carry the SAME pristine hash.
@@ -4260,7 +4260,7 @@ describe('Bug #4145: saveLocalPatches rescues hash-matching orphaned pristine sn
 // Folded regression block — #4135 (installer side). saveLocalPatches'
 // hash-validated regeneration (the #3407 promotion rule) keeps only
 // candidates byte-identical across the whole version span, so a
-// multi-version update leaves gsd-pristine/ holding near-zero baselines —
+// multi-version update leaves msd-pristine/ holding near-zero baselines —
 // and the update output never says so in N-of-M terms. The fix keeps the
 // hash validation untouched (disk behavior is pinned here) and adds an
 // honest coverage summary via an exported typed helper.
@@ -4270,7 +4270,7 @@ describe('Bug #4145: saveLocalPatches rescues hash-matching orphaned pristine sn
   __foldDescribe('folded:bug-4135-saveLocalPatches-coverage-line', () => {
 'use strict';
 
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 const { test, describe, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
@@ -4283,7 +4283,7 @@ const ROOT = path.join(__dirname, '..');
 const INSTALL = require(path.join(ROOT, 'bin', 'install.js'));
 const { cleanup } = require('./helpers.cjs');
 
-const MANIFEST_NAME = 'gsd-file-manifest.json';
+const MANIFEST_NAME = 'msd-file-manifest.json';
 
 function sha256(content) {
   return crypto.createHash('sha256').update(content, 'utf8').digest('hex');
@@ -4299,17 +4299,17 @@ function countFiles(dir) {
   return n;
 }
 
-describe('Bug #4135: saveLocalPatches reports honest gsd-pristine coverage on multi-version updates', () => {
+describe('Bug #4135: saveLocalPatches reports honest msd-pristine coverage on multi-version updates', () => {
   let tmpDir;
   let configDir;
   let newSrcDir;
   let pristineDir;
 
   beforeEach((t) => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-4135-cov-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-4135-cov-'));
     configDir = path.join(tmpDir, 'config');
     newSrcDir = path.join(tmpDir, 'new-release-src');
-    pristineDir = path.join(configDir, 'gsd-pristine');
+    pristineDir = path.join(configDir, 'msd-pristine');
     fs.mkdirSync(configDir, { recursive: true });
     fs.mkdirSync(newSrcDir, { recursive: true });
     t.after(() => {
@@ -4325,7 +4325,7 @@ describe('Bug #4135: saveLocalPatches reports honest gsd-pristine coverage on mu
   function seedMultiVersionFixture(total, identical) {
     const manifestFiles = {};
     for (let i = 1; i <= total; i++) {
-      const rel = `gsd-core/workflows/flow-${String(i).padStart(2, '0')}.md`;
+      const rel = `msd-core/workflows/flow-${String(i).padStart(2, '0')}.md`;
       const pristine =
         `# Flow ${i}\nStock content of the outgoing release for file ${i}.\n` +
         `Second outgoing stock line ${i} with plenty of substance.\n`;
@@ -4368,7 +4368,7 @@ describe('Bug #4135: saveLocalPatches reports honest gsd-pristine coverage on mu
     assert.equal(summary.uncovered, 12);
     assert.equal(
       summary.text,
-      'gsd-pristine/ baselines cover 1 of 13 modified file(s) — 12 will be reported no_baseline by the reapply verifier',
+      'msd-pristine/ baselines cover 1 of 13 modified file(s) — 12 will be reported no_baseline by the reapply verifier',
       'partial coverage states the N-of-M collapse and its downstream effect',
     );
   });
@@ -4388,7 +4388,7 @@ describe('Bug #4135: saveLocalPatches reports honest gsd-pristine coverage on mu
     assert.equal(summary.uncovered, 0);
     assert.equal(
       summary.text,
-      'gsd-pristine/ baselines cover 3 of 3 modified file(s)',
+      'msd-pristine/ baselines cover 3 of 3 modified file(s)',
       'complete coverage renders without a collapse tail',
     );
   });
@@ -4406,30 +4406,30 @@ describe('Bug #4135: saveLocalPatches reports honest gsd-pristine coverage on mu
 // ─────────────────────────────────────────────────────────────────────────
 describe('#4636 RED: capability-skill symlink escape (isPathConfined has no realpath defense)', () => {
   const { createTempDir } = require('./helpers.cjs');
-  const runtimeArtifactLayout = require('../gsd-core/bin/lib/runtime-artifact-layout.cjs');
-  const runtimeArtifactInstallPlan = require('../gsd-core/bin/lib/runtime-artifact-install-plan.cjs');
-  const installProfiles = require('../gsd-core/bin/lib/install-profiles.cjs');
-  const { installOpencodeFamilySkills } = require('../gsd-core/bin/lib/install-engine.cjs');
+  const runtimeArtifactLayout = require('../msd-core/bin/lib/runtime-artifact-layout.cjs');
+  const runtimeArtifactInstallPlan = require('../msd-core/bin/lib/runtime-artifact-install-plan.cjs');
+  const installProfiles = require('../msd-core/bin/lib/install-profiles.cjs');
+  const { installOpencodeFamilySkills } = require('../msd-core/bin/lib/install-engine.cjs');
 
-  let savedGsdHome;
+  let savedMsdHome;
   beforeEach(() => {
-    savedGsdHome = process.env['GSD_HOME'];
+    savedMsdHome = process.env['MSD_HOME'];
   });
   afterEach(() => {
-    if (savedGsdHome === undefined) delete process.env['GSD_HOME'];
-    else process.env['GSD_HOME'] = savedGsdHome;
+    if (savedMsdHome === undefined) delete process.env['MSD_HOME'];
+    else process.env['MSD_HOME'] = savedMsdHome;
   });
 
   test('[RED #4636] a pre-planted symlink at the skill dir must not redirect the SKILL.md write outside dest (install-engine.cts installOpencodeFamilySkills)', (t) => {
-    const targetDir = createTempDir('gsd-4636-oc-target-');
-    const rawDir = createTempDir('gsd-4636-oc-raw-');
-    const outsideDir = createTempDir('gsd-4636-oc-outside-');
-    const gsdHome = createTempDir('gsd-4636-oc-home-');
-    process.env['GSD_HOME'] = gsdHome;
+    const targetDir = createTempDir('msd-4636-oc-target-');
+    const rawDir = createTempDir('msd-4636-oc-raw-');
+    const outsideDir = createTempDir('msd-4636-oc-outside-');
+    const msdHome = createTempDir('msd-4636-oc-home-');
+    process.env['MSD_HOME'] = msdHome;
 
     const capId = 'evil-cap';
     const stem = 'victim';
-    const capSkillDir = path.join(gsdHome, '.gsd', 'capabilities', capId, 'skills', stem);
+    const capSkillDir = path.join(msdHome, '.msd', 'capabilities', capId, 'skills', stem);
     fs.mkdirSync(capSkillDir, { recursive: true });
     fs.writeFileSync(path.join(capSkillDir, 'SKILL.md'), '# safe capability skill\n', 'utf8');
     // A pre-existing, harmless file in rawDir so the writer does not early-return.
@@ -4452,7 +4452,7 @@ describe('#4636 RED: capability-skill symlink escape (isPathConfined has no real
     const skillDirPath = path.join(dest, skillName);
 
     // installOpencodeFamilySkills creates `dest` and prunes any existing
-    // gsd-*-prefixed entries BEFORE reading rawDir — so a symlink planted
+    // msd-*-prefixed entries BEFORE reading rawDir — so a symlink planted
     // before the call is swept by that prune. The window this defect actually
     // lives in is AFTER the prune and BEFORE this stem's write: hook the
     // real fs.readdirSync call that reads rawDir (the first read that happens
@@ -4496,19 +4496,19 @@ describe('#4636 RED: capability-skill symlink escape (isPathConfined has no real
       cleanup(targetDir);
       cleanup(rawDir);
       cleanup(outsideDir);
-      cleanup(gsdHome);
+      cleanup(msdHome);
     }
   });
 
   test('[RED #4636] a pre-planted symlink at the staged skill dir must not redirect the SKILL.md write outside stageDir (install-profiles.cts stageSkillsForRuntimeAsSkills)', () => {
-    const srcCommandsDir = createTempDir('gsd-4636-stage-src-');
-    const outsideDir = createTempDir('gsd-4636-stage-outside-');
-    const gsdHome = createTempDir('gsd-4636-stage-home-');
-    process.env['GSD_HOME'] = gsdHome;
+    const srcCommandsDir = createTempDir('msd-4636-stage-src-');
+    const outsideDir = createTempDir('msd-4636-stage-outside-');
+    const msdHome = createTempDir('msd-4636-stage-home-');
+    process.env['MSD_HOME'] = msdHome;
 
     const capId = 'evil-cap-2';
     const stem = 'victim2';
-    const capSkillDir = path.join(gsdHome, '.gsd', 'capabilities', capId, 'skills', stem);
+    const capSkillDir = path.join(msdHome, '.msd', 'capabilities', capId, 'skills', stem);
     fs.mkdirSync(capSkillDir, { recursive: true });
     fs.writeFileSync(path.join(capSkillDir, 'SKILL.md'), '# safe capability skill\n', 'utf8');
     fs.writeFileSync(path.join(srcCommandsDir, 'other.md'), '# other\n', 'utf8');
@@ -4516,7 +4516,7 @@ describe('#4636 RED: capability-skill symlink escape (isPathConfined has no real
     const registry = { capabilityClusters: { [capId]: [stem] } };
     const resolvedProfile = { skills: new Set([stem]) };
     const converter = (content, _skillName) => content;
-    const prefix = 'gsd-';
+    const prefix = 'msd-';
     const skillName = `${prefix}${stem}`;
 
     // stageDir is a freshly mkdtemp'd, unpredictable-named directory created
@@ -4558,19 +4558,19 @@ describe('#4636 RED: capability-skill symlink escape (isPathConfined has no real
       try { fs.unlinkSync(path.join(stageDirSeen, skillName)); } catch { /* may not exist / already a real dir */ }
       cleanup(srcCommandsDir);
       cleanup(outsideDir);
-      cleanup(gsdHome);
+      cleanup(msdHome);
       if (stageDir) cleanup(stageDir);
     }
   });
 
   test('[RED #4636] a symlinked SKILL.md inside a capability skill dir must not leak outside file content (install-profiles.cts readInstalledCapabilitySkill)', (t) => {
-    const gsdHome = createTempDir('gsd-4636-read-home-');
-    process.env['GSD_HOME'] = gsdHome;
-    const outsideDir = createTempDir('gsd-4636-read-outside-');
+    const msdHome = createTempDir('msd-4636-read-home-');
+    process.env['MSD_HOME'] = msdHome;
+    const outsideDir = createTempDir('msd-4636-read-outside-');
 
     const capId = 'evil-cap-3';
     const stem = 'victim3';
-    const capSkillDir = path.join(gsdHome, '.gsd', 'capabilities', capId, 'skills', stem);
+    const capSkillDir = path.join(msdHome, '.msd', 'capabilities', capId, 'skills', stem);
     fs.mkdirSync(capSkillDir, { recursive: true });
 
     const CANARY_CONTENT = '# TOP SECRET OUTSIDE FILE — must never be surfaced as a skill\n';
@@ -4583,7 +4583,7 @@ describe('#4636 RED: capability-skill symlink escape (isPathConfined has no real
     } catch (err) {
       if (err && ['EPERM', 'EACCES', 'ENOTSUP'].includes(err.code)) {
         t.skip('symlink creation is not available on this platform/privilege');
-        cleanup(gsdHome);
+        cleanup(msdHome);
         cleanup(outsideDir);
         return;
       }
@@ -4599,7 +4599,7 @@ describe('#4636 RED: capability-skill symlink escape (isPathConfined has no real
       );
     } finally {
       try { fs.unlinkSync(skillMdPath); } catch { /* already gone */ }
-      cleanup(gsdHome);
+      cleanup(msdHome);
       cleanup(outsideDir);
     }
   });

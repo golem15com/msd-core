@@ -11,7 +11,7 @@
  *     directories and edit JSON);
  *   - executable surfaces are disclosed and consent is required before anything is promoted
  *     (decline => nothing written);
- *   - integrity + engines.gsd are verified by the resolver BEFORE staging finalizes;
+ *   - integrity + engines.msd are verified by the resolver BEFORE staging finalizes;
  *   - remove deletes exactly the ledger-recorded files and surgically strips exactly the
  *     capability-owned shared-config entries (marker-isolated), touching nothing the user owns.
  *
@@ -65,12 +65,12 @@ const trustMod = require('./capability-trust.cjs') as {
   signatureForManifest: (manifest: Record<string, unknown>, stagedDir?: string) => string;
 };
 const consentMod = require('./capability-consent.cjs') as {
-  recordProjectConsent: (args: { gsdHome?: string; projectRoot: string; id: string; integrity: string; disclosureSignature: string; contentHash: string; reviewerHost?: string }) => void;
-  revokeProjectConsent: (args: { gsdHome?: string; projectRoot: string; id: string }) => void;
+  recordProjectConsent: (args: { msdHome?: string; projectRoot: string; id: string; integrity: string; disclosureSignature: string; contentHash: string; reviewerHost?: string }) => void;
+  revokeProjectConsent: (args: { msdHome?: string; projectRoot: string; id: string }) => void;
   /** #1459 CB-1/CB-2: recompute the full-bundle content hash (the consent security binding). */
   bundleContentHash: (capDir: string) => string;
   /** #1459 IC-05/WIN-2: resolve the consent store path for an unwritable-store warning message. */
-  consentStorePath: (gsdHome?: string) => string;
+  consentStorePath: (msdHome?: string) => string;
 };
 const projectRootMod = require('./project-root.cjs') as {
   // #1459 IC-01/CB-4: the canonical consent project root (RECORD site parity with the loader LOOKUP).
@@ -152,7 +152,7 @@ interface LedgerFile {
 }
 
 interface LifecycleOptions {
-  /** Scope root: holds .gsd/capabilities/<id>, the ledger, and shared config files. */
+  /** Scope root: holds .msd/capabilities/<id>, the ledger, and shared config files. */
   runtimeDir: string;
   hostVersion: string;
   /**
@@ -163,7 +163,7 @@ interface LifecycleOptions {
    */
   scope?: 'global' | 'project';
   /**
-   * #1459: the USER-OWNED consent home (`GSD_HOME||homedir()`) where project-scope consent records
+   * #1459: the USER-OWNED consent home (`MSD_HOME||homedir()`) where project-scope consent records
    * live — OUTSIDE any repo. When omitted, no consent record is written/revoked (back-compat for
    * callers that have not wired the consent store; the loader then leaves the project cap inactive).
    */
@@ -182,7 +182,7 @@ interface LifecycleOptions {
   removeData?: boolean;
   /**
    * When set, the resolved capability id MUST equal this or the operation is refused with NO writes.
-   * `gsd capability update <id>` passes the requested id so a source that has been retargeted or
+   * `msd capability update <id>` passes the requested id so a source that has been retargeted or
    * hand-edited to a different manifest id cannot silently act on (and overwrite) another capability.
    */
   expectedId?: string;
@@ -201,7 +201,7 @@ interface LifecycleOptions {
 // ---------------------------------------------------------------------------
 
 /** Stamp written onto every capability-owned shared-config entry, for surgical removal. */
-const CAP_MARKER = '_gsdCapability';
+const CAP_MARKER = '_msdCapability';
 
 /**
  * #3514 (epic #1900 F21c): what KIND of pin (if any) the source content was pinned with — shared
@@ -234,7 +234,7 @@ function isUnsafeKey(k: string): boolean {
 }
 
 function capabilitiesRoot(runtimeDir: string): string {
-  return path.join(runtimeDir, '.gsd', 'capabilities');
+  return path.join(runtimeDir, '.msd', 'capabilities');
 }
 
 function capDir(runtimeDir: string, id: string): string {
@@ -242,7 +242,7 @@ function capDir(runtimeDir: string, id: string): string {
 }
 
 function capDataDir(runtimeDir: string, id: string): string {
-  return path.join(runtimeDir, '.gsd', 'capability-data', id);
+  return path.join(runtimeDir, '.msd', 'capability-data', id);
 }
 
 /** Errnos from a directory fsync that are tolerated (platforms/filesystems disallowing dir fsync). */
@@ -300,7 +300,7 @@ function newBackupName(id: string): string {
 // Non-lock orphan-sweep / id constants (kept local — not part of the shared lock primitive).
 /** A `.staging/*` dir younger than this may belong to an in-flight resolve; do not sweep it. */
 const STAGING_ORPHAN_MS = 600_000;
-/** A `.gsd-capabilities.json.tmp.*` temp younger than this may belong to an in-flight write; spare it (W-3/DUR-5). */
+/** A `.msd-capabilities.json.tmp.*` temp younger than this may belong to an in-flight write; spare it (W-3/DUR-5). */
 const LEDGER_TMP_ORPHAN_MS = 300_000;
 /** Valid capability id (kebab-case). Used to reject tampered ledger keys before acting on them. */
 const KEBAB_ID_RE = /^[a-z][a-z0-9-]*$/;
@@ -308,7 +308,7 @@ const KEBAB_ID_RE = /^[a-z][a-z0-9-]*$/;
 type LockHandle = { path: string; token: string; dev: number | null; ino: number | null };
 
 /**
- * Acquire the capability-mutation lock (the single `.gsd/capabilities/.lock` under runtimeDir),
+ * Acquire the capability-mutation lock (the single `.msd/capabilities/.lock` under runtimeDir),
  * delegating the hardened steal/liveness/deadman protocol to the shared lock primitive. The lockfile
  * path is the SAME as before extraction, so all existing #1462 lock tests (which key on a `.lock`
  * suffix and call lifecycle.acquireLock(runtimeDir)) keep passing unchanged.
@@ -352,8 +352,8 @@ function writeJsonFileAtomic(file: string, obj: unknown): void {
 /**
  * Rm a ledger-recorded path only if its REAL location is strictly under runtimeDir's real path.
  *
- * Lexical containment alone is insufficient: a tampered ledger could record `.gsd/link/victim`
- * where `.gsd/link` is a symlink to `/`, and a lexical check would pass while the delete escapes
+ * Lexical containment alone is insufficient: a tampered ledger could record `.msd/link/victim`
+ * where `.msd/link` is a symlink to `/`, and a lexical check would pass while the delete escapes
  * (Codex R1 H4). So we realpath the parent chain (defeating symlinked components) and `lstat` the
  * final component (a symlinked target is unlinked as a link, never followed into a recursive rm).
  *
@@ -361,7 +361,7 @@ function writeJsonFileAtomic(file: string, obj: unknown): void {
  * classic TOCTOU. It is out of threat model here — both the ledger and runtimeDir are the user's own
  * trusted config tree, so an attacker who can tamper the ledger and win that race already has write
  * access to delete these files directly (no privilege boundary is crossed). The mutation lock also
- * serializes GSD's own operations, and the realpath check defeats the realistic persistent-symlink
+ * serializes MSD's own operations, and the realpath check defeats the realistic persistent-symlink
  * vector.
  */
 function safeRmUnder(runtimeDir: string, rel: string): boolean {
@@ -950,7 +950,7 @@ function bindProjectConsent(opts: LifecycleOptions, id: string, integrity: strin
   }
   try {
     consentMod.recordProjectConsent({
-      gsdHome: opts.consentStoreDir,
+      msdHome: opts.consentStoreDir,
       // #1459 IC-01/CB-4: bind the record's projectRoot through the SINGLE canonical helper so the
       // RECORD key matches the loader's LOOKUP key (consentProjectRoot) and `trust revoke`. The bundle
       // hash is still taken over the ACTUAL on-disk install location (capDir(opts.runtimeDir, id)).
@@ -969,7 +969,7 @@ function bindProjectConsent(opts: LifecycleOptions, id: string, integrity: strin
     // #1459 IC-05/WIN-2: a consent-store write failure (read-only/UNC/NFS store) must NOT turn an
     // otherwise-successful install/upgrade into a failure — the bundle is already committed. Surface a
     // non-fatal warning (naming the store path so the operator can fix permissions and re-consent via
-    // `gsd capability trust`), and let the op SUCCEED. The cap is simply inactive until consent writes.
+    // `msd capability trust`), and let the op SUCCEED. The cap is simply inactive until consent writes.
     const storePath = (() => {
       try { return consentMod.consentStorePath(opts.consentStoreDir); } catch { return String(opts.consentStoreDir); }
     })();
@@ -1017,7 +1017,7 @@ async function installCapability(spec: string, opts: LifecycleOptions): Promise<
 
   // Finding 1 (HIGH): strict ledger PREFLIGHT — BEFORE source resolution, staging, trust, or
   // consent. On a corrupt-but-present ledger this must block IMMEDIATELY with a corruption
-  // reason. The previous order called _resolve first (creating .gsd/capabilities/.staging) and
+  // reason. The previous order called _resolve first (creating .msd/capabilities/.staging) and
   // only strict-read later, so a corrupt ledger could surface as `aborted` (consent) for an
   // executable install without --yes BEFORE the corruption was ever reported, and would leave a
   // staging dir behind. A non-throwing read here is a READ-ONLY operation: it touches no lock and
@@ -1034,7 +1034,7 @@ async function installCapability(spec: string, opts: LifecycleOptions): Promise<
   try {
     resolved = await resolve(spec, {
       hostVersion,
-      gsdHome: runtimeDir,
+      msdHome: runtimeDir,
       integrity,
       promote: false,
       // The lifecycle owns the engines gate via checkEngines (so it can also surface a
@@ -1061,7 +1061,7 @@ async function installCapability(spec: string, opts: LifecycleOptions): Promise<
       return { status: 'blocked', id: resolved.id, blockReasons: [`source resolved to capability id "${resolved.id}" but "${opts.expectedId}" was expected; refusing`] };
     }
     // ROOT FIX 3: reject unsafe capability ids before any promotion or ledger write.
-    // A .gsd/capabilities/constructor (or __proto__, prototype) bundle must never be promoted —
+    // A .msd/capabilities/constructor (or __proto__, prototype) bundle must never be promoted —
     // the resolved id is untrusted data from the bundle's capability.json.
     if (ledgerMod.isUnsafeCapabilityId(resolved.id)) {
       return { status: 'blocked', id: resolved.id, blockReasons: [`capability id "${resolved.id}" is unsafe (prototype-pollution key or invalid kebab-case); refusing to install`] };
@@ -1226,7 +1226,7 @@ async function upgradeCapability(spec: string, opts: LifecycleOptions): Promise<
   try {
     resolved = await resolve(spec, {
       hostVersion,
-      gsdHome: runtimeDir,
+      msdHome: runtimeDir,
       integrity,
       promote: false,
       // The lifecycle owns the engines gate via checkEngines (so it can also surface a
@@ -1367,7 +1367,7 @@ interface RemoveResult {
    * record could NOT be revoked (e.g. the consent-store lock could not be acquired — revokeProjectConsent
    * THROWS rather than doing an unlocked delete). The removal is still `removed` (the bundle is gone), but
    * a STALE consent record remains that a byte-identical re-drop + forged ledger could reactivate against,
-   * so the caller must report a NON-CLEAN removal and tell the user to clear it (`gsd capability trust revoke`).
+   * so the caller must report a NON-CLEAN removal and tell the user to clear it (`msd capability trust revoke`).
    */
   consentRevokeFailed?: boolean;
   /** Human-readable detail naming the stale consent record when consentRevokeFailed is true. */
@@ -1382,7 +1382,7 @@ interface RemoveResult {
 function removeCapability(id: string, opts: LifecycleOptions): RemoveResult {
   const { runtimeDir, removeData } = opts;
   // Finding 2 (HIGH): READ-ONLY corruption preflight BEFORE acquireLock. acquireLock creates
-  // .gsd/capabilities and a .lock file; doing it before detecting corruption pollutes the scope
+  // .msd/capabilities and a .lock file; doing it before detecting corruption pollutes the scope
   // (and takes a lock) on a ledger we will refuse anyway. A strict read takes no lock and creates
   // no directory, so on a corrupt/IO-error ledger we return blocked with NO lock and NO dir created.
   try {
@@ -1432,7 +1432,7 @@ function removeCapability(id: string, opts: LifecycleOptions): RemoveResult {
     // If the write fails (EPERM, EBUSY, EXDEV, …) after the files are already deleted, we
     // return a typed 'blocked' result with recovery info rather than letting an unhandled
     // throw propagate as a CLI stack trace. The ledger would still reference files that no
-    // longer exist — the user can re-run `gsd capability remove <id>` to retry the commit (the
+    // longer exist — the user can re-run `msd capability remove <id>` to retry the commit (the
     // next install/update/remove also runs the reconcile sweep automatically). There is no
     // standalone `reconcile` CLI subcommand (UX-4).
     try {
@@ -1447,7 +1447,7 @@ function removeCapability(id: string, opts: LifecycleOptions): RemoveResult {
         id,
         blockReasons: [
           `Capability files were deleted but the ledger commit failed: ${(err as Error).message}. ` +
-          `To recover: run 'gsd capability remove ${id}' again, or manually inspect and restore ` +
+          `To recover: run 'msd capability remove ${id}' again, or manually inspect and restore ` +
           `the ledger file to remove the stale entry for "${id}".`,
         ],
       };
@@ -1467,13 +1467,13 @@ function removeCapability(id: string, opts: LifecycleOptions): RemoveResult {
       try {
         // #1459 IC-01/CB-4: revoke under the SAME canonical root the record was written under
         // (consentProjectRoot), so a removal actually clears the record the install bound.
-        consentMod.revokeProjectConsent({ gsdHome: opts.consentStoreDir, projectRoot: projectRootMod.consentProjectRoot(runtimeDir), id });
+        consentMod.revokeProjectConsent({ msdHome: opts.consentStoreDir, projectRoot: projectRootMod.consentProjectRoot(runtimeDir), id });
       } catch (err) {
         consentRevokeFailed = true;
         consentRevokeWarning =
           `removed capability "${id}" but could NOT revoke its project consent record: ${(err as Error).message}. ` +
           `The consent record is now STALE — a byte-identical re-drop of this bundle could reactivate against it. ` +
-          `Clear it manually: gsd capability trust revoke ${id}`;
+          `Clear it manually: msd capability trust revoke ${id}`;
         warnConsent(consentRevokeWarning);
       }
     }
@@ -1547,7 +1547,7 @@ function reconcileCapabilities(opts: { runtimeDir: string; scope?: 'global' | 'p
     if ((opts.scope ?? 'project') !== 'project') return;
     try {
       consentMod.revokeProjectConsent({
-        gsdHome: opts.consentStoreDir,
+        msdHome: opts.consentStoreDir,
         projectRoot: projectRootMod.consentProjectRoot(runtimeDir),
         id,
       });
@@ -1555,7 +1555,7 @@ function reconcileCapabilities(opts: { runtimeDir: string; scope?: 'global' | 'p
   };
 
   // Finding 2 (HIGH): READ-ONLY corruption preflight BEFORE acquireLock. acquireLock creates
-  // .gsd/capabilities and a .lock file; doing it before detecting corruption pollutes the scope
+  // .msd/capabilities and a .lock file; doing it before detecting corruption pollutes the scope
   // (and takes a lock) on a ledger we will refuse to mutate anyway. A strict read takes no lock and
   // creates no directory, so on a corrupt/IO-error/broken-symlink ledger we WARN and return WITHOUT
   // any filesystem mutation and WITHOUT a lock or directory created. (The in-lock re-read below
@@ -1585,7 +1585,7 @@ function reconcileCapabilities(opts: { runtimeDir: string; scope?: 'global' | 'p
     // "no ledger yet" and proceed to sweep backups. lstatSync checks the directory ENTRY itself,
     // so a broken symlink is detected and treated as an IO problem requiring user intervention.
     if (ledger === null) {
-      const ledgerFilePath = path.join(runtimeDir, '.gsd-capabilities.json');
+      const ledgerFilePath = path.join(runtimeDir, '.msd-capabilities.json');
       let ledgerEntryExists = false;
       try {
         fs.lstatSync(ledgerFilePath);
@@ -1758,7 +1758,7 @@ function reconcileCapabilities(opts: { runtimeDir: string; scope?: 'global' | 'p
       }
     } catch { /* no staging dir */ }
 
-    // W-3 / DUR-5: sweep STALE ledger temp orphans (`.gsd-capabilities.json.tmp.<pid>-<nonce>`) from
+    // W-3 / DUR-5: sweep STALE ledger temp orphans (`.msd-capabilities.json.tmp.<pid>-<nonce>`) from
     // the runtime dir. A double-IO-error (or Windows AV lock) during writeLedger's cleanup-unlink can
     // leave a temp behind; without this sweep they accumulate forever. Spare recently-created ones,
     // which may belong to an in-flight write in another process. Best-effort.
@@ -1820,7 +1820,7 @@ interface OutdatedRecord {
  * An empty/missing ledger yields an empty array (non-throwing — readLedger returns null on a missing or
  * corrupt-present ledger; the `outdated` report is read-only and degrades to "nothing to report").
  *
- * @param opts.runtimeDir   the scope root holding `.gsd-capabilities.json`.
+ * @param opts.runtimeDir   the scope root holding `.msd-capabilities.json`.
  * @param opts.execOverrides threaded to the source peek (test seam — mock git ls-remote / npm view).
  */
 function outdatedCapabilities(opts: {
@@ -1899,7 +1899,7 @@ export = {
   CAP_MARKER,
   // Exported for cross-process-lock unit tests (CONC-1/CONC-2/finding-1). Not part of the public CLI
   // surface. #1459 finding 4: the lock primitive now lives in the shared capability-lock module; these
-  // re-export it (acquireLock here still takes a runtimeDir and computes the `.gsd/capabilities/.lock`
+  // re-export it (acquireLock here still takes a runtimeDir and computes the `.msd/capabilities/.lock`
   // path) and the test seams (`_setLockProbes`/`_resetLockProbes`/`getProcessStartTime`) forward to the
   // shared module so the existing #1462 lock tests drive the SAME probe state the primitive reads.
   acquireLock,

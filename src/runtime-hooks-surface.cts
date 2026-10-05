@@ -4,7 +4,7 @@
  * Runtime Hooks Surface Module — hook-surface writer functions extracted from
  * bin/install.js (ADR-857 phase 5f-1).
  *
- * Owns the lifecycle writer functions for hook surfaces managed by GSD on four
+ * Owns the lifecycle writer functions for hook surfaces managed by MSD on four
  * runtimes:
  *   Cline:   writeClineArtifacts + supporting helpers/constants
  *   Cursor:  buildCursorHookEntry, isManagedCursorHookEntry,
@@ -84,65 +84,65 @@ const reset = '\x1b[0m';
 // ---------------------------------------------------------------------------
 // Copilot hook constants
 // ---------------------------------------------------------------------------
-const GSD_COPILOT_HOOK_FILE = 'gsd-session.json';
-const GSD_COPILOT_SESSION_MSG_PRESENT =
-  'GSD: .planning/STATE.md present - review the current phase and any blockers before acting.';
-const GSD_COPILOT_SESSION_MSG_ABSENT =
-  'GSD: no .planning/ workflow found - run /gsd-new-project to start a tracked workflow.';
-const GSD_COPILOT_SESSION_HOOK_BASH =
+const MSD_COPILOT_HOOK_FILE = 'msd-session.json';
+const MSD_COPILOT_SESSION_MSG_PRESENT =
+  'MSD: .planning/STATE.md present - review the current phase and any blockers before acting.';
+const MSD_COPILOT_SESSION_MSG_ABSENT =
+  'MSD: no .planning/ workflow found - run /msd-new-project to start a tracked workflow.';
+const MSD_COPILOT_SESSION_HOOK_BASH =
   'if [ -f .planning/STATE.md ]; then ' +
-  `printf '%s' '{"additionalContext":"${GSD_COPILOT_SESSION_MSG_PRESENT}"}'; else ` +
-  `printf '%s' '{"additionalContext":"${GSD_COPILOT_SESSION_MSG_ABSENT}"}'; fi`;
-const GSD_COPILOT_SESSION_HOOK_PWSH =
+  `printf '%s' '{"additionalContext":"${MSD_COPILOT_SESSION_MSG_PRESENT}"}'; else ` +
+  `printf '%s' '{"additionalContext":"${MSD_COPILOT_SESSION_MSG_ABSENT}"}'; fi`;
+const MSD_COPILOT_SESSION_HOOK_PWSH =
   'if (Test-Path .planning/STATE.md) ' +
-  `{ '{"additionalContext":"${GSD_COPILOT_SESSION_MSG_PRESENT}"}' } ` +
-  `else { '{"additionalContext":"${GSD_COPILOT_SESSION_MSG_ABSENT}"}' }`;
+  `{ '{"additionalContext":"${MSD_COPILOT_SESSION_MSG_PRESENT}"}' } ` +
+  `else { '{"additionalContext":"${MSD_COPILOT_SESSION_MSG_ABSENT}"}' }`;
 
 // #2099 UPGRADE 1: multi-event hook bus. Each additional event is a static,
 // deterministic advisory (no branching/no-op-style, matching sessionStart's
-// tone) so the emitted hooks/gsd-session.json stays golden-trackable — no
+// tone) so the emitted hooks/msd-session.json stays golden-trackable — no
 // node-runner invocation, no filesystem probing beyond what sessionStart
 // already does.
-const GSD_COPILOT_PRE_TOOL_MSG =
-  'GSD: confirm this tool use is in scope for the active phase before proceeding.';
-const GSD_COPILOT_PRE_TOOL_HOOK_BASH =
-  `printf '%s' '{"additionalContext":"${GSD_COPILOT_PRE_TOOL_MSG}"}'`;
-const GSD_COPILOT_PRE_TOOL_HOOK_PWSH =
-  `'{"additionalContext":"${GSD_COPILOT_PRE_TOOL_MSG}"}'`;
+const MSD_COPILOT_PRE_TOOL_MSG =
+  'MSD: confirm this tool use is in scope for the active phase before proceeding.';
+const MSD_COPILOT_PRE_TOOL_HOOK_BASH =
+  `printf '%s' '{"additionalContext":"${MSD_COPILOT_PRE_TOOL_MSG}"}'`;
+const MSD_COPILOT_PRE_TOOL_HOOK_PWSH =
+  `'{"additionalContext":"${MSD_COPILOT_PRE_TOOL_MSG}"}'`;
 
-const GSD_COPILOT_POST_TOOL_MSG =
-  'GSD: review the tool result against the active phase before continuing.';
-const GSD_COPILOT_POST_TOOL_HOOK_BASH =
-  `printf '%s' '{"additionalContext":"${GSD_COPILOT_POST_TOOL_MSG}"}'`;
-const GSD_COPILOT_POST_TOOL_HOOK_PWSH =
-  `'{"additionalContext":"${GSD_COPILOT_POST_TOOL_MSG}"}'`;
+const MSD_COPILOT_POST_TOOL_MSG =
+  'MSD: review the tool result against the active phase before continuing.';
+const MSD_COPILOT_POST_TOOL_HOOK_BASH =
+  `printf '%s' '{"additionalContext":"${MSD_COPILOT_POST_TOOL_MSG}"}'`;
+const MSD_COPILOT_POST_TOOL_HOOK_PWSH =
+  `'{"additionalContext":"${MSD_COPILOT_POST_TOOL_MSG}"}'`;
 
-const GSD_COPILOT_PROMPT_SUBMIT_MSG =
-  'GSD: check this request against .planning/STATE.md scope before acting.';
-const GSD_COPILOT_PROMPT_SUBMIT_HOOK_BASH =
-  `printf '%s' '{"additionalContext":"${GSD_COPILOT_PROMPT_SUBMIT_MSG}"}'`;
-const GSD_COPILOT_PROMPT_SUBMIT_HOOK_PWSH =
-  `'{"additionalContext":"${GSD_COPILOT_PROMPT_SUBMIT_MSG}"}'`;
+const MSD_COPILOT_PROMPT_SUBMIT_MSG =
+  'MSD: check this request against .planning/STATE.md scope before acting.';
+const MSD_COPILOT_PROMPT_SUBMIT_HOOK_BASH =
+  `printf '%s' '{"additionalContext":"${MSD_COPILOT_PROMPT_SUBMIT_MSG}"}'`;
+const MSD_COPILOT_PROMPT_SUBMIT_HOOK_PWSH =
+  `'{"additionalContext":"${MSD_COPILOT_PROMPT_SUBMIT_MSG}"}'`;
 
-const GSD_COPILOT_SESSION_END_MSG =
-  'GSD: update .planning/STATE.md with the session outcome before ending.';
-const GSD_COPILOT_SESSION_END_HOOK_BASH =
-  `printf '%s' '{"additionalContext":"${GSD_COPILOT_SESSION_END_MSG}"}'`;
-const GSD_COPILOT_SESSION_END_HOOK_PWSH =
-  `'{"additionalContext":"${GSD_COPILOT_SESSION_END_MSG}"}'`;
+const MSD_COPILOT_SESSION_END_MSG =
+  'MSD: update .planning/STATE.md with the session outcome before ending.';
+const MSD_COPILOT_SESSION_END_HOOK_BASH =
+  `printf '%s' '{"additionalContext":"${MSD_COPILOT_SESSION_END_MSG}"}'`;
+const MSD_COPILOT_SESSION_END_HOOK_PWSH =
+  `'{"additionalContext":"${MSD_COPILOT_SESSION_END_MSG}"}'`;
 
 // ---------------------------------------------------------------------------
 // Cursor hook constants
 // ---------------------------------------------------------------------------
-const GSD_CURSOR_SESSION_HOOK_SCRIPT = 'gsd-cursor-session-start.js';
-const GSD_CURSOR_POST_TOOL_HOOK_SCRIPT = 'gsd-cursor-post-tool.js';
-const GSD_CURSOR_PRE_TOOL_HOOK_SCRIPT = 'gsd-cursor-pre-tool.js';
-const GSD_CURSOR_STOP_HOOK_SCRIPT = 'gsd-cursor-stop.js';
-const GSD_CURSOR_SUBAGENT_START_HOOK_SCRIPT = 'gsd-cursor-subagent-start.js';
-const GSD_CURSOR_SUBAGENT_STOP_HOOK_SCRIPT = 'gsd-cursor-subagent-stop.js';
-const GSD_CURSOR_HOOK_MARKER = 'gsd-managed';
+const MSD_CURSOR_SESSION_HOOK_SCRIPT = 'msd-cursor-session-start.js';
+const MSD_CURSOR_POST_TOOL_HOOK_SCRIPT = 'msd-cursor-post-tool.js';
+const MSD_CURSOR_PRE_TOOL_HOOK_SCRIPT = 'msd-cursor-pre-tool.js';
+const MSD_CURSOR_STOP_HOOK_SCRIPT = 'msd-cursor-stop.js';
+const MSD_CURSOR_SUBAGENT_START_HOOK_SCRIPT = 'msd-cursor-subagent-start.js';
+const MSD_CURSOR_SUBAGENT_STOP_HOOK_SCRIPT = 'msd-cursor-subagent-stop.js';
+const MSD_CURSOR_HOOK_MARKER = 'msd-managed';
 
-// The full set of Cursor hook events GSD manages — sourced from the adapter
+// The full set of Cursor hook events MSD manages — sourced from the adapter
 // (src/host-integration-adapters/imperative-hook-bus.cts) so the vocabulary
 // stays closed and first-party. Used by reconcileCursorHooksJson (the
 // reconciliation scope is always the full set). The install path
@@ -153,8 +153,8 @@ const CURSOR_MANAGED_EVENTS = CURSOR_HOOK_EVENTS;
 // ---------------------------------------------------------------------------
 // Cline / AGENTS.md constants
 // ---------------------------------------------------------------------------
-const GSD_AGENTS_MD_MARKER = '<!-- GSD Configuration — managed by gsd-core installer -->';
-const GSD_AGENTS_MD_CLOSE_MARKER = '<!-- End GSD Configuration -->';
+const MSD_AGENTS_MD_MARKER = '<!-- MSD Configuration — managed by msd-core installer -->';
+const MSD_AGENTS_MD_CLOSE_MARKER = '<!-- End MSD Configuration -->';
 
 // ---------------------------------------------------------------------------
 // Descriptor-driven runtime title lookup (ADR-1239 / #2092)
@@ -254,7 +254,7 @@ function atomicWriteFileSync(target: string, data: string, options: fs.WriteFile
 //
 // Node resolves the nearest package.json walking up from a .js file. When a
 // runtime's config root (e.g. ~/.cursor, ~/.codeium/windsurf, ~/.codex) — or any
-// parent — declares {"type":"module"}, Node loads GSD's staged CommonJS hook
+// parent — declares {"type":"module"}, Node loads MSD's staged CommonJS hook
 // scripts as ESM and every require() fails with "require is not defined",
 // silently disabling that runtime's lifecycle hooks.
 //
@@ -276,7 +276,7 @@ function atomicWriteFileSync(target: string, data: string, options: fs.WriteFile
 //
 //   - ownership probe: `fs.existsSync` FOLLOWS symlinks and reports `false` for
 //     a DANGLING one, so a dangling `package.json` symlink classified as absent
-//     and the write below followed the link outside the directory GSD owns.
+//     and the write below followed the link outside the directory MSD owns.
 //     `classifyMarker` uses `lstat` + `isFile()`, so a symlink or a directory at
 //     the marker path is classified `foreign` and left strictly alone.
 //   - create: a plain `writeFileSync` leaves the classify->write window open.
@@ -290,16 +290,16 @@ function atomicWriteFileSync(target: string, data: string, options: fs.WriteFile
 
 /**
  * Ensure a `package.json` forcing CommonJS mode exists in `dir` (the directory
- * holding GSD-staged `.js` hook scripts). Idempotent: a no-op if the marker is
- * already present with GSD's content. Never clobbers a distinct user-authored
+ * holding MSD-staged `.js` hook scripts). Idempotent: a no-op if the marker is
+ * already present with MSD's content. Never clobbers a distinct user-authored
  * package.json (it leaves such a file in place; the user owns it).
  *
  * @param dir - absolute path to the directory holding the staged .js hooks
- * @returns `true` if GSD's marker is present after the call (written or already there)
+ * @returns `true` if MSD's marker is present after the call (written or already there)
  */
 function ensureCommonJsMarker(dir: string): boolean {
   // 'written' | 'unchanged' -> the marker is ours and present.
-  // 'preserved-foreign'     -> a file GSD does not own is there; left untouched.
+  // 'preserved-foreign'     -> a file MSD does not own is there; left untouched.
   // 'failed'                -> environmental (EACCES/EROFS/ENOSPC); best-effort.
   const outcome = ensureCommonJsMarkerOwned(dir);
   return outcome === 'written' || outcome === 'unchanged';
@@ -307,12 +307,12 @@ function ensureCommonJsMarker(dir: string): boolean {
 
 /**
  * Remove the CommonJS marker from `dir` on uninstall — but ONLY if it carries
- * GSD's exact marker content. A user-authored package.json is never deleted.
+ * MSD's exact marker content. A user-authored package.json is never deleted.
  *
  * @param dir - absolute path to the directory that held the staged .js hooks
- * @returns `true` if a GSD-owned marker was removed
+ * @returns `true` if a MSD-owned marker was removed
  */
-function removeCommonJsMarkerIfGsdOwned(dir: string): boolean {
+function removeCommonJsMarkerIfMsdOwned(dir: string): boolean {
   return removeCommonJsMarkerOwned(dir);
 }
 
@@ -597,7 +597,7 @@ function resolveNodeRunner(opts?: NodeNormOpts): string | null {
  * (Claude-on-win32 runs Git Bash per #166/#580; `hookCommandNeedsPowerShellCallOperator`
  * is an unused opt-in), and the baked path is posixNormalize'd before escaping
  * (escapePosixDoubleQuoted — the Shell Command Projection seam owns quoting).
- * The portable resolver script (hooks/gsd-node-runner.sh) resolves through a
+ * The portable resolver script (hooks/msd-node-runner.sh) resolves through a
  * SUPERSET of this candidate list — keep the two lists consistent.
  */
 function buildNodeRunnerChainToken(opts?: NodeNormOpts): string | null {
@@ -631,12 +631,12 @@ function buildBakedNodeToken(opts?: NodeNormOpts): string | null {
 /**
  * #3662 — basename of the portable node resolver staged into the install's
  * hooks/ directory. Under `--portable-hooks`, managed JS hook commands route
- * through it (`bash "<hooks>/gsd-node-runner.sh" "<baked-node>" "<script>.js"`)
+ * through it (`bash "<hooks>/msd-node-runner.sh" "<baked-node>" "<script>.js"`)
  * so the SAME staged file works for every install: the install-time node path
  * travels as the resolver's first argument (tried first — the minimal-PATH
  * guarantee), ahead of `command -v node` and the well-known fallback list.
  */
-const NODE_RUNNER_RESOLVER_HOOK = 'gsd-node-runner.sh';
+const NODE_RUNNER_RESOLVER_HOOK = 'msd-node-runner.sh';
 
 interface BashRunnerOpts {
   platform?: string;
@@ -651,7 +651,7 @@ function resolveBashExecutable(opts?: BashRunnerOpts): string | null {
   const env = (opts && opts.env) || process.env;
   const exists = (opts && opts.existsSync) || fs.existsSync;
   const candidates: string[] = [];
-  if (env.GSD_BASH_PATH) candidates.push(env.GSD_BASH_PATH);
+  if (env.MSD_BASH_PATH) candidates.push(env.MSD_BASH_PATH);
   if (env.ProgramFiles) candidates.push(path.win32.join(env.ProgramFiles, 'Git', 'bin', 'bash.exe'));
   if (env['ProgramFiles(x86)']) candidates.push(path.win32.join(env['ProgramFiles(x86)'], 'Git', 'bin', 'bash.exe'));
   if (env.SystemDrive) {
@@ -704,7 +704,7 @@ interface RewriteOpts {
 // emits, so the rewriter never churns (or un-does) an entry that already
 // works in every environment sharing the config root.
 const CHAIN_RUNNER_COMMAND = /^"\$\(for n in [\s\S]*?printf '%s' "\$n" && break; done\)"\s+\S/;
-const RESOLVER_RUNNER_COMMAND = /^(?:"[^"]*bash(\.exe)?"|bash)\s+"[^"]*gsd-node-runner\.sh"\s+"[^"]*"\s+\S/;
+const RESOLVER_RUNNER_COMMAND = /^(?:"[^"]*bash(\.exe)?"|bash)\s+"[^"]*msd-node-runner\.sh"\s+"[^"]*"\s+\S/;
 
 function rewriteLegacyManagedNodeHookCommands(settings: Settings, runnerToken: string, opts?: RewriteOpts): boolean {
   if (!settings || !settings.hooks || !runnerToken) return false;
@@ -774,7 +774,7 @@ function rewriteLegacyManagedNodeHookCommands(settings: Settings, runnerToken: s
  *
  * applySettingsJsonHooks registers the four `.sh` managed hooks only-if-absent,
  * so an entry registered by an older installer keeps its old command forever —
- * `/gsd-update` (which re-invokes the installer) never re-derived it. On
+ * `/msd-update` (which re-invokes the installer) never re-derived it. On
  * Claude/win32 that left the pre-#580/#3393 bash-runner-prefixed commands
  * (`bash "<script>.sh"`, `"<git>/bash.exe" "<script>.sh"`) in place, spawning a
  * nested bash on every hook fire. The #2979 rewriter above cannot help: it is
@@ -787,8 +787,8 @@ function rewriteLegacyManagedNodeHookCommands(settings: Settings, runnerToken: s
  *   rewritten, so the reconcile cannot churn unrelated installs.
  * - Only entries whose parsed script token's basename exactly equals one of the
  *   expected managed `.sh` filenames are touched. A user hook would have to
- *   live at a path ending in exactly `gsd-session-state.sh` etc. — i.e. the
- *   GSD-installed file — to match. Extra-token commands (env prefixes, extra
+ *   live at a path ending in exactly `msd-session-state.sh` etc. — i.e. the
+ *   MSD-installed file — to match. Extra-token commands (env prefixes, extra
  *   args) and args-form launcher entries (#976) never match the strict
  *   `[runner ]<script>` two-token shape and are left alone.
  * - A null/empty expected command disables rewriting for that hook (a
@@ -868,13 +868,13 @@ function buildCodexHookBlock(targetDir: string, opts?: BuildCodexHookBlockOpts):
   if (!absoluteRunner) return null;
   const eol = (opts && opts.eol) || '\n';
   const platform = (opts && opts.platform) || process.platform;
-  const updateCheckScript = path.resolve(targetDir, 'hooks', 'gsd-check-update.js');
+  const updateCheckScript = path.resolve(targetDir, 'hooks', 'msd-check-update.js');
   const commandValue = projectCodexHookTomlCommand({
     absoluteRunner,
     scriptPath: updateCheckScript,
     platform,
   });
-  return `${eol}# GSD Hooks${eol}` +
+  return `${eol}# MSD Hooks${eol}` +
     `[[hooks.SessionStart]]${eol}` +
     `${eol}` +
     `[[hooks.SessionStart.hooks]]${eol}` +
@@ -967,7 +967,7 @@ function reconcileCodexHooksJsonEvent(targetDir: string, eventName: string, opts
   // function, and atomicWriteFileSync's final step is a rename(2) onto
   // `hooksJsonPath` — which, when that path is a symlink, REPLACES the
   // symlink with a plain file rather than writing through it. Refuse (with
-  // the same GSD_ALLOW_SYMLINKED_DEST opt-in every other install call site
+  // the same MSD_ALLOW_SYMLINKED_DEST opt-in every other install call site
   // honors) before reading or writing, so a symlinked hooks.json is neither
   // silently destroyed nor left the caller no escape hatch.
   const symlinkGuard = _installEngineSymlinkGuard();
@@ -985,7 +985,7 @@ function reconcileCodexHooksJsonEvent(targetDir: string, eventName: string, opts
       throw new Error(
         `hooks.json at "${hooksJsonPath}" contains a symlink the install root "${targetDir}" does not trust — ` +
           'refusing to read or write it. If this is an intentional user-owned symlink layout, re-run with ' +
-          'GSD_ALLOW_SYMLINKED_DEST=1.',
+          'MSD_ALLOW_SYMLINKED_DEST=1.',
       );
     }
     // hasExistingSymlinkBetween returned false only because the opt-in is
@@ -1169,7 +1169,7 @@ function ensureCodexHooksJsonSessionStart(targetDir: string, opts: EnsureCodexSe
   const hooksJsonPath = path.join(targetDir, 'hooks.json');
   if (!absoluteRunner) return { changed: false, wrote: false, path: hooksJsonPath };
 
-  const scriptPath = shellCmdProjection.posixNormalize(path.resolve(targetDir, 'hooks', 'gsd-check-update.js'));
+  const scriptPath = shellCmdProjection.posixNormalize(path.resolve(targetDir, 'hooks', 'msd-check-update.js'));
   const cmdShimPath = scriptPath.replace(/\.js$/, '.cmd');
   const configuredEntrypoints: ConfiguredEntrypoint[] = [];
   let managedCommand: string | undefined;
@@ -1234,7 +1234,7 @@ function ensureCodexHooksJsonEvent(targetDir: string, eventName: string, opts: E
   const hooksJsonPath = path.join(targetDir, 'hooks.json');
   if (!absoluteRunner) return { changed: false, wrote: false, path: hooksJsonPath };
 
-  const scriptPath = shellCmdProjection.posixNormalize(path.resolve(targetDir, 'hooks', 'gsd-context-monitor.js'));
+  const scriptPath = shellCmdProjection.posixNormalize(path.resolve(targetDir, 'hooks', 'msd-context-monitor.js'));
 
   let managedCommand: string | undefined;
   if (platform === 'win32') {
@@ -1290,8 +1290,8 @@ interface CleanupCodexContextMonitorResult {
   stillReferenced: boolean;
 }
 
-// Literal, version-stable markers every shipped gsd-context-monitor.js
-// carries. Stable across the {{GSD_VERSION}} and runtime-path substitutions
+// Literal, version-stable markers every shipped msd-context-monitor.js
+// carries. Stable across the {{MSD_VERSION}} and runtime-path substitutions
 // the Codex copy step applies (#2586 design doc "Ownership check" — a raw
 // content hash would differ per runtime/version by construction, so a marker
 // check is used instead of manifest-membership, which has a bootstrap gap on
@@ -1299,11 +1299,11 @@ interface CleanupCodexContextMonitorResult {
 // recorded this file at all).
 const CODEX_CONTEXT_MONITOR_OWNERSHIP_MARKERS = [
   '#!/usr/bin/env node',
-  '// gsd-hook-version:',
+  '// msd-hook-version:',
   '// Context Monitor - PostToolUse/AfterTool hook',
 ];
 
-function isGsdOwnedCodexContextMonitorScript(filePath: string): boolean {
+function isMsdOwnedCodexContextMonitorScript(filePath: string): boolean {
   let content: string;
   try {
     content = fs.readFileSync(filePath, 'utf8');
@@ -1314,10 +1314,10 @@ function isGsdOwnedCodexContextMonitorScript(filePath: string): boolean {
   // wrapper, not the JS file itself — it never carries the JS markers above,
   // so it gets its own narrower, still-specific signature: the exact
   // "@ECHO OFF" / "@SETLOCAL" preamble the shim generator emits, invoking a
-  // script path that ends in gsd-context-monitor.js.
+  // script path that ends in msd-context-monitor.js.
   if (filePath.endsWith('.cmd')) {
     return content.startsWith('@ECHO OFF') && content.includes('@SETLOCAL')
-      && /gsd-context-monitor\.js/.test(content);
+      && /msd-context-monitor\.js/.test(content);
   }
   return CODEX_CONTEXT_MONITOR_OWNERSHIP_MARKERS.every((marker) => content.includes(marker));
 }
@@ -1364,7 +1364,7 @@ function hooksJsonReferencesCodexContextMonitor(targetDir: string): boolean {
           (hook as Record<string, unknown>)['commandWindows'],
         ];
         for (const value of values) {
-          if (typeof value === 'string' && /gsd-context-monitor(\.js|\.cmd)?/.test(value)) {
+          if (typeof value === 'string' && /msd-context-monitor(\.js|\.cmd)?/.test(value)) {
             return true;
           }
         }
@@ -1377,10 +1377,10 @@ function hooksJsonReferencesCodexContextMonitor(targetDir: string): boolean {
 /**
  * #2586 must-have #4/#8: after hooks.json registrations for
  * CODEX_EXTENDED_HOOK_EVENTS have been reconciled away (by the caller, via
- * removeCodexHooksJsonEvent), delete `hooks/gsd-context-monitor.js` and its
+ * removeCodexHooksJsonEvent), delete `hooks/msd-context-monitor.js` and its
  * `.cmd` shim ONLY when (a) no surviving hooks.json registration under ANY
  * event still references either basename, and (b) the on-disk file carries
- * GSD's own ownership markers (a user's hand-edited or unrelated file at that
+ * MSD's own ownership markers (a user's hand-edited or unrelated file at that
  * path is left alone). Each file is deleted independently — a failure
  * deleting one is reported as a warning and never rolls back the (already
  * safe, already-written) hooks.json deregistration the caller performed
@@ -1393,12 +1393,12 @@ function cleanupOrphanedCodexContextMonitorScript(targetDir: string): CleanupCod
     return result;
   }
   const candidates = [
-    path.join(targetDir, 'hooks', 'gsd-context-monitor.js'),
-    path.join(targetDir, 'hooks', 'gsd-context-monitor.cmd'),
+    path.join(targetDir, 'hooks', 'msd-context-monitor.js'),
+    path.join(targetDir, 'hooks', 'msd-context-monitor.cmd'),
   ];
   for (const candidate of candidates) {
     if (!fs.existsSync(candidate)) continue;
-    if (!isGsdOwnedCodexContextMonitorScript(candidate)) continue;
+    if (!isMsdOwnedCodexContextMonitorScript(candidate)) continue;
     try {
       fs.unlinkSync(candidate);
       result.deleted.push(candidate);
@@ -1610,15 +1610,15 @@ function buildHookCommand(configDir: string, hookName: string, opts?: BuildHookC
 
 function buildClineRulesBody(): string {
   return [
-    '# GSD Core — Git. Ship. Done.',
+    '# MSD Core — Make Software Done.',
     '',
-    '- GSD workflows live in `gsd-core/workflows/`. Load the relevant workflow when',
-    '  the user runs a `/gsd-*` command.',
-    '- GSD agents live in `agents/`. Use the matching agent when spawning subagents.',
-    '- GSD tools are at `gsd-core/bin/gsd-tools.cjs`. Run with `node`.',
-    '- Planning artifacts live in `.planning/`. Never edit them outside a GSD workflow.',
-    '- Do not apply GSD workflows unless the user explicitly asks for them.',
-    '- When a GSD command triggers a deliverable (feature, fix, docs), offer the next',
+    '- MSD workflows live in `msd-core/workflows/`. Load the relevant workflow when',
+    '  the user runs a `/msd-*` command.',
+    '- MSD agents live in `agents/`. Use the matching agent when spawning subagents.',
+    '- MSD tools are at `msd-core/bin/msd-tools.cjs`. Run with `node`.',
+    '- Planning artifacts live in `.planning/`. Never edit them outside a MSD workflow.',
+    '- Do not apply MSD workflows unless the user explicitly asks for them.',
+    '- When a MSD command triggers a deliverable (feature, fix, docs), offer the next',
     '  step to the user using Cline\'s ask_user tool after completing it.',
   ].join('\n') + '\n';
 }
@@ -1630,7 +1630,7 @@ function buildClineAgentsMdBody(): string {
 function buildClinePreToolUseHook(): string {
   return `#!/usr/bin/env node
 'use strict';
-/* GSD-managed Cline PreToolUse hook — gsd-core issue #787.
+/* MSD-managed Cline PreToolUse hook — msd-core issue #787.
  * Protocol: JSON on stdin -> JSON decision on stdout.
  * Honored fields: { cancel, errorMessage, contextModification }.
  * Fails open: any error allows the operation. */
@@ -1668,7 +1668,7 @@ process.stdin.on('end', () => {
       return process.stdout.write(JSON.stringify({
         cancel: true,
         errorMessage:
-          'GSD: .planning/ artifacts are managed by GSD workflows. Edit them only through a /gsd-* command, not directly.',
+          'MSD: .planning/ artifacts are managed by MSD workflows. Edit them only through a /msd-* command, not directly.',
       }));
     }
   } catch { /* fall through to allow */ }
@@ -1677,32 +1677,32 @@ process.stdin.on('end', () => {
 `;
 }
 
-function mergeGsdAgentsMd(filePath: string, gsdContent: string): void {
-  const gsdBlock = GSD_AGENTS_MD_MARKER + '\n' + gsdContent.trim() + '\n' + GSD_AGENTS_MD_CLOSE_MARKER;
+function mergeMsdAgentsMd(filePath: string, msdContent: string): void {
+  const msdBlock = MSD_AGENTS_MD_MARKER + '\n' + msdContent.trim() + '\n' + MSD_AGENTS_MD_CLOSE_MARKER;
 
   if (!fs.existsSync(filePath)) {
     fs.mkdirSync(path.dirname(filePath), { recursive: true });
-    fs.writeFileSync(filePath, gsdBlock + '\n');
+    fs.writeFileSync(filePath, msdBlock + '\n');
     return;
   }
 
   const existing = fs.readFileSync(filePath, 'utf8');
-  const openIndex = existing.indexOf(GSD_AGENTS_MD_MARKER);
-  const closeIndex = existing.indexOf(GSD_AGENTS_MD_CLOSE_MARKER);
+  const openIndex = existing.indexOf(MSD_AGENTS_MD_MARKER);
+  const closeIndex = existing.indexOf(MSD_AGENTS_MD_CLOSE_MARKER);
 
   if (openIndex !== -1 && closeIndex !== -1) {
     const before = existing.substring(0, openIndex).trimEnd();
-    const after = existing.substring(closeIndex + GSD_AGENTS_MD_CLOSE_MARKER.length).trimStart();
+    const after = existing.substring(closeIndex + MSD_AGENTS_MD_CLOSE_MARKER.length).trimStart();
     let newContent = '';
     if (before) newContent += before + '\n\n';
-    newContent += gsdBlock;
+    newContent += msdBlock;
     if (after) newContent += '\n\n' + after;
     newContent += '\n';
     fs.writeFileSync(filePath, newContent);
     return;
   }
 
-  fs.writeFileSync(filePath, existing.trimEnd() + '\n\n' + gsdBlock + '\n');
+  fs.writeFileSync(filePath, existing.trimEnd() + '\n\n' + msdBlock + '\n');
 }
 
 // ---------------------------------------------------------------------------
@@ -1725,9 +1725,9 @@ function writeClineArtifacts(targetDir: string, isGlobalInstall: boolean): { wri
   } catch { /* best-effort migration */ }
 
   fs.mkdirSync(clinerulesDir, { recursive: true });
-  fs.writeFileSync(path.join(clinerulesDir, 'gsd.md'), buildClineRulesBody());
-  written.push('.clinerules/gsd.md');
-  console.log(`  ${green}✓${reset} Wrote .clinerules/gsd.md`);
+  fs.writeFileSync(path.join(clinerulesDir, 'msd.md'), buildClineRulesBody());
+  written.push('.clinerules/msd.md');
+  console.log(`  ${green}✓${reset} Wrote .clinerules/msd.md`);
 
   const hooksDir = path.join(clinerulesDir, 'hooks');
   fs.mkdirSync(hooksDir, { recursive: true });
@@ -1738,7 +1738,7 @@ function writeClineArtifacts(targetDir: string, isGlobalInstall: boolean): { wri
   console.log(`  ${green}✓${reset} Wrote .clinerules/hooks/PreToolUse`);
   // #4249 (CodeRabbit): Cline invokes this file directly via its own
   // `#!/usr/bin/env node` shebang — a hybrid case. The script itself still
-  // needs the execute bit (selfExecutable), but unlike GSD's other JS hooks
+  // needs the execute bit (selfExecutable), but unlike MSD's other JS hooks
   // (which bake an absolute, install-time-resolved node path specifically to
   // avoid this) its interpreter is looked up on PATH by `env` at hook-fire
   // time, so `node` must also resolve or the hook can never run.
@@ -1754,8 +1754,8 @@ function writeClineArtifacts(targetDir: string, isGlobalInstall: boolean): { wri
   if (isGlobalInstall) {
     try {
       const agentsPath = path.join(os.homedir(), '.agents', 'AGENTS.md');
-      mergeGsdAgentsMd(agentsPath, buildClineAgentsMdBody());
-      console.log(`  ${green}✓${reset} Merged GSD instructions into ~/.agents/AGENTS.md`);
+      mergeMsdAgentsMd(agentsPath, buildClineAgentsMdBody());
+      console.log(`  ${green}✓${reset} Merged MSD instructions into ~/.agents/AGENTS.md`);
     } catch (err) {
       console.warn(`  ${yellow}⚠${reset} Could not write ~/.agents/AGENTS.md: ${(err as Error).message}`);
     }
@@ -1772,12 +1772,12 @@ function buildCursorHookEntry(scriptPath: string): Record<string, unknown> {
   return {
     type: 'command',
     command: shellCmdProjection.posixNormalize(scriptPath),
-    [GSD_CURSOR_HOOK_MARKER]: true,
+    [MSD_CURSOR_HOOK_MARKER]: true,
   };
 }
 
 function isManagedCursorHookEntry(entry: unknown): boolean {
-  return Boolean(entry && typeof entry === 'object' && (entry as Record<string, unknown>)[GSD_CURSOR_HOOK_MARKER]);
+  return Boolean(entry && typeof entry === 'object' && (entry as Record<string, unknown>)[MSD_CURSOR_HOOK_MARKER]);
 }
 
 interface CursorManagedEntries {
@@ -1884,7 +1884,7 @@ function stageTransitiveHookLibs(opts: {
   const staged: string[] = [];
   // `./X` means DIFFERENT things depending on where the scanned file lives, and
   // conflating them stages the wrong file. From a hook SCRIPT in hooks/, a bare
-  // `./X` is a sibling hook-level artifact — Codex's gsd-check-update-worker.js
+  // `./X` is a sibling hook-level artifact — Codex's msd-check-update-worker.js
   // requires `./managed-hooks-registry.cjs`, which lives in hooks/, not
   // hooks/lib/ — so only the explicit `./lib/X` spelling is a lib requirement.
   // From inside a LIB file, the sibling is already local, so `./X` IS a lib
@@ -1997,7 +1997,7 @@ function writeCursorHooksJson(targetDir: string, src: string, opts?: WriteCursor
     const destPath = path.join(hooksDir, script);
     if (fs.existsSync(srcPath)) {
       let content = fs.readFileSync(srcPath, 'utf8');
-      content = content.replace(/gsd:/gi, 'gsd-');
+      content = content.replace(/msd:/gi, 'msd-');
       fs.writeFileSync(destPath, content);
       try { fs.chmodSync(destPath, 0o755); } catch { /* Windows: ignore chmod */ }
       installedScripts.add(script);
@@ -2021,7 +2021,7 @@ function writeCursorHooksJson(targetDir: string, src: string, opts?: WriteCursor
     srcLibDir: path.join(srcHooksDir, 'lib'),
     destLibDir: path.join(hooksDir, 'lib'),
     runtimeLabel: 'Cursor',
-    transform: (content) => content.replace(/gsd:/gi, 'gsd-'),
+    transform: (content) => content.replace(/msd:/gi, 'msd-'),
   });
 
   // #2717: write the CommonJS marker into hooks/ alongside the staged .js
@@ -2032,8 +2032,8 @@ function writeCursorHooksJson(targetDir: string, src: string, opts?: WriteCursor
   //
   // #2544: gated on having actually staged a script, mirroring
   // installSharedHooksBundle's `stagedHooks` gate. hooks/ is shared space, and
-  // this function mkdirs it unconditionally — so an ungated write drops a GSD
-  // marker into a directory GSD created but did not fill, which is the same
+  // this function mkdirs it unconditionally — so an ungated write drops a MSD
+  // marker into a directory MSD created but did not fill, which is the same
   // write-into-someone-else's-territory this issue is about.
   if (installedScripts.size > 0) {
     ensureCommonJsMarker(hooksDir);
@@ -2078,11 +2078,11 @@ function removeCursorHooksJson(targetDir: string): { changed: boolean } {
       );
       if (!hasAnyEvents) {
         fs.unlinkSync(hooksJsonPath);
-        // #2717: also remove the CommonJS marker GSD wrote into hooks/ — but
-        // only if it still carries GSD's exact content (a user-authored
+        // #2717: also remove the CommonJS marker MSD wrote into hooks/ — but
+        // only if it still carries MSD's exact content (a user-authored
         // package.json is never deleted). Best-effort: a failure here must not
         // mask the hooks.json removal above.
-        try { removeCommonJsMarkerIfGsdOwned(path.join(targetDir, 'hooks')); } catch { /* leave it */ }
+        try { removeCommonJsMarkerIfMsdOwned(path.join(targetDir, 'hooks')); } catch { /* leave it */ }
         return { changed: true };
       }
     } catch { /* best-effort: leave the file */ }
@@ -2102,50 +2102,50 @@ function removeCursorHooksJson(targetDir: string): { changed: boolean } {
 //
 // Cascade blocks via EXIT CODE 2 (+ a stderr reason), not Cursor's stdout-JSON
 // `{ block: true, reason }` form — so the two hook scripts installed here
-// (hooks/gsd-windsurf-pre-write.js, hooks/gsd-windsurf-pre-command.js) speak a
+// (hooks/msd-windsurf-pre-write.js, hooks/msd-windsurf-pre-command.js) speak a
 // different protocol than the Cursor scripts, even though the surrounding
 // install/reconcile infra mirrors writeCursorHooksJson/removeCursorHooksJson.
 //
-// Only 2 of GSD's 6 Cursor-parity hook events have a Cascade counterpart with
+// Only 2 of MSD's 6 Cursor-parity hook events have a Cascade counterpart with
 // BLOCKING semantics: pre_write_code and pre_run_command. Cascade has no
 // context-injection channel (no `additional_context`-style advisory
-// response), so the 4 advisory events GSD registers on Cursor (sessionStart,
+// response), so the 4 advisory events MSD registers on Cursor (sessionStart,
 // postToolUse, stop, subagentStart/subagentStop) are deliberately NOT ported.
 // ---------------------------------------------------------------------------
 
-const GSD_WINDSURF_PRE_WRITE_HOOK_SCRIPT = 'gsd-windsurf-pre-write.js';
-const GSD_WINDSURF_PRE_COMMAND_HOOK_SCRIPT = 'gsd-windsurf-pre-command.js';
-const GSD_WINDSURF_HOOK_MARKER = 'gsd-managed';
+const MSD_WINDSURF_PRE_WRITE_HOOK_SCRIPT = 'msd-windsurf-pre-write.js';
+const MSD_WINDSURF_PRE_COMMAND_HOOK_SCRIPT = 'msd-windsurf-pre-command.js';
+const MSD_WINDSURF_HOOK_MARKER = 'msd-managed';
 
-/** The 2 Cascade hook events GSD wires with blocking (exit-code-2) guards. */
+/** The 2 Cascade hook events MSD wires with blocking (exit-code-2) guards. */
 const WINDSURF_HOOK_EVENTS = Object.freeze(['pre_write_code', 'pre_run_command'] as const);
 
 /** Event → hook-script mapping (mirrors CURSOR_EVENT_SCRIPT_MAP's convention). */
 const WINDSURF_EVENT_SCRIPT_MAP: Readonly<Record<string, string>> = Object.freeze({
-  pre_write_code: GSD_WINDSURF_PRE_WRITE_HOOK_SCRIPT,
-  pre_run_command: GSD_WINDSURF_PRE_COMMAND_HOOK_SCRIPT,
+  pre_write_code: MSD_WINDSURF_PRE_WRITE_HOOK_SCRIPT,
+  pre_run_command: MSD_WINDSURF_PRE_COMMAND_HOOK_SCRIPT,
 });
 
-/** All GSD-managed Windsurf hook scripts (used by uninstall cleanup). */
-const GSD_WINDSURF_HOOK_SCRIPTS = [
-  GSD_WINDSURF_PRE_WRITE_HOOK_SCRIPT,
-  GSD_WINDSURF_PRE_COMMAND_HOOK_SCRIPT,
+/** All MSD-managed Windsurf hook scripts (used by uninstall cleanup). */
+const MSD_WINDSURF_HOOK_SCRIPTS = [
+  MSD_WINDSURF_PRE_WRITE_HOOK_SCRIPT,
+  MSD_WINDSURF_PRE_COMMAND_HOOK_SCRIPT,
 ];
 
 /**
  * Build a single Cascade hooks.json managed entry. Cascade's entry shape has
  * no `type` field (unlike Cursor's `{ type: 'command', command }`) — just a
- * bare `command` shell string plus the GSD marker.
+ * bare `command` shell string plus the MSD marker.
  */
 function buildWindsurfHookEntry(command: string): Record<string, unknown> {
   return {
     command,
-    [GSD_WINDSURF_HOOK_MARKER]: true,
+    [MSD_WINDSURF_HOOK_MARKER]: true,
   };
 }
 
 function isManagedWindsurfHookEntry(entry: unknown): boolean {
-  return Boolean(entry && typeof entry === 'object' && (entry as Record<string, unknown>)[GSD_WINDSURF_HOOK_MARKER]);
+  return Boolean(entry && typeof entry === 'object' && (entry as Record<string, unknown>)[MSD_WINDSURF_HOOK_MARKER]);
 }
 
 interface WindsurfManagedEntries {
@@ -2155,7 +2155,7 @@ interface WindsurfManagedEntries {
 }
 
 /**
- * Reconcile GSD's managed Cascade hook entries into `<targetDir>/hooks.json`,
+ * Reconcile MSD's managed Cascade hook entries into `<targetDir>/hooks.json`,
  * preserving any user-owned entries. Mirrors reconcileCursorHooksJson's
  * merge/no-write-when-unchanged semantics, adapted to Cascade's flatter
  * `{ hooks: { <event>: [...] } }` shape (no `version` field, no legacy
@@ -2217,9 +2217,9 @@ interface WriteWindsurfHooksJsonOpts {
 }
 
 /**
- * Write GSD-managed Cascade lifecycle hooks into `<targetDir>/hooks.json`.
- * Both managed hook scripts (gsd-windsurf-pre-write.js,
- * gsd-windsurf-pre-command.js) are copied from the GSD hooks/ source to
+ * Write MSD-managed Cascade lifecycle hooks into `<targetDir>/hooks.json`.
+ * Both managed hook scripts (msd-windsurf-pre-write.js,
+ * msd-windsurf-pre-command.js) are copied from the MSD hooks/ source to
  * `<targetDir>/hooks/` first, so the hooks.json entries never reference a
  * script that wasn't installed. Mirrors writeCursorHooksJson's structure;
  * `buildHookCommand` is runtime-agnostic (it already returns a plain shell
@@ -2228,7 +2228,7 @@ interface WriteWindsurfHooksJsonOpts {
  * function differ from Cursor's.
  *
  * @param targetDir - The Windsurf config dir (global: ~/.codeium/windsurf; local: .windsurf)
- * @param src       - The GSD install source root (for copying hook scripts)
+ * @param src       - The MSD install source root (for copying hook scripts)
  * @param opts      - `{ platform? }`
  * @returns `{ hooksJsonPath, changed }`
  */
@@ -2239,12 +2239,12 @@ function writeWindsurfHooksJson(targetDir: string, src: string, opts?: WriteWind
 
   const srcHooksDir = path.join(src, 'hooks');
   const installedScripts = new Set<string>();
-  for (const script of GSD_WINDSURF_HOOK_SCRIPTS) {
+  for (const script of MSD_WINDSURF_HOOK_SCRIPTS) {
     const srcPath = path.join(srcHooksDir, script);
     const destPath = path.join(hooksDir, script);
     if (fs.existsSync(srcPath)) {
       let content = fs.readFileSync(srcPath, 'utf8');
-      content = content.replace(/gsd:/gi, 'gsd-');
+      content = content.replace(/msd:/gi, 'msd-');
       fs.writeFileSync(destPath, content);
       try { fs.chmodSync(destPath, 0o755); } catch { /* Windows: ignore chmod */ }
       installedScripts.add(script);
@@ -2255,8 +2255,8 @@ function writeWindsurfHooksJson(targetDir: string, src: string, opts?: WriteWind
   // sets hostBehaviors.skipSharedHooksInstall, so like Cursor it never reaches
   // installSharedHooksBundle — the only other stager of hooks/lib — and it was
   // staging neither. Both Cascade guards require helpers at module load:
-  // gsd-windsurf-pre-write.js requires ./lib/hook-exit.js and ./lib/git-probe.js,
-  // gsd-windsurf-pre-command.js requires ./lib/hook-exit.js. Measured against a
+  // msd-windsurf-pre-write.js requires ./lib/hook-exit.js and ./lib/git-probe.js,
+  // msd-windsurf-pre-command.js requires ./lib/hook-exit.js. Measured against a
   // real `--windsurf --global` install before this call existed: the installer
   // exited 0, hooks/ held only the two scripts, and running either one exited 1
   // with "Cannot find module './lib/hook-exit.js'" — the same failure #4087
@@ -2269,7 +2269,7 @@ function writeWindsurfHooksJson(targetDir: string, src: string, opts?: WriteWind
     srcLibDir: path.join(srcHooksDir, 'lib'),
     destLibDir: path.join(hooksDir, 'lib'),
     runtimeLabel: 'Windsurf',
-    transform: (content) => content.replace(/gsd:/gi, 'gsd-'),
+    transform: (content) => content.replace(/msd:/gi, 'msd-'),
   });
 
   // #2717: write the CommonJS marker into hooks/ alongside the staged .js
@@ -2309,7 +2309,7 @@ function writeWindsurfHooksJson(targetDir: string, src: string, opts?: WriteWind
 }
 
 /**
- * Remove all GSD-managed Cascade hook entries from hooks.json. User-owned
+ * Remove all MSD-managed Cascade hook entries from hooks.json. User-owned
  * entries are preserved. If the file becomes empty, it is removed.
  *
  * @param targetDir - The Windsurf config dir
@@ -2331,10 +2331,10 @@ function removeWindsurfHooksJson(targetDir: string): { changed: boolean } {
       );
       if (!hasAnyEvents) {
         fs.unlinkSync(hooksJsonPath);
-        // #2717: also remove the CommonJS marker GSD wrote into hooks/ — but
-        // only if it still carries GSD's exact content (a user-authored
+        // #2717: also remove the CommonJS marker MSD wrote into hooks/ — but
+        // only if it still carries MSD's exact content (a user-authored
         // package.json is never deleted). Best-effort.
-        try { removeCommonJsMarkerIfGsdOwned(path.join(targetDir, 'hooks')); } catch { /* leave it */ }
+        try { removeCommonJsMarkerIfMsdOwned(path.join(targetDir, 'hooks')); } catch { /* leave it */ }
         return { changed: true };
       }
     } catch { /* best-effort: leave the file */ }
@@ -2353,8 +2353,8 @@ function buildCopilotHookConfig(): Record<string, unknown> {
       sessionStart: [
         {
           type: 'command',
-          bash: GSD_COPILOT_SESSION_HOOK_BASH,
-          powershell: GSD_COPILOT_SESSION_HOOK_PWSH,
+          bash: MSD_COPILOT_SESSION_HOOK_BASH,
+          powershell: MSD_COPILOT_SESSION_HOOK_PWSH,
           timeoutSec: 10,
         },
       ],
@@ -2364,32 +2364,32 @@ function buildCopilotHookConfig(): Record<string, unknown> {
       preToolUse: [
         {
           type: 'command',
-          bash: GSD_COPILOT_PRE_TOOL_HOOK_BASH,
-          powershell: GSD_COPILOT_PRE_TOOL_HOOK_PWSH,
+          bash: MSD_COPILOT_PRE_TOOL_HOOK_BASH,
+          powershell: MSD_COPILOT_PRE_TOOL_HOOK_PWSH,
           timeoutSec: 10,
         },
       ],
       postToolUse: [
         {
           type: 'command',
-          bash: GSD_COPILOT_POST_TOOL_HOOK_BASH,
-          powershell: GSD_COPILOT_POST_TOOL_HOOK_PWSH,
+          bash: MSD_COPILOT_POST_TOOL_HOOK_BASH,
+          powershell: MSD_COPILOT_POST_TOOL_HOOK_PWSH,
           timeoutSec: 10,
         },
       ],
       userPromptSubmitted: [
         {
           type: 'command',
-          bash: GSD_COPILOT_PROMPT_SUBMIT_HOOK_BASH,
-          powershell: GSD_COPILOT_PROMPT_SUBMIT_HOOK_PWSH,
+          bash: MSD_COPILOT_PROMPT_SUBMIT_HOOK_BASH,
+          powershell: MSD_COPILOT_PROMPT_SUBMIT_HOOK_PWSH,
           timeoutSec: 10,
         },
       ],
       sessionEnd: [
         {
           type: 'command',
-          bash: GSD_COPILOT_SESSION_END_HOOK_BASH,
-          powershell: GSD_COPILOT_SESSION_END_HOOK_PWSH,
+          bash: MSD_COPILOT_SESSION_END_HOOK_BASH,
+          powershell: MSD_COPILOT_SESSION_END_HOOK_PWSH,
           timeoutSec: 10,
         },
       ],
@@ -2400,7 +2400,7 @@ function buildCopilotHookConfig(): Record<string, unknown> {
 function writeCopilotHookConfig(targetDir: string): string {
   const hooksDir = path.join(targetDir, 'hooks');
   fs.mkdirSync(hooksDir, { recursive: true });
-  const hookPath = path.join(hooksDir, GSD_COPILOT_HOOK_FILE);
+  const hookPath = path.join(hooksDir, MSD_COPILOT_HOOK_FILE);
   fs.writeFileSync(hookPath, JSON.stringify(buildCopilotHookConfig(), null, 2) + '\n');
   return hookPath;
 }
@@ -2408,7 +2408,7 @@ function writeCopilotHookConfig(targetDir: string): string {
 // ---------------------------------------------------------------------------
 // applySettingsJsonHooks
 //
-// MUTATES `settings` by reference — registers all GSD-managed hook entries
+// MUTATES `settings` by reference — registers all MSD-managed hook entries
 // into settings.hooks.* for runtimes that use a settings.json hook surface
 // (Claude Code, Antigravity, Qwen Code, and others).
 // Skipped entirely for runtimes whose hooksSurface descriptor field is 'none'
@@ -2516,13 +2516,13 @@ function applySettingsJsonHooks(settings: any, opts: ApplySettingsJsonHooksOpts)
     // and the migration pass right here raises existing managed entries.
     const BLOCKING_GUARD_TIMEOUT_S = 120;
     const blockingGuardNames = [
-      'gsd-prompt-guard',
-      'gsd-workflow-guard',
-      'gsd-worktree-path-guard',
-      'gsd-agent-isolation-guard',
-      'gsd-write-guard',
-      'gsd-secret-read-guard',
-      'gsd-validate-commit',
+      'msd-prompt-guard',
+      'msd-workflow-guard',
+      'msd-worktree-path-guard',
+      'msd-agent-isolation-guard',
+      'msd-write-guard',
+      'msd-secret-read-guard',
+      'msd-validate-commit',
     ];
     for (const entries of Object.values(settings.hooks as Record<string, HookGroup[]>)) {
       if (!Array.isArray(entries)) continue;
@@ -2539,16 +2539,16 @@ function applySettingsJsonHooks(settings: any, opts: ApplySettingsJsonHooksOpts)
       }
     }
 
-    const hasGsdUpdateHook = settings.hooks.SessionStart.some((entry: HookGroup) =>
-      entry.hooks && entry.hooks.some((h: HookEntry) => referencesHook(h as Record<string, unknown>, 'gsd-check-update'))
+    const hasMsdUpdateHook = settings.hooks.SessionStart.some((entry: HookGroup) =>
+      entry.hooks && entry.hooks.some((h: HookEntry) => referencesHook(h as Record<string, unknown>, 'msd-check-update'))
     );
 
     // Guard: only register if the hook file was actually installed (#1754).
     // When hooks/dist/ is missing from the npm package (as in v1.32.0), the
     // copy step produces no files but the registration step ran unconditionally,
     // causing "hook error" on every tool invocation.
-    const checkUpdateFile = path.join(targetDir, 'hooks', 'gsd-check-update.js');
-    if (!hasGsdUpdateHook && fs.existsSync(checkUpdateFile) && updateCheckCommand) {
+    const checkUpdateFile = path.join(targetDir, 'hooks', 'msd-check-update.js');
+    if (!hasMsdUpdateHook && fs.existsSync(checkUpdateFile) && updateCheckCommand) {
       settings.hooks.SessionStart.push({
         hooks: [
           {
@@ -2558,8 +2558,8 @@ function applySettingsJsonHooks(settings: any, opts: ApplySettingsJsonHooksOpts)
         ]
       });
       console.log(`  ${green}✓${reset} Configured update check hook`);
-    } else if (!hasGsdUpdateHook && !fs.existsSync(checkUpdateFile)) {
-      console.warn(`  ${yellow}⚠${reset}  Skipped update check hook — gsd-check-update.js not found at target`);
+    } else if (!hasMsdUpdateHook && !fs.existsSync(checkUpdateFile)) {
+      console.warn(`  ${yellow}⚠${reset}  Skipped update check hook — msd-check-update.js not found at target`);
     }
 
     // Configure post-tool hook for context window monitoring
@@ -2568,10 +2568,10 @@ function applySettingsJsonHooks(settings: any, opts: ApplySettingsJsonHooksOpts)
     }
 
     const hasContextMonitorHook = settings.hooks[postToolEvent].some((entry: HookGroup) =>
-      entry.hooks && entry.hooks.some((h: HookEntry) => referencesHook(h as Record<string, unknown>, 'gsd-context-monitor'))
+      entry.hooks && entry.hooks.some((h: HookEntry) => referencesHook(h as Record<string, unknown>, 'msd-context-monitor'))
     );
 
-    const contextMonitorFile = path.join(targetDir, 'hooks', 'gsd-context-monitor.js');
+    const contextMonitorFile = path.join(targetDir, 'hooks', 'msd-context-monitor.js');
     if (!hasContextMonitorHook && fs.existsSync(contextMonitorFile) && contextMonitorCommand) {
       settings.hooks[postToolEvent].push({
         matcher: 'Bash|Edit|Write|MultiEdit|Agent|Task',
@@ -2585,18 +2585,18 @@ function applySettingsJsonHooks(settings: any, opts: ApplySettingsJsonHooksOpts)
       });
       console.log(`  ${green}✓${reset} Configured context window monitor hook`);
     } else if (!hasContextMonitorHook && !fs.existsSync(contextMonitorFile)) {
-      console.warn(`  ${yellow}⚠${reset}  Skipped context monitor hook — gsd-context-monitor.js not found at target`);
+      console.warn(`  ${yellow}⚠${reset}  Skipped context monitor hook — msd-context-monitor.js not found at target`);
     } else {
       // Migrate existing context monitor hooks: add matcher and timeout if missing
       for (const entry of settings.hooks[postToolEvent]) {
-        if (entry.hooks && entry.hooks.some((h: HookEntry) => referencesHook(h as Record<string, unknown>, 'gsd-context-monitor'))) {
+        if (entry.hooks && entry.hooks.some((h: HookEntry) => referencesHook(h as Record<string, unknown>, 'msd-context-monitor'))) {
           let migrated = false;
           if (!entry.matcher) {
             entry.matcher = 'Bash|Edit|Write|MultiEdit|Agent|Task';
             migrated = true;
           }
           for (const h of entry.hooks) {
-            if (referencesHook(h as Record<string, unknown>, 'gsd-context-monitor') && !h.timeout) {
+            if (referencesHook(h as Record<string, unknown>, 'msd-context-monitor') && !h.timeout) {
               h.timeout = 10;
               migrated = true;
             }
@@ -2618,10 +2618,10 @@ function applySettingsJsonHooks(settings: any, opts: ApplySettingsJsonHooksOpts)
     }
 
     const hasPromptGuardHook = settings.hooks[preToolEvent].some((entry: HookGroup) =>
-      entry.hooks && entry.hooks.some((h: HookEntry) => referencesHook(h as Record<string, unknown>, 'gsd-prompt-guard'))
+      entry.hooks && entry.hooks.some((h: HookEntry) => referencesHook(h as Record<string, unknown>, 'msd-prompt-guard'))
     );
 
-    const promptGuardFile = path.join(targetDir, 'hooks', 'gsd-prompt-guard.js');
+    const promptGuardFile = path.join(targetDir, 'hooks', 'msd-prompt-guard.js');
     if (!hasPromptGuardHook && fs.existsSync(promptGuardFile) && promptGuardCommand) {
       settings.hooks[preToolEvent].push({
         matcher: 'Write|Edit',
@@ -2635,17 +2635,17 @@ function applySettingsJsonHooks(settings: any, opts: ApplySettingsJsonHooksOpts)
       });
       console.log(`  ${green}✓${reset} Configured prompt injection guard hook`);
     } else if (!hasPromptGuardHook && !fs.existsSync(promptGuardFile)) {
-      console.warn(`  ${yellow}⚠${reset}  Skipped prompt guard hook — gsd-prompt-guard.js not found at target`);
+      console.warn(`  ${yellow}⚠${reset}  Skipped prompt guard hook — msd-prompt-guard.js not found at target`);
     }
 
     // Configure PreToolUse hook for read-before-edit guidance (#1628)
     // Prevents infinite retry loops when non-Claude models attempt to edit
     // files without reading them first. Advisory-only — does not block.
     const hasReadGuardHook = settings.hooks[preToolEvent].some((entry: HookGroup) =>
-      entry.hooks && entry.hooks.some((h: HookEntry) => referencesHook(h as Record<string, unknown>, 'gsd-read-guard'))
+      entry.hooks && entry.hooks.some((h: HookEntry) => referencesHook(h as Record<string, unknown>, 'msd-read-guard'))
     );
 
-    const readGuardFile = path.join(targetDir, 'hooks', 'gsd-read-guard.js');
+    const readGuardFile = path.join(targetDir, 'hooks', 'msd-read-guard.js');
     if (!hasReadGuardHook && fs.existsSync(readGuardFile) && readGuardCommand) {
       settings.hooks[preToolEvent].push({
         matcher: 'Write|Edit',
@@ -2659,17 +2659,17 @@ function applySettingsJsonHooks(settings: any, opts: ApplySettingsJsonHooksOpts)
       });
       console.log(`  ${green}✓${reset} Configured read-before-edit guard hook`);
     } else if (!hasReadGuardHook && !fs.existsSync(readGuardFile)) {
-      console.warn(`  ${yellow}⚠${reset}  Skipped read guard hook — gsd-read-guard.js not found at target`);
+      console.warn(`  ${yellow}⚠${reset}  Skipped read guard hook — msd-read-guard.js not found at target`);
     }
 
     // Configure PostToolUse hook for read-time prompt injection scanning (#2201)
     // Scans content returned by the Read tool for injection patterns, including
     // summarisation-specific patterns that survive context compression.
     const hasReadInjectionScannerHook = settings.hooks[postToolEvent].some((entry: HookGroup) =>
-      entry.hooks && entry.hooks.some((h: HookEntry) => referencesHook(h as Record<string, unknown>, 'gsd-read-injection-scanner'))
+      entry.hooks && entry.hooks.some((h: HookEntry) => referencesHook(h as Record<string, unknown>, 'msd-read-injection-scanner'))
     );
 
-    const readInjectionScannerFile = path.join(targetDir, 'hooks', 'gsd-read-injection-scanner.js');
+    const readInjectionScannerFile = path.join(targetDir, 'hooks', 'msd-read-injection-scanner.js');
     if (!hasReadInjectionScannerHook && fs.existsSync(readInjectionScannerFile) && readInjectionScannerCommand) {
       settings.hooks[postToolEvent].push({
         matcher: 'Read',
@@ -2683,7 +2683,7 @@ function applySettingsJsonHooks(settings: any, opts: ApplySettingsJsonHooksOpts)
       });
       console.log(`  ${green}✓${reset} Configured read injection scanner hook`);
     } else if (!hasReadInjectionScannerHook && !fs.existsSync(readInjectionScannerFile)) {
-      console.warn(`  ${yellow}⚠${reset}  Skipped read injection scanner hook — gsd-read-injection-scanner.js not found at target`);
+      console.warn(`  ${yellow}⚠${reset}  Skipped read injection scanner hook — msd-read-injection-scanner.js not found at target`);
     }
 
     // Community hooks — registered on install but opt-in at runtime.
@@ -2692,19 +2692,19 @@ function applySettingsJsonHooks(settings: any, opts: ApplySettingsJsonHooksOpts)
     // them per-project by adding: "hooks": { "community": true }
 
     // Configure workflow guard hook (opt-in via hooks.workflow_guard: true)
-    // Detects file edits outside GSD workflow context and advises using
-    // /gsd-quick or /gsd-fast for state-tracked changes. Also hard-blocks
+    // Detects file edits outside MSD workflow context and advises using
+    // /msd-quick or /msd-fast for state-tracked changes. Also hard-blocks
     // unsafe Bash commands that violate worktree-agent isolation.
     const workflowGuardCommand = isGlobal
-      ? buildHookCommand(targetDir, 'gsd-workflow-guard.js', hookOpts)
-      : localCmd('gsd-workflow-guard.js');
+      ? buildHookCommand(targetDir, 'msd-workflow-guard.js', hookOpts)
+      : localCmd('msd-workflow-guard.js');
     const workflowGuardMatcher = 'Bash|Edit|Write|MultiEdit';
     const workflowGuardHookEntry = settings.hooks[preToolEvent].find((entry: HookGroup) =>
-      entry.hooks && entry.hooks.some((h: HookEntry) => referencesHook(h as Record<string, unknown>, 'gsd-workflow-guard'))
+      entry.hooks && entry.hooks.some((h: HookEntry) => referencesHook(h as Record<string, unknown>, 'msd-workflow-guard'))
     );
     const hasWorkflowGuardHook = Boolean(workflowGuardHookEntry);
 
-    const workflowGuardFile = path.join(targetDir, 'hooks', 'gsd-workflow-guard.js');
+    const workflowGuardFile = path.join(targetDir, 'hooks', 'msd-workflow-guard.js');
     if (hasWorkflowGuardHook && workflowGuardHookEntry.matcher !== workflowGuardMatcher) {
       workflowGuardHookEntry.matcher = workflowGuardMatcher;
       console.log(`  ${green}✓${reset} Updated workflow guard hook matcher`);
@@ -2721,7 +2721,7 @@ function applySettingsJsonHooks(settings: any, opts: ApplySettingsJsonHooksOpts)
       });
       console.log(`  ${green}✓${reset} Configured workflow guard hook (opt-in via hooks.workflow_guard)`);
     } else if (!hasWorkflowGuardHook && !fs.existsSync(workflowGuardFile)) {
-      console.warn(`  ${yellow}⚠${reset}  Skipped workflow guard hook — gsd-workflow-guard.js not found at target`);
+      console.warn(`  ${yellow}⚠${reset}  Skipped workflow guard hook — msd-workflow-guard.js not found at target`);
     }
 
     // Configure PreToolUse hook for worktree absolute-path safety (#260)
@@ -2729,12 +2729,12 @@ function applySettingsJsonHooks(settings: any, opts: ApplySettingsJsonHooksOpts)
     // outside the current worktree root. Prevents executor agents from
     // accidentally writing to the main checkout when running in isolation="worktree".
     const worktreePathGuardCommand = isGlobal
-      ? buildHookCommand(targetDir, 'gsd-worktree-path-guard.js', hookOpts)
-      : localCmd('gsd-worktree-path-guard.js');
+      ? buildHookCommand(targetDir, 'msd-worktree-path-guard.js', hookOpts)
+      : localCmd('msd-worktree-path-guard.js');
     const hasWorktreePathGuardHook = settings.hooks[preToolEvent].some((entry: HookGroup) =>
-      entry.hooks && entry.hooks.some((h: HookEntry) => referencesHook(h as Record<string, unknown>, 'gsd-worktree-path-guard'))
+      entry.hooks && entry.hooks.some((h: HookEntry) => referencesHook(h as Record<string, unknown>, 'msd-worktree-path-guard'))
     );
-    const worktreePathGuardFile = path.join(targetDir, 'hooks', 'gsd-worktree-path-guard.js');
+    const worktreePathGuardFile = path.join(targetDir, 'hooks', 'msd-worktree-path-guard.js');
     if (!hasWorktreePathGuardHook && fs.existsSync(worktreePathGuardFile) && worktreePathGuardCommand) {
       settings.hooks[preToolEvent].push({
         matcher: 'Write|Edit|MultiEdit',
@@ -2748,22 +2748,22 @@ function applySettingsJsonHooks(settings: any, opts: ApplySettingsJsonHooksOpts)
       });
       console.log(`  ${green}✓${reset} Configured worktree path guard hook`);
     } else if (!hasWorktreePathGuardHook && !fs.existsSync(worktreePathGuardFile)) {
-      console.warn(`  ${yellow}⚠${reset}  Skipped worktree path guard hook — gsd-worktree-path-guard.js not found at target`);
+      console.warn(`  ${yellow}⚠${reset}  Skipped worktree path guard hook — msd-worktree-path-guard.js not found at target`);
     }
 
     // Configure PreToolUse hook for Agent-dispatch isolation (#3045)
-    // Hard-blocks an executor Agent() dispatch (subagent_type="gsd-executor")
+    // Hard-blocks an executor Agent() dispatch (subagent_type="msd-executor")
     // missing its harness isolation parameter when this project's resolved
     // dispatch isolation is harness-worktree. Prevents the executor from
     // silently running and committing in the primary checkout when the
     // model-authored dispatch omits isolation="worktree".
     const agentIsolationGuardCommand = isGlobal
-      ? buildHookCommand(targetDir, 'gsd-agent-isolation-guard.js', hookOpts)
-      : localCmd('gsd-agent-isolation-guard.js');
+      ? buildHookCommand(targetDir, 'msd-agent-isolation-guard.js', hookOpts)
+      : localCmd('msd-agent-isolation-guard.js');
     const hasAgentIsolationGuardHook = settings.hooks[preToolEvent].some((entry: HookGroup) =>
-      entry.hooks && entry.hooks.some((h: HookEntry) => referencesHook(h as Record<string, unknown>, 'gsd-agent-isolation-guard'))
+      entry.hooks && entry.hooks.some((h: HookEntry) => referencesHook(h as Record<string, unknown>, 'msd-agent-isolation-guard'))
     );
-    const agentIsolationGuardFile = path.join(targetDir, 'hooks', 'gsd-agent-isolation-guard.js');
+    const agentIsolationGuardFile = path.join(targetDir, 'hooks', 'msd-agent-isolation-guard.js');
     if (!hasAgentIsolationGuardHook && fs.existsSync(agentIsolationGuardFile) && agentIsolationGuardCommand) {
       settings.hooks[preToolEvent].push({
         // #3045 MAJOR 1: widened from "Agent"-only — hooks.json's own
@@ -2780,22 +2780,22 @@ function applySettingsJsonHooks(settings: any, opts: ApplySettingsJsonHooksOpts)
       });
       console.log(`  ${green}✓${reset} Configured agent isolation dispatch guard hook`);
     } else if (!hasAgentIsolationGuardHook && !fs.existsSync(agentIsolationGuardFile)) {
-      console.warn(`  ${yellow}⚠${reset}  Skipped agent isolation guard hook — gsd-agent-isolation-guard.js not found at target`);
+      console.warn(`  ${yellow}⚠${reset}  Skipped agent isolation guard hook — msd-agent-isolation-guard.js not found at target`);
     }
 
     // Configure PreToolUse hook for catastrophic-shrink protection (#2255, fix 3 of #973)
     // Hard-blocks a whole-file Write that collapses a curated .planning/ artifact
     // (ROADMAP.md, milestone roadmaps, STATE.md) far below its on-disk size.
     // Escape hatches (both named in the block message): the single-use
-    // sentinel .planning/.gsd-allow-shrink (workflow steps — a per-step env
-    // cannot reach a hook) and GSD_ALLOW_PLANNING_SHRINK=1 (interactive).
+    // sentinel .planning/.msd-allow-shrink (workflow steps — a per-step env
+    // cannot reach a hook) and MSD_ALLOW_PLANNING_SHRINK=1 (interactive).
     const writeGuardCommand = isGlobal
-      ? buildHookCommand(targetDir, 'gsd-write-guard.js', hookOpts)
-      : localCmd('gsd-write-guard.js');
+      ? buildHookCommand(targetDir, 'msd-write-guard.js', hookOpts)
+      : localCmd('msd-write-guard.js');
     const hasWriteGuardHook = settings.hooks[preToolEvent].some((entry: HookGroup) =>
-      entry.hooks && entry.hooks.some((h: HookEntry) => referencesHook(h as Record<string, unknown>, 'gsd-write-guard'))
+      entry.hooks && entry.hooks.some((h: HookEntry) => referencesHook(h as Record<string, unknown>, 'msd-write-guard'))
     );
-    const writeGuardFile = path.join(targetDir, 'hooks', 'gsd-write-guard.js');
+    const writeGuardFile = path.join(targetDir, 'hooks', 'msd-write-guard.js');
     if (!hasWriteGuardHook && fs.existsSync(writeGuardFile) && writeGuardCommand) {
       settings.hooks[preToolEvent].push({
         matcher: 'Write',
@@ -2809,7 +2809,7 @@ function applySettingsJsonHooks(settings: any, opts: ApplySettingsJsonHooksOpts)
       });
       console.log(`  ${green}✓${reset} Configured write guard hook (catastrophic-shrink protection)`);
     } else if (!hasWriteGuardHook && !fs.existsSync(writeGuardFile)) {
-      console.warn(`  ${yellow}⚠${reset}  Skipped write guard hook — gsd-write-guard.js not found at target`);
+      console.warn(`  ${yellow}⚠${reset}  Skipped write guard hook — msd-write-guard.js not found at target`);
     }
 
     // Configure PreToolUse hook for secret-file read protection (#4221).
@@ -2819,12 +2819,12 @@ function applySettingsJsonHooks(settings: any, opts: ApplySettingsJsonHooksOpts)
     // `cd DIR && grep …` compound prompt for approval, even in auto mode; a
     // hook denial is not a permission rule and never arms that check.
     const secretReadGuardCommand = isGlobal
-      ? buildHookCommand(targetDir, 'gsd-secret-read-guard.js', hookOpts)
-      : localCmd('gsd-secret-read-guard.js');
+      ? buildHookCommand(targetDir, 'msd-secret-read-guard.js', hookOpts)
+      : localCmd('msd-secret-read-guard.js');
     const hasSecretReadGuardHook = settings.hooks[preToolEvent].some((entry: HookGroup) =>
-      entry.hooks && entry.hooks.some((h: HookEntry) => referencesHook(h as Record<string, unknown>, 'gsd-secret-read-guard'))
+      entry.hooks && entry.hooks.some((h: HookEntry) => referencesHook(h as Record<string, unknown>, 'msd-secret-read-guard'))
     );
-    const secretReadGuardFile = path.join(targetDir, 'hooks', 'gsd-secret-read-guard.js');
+    const secretReadGuardFile = path.join(targetDir, 'hooks', 'msd-secret-read-guard.js');
     if (!hasSecretReadGuardHook && fs.existsSync(secretReadGuardFile) && secretReadGuardCommand) {
       settings.hooks[preToolEvent].push({
         matcher: 'Read|Grep|Bash',
@@ -2838,20 +2838,20 @@ function applySettingsJsonHooks(settings: any, opts: ApplySettingsJsonHooksOpts)
       });
       console.log(`  ${green}✓${reset} Configured secret read guard hook (.env / .secrets read protection)`);
     } else if (!hasSecretReadGuardHook && !fs.existsSync(secretReadGuardFile)) {
-      console.warn(`  ${yellow}⚠${reset}  Skipped secret read guard hook — gsd-secret-read-guard.js not found at target`);
+      console.warn(`  ${yellow}⚠${reset}  Skipped secret read guard hook — msd-secret-read-guard.js not found at target`);
     }
 
     // Configure commit validation hook (Conventional Commits enforcement, opt-in)
     const validateCommitCommand = isGlobal
-      ? buildHookCommand(targetDir, 'gsd-validate-commit.sh', hookOpts)
-      : localShellCmd('gsd-validate-commit.sh');
+      ? buildHookCommand(targetDir, 'msd-validate-commit.sh', hookOpts)
+      : localShellCmd('msd-validate-commit.sh');
     const hasValidateCommitHook = settings.hooks[preToolEvent].some((entry: HookGroup) =>
-      entry.hooks && entry.hooks.some((h: HookEntry) => referencesHook(h as Record<string, unknown>, 'gsd-validate-commit'))
+      entry.hooks && entry.hooks.some((h: HookEntry) => referencesHook(h as Record<string, unknown>, 'msd-validate-commit'))
     );
     // Guard: only register if the .sh file was actually installed. If the npm package
     // omitted the file (as happened in v1.32.0, bug #1817), registering a missing hook
     // causes a hook error on every Bash tool invocation.
-    const validateCommitFile = path.join(targetDir, 'hooks', 'gsd-validate-commit.sh');
+    const validateCommitFile = path.join(targetDir, 'hooks', 'msd-validate-commit.sh');
     if (!hasValidateCommitHook && fs.existsSync(validateCommitFile) && validateCommitCommand) {
       settings.hooks[preToolEvent].push({
         matcher: 'Bash',
@@ -2865,7 +2865,7 @@ function applySettingsJsonHooks(settings: any, opts: ApplySettingsJsonHooksOpts)
       });
       console.log(`  ${green}✓${reset} Configured commit validation hook (opt-in via config)`);
     } else if (!hasValidateCommitHook && !fs.existsSync(validateCommitFile)) {
-      console.warn(`  ${yellow}⚠${reset}  Skipped commit validation hook — gsd-validate-commit.sh not found at target`);
+      console.warn(`  ${yellow}⚠${reset}  Skipped commit validation hook — msd-validate-commit.sh not found at target`);
     } else if (!hasValidateCommitHook && !validateCommitCommand) {
       console.warn(`  ${yellow}⚠${reset}  Skipped commit validation hook — Bash executable path unavailable (#3393)`);
     }
@@ -2875,12 +2875,12 @@ function applySettingsJsonHooks(settings: any, opts: ApplySettingsJsonHooksOpts)
     // on the default branch, dispatches `graphify update .` in a detached subprocess. No-op unless
     // .planning/config.json has BOTH graphify.enabled=true AND graphify.auto_update=true.
     const graphifyUpdateCommand = isGlobal
-      ? buildHookCommand(targetDir, 'gsd-graphify-update.sh', hookOpts)
-      : localShellCmd('gsd-graphify-update.sh');
+      ? buildHookCommand(targetDir, 'msd-graphify-update.sh', hookOpts)
+      : localShellCmd('msd-graphify-update.sh');
     const hasGraphifyUpdateHook = settings.hooks[postToolEvent].some((entry: HookGroup) =>
-      entry.hooks && entry.hooks.some((h: HookEntry) => referencesHook(h as Record<string, unknown>, 'gsd-graphify-update'))
+      entry.hooks && entry.hooks.some((h: HookEntry) => referencesHook(h as Record<string, unknown>, 'msd-graphify-update'))
     );
-    const graphifyUpdateFile = path.join(targetDir, 'hooks', 'gsd-graphify-update.sh');
+    const graphifyUpdateFile = path.join(targetDir, 'hooks', 'msd-graphify-update.sh');
     if (!hasGraphifyUpdateHook && fs.existsSync(graphifyUpdateFile) && graphifyUpdateCommand) {
       settings.hooks[postToolEvent].push({
         matcher: 'Bash',
@@ -2894,19 +2894,19 @@ function applySettingsJsonHooks(settings: any, opts: ApplySettingsJsonHooksOpts)
       });
       console.log(`  ${green}✓${reset} Configured graphify auto-update hook (opt-in via graphify.auto_update)`);
     } else if (!hasGraphifyUpdateHook && !fs.existsSync(graphifyUpdateFile)) {
-      console.warn(`  ${yellow}⚠${reset}  Skipped graphify auto-update hook — gsd-graphify-update.sh not found at target`);
+      console.warn(`  ${yellow}⚠${reset}  Skipped graphify auto-update hook — msd-graphify-update.sh not found at target`);
     } else if (!hasGraphifyUpdateHook && !graphifyUpdateCommand) {
       console.warn(`  ${yellow}⚠${reset}  Skipped graphify auto-update hook — Bash executable path unavailable (#3393)`);
     }
 
     // Configure session state orientation hook (opt-in)
     const sessionStateCommand = isGlobal
-      ? buildHookCommand(targetDir, 'gsd-session-state.sh', hookOpts)
-      : localShellCmd('gsd-session-state.sh');
+      ? buildHookCommand(targetDir, 'msd-session-state.sh', hookOpts)
+      : localShellCmd('msd-session-state.sh');
     const hasSessionStateHook = settings.hooks.SessionStart.some((entry: HookGroup) =>
-      entry.hooks && entry.hooks.some((h: HookEntry) => referencesHook(h as Record<string, unknown>, 'gsd-session-state'))
+      entry.hooks && entry.hooks.some((h: HookEntry) => referencesHook(h as Record<string, unknown>, 'msd-session-state'))
     );
-    const sessionStateFile = path.join(targetDir, 'hooks', 'gsd-session-state.sh');
+    const sessionStateFile = path.join(targetDir, 'hooks', 'msd-session-state.sh');
     if (!hasSessionStateHook && fs.existsSync(sessionStateFile) && sessionStateCommand) {
       settings.hooks.SessionStart.push({
         hooks: [
@@ -2918,19 +2918,19 @@ function applySettingsJsonHooks(settings: any, opts: ApplySettingsJsonHooksOpts)
       });
       console.log(`  ${green}✓${reset} Configured session state orientation hook (opt-in via config)`);
     } else if (!hasSessionStateHook && !fs.existsSync(sessionStateFile)) {
-      console.warn(`  ${yellow}⚠${reset}  Skipped session state hook — gsd-session-state.sh not found at target`);
+      console.warn(`  ${yellow}⚠${reset}  Skipped session state hook — msd-session-state.sh not found at target`);
     } else if (!hasSessionStateHook && !sessionStateCommand) {
       console.warn(`  ${yellow}⚠${reset}  Skipped session state hook — Bash executable path unavailable (#3393)`);
     }
 
     // Configure phase boundary detection hook (opt-in)
     const phaseBoundaryCommand = isGlobal
-      ? buildHookCommand(targetDir, 'gsd-phase-boundary.sh', hookOpts)
-      : localShellCmd('gsd-phase-boundary.sh');
+      ? buildHookCommand(targetDir, 'msd-phase-boundary.sh', hookOpts)
+      : localShellCmd('msd-phase-boundary.sh');
     const hasPhaseBoundaryHook = settings.hooks[postToolEvent].some((entry: HookGroup) =>
-      entry.hooks && entry.hooks.some((h: HookEntry) => referencesHook(h as Record<string, unknown>, 'gsd-phase-boundary'))
+      entry.hooks && entry.hooks.some((h: HookEntry) => referencesHook(h as Record<string, unknown>, 'msd-phase-boundary'))
     );
-    const phaseBoundaryFile = path.join(targetDir, 'hooks', 'gsd-phase-boundary.sh');
+    const phaseBoundaryFile = path.join(targetDir, 'hooks', 'msd-phase-boundary.sh');
     if (!hasPhaseBoundaryHook && fs.existsSync(phaseBoundaryFile) && phaseBoundaryCommand) {
       settings.hooks[postToolEvent].push({
         matcher: 'Write|Edit',
@@ -2944,24 +2944,24 @@ function applySettingsJsonHooks(settings: any, opts: ApplySettingsJsonHooksOpts)
       });
       console.log(`  ${green}✓${reset} Configured phase boundary detection hook (opt-in via config)`);
     } else if (!hasPhaseBoundaryHook && !fs.existsSync(phaseBoundaryFile)) {
-      console.warn(`  ${yellow}⚠${reset}  Skipped phase boundary hook — gsd-phase-boundary.sh not found at target`);
+      console.warn(`  ${yellow}⚠${reset}  Skipped phase boundary hook — msd-phase-boundary.sh not found at target`);
     } else if (!hasPhaseBoundaryHook && !phaseBoundaryCommand) {
       console.warn(`  ${yellow}⚠${reset}  Skipped phase boundary hook — Bash executable path unavailable (#3393)`);
     }
 
     // #3329: the four `.sh` sites above register only-if-absent, so an entry
     // registered by an older installer keeps its old command forever —
-    // /gsd-update (which re-invokes the installer) never re-derived it. On
+    // /msd-update (which re-invokes the installer) never re-derived it. On
     // Claude/win32 that left the pre-#580/#3393 bash-runner-prefixed commands
     // in settings.json indefinitely. Reconcile existing managed `.sh` entries
     // to the command this install would generate today. Inert wherever the
     // bash runner is still the correct shape; scoped to exact managed
     // basenames so user-authored hooks are never touched.
     if (reconcileManagedShellHookCommands(settings as Settings, {
-      'gsd-validate-commit.sh': validateCommitCommand,
-      'gsd-graphify-update.sh': graphifyUpdateCommand,
-      'gsd-session-state.sh': sessionStateCommand,
-      'gsd-phase-boundary.sh': phaseBoundaryCommand,
+      'msd-validate-commit.sh': validateCommitCommand,
+      'msd-graphify-update.sh': graphifyUpdateCommand,
+      'msd-session-state.sh': sessionStateCommand,
+      'msd-phase-boundary.sh': phaseBoundaryCommand,
     }, { platform: hookOpts.platform, runtime })) {
       console.log(`  ${green}✓${reset} Reconciled managed .sh hook commands to current format (#3329)`);
     }
@@ -2970,7 +2970,7 @@ function applySettingsJsonHooks(settings: any, opts: ApplySettingsJsonHooksOpts)
     //    (#788 + #770 + #2092) ────────────────────────────────────────────────
     // Claude Code (since #770) and Qwen Code (since #788) both support the
     // SubagentStop / Stop / PreCompact lifecycle events. Qwen Code additionally
-    // supports SubagentStart (#2092 Phase B, Upgrade 2). Wire gsd-context-
+    // supports SubagentStart (#2092 Phase B, Upgrade 2). Wire msd-context-
     // monitor so agents get context-headroom warnings at subagent start,
     // subagent completion, model stop, and pre-compaction (the most critical
     // moment to surface headroom info).
@@ -2984,7 +2984,7 @@ function applySettingsJsonHooks(settings: any, opts: ApplySettingsJsonHooksOpts)
     //                   moment to surface context headroom warnings)
     //
     // Note: UserPromptSubmit is NOT wired here.  That event carries the raw
-    // user prompt text, not a tool invocation, so gsd-prompt-guard (which
+    // user prompt text, not a tool invocation, so msd-prompt-guard (which
     // exits unless tool_name is Write/Edit) would be a silent no-op.  A
     // dedicated handler for UserPromptSubmit is deferred to a follow-on issue.
     // SubagentStart, SubagentStop, Stop, PreCompact — route through the context monitor.
@@ -3001,7 +3001,7 @@ function applySettingsJsonHooks(settings: any, opts: ApplySettingsJsonHooksOpts)
           settings.hooks[event] = [];
         }
         const alreadyHasContextMonitor = settings.hooks[event].some((entry: HookGroup) =>
-          entry.hooks && entry.hooks.some((h: HookEntry) => referencesHook(h as Record<string, unknown>, 'gsd-context-monitor'))
+          entry.hooks && entry.hooks.some((h: HookEntry) => referencesHook(h as Record<string, unknown>, 'msd-context-monitor'))
         );
         if (!alreadyHasContextMonitor && fs.existsSync(contextMonitorFile) && contextMonitorCommand) {
           settings.hooks[event].push({
@@ -3015,7 +3015,7 @@ function applySettingsJsonHooks(settings: any, opts: ApplySettingsJsonHooksOpts)
           });
           console.log(`  ${green}✓${reset} Configured ${event} context monitor hook (${runtimeLabel})`);
         } else if (!alreadyHasContextMonitor && !fs.existsSync(contextMonitorFile)) {
-          console.warn(`  ${yellow}⚠${reset}  Skipped ${event} hook — gsd-context-monitor.js not found at target`);
+          console.warn(`  ${yellow}⚠${reset}  Skipped ${event} hook — msd-context-monitor.js not found at target`);
         }
       }
     }
@@ -3031,22 +3031,22 @@ function applySettingsJsonHooks(settings: any, opts: ApplySettingsJsonHooksOpts)
     // Three high-value events would be wired here:
     //
     //   BeforeAgent  — fires after user submits a prompt, before the agent
-    //                  plans.  Wire gsd-context-monitor for context headroom
+    //                  plans.  Wire msd-context-monitor for context headroom
     //                  awareness at prompt time.
     //   AfterAgent   — fires once per turn after the model generates its final
-    //                  response.  Wire gsd-context-monitor to track headroom
+    //                  response.  Wire msd-context-monitor to track headroom
     //                  after each agent turn completes.
     //   BeforeModel  — fires before each LLM call (per-turn, not per-session).
-    //                  Wire gsd-context-monitor for per-turn context injection
+    //                  Wire msd-context-monitor for per-turn context injection
     //                  — more precise than session-start-only injection.
     //
-    // All three reuse gsd-context-monitor.js — no new hook files needed.
+    // All three reuse msd-context-monitor.js — no new hook files needed.
     // The `decision:"deny"` retry capability of AfterAgent is intentionally
-    // left to the hook script to implement when triggered (gsd-context-monitor
+    // left to the hook script to implement when triggered (msd-context-monitor
     // exits 0 / advisory-only today; an active quality gate is a follow-on).
     //
     // Note: BeforeToolSelection is NOT wired.  That event does not map to a
-    // gsd hook use case at this time; deferred to a follow-on issue.
+    // msd hook use case at this time; deferred to a follow-on issue.
     //
     // Guard is now descriptor-driven: only events present in extendedEvents are wired.
     for (const extendedEvent of ['BeforeAgent', 'AfterAgent', 'BeforeModel']) {
@@ -3055,7 +3055,7 @@ function applySettingsJsonHooks(settings: any, opts: ApplySettingsJsonHooksOpts)
         settings.hooks[extendedEvent] = [];
       }
       const alreadyHasContextMonitor = settings.hooks[extendedEvent].some((entry: HookGroup) =>
-        entry.hooks && entry.hooks.some((h: HookEntry) => referencesHook(h as Record<string, unknown>, 'gsd-context-monitor'))
+        entry.hooks && entry.hooks.some((h: HookEntry) => referencesHook(h as Record<string, unknown>, 'msd-context-monitor'))
       );
       if (!alreadyHasContextMonitor && fs.existsSync(contextMonitorFile) && contextMonitorCommand) {
         settings.hooks[extendedEvent].push({
@@ -3069,19 +3069,19 @@ function applySettingsJsonHooks(settings: any, opts: ApplySettingsJsonHooksOpts)
         });
         console.log(`  ${green}✓${reset} Configured ${extendedEvent} context monitor hook`);
       } else if (!alreadyHasContextMonitor && !fs.existsSync(contextMonitorFile)) {
-        console.warn(`  ${yellow}⚠${reset}  Skipped ${extendedEvent} hook — gsd-context-monitor.js not found at target`);
+        console.warn(`  ${yellow}⚠${reset}  Skipped ${extendedEvent} hook — msd-context-monitor.js not found at target`);
       }
     }
     // ── end Antigravity-only extended hook events ──────────────────────────────
 
-    // ── FileChanged hook: hot-reload gsd config on .planning/config.json edits ─
+    // ── FileChanged hook: hot-reload msd config on .planning/config.json edits ─
     // Claude Code fires FileChanged when a watched file changes on disk.  Wire
-    // gsd-config-reload.js to reload the gsd config context whenever the user
+    // msd-config-reload.js to reload the msd config context whenever the user
     // edits .planning/config.json mid-session, eliminating the need to restart.
     //
     // The matcher "config.json" watches for changes to any file named config.json
     // (Claude Code matches by filename, not full path).  The hook exits silently
-    // when the changed file is not the gsd config.
+    // when the changed file is not the msd config.
     //
     // Scoped to Claude Code only: Qwen Code's FileChanged support is not yet
     // verified; extend in a follow-on if empirically confirmed.
@@ -3089,9 +3089,9 @@ function applySettingsJsonHooks(settings: any, opts: ApplySettingsJsonHooksOpts)
       if (!settings.hooks.FileChanged) {
         settings.hooks.FileChanged = [];
       }
-      const configReloadFile = path.join(targetDir, 'hooks', 'gsd-config-reload.js');
+      const configReloadFile = path.join(targetDir, 'hooks', 'msd-config-reload.js');
       const alreadyHasConfigReload = settings.hooks.FileChanged.some((entry: HookGroup) =>
-        entry.hooks && entry.hooks.some((h: HookEntry) => referencesHook(h as Record<string, unknown>, 'gsd-config-reload'))
+        entry.hooks && entry.hooks.some((h: HookEntry) => referencesHook(h as Record<string, unknown>, 'msd-config-reload'))
       );
       if (!alreadyHasConfigReload && fs.existsSync(configReloadFile) && configReloadCommand) {
         settings.hooks.FileChanged.push({
@@ -3106,7 +3106,7 @@ function applySettingsJsonHooks(settings: any, opts: ApplySettingsJsonHooksOpts)
         });
         console.log(`  ${green}✓${reset} Configured FileChanged config-reload hook (Claude Code)`);
       } else if (!alreadyHasConfigReload && !fs.existsSync(configReloadFile)) {
-        console.warn(`  ${yellow}⚠${reset}  Skipped FileChanged hook — gsd-config-reload.js not found at target`);
+        console.warn(`  ${yellow}⚠${reset}  Skipped FileChanged hook — msd-config-reload.js not found at target`);
       } else if (!alreadyHasConfigReload && !configReloadCommand) {
         console.warn(`  ${yellow}⚠${reset}  Skipped FileChanged hook — Node executable path unavailable`);
       }
@@ -3124,7 +3124,7 @@ function applySettingsJsonHooks(settings: any, opts: ApplySettingsJsonHooksOpts)
 // Kimi CLI reads lifecycle hooks from a flat `[[hooks]]` array in its own
 // config.toml (moonshotai.github.io/kimi-cli/en/customization/hooks.html),
 // not from settings.json. Unlike every other hooksSurface writer above, this
-// file lives OUTSIDE the runtime's GSD configDir: kimi's configDir is the
+// file lives OUTSIDE the runtime's MSD configDir: kimi's configDir is the
 // generic Agent-Skills root (~/.config/agents by default), while config.toml
 // is a sibling at ~/.kimi (KIMI_SHARE_DIR override), resolved by
 // resolveKimiHooksTomlDir in runtime-homes.cts. Callers resolve that path and
@@ -3132,16 +3132,16 @@ function applySettingsJsonHooks(settings: any, opts: ApplySettingsJsonHooksOpts)
 // itself, keeping the same configDir/targetDir-passed-in shape every other
 // writer in this file uses.
 //
-// GSD-owned [[hooks]] entries are wrapped in marker comments so a reinstall
-// can find-and-replace only GSD's own block, leaving any user-authored
+// MSD-owned [[hooks]] entries are wrapped in marker comments so a reinstall
+// can find-and-replace only MSD's own block, leaving any user-authored
 // [[hooks]] entries elsewhere in the file untouched — mirrors the marker
-// approach stripStaleGsdHookBlocks uses for Codex's config.toml, simplified
+// approach stripStaleMsdHookBlocks uses for Codex's config.toml, simplified
 // to plain string slicing since this block is a flat, self-contained span
 // (no nested per-key structural TOML parsing is needed).
 // ---------------------------------------------------------------------------
 
-const KIMI_HOOKS_TOML_MARKER_BEGIN = '# GSD Hooks BEGIN — managed by GSD, do not edit between these markers';
-const KIMI_HOOKS_TOML_MARKER_END = '# GSD Hooks END';
+const KIMI_HOOKS_TOML_MARKER_BEGIN = '# MSD Hooks BEGIN — managed by MSD, do not edit between these markers';
+const KIMI_HOOKS_TOML_MARKER_END = '# MSD Hooks END';
 
 interface KimiHookEntrySpec {
   event: string;
@@ -3164,16 +3164,16 @@ function buildKimiHookEntryToml(spec: KimiHookEntrySpec): string | null {
 }
 
 /**
- * Build the full marker-delimited GSD [[hooks]] block for kimi's config.toml,
- * or null when no GSD hook resolved to a usable command (hooks/ missing, or
+ * Build the full marker-delimited MSD [[hooks]] block for kimi's config.toml,
+ * or null when no MSD hook resolved to a usable command (hooks/ missing, or
  * the node/bash runner could not be resolved — mirrors the #1754/#3002
  * defensive guards applySettingsJsonHooks applies per-hook above).
  *
  * Event -> hook mapping mirrors applySettingsJsonHooks' settings.json wiring
- * 1:1 by GSD hook script (update check, session-state, phase-boundary,
+ * 1:1 by MSD hook script (update check, session-state, phase-boundary,
  * graphify, context monitor, prompt/read/workflow/worktree guards, commit
  * validation). Kimi's 13 lifecycle events include exact-name equivalents for
- * every Claude-dialect event GSD currently wires (SessionStart, PreToolUse,
+ * every Claude-dialect event MSD currently wires (SessionStart, PreToolUse,
  * PostToolUse, Stop, PreCompact, SubagentStart, SubagentStop) — see
  * moonshotai.github.io/kimi-cli/en/customization/hooks.html.
  *
@@ -3183,7 +3183,7 @@ function buildKimiHookEntryToml(spec: KimiHookEntrySpec): string | null {
  * Read -> ReadFile follows the same WriteFile/StrReplaceFile naming
  * convention but is not independently doc-confirmed. Claude's Agent|Task
  * (subagent-dispatch) matcher segment has no confirmed Kimi tool name and is
- * dropped rather than guessed — gsd-context-monitor's PostToolUse entry runs
+ * dropped rather than guessed — msd-context-monitor's PostToolUse entry runs
  * unmatched (all tools) instead, which only widens when it fires, it never
  * narrows incorrectly.
  */
@@ -3196,29 +3196,29 @@ function buildKimiHooksTomlBlock(targetDir: string, opts: { hookOpts: BuildHookC
 
   const specs: KimiHookEntrySpec[] = [
     // SessionStart — unmatched (session-level; no tool_name to filter on).
-    { event: 'SessionStart', command: cmd('gsd-check-update.js') },
-    { event: 'SessionStart', command: cmd('gsd-session-state.sh') },
+    { event: 'SessionStart', command: cmd('msd-check-update.js') },
+    { event: 'SessionStart', command: cmd('msd-session-state.sh') },
 
     // PreToolUse
-    { event: 'PreToolUse', command: cmd('gsd-prompt-guard.js'), matcher: 'WriteFile|StrReplaceFile', timeout: 5 },
-    { event: 'PreToolUse', command: cmd('gsd-read-guard.js'), matcher: 'WriteFile|StrReplaceFile', timeout: 5 },
-    { event: 'PreToolUse', command: cmd('gsd-worktree-path-guard.js'), matcher: 'WriteFile|StrReplaceFile', timeout: 5 },
-    { event: 'PreToolUse', command: cmd('gsd-write-guard.js'), matcher: 'WriteFile', timeout: 5 },
-    { event: 'PreToolUse', command: cmd('gsd-secret-read-guard.js'), matcher: 'ReadFile|Grep|Shell', timeout: 5 },
-    { event: 'PreToolUse', command: cmd('gsd-workflow-guard.js'), matcher: 'Shell|WriteFile|StrReplaceFile', timeout: 5 },
-    { event: 'PreToolUse', command: cmd('gsd-validate-commit.sh'), matcher: 'Shell', timeout: 5 },
+    { event: 'PreToolUse', command: cmd('msd-prompt-guard.js'), matcher: 'WriteFile|StrReplaceFile', timeout: 5 },
+    { event: 'PreToolUse', command: cmd('msd-read-guard.js'), matcher: 'WriteFile|StrReplaceFile', timeout: 5 },
+    { event: 'PreToolUse', command: cmd('msd-worktree-path-guard.js'), matcher: 'WriteFile|StrReplaceFile', timeout: 5 },
+    { event: 'PreToolUse', command: cmd('msd-write-guard.js'), matcher: 'WriteFile', timeout: 5 },
+    { event: 'PreToolUse', command: cmd('msd-secret-read-guard.js'), matcher: 'ReadFile|Grep|Shell', timeout: 5 },
+    { event: 'PreToolUse', command: cmd('msd-workflow-guard.js'), matcher: 'Shell|WriteFile|StrReplaceFile', timeout: 5 },
+    { event: 'PreToolUse', command: cmd('msd-validate-commit.sh'), matcher: 'Shell', timeout: 5 },
 
     // PostToolUse
-    { event: 'PostToolUse', command: cmd('gsd-context-monitor.js'), timeout: 10 },
-    { event: 'PostToolUse', command: cmd('gsd-phase-boundary.sh'), matcher: 'WriteFile|StrReplaceFile', timeout: 5 },
-    { event: 'PostToolUse', command: cmd('gsd-read-injection-scanner.js'), matcher: 'ReadFile', timeout: 5 },
-    { event: 'PostToolUse', command: cmd('gsd-graphify-update.sh'), matcher: 'Shell', timeout: 5 },
+    { event: 'PostToolUse', command: cmd('msd-context-monitor.js'), timeout: 10 },
+    { event: 'PostToolUse', command: cmd('msd-phase-boundary.sh'), matcher: 'WriteFile|StrReplaceFile', timeout: 5 },
+    { event: 'PostToolUse', command: cmd('msd-read-injection-scanner.js'), matcher: 'ReadFile', timeout: 5 },
+    { event: 'PostToolUse', command: cmd('msd-graphify-update.sh'), matcher: 'Shell', timeout: 5 },
 
     // Extended lifecycle events — context-headroom tracking (unmatched).
-    { event: 'Stop', command: cmd('gsd-context-monitor.js'), timeout: 10 },
-    { event: 'PreCompact', command: cmd('gsd-context-monitor.js'), timeout: 10 },
-    { event: 'SubagentStart', command: cmd('gsd-context-monitor.js'), timeout: 10 },
-    { event: 'SubagentStop', command: cmd('gsd-context-monitor.js'), timeout: 10 },
+    { event: 'Stop', command: cmd('msd-context-monitor.js'), timeout: 10 },
+    { event: 'PreCompact', command: cmd('msd-context-monitor.js'), timeout: 10 },
+    { event: 'SubagentStart', command: cmd('msd-context-monitor.js'), timeout: 10 },
+    { event: 'SubagentStop', command: cmd('msd-context-monitor.js'), timeout: 10 },
   ];
 
   const entries = specs
@@ -3229,10 +3229,10 @@ function buildKimiHooksTomlBlock(targetDir: string, opts: { hookOpts: BuildHookC
 }
 
 /**
- * Strip a previously-written GSD [[hooks]] block from kimi's config.toml
+ * Strip a previously-written MSD [[hooks]] block from kimi's config.toml
  * content. Pure string function (no fs access) so install, uninstall, and
  * tests share one strip implementation. Returns null when stripping leaves
- * nothing but whitespace (the file was GSD-only), so the caller can unlink
+ * nothing but whitespace (the file was MSD-only), so the caller can unlink
  * it instead of writing an empty file.
  */
 function stripKimiHooksTomlBlock(content: string): string | null {
@@ -3276,7 +3276,7 @@ function stripKimiHooksTomlBlock(content: string): string | null {
 }
 
 /**
- * Idempotently (re)write kimi's GSD-owned [[hooks]] block into its native
+ * Idempotently (re)write kimi's MSD-owned [[hooks]] block into its native
  * config.toml at `configPath` (resolved by the caller via
  * resolveKimiHooksTomlDir). No-ops (`{changed:false}`) when the computed
  * block is byte-identical to what's already on disk, so reinstalls don't
@@ -3321,8 +3321,8 @@ function writeKimiHooksToml(
 }
 
 /**
- * Uninstall-time counterpart to writeKimiHooksToml: strips the GSD block and
- * deletes the file if nothing but GSD's own block was ever in it.
+ * Uninstall-time counterpart to writeKimiHooksToml: strips the MSD block and
+ * deletes the file if nothing but MSD's own block was ever in it.
  */
 function removeKimiHooksToml(configPath: string): { changed: boolean } {
   if (!fs.existsSync(configPath)) return { changed: false };
@@ -3341,7 +3341,7 @@ function removeKimiHooksToml(configPath: string): { changed: boolean } {
 // referencesHook
 //
 // Pure predicate — checks whether a hook entry object references a managed
-// hook by name.  Covers all three registration shapes used by GSD:
+// hook by name.  Covers all three registration shapes used by MSD:
 //   • plain command string (standard form)
 //   • args array (command+args / wrapped-launcher form used by windowless
 //     launchers on Windows and some custom PATH-less environments) (#976)
@@ -3468,10 +3468,10 @@ export = {
   buildClineRulesBody,
   buildClineAgentsMdBody,
   buildClinePreToolUseHook,
-  mergeGsdAgentsMd,
+  mergeMsdAgentsMd,
   writeClineArtifacts,
-  GSD_AGENTS_MD_MARKER,
-  GSD_AGENTS_MD_CLOSE_MARKER,
+  MSD_AGENTS_MD_MARKER,
+  MSD_AGENTS_MD_CLOSE_MARKER,
 
   // Cursor
   buildCursorHookEntry,
@@ -3479,13 +3479,13 @@ export = {
   reconcileCursorHooksJson,
   writeCursorHooksJson,
   removeCursorHooksJson,
-  GSD_CURSOR_SESSION_HOOK_SCRIPT,
-  GSD_CURSOR_POST_TOOL_HOOK_SCRIPT,
-  GSD_CURSOR_PRE_TOOL_HOOK_SCRIPT,
-  GSD_CURSOR_STOP_HOOK_SCRIPT,
-  GSD_CURSOR_SUBAGENT_START_HOOK_SCRIPT,
-  GSD_CURSOR_SUBAGENT_STOP_HOOK_SCRIPT,
-  GSD_CURSOR_HOOK_MARKER,
+  MSD_CURSOR_SESSION_HOOK_SCRIPT,
+  MSD_CURSOR_POST_TOOL_HOOK_SCRIPT,
+  MSD_CURSOR_PRE_TOOL_HOOK_SCRIPT,
+  MSD_CURSOR_STOP_HOOK_SCRIPT,
+  MSD_CURSOR_SUBAGENT_START_HOOK_SCRIPT,
+  MSD_CURSOR_SUBAGENT_STOP_HOOK_SCRIPT,
+  MSD_CURSOR_HOOK_MARKER,
 
   // Windsurf/Cascade
   buildWindsurfHookEntry,
@@ -3495,17 +3495,17 @@ export = {
   removeWindsurfHooksJson,
   WINDSURF_HOOK_EVENTS,
   WINDSURF_EVENT_SCRIPT_MAP,
-  GSD_WINDSURF_PRE_WRITE_HOOK_SCRIPT,
-  GSD_WINDSURF_PRE_COMMAND_HOOK_SCRIPT,
-  GSD_WINDSURF_HOOK_SCRIPTS,
+  MSD_WINDSURF_PRE_WRITE_HOOK_SCRIPT,
+  MSD_WINDSURF_PRE_COMMAND_HOOK_SCRIPT,
+  MSD_WINDSURF_HOOK_SCRIPTS,
   ensureCommonJsMarker,
-  removeCommonJsMarkerIfGsdOwned,
-  GSD_WINDSURF_HOOK_MARKER,
+  removeCommonJsMarkerIfMsdOwned,
+  MSD_WINDSURF_HOOK_MARKER,
 
   // Copilot
   buildCopilotHookConfig,
   writeCopilotHookConfig,
-  GSD_COPILOT_HOOK_FILE,
+  MSD_COPILOT_HOOK_FILE,
 
   // Codex hooks.json
   reconcileCodexHooksJsonEvent,
@@ -3516,7 +3516,7 @@ export = {
   removeCodexHooksJsonSessionStart,
   buildCodexHookWindowsShimIR,
   cleanupOrphanedCodexContextMonitorScript,
-  isGsdOwnedCodexContextMonitorScript,
+  isMsdOwnedCodexContextMonitorScript,
   hooksJsonReferencesCodexContextMonitor,
 
   // Codex TOML

@@ -2,9 +2,9 @@
  * Planning Inspect Module — the schema-v1 canonical planning snapshot (#2790).
  *
  * `planning.inspect` is READ-ONLY: it opens `.planning/` documents and writes
- * nothing, anywhere, ever. Downstream harness UIs (gsd-code Phase 12, plan
+ * nothing, anywhere, ever. Downstream harness UIs (msd-code Phase 12, plan
  * mission-control) consume it instead of parsing ROADMAP/REQUIREMENTS/PLAN/
- * SUMMARY markdown a second time — gsd-core is the single source of `.planning/`
+ * SUMMARY markdown a second time — msd-core is the single source of `.planning/`
  * truth.
  *
  * COMPOSED, NOT RE-DERIVED. Every ADR-3180 §7 derivation arrives from its
@@ -38,7 +38,7 @@
  * lands. This is a query command.
  *
  * ADR-457 build-at-publish: source in src/planning-inspect.cts, compiled to
- * gsd-core/bin/lib/planning-inspect.cjs (gitignored).
+ * msd-core/bin/lib/planning-inspect.cjs (gitignored).
  */
 
 import fs from 'node:fs';
@@ -1375,7 +1375,7 @@ function buildPlanningInspect(cwd: string): Record<string, unknown> {
  * `planning inspect` — emit the schema-v1 snapshot.
  *
  * `output()` is the spill seam: a payload over 50 KB is written to a tmpfile and
- * returned as `@file:<path>`, which `gsd-tools`' `resolveAtFileOutput` resolves
+ * returned as `@file:<path>`, which `msd-tools`' `resolveAtFileOutput` resolves
  * transparently on stdout. Bypassing `output()` would lose that for free.
  */
 function cmdPlanningInspect(cwd: string, raw: boolean): void {

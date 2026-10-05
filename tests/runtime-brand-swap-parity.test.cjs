@@ -24,13 +24,13 @@
  * from the table itself.
  */
 
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 
-const conv = require('../gsd-core/bin/lib/runtime-artifact-conversion.cjs');
-const capabilityRegistry = require('../gsd-core/bin/lib/capability-registry.cjs');
+const conv = require('../msd-core/bin/lib/runtime-artifact-conversion.cjs');
+const capabilityRegistry = require('../msd-core/bin/lib/capability-registry.cjs');
 
 // Qwen/Hermes brand-swap the "Claude Code" literal to a descriptor-driven
 // value (runtime.hostBehaviors.brandingRewrites), not a hardcoded string —

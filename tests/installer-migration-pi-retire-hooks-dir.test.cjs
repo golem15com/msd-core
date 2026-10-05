@@ -6,9 +6,9 @@
  *
  * pi reserves `hooks/` as its own deprecated extension directory and warns on
  * every startup whenever the path exists — its `checkDeprecatedExtensionDirs()`
- * fires on mere existence, not on the directory having contents. GSD used to
+ * fires on mere existence, not on the directory having contents. MSD used to
  * install its shared hook bundle at exactly that reserved path; the fix moved
- * the install target to `gsd-hooks/`, but an EXISTING pi install that upgrades
+ * the install target to `msd-hooks/`, but an EXISTING pi install that upgrades
  * still has the old `hooks/` tree on disk. This migration retires it: managed
  * files are removed (or backed up if locally modified), unmanifested files are
  * preserved, and the directory itself (plus `hooks/lib/`) is removed only once
@@ -30,14 +30,14 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 
-const migration = require('../gsd-core/bin/lib/installer-migrations/009-pi-retire-reserved-hooks-dir.cjs');
+const migration = require('../msd-core/bin/lib/installer-migrations/009-pi-retire-reserved-hooks-dir.cjs');
 
 const {
   classifyArtifact: realClassifyArtifact,
   readInstallManifest,
   planInstallerMigrations,
   applyInstallerMigrationPlan,
-} = require('../gsd-core/bin/lib/installer-migrations.cjs');
+} = require('../msd-core/bin/lib/installer-migrations.cjs');
 const { cleanup, createTempDir } = require('./helpers.cjs');
 
 function writeFile(root, relPath, content) {
@@ -48,7 +48,7 @@ function writeFile(root, relPath, content) {
 
 function writeManifest(root, files) {
   fs.writeFileSync(
-    path.join(root, 'gsd-file-manifest.json'),
+    path.join(root, 'msd-file-manifest.json'),
     JSON.stringify(
       {
         version: '1.9.2',
@@ -115,14 +115,14 @@ describe('migration 009 metadata', () => {
 
 describe('migration 009: fully managed hooks/ tree', () => {
   test('removes manifested unmodified files and then the emptied hooks/ directory', (t) => {
-    const dir = createTempDir('gsd-migration-009-');
+    const dir = createTempDir('msd-migration-009-');
     t.after(() => cleanup(dir));
 
-    writeFile(dir, 'hooks/gsd-write-guard.js', '// managed hook\n');
-    writeFile(dir, 'hooks/gsd-statusline.js', '// managed hook\n');
+    writeFile(dir, 'hooks/msd-write-guard.js', '// managed hook\n');
+    writeFile(dir, 'hooks/msd-statusline.js', '// managed hook\n');
     writeManifest(dir, {
-      'hooks/gsd-write-guard.js': hashOf(dir, 'hooks/gsd-write-guard.js'),
-      'hooks/gsd-statusline.js': hashOf(dir, 'hooks/gsd-statusline.js'),
+      'hooks/msd-write-guard.js': hashOf(dir, 'hooks/msd-write-guard.js'),
+      'hooks/msd-statusline.js': hashOf(dir, 'hooks/msd-statusline.js'),
     });
 
     runFullMigration(dir);
@@ -131,18 +131,18 @@ describe('migration 009: fully managed hooks/ tree', () => {
   });
 
   test('plan() alone does not mutate disk (planning is pure)', (t) => {
-    const dir = createTempDir('gsd-migration-009-');
+    const dir = createTempDir('msd-migration-009-');
     t.after(() => cleanup(dir));
 
-    writeFile(dir, 'hooks/gsd-write-guard.js', '// managed hook\n');
-    writeManifest(dir, { 'hooks/gsd-write-guard.js': hashOf(dir, 'hooks/gsd-write-guard.js') });
+    writeFile(dir, 'hooks/msd-write-guard.js', '// managed hook\n');
+    writeManifest(dir, { 'hooks/msd-write-guard.js': hashOf(dir, 'hooks/msd-write-guard.js') });
 
     migration.plan(makePlanCtx(dir));
-    assert.ok(fs.existsSync(path.join(dir, 'hooks', 'gsd-write-guard.js')), 'plan() must never remove anything itself');
+    assert.ok(fs.existsSync(path.join(dir, 'hooks', 'msd-write-guard.js')), 'plan() must never remove anything itself');
   });
 
   test('emits no actions when hooks/ is already absent (fresh post-#3023 install, idempotent)', (t) => {
-    const dir = createTempDir('gsd-migration-009-');
+    const dir = createTempDir('msd-migration-009-');
     t.after(() => cleanup(dir));
 
     writeManifest(dir, {});
@@ -156,24 +156,24 @@ describe('migration 009: fully managed hooks/ tree', () => {
 // ---------------------------------------------------------------------------
 
 describe('migration 009: locally modified managed file', () => {
-  test('backs up a modified hooks/gsd-write-guard.js instead of silently deleting it', (t) => {
-    const dir = createTempDir('gsd-migration-009-');
+  test('backs up a modified hooks/msd-write-guard.js instead of silently deleting it', (t) => {
+    const dir = createTempDir('msd-migration-009-');
     t.after(() => cleanup(dir));
 
-    writeFile(dir, 'hooks/gsd-write-guard.js', '// user-patched managed hook\n');
+    writeFile(dir, 'hooks/msd-write-guard.js', '// user-patched managed hook\n');
     // Manifest records a DIFFERENT hash -> managed-modified.
-    writeManifest(dir, { 'hooks/gsd-write-guard.js': 'a'.repeat(64) });
+    writeManifest(dir, { 'hooks/msd-write-guard.js': 'a'.repeat(64) });
 
     const plan = planInstallerMigrations({ configDir: dir, runtime: 'pi', scope: 'global', migrations: [migration] });
-    const fileAction = plan.actions.find((a) => a.relPath === 'hooks/gsd-write-guard.js');
+    const fileAction = plan.actions.find((a) => a.relPath === 'hooks/msd-write-guard.js');
     assert.ok(fileAction, 'expected an action for the modified file');
     assert.equal(fileAction.type, 'backup-and-remove');
 
     const result = applyInstallerMigrationPlan({ configDir: dir, plan });
-    assert.equal(fs.existsSync(path.join(dir, 'hooks', 'gsd-write-guard.js')), false, 'the live modified copy is removed');
+    assert.equal(fs.existsSync(path.join(dir, 'hooks', 'msd-write-guard.js')), false, 'the live modified copy is removed');
 
     const journal = JSON.parse(fs.readFileSync(path.join(dir, result.journalRelPath), 'utf8'));
-    const journaledFileAction = journal.actions.find((a) => a.relPath === 'hooks/gsd-write-guard.js');
+    const journaledFileAction = journal.actions.find((a) => a.relPath === 'hooks/msd-write-guard.js');
     assert.ok(journaledFileAction, 'expected the file action in the journal');
     assert.ok(journaledFileAction.backupRelPath, 'expected a recorded backup path');
     assert.equal(
@@ -194,7 +194,7 @@ describe('migration 009: locally modified managed file', () => {
 
 describe('migration 009: unmanifested user file under hooks/', () => {
   test('preserves an unknown hooks/my-own.js and the hooks/ directory that holds it', (t) => {
-    const dir = createTempDir('gsd-migration-009-');
+    const dir = createTempDir('msd-migration-009-');
     t.after(() => cleanup(dir));
 
     writeFile(dir, 'hooks/my-own.js', '// hand-placed by the user\n');
@@ -217,7 +217,7 @@ describe('migration 009: unmanifested user file under hooks/', () => {
 
 describe('migration 009: hooks/lib/ subdirectory', () => {
   test('prunes hooks/lib/ before hooks/ itself when both become empty', (t) => {
-    const dir = createTempDir('gsd-migration-009-');
+    const dir = createTempDir('msd-migration-009-');
     t.after(() => cleanup(dir));
 
     writeFile(dir, 'hooks/lib/git-cmd.js', '// managed lib helper\n');
@@ -240,13 +240,13 @@ describe('migration 009: hooks/lib/ subdirectory', () => {
 
 describe('migration 009: runtime independence', () => {
   test('never touches a claude install even with the same on-disk shape (guard fires first)', (t) => {
-    const dir = createTempDir('gsd-migration-009-');
+    const dir = createTempDir('msd-migration-009-');
     t.after(() => cleanup(dir));
 
-    writeFile(dir, 'hooks/gsd-write-guard.js', '// live claude hook\n');
+    writeFile(dir, 'hooks/msd-write-guard.js', '// live claude hook\n');
     writeFile(dir, 'hooks/lib/git-cmd.js', '// live claude lib helper\n');
     writeManifest(dir, {
-      'hooks/gsd-write-guard.js': hashOf(dir, 'hooks/gsd-write-guard.js'),
+      'hooks/msd-write-guard.js': hashOf(dir, 'hooks/msd-write-guard.js'),
       'hooks/lib/git-cmd.js': hashOf(dir, 'hooks/lib/git-cmd.js'),
     });
 
@@ -258,7 +258,7 @@ describe('migration 009: runtime independence', () => {
     const plan = planInstallerMigrations({ configDir: dir, runtime: 'claude', scope: 'global', migrations: [migration] });
     assert.equal(plan.actions.length, 0);
 
-    assert.equal(fs.existsSync(path.join(dir, 'hooks', 'gsd-write-guard.js')), true);
+    assert.equal(fs.existsSync(path.join(dir, 'hooks', 'msd-write-guard.js')), true);
     assert.equal(fs.existsSync(path.join(dir, 'hooks', 'lib', 'git-cmd.js')), true);
     assert.equal(fs.existsSync(path.join(dir, 'hooks')), true);
   });
@@ -270,11 +270,11 @@ describe('migration 009: runtime independence', () => {
 
 describe('migration 009: idempotency', () => {
   test('a second run after the directory is already gone is a clean no-op', (t) => {
-    const dir = createTempDir('gsd-migration-009-');
+    const dir = createTempDir('msd-migration-009-');
     t.after(() => cleanup(dir));
 
-    writeFile(dir, 'hooks/gsd-write-guard.js', '// managed hook\n');
-    writeManifest(dir, { 'hooks/gsd-write-guard.js': hashOf(dir, 'hooks/gsd-write-guard.js') });
+    writeFile(dir, 'hooks/msd-write-guard.js', '// managed hook\n');
+    writeManifest(dir, { 'hooks/msd-write-guard.js': hashOf(dir, 'hooks/msd-write-guard.js') });
 
     runFullMigration(dir);
     assert.equal(fs.existsSync(path.join(dir, 'hooks')), false);
@@ -298,9 +298,9 @@ describe('migration 009: idempotency', () => {
 
 describe('migration 009: symlink safety', () => {
   test('never follows or removes through a symlink planted under hooks/', (t) => {
-    const dir = createTempDir('gsd-migration-009-');
+    const dir = createTempDir('msd-migration-009-');
     t.after(() => cleanup(dir));
-    const outside = createTempDir('gsd-migration-009-outside-');
+    const outside = createTempDir('msd-migration-009-outside-');
     t.after(() => cleanup(outside));
 
     const secretPath = path.join(outside, 'secret.txt');

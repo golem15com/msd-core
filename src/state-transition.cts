@@ -403,7 +403,7 @@ export function getPreserveWhenUnchangedFields(): readonly string[] {
 // arguments, same `extractFrontmatter` call — `preFm` was `preFmSnapshot` with
 // a policy flag baked in by nulling it on `resync`) into ONE snapshot plus a
 // typed constructor pair that names the policy explicitly instead of encoding
-// it as a null. See `.gsd/phase/feat-3871-state-transaction-snapshot/40-design.md`.
+// it as a null. See `.msd/phase/feat-3871-state-transaction-snapshot/40-design.md`.
 
 /** The two sanctioned write-path kinds (ADR-3408 §8.3's closed exception list, typed). */
 export type StateTransactionKind = 'open' | 'rebuild';
@@ -449,7 +449,7 @@ export type StateTransaction = {
  * 15 of the behavior table): `extractFrontmatter` returns `{}` for a document
  * with no frontmatter or an unterminated one and never returns null or throws
  * (`src/frontmatter.cts`), so `{}` is the honest snapshot of a real document —
- * and `/gsd-health --repair`, which runs precisely when STATE.md is broken,
+ * and `/msd-health --repair`, which runs precisely when STATE.md is broken,
  * depends on that staying legal. What is NOT legal is the snapshot being
  * ABSENT (`null`/`undefined`/an array/a non-object): that is the caller
  * forgetting to read the pre-write document at all, a construction failure,
@@ -474,7 +474,7 @@ function createStateTransaction(kind: StateTransactionKind, init: StateTransacti
       `Per ADR-3473 §8.6 / Decision 2, an ABSENT snapshot is a construction failure — this is NOT ` +
       'the same as a legal EMPTY snapshot ({}), which every executor accepts and simply finds ' +
       'nothing to restore from (extractFrontmatter returns {} for a document with no parseable ' +
-      'frontmatter, and /gsd-health --repair depends on that staying legal). Pass {} explicitly ' +
+      'frontmatter, and /msd-health --repair depends on that staying legal). Pass {} explicitly ' +
       'when the document truly has none; do not tolerate null/undefined here.',
     ) as Error & { code: string; constructorName: string };
     err.code = 'STATE_TRANSACTION_SNAPSHOT_REQUIRED';
@@ -506,7 +506,7 @@ export function openStateTransaction(init: StateTransactionInit): StateTransacti
  * list of sanctioned exceptions to the preservation pipeline. Exactly two
  * callers may construct this: `cmdStateSync` (`state sync` re-derives
  * frontmatter FROM the body per #905 — the body is authoritative and
- * preservation would fight it) and `REGENERATE_STATE` (`/gsd-health --repair`'s
+ * preservation would fight it) and `REGENERATE_STATE` (`/msd-health --repair`'s
  * factory reset — the whole point is to replace what's there). The snapshot
  * is still carried (for §8.7's reporting) but `applyStatePreservation` skips
  * its dispatch loop entirely for a `rebuild` transaction.
@@ -649,7 +649,7 @@ export type PreservationCtx = {
 
 /**
  * ADR-3408 §8.2: an unenforced `preserve-when-unchanged` row throws. Both
- * ends of this invariant are gsd-core's own source — a declared row the
+ * ends of this invariant are msd-core's own source — a declared row the
  * *caller code* forgot to wire via `bodyDeltas` — so it is a programming
  * error, unreachable from any user document. The bright line, stated because
  * conflating its two sides would be severe: a drifted, malformed, or
@@ -1053,12 +1053,12 @@ export function applyStatePreservation(input: StatePreservationInput): StatePres
 
 /**
  * Top-level STATE.md section headings (H2). Aligned byte-for-byte with the
- * canonical template at `gsd-core/templates/state.md`. Sub-headings (H3) like
+ * canonical template at `msd-core/templates/state.md`. Sub-headings (H3) like
  * `### Decisions` / `### Pending Todos` / `### Blockers/Concerns` live under
  * `## Accumulated Context` and are not mutated by any Phase 1–7 transition;
  * they will be added here if a future transition needs them.
  *
- * Verified against `gsd-core/templates/state.md` (codex Phase 1 review).
+ * Verified against `msd-core/templates/state.md` (codex Phase 1 review).
  */
 export const STATE_MD_SECTIONS = {
   projectReference: '## Project Reference',
@@ -1152,7 +1152,7 @@ export type StateTransitionIntent =
   | {
       kind: 'milestoneComplete';
       version: string;
-      /** Resolved runtime slash command for the Operator Next Steps hint (e.g. '/gsd:new-milestone'). */
+      /** Resolved runtime slash command for the Operator Next Steps hint (e.g. '/msd:new-milestone'). */
       nextMilestoneCommand: string;
     }
   | { kind: 'patch'; patches: Record<string, string> }
@@ -2394,7 +2394,7 @@ function plannedPhaseCore(
  * STATE.md for a new milestone cycle: rewrites the frontmatter (milestone,
  * milestone_name, status='planning', last_updated, last_activity, and the
  * progress block zeroed) and rewrites the ## Current Position body to the
- * "defining requirements" starting state. `gsd_state_version` is preserved.
+ * "defining requirements" starting state. `msd_state_version` is preserved.
  * Body content OUTSIDE Current Position (e.g. Accumulated Context) is
  * preserved.
  *
@@ -2458,9 +2458,9 @@ function milestoneSwitchCore(
   }
 
   // Rebuilt frontmatter — curated fields are intentionally reset (milestone
-  // boundary). gsd_state_version is preserved.
+  // boundary). msd_state_version is preserved.
   const fm: Record<string, unknown> = {
-    gsd_state_version: existingFm['gsd_state_version'] || '1.0',
+    msd_state_version: existingFm['msd_state_version'] || '1.0',
     milestone: intent.version,
     milestone_name: resolvedName,
     status: 'planning',
@@ -2687,7 +2687,7 @@ function milestoneCompleteCore(
  * write-seam preservation policy: a second, undeclared writer. The fix is
  * that a CLASSIFIED frontmatter key no longer writes outside the declared
  * policy table — not that every frontmatter-shaped key stops working.
- * `.gsd/phase/refactor-3469-one-write-seam/40-design.md` row 9 requires
+ * `.msd/phase/refactor-3469-one-write-seam/40-design.md` row 9 requires
  * frontmatter changes to route through the seam (still work, governed by
  * FIELD_CLASSIFICATION), not to stop working outright. Body-shaped keys
  * (`Status`, `Current Plan`, `Phase`, ...) are the LEGITIMATE case and are
@@ -3269,7 +3269,7 @@ function reconcileByPhaseTable(
   const inventory = result.phases;
   if (inventory.length === 0) return content;
 
-  // The canonical table shape (from gsd-core/templates/state.md):
+  // The canonical table shape (from msd-core/templates/state.md):
   //   | Phase | Plans | Total | Avg/Plan |
   //   |-------|-------|-------|----------|
   //   | -     | -     | -     | -        |
@@ -3334,7 +3334,7 @@ function reconcileByPhaseTable(
  * §2 + epic-#1817 drift class — template-placeholder field values left in
  * place when an AI agent wrote partial state. The canonical template uses
  * `[X]`, `[Y]`, `[Phase name]`, `[date]`, `[N]`, etc. (see
- * `gsd-core/templates/state.md`). Rebuild clears any `**Field:** [placeholder]`
+ * `msd-core/templates/state.md`). Rebuild clears any `**Field:** [placeholder]`
  * line where the value still matches the placeholder shape.
  *
  * "Clears" means: leaves the field in place with the literal text `(pending)`,

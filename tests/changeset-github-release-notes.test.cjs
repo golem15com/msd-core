@@ -1,5 +1,5 @@
 'use strict';
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 const { test, describe, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
@@ -37,7 +37,7 @@ function writeFragment(repo, name, type, pr, body) {
 }
 
 function createTaggedRepo() {
-  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-release-notes-'));
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-release-notes-'));
   // Isolate from the developer's global/system git config (e.g. gpgSign settings)
   // by pointing GIT_CONFIG_GLOBAL and GIT_CONFIG_SYSTEM at an empty file inside
   // the temp dir. This prevents tag.gpgSign / commit.gpgSign / tag.forceSignAnnotated
@@ -61,8 +61,8 @@ function createTaggedRepo() {
   run(['commit', '-q', '-m', 'initial'], repo, gitEnv);
   run(['tag', 'v1.0.0'], repo, gitEnv);
 
-  writeFragment(repo, 'fix-install-sdk', 'Fixed', 101, '**`gsd-sdk` now installs reliably** — persistent PATH is checked.');
-  writeFragment(repo, 'remove-intel-noise', 'Removed', 102, '**`gsd-intel-updater` no longer emits layout detection noise** — ordinary projects stay quiet.');
+  writeFragment(repo, 'fix-install-sdk', 'Fixed', 101, '**`msd-sdk` now installs reliably** — persistent PATH is checked.');
+  writeFragment(repo, 'remove-intel-noise', 'Removed', 102, '**`msd-intel-updater` no longer emits layout detection noise** — ordinary projects stay quiet.');
   run(['add', '.changeset'], repo, gitEnv);
   run(['commit', '-q', '-m', 'add changesets'], repo, gitEnv);
   run(['tag', 'v1.0.1'], repo, gitEnv);
@@ -133,7 +133,7 @@ describe('changeset github release notes: tag-range renderer (#3382)', () => {
       fromRef: 'v1.0.0',
       toRef: 'v1.0.1',
       repoSlug: 'example/project',
-      installCommand: 'npx @opengsd/gsd-core@latest',
+      installCommand: 'npx @golem15/msd-core@latest',
     });
     assert.equal(fs.readFileSync(output, 'utf8'), generated.body);
   });

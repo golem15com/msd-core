@@ -4,11 +4,11 @@
  * The lifecycle-hook ownership model, selected by the negotiated `hookBus`
  * axis (host-integration.cts):
  *
- *   - `engine` — GSD owns the bus internally (in-process pub/sub). Used by
+ *   - `engine` — MSD owns the bus internally (in-process pub/sub). Used by
  *     hosts that have no event bus (VS Code). Full subscribe + emit.
- *   - `host`   — the host fires events; GSD subscribes. Handlers register
+ *   - `host`   — the host fires events; MSD subscribes. Handlers register
  *     locally for a Phase-5 host binding to dispatch to; `emit` delegates to a
- *     host-supplied emitter (fail-closed until bound — GSD does not drive a
+ *     host-supplied emitter (fail-closed until bound — MSD does not drive a
  *     host-owned bus).
  *   - `none`   — no bus (Cline-rules). Degrades to rule-text instructions;
  *     subscribe/emit are no-ops.
@@ -38,7 +38,7 @@ export interface HookBusAdapter {
 }
 
 export interface CreateHookBusOptions {
-  /** Required for `host`: the host's emit primitive (GSD emits → host bus). */
+  /** Required for `host`: the host's emit primitive (MSD emits → host bus). */
   hostEmit?: (event: string, payload?: unknown) => void;
 }
 
@@ -75,12 +75,12 @@ export function createHookBus(
       },
     });
   }
-  // host: GSD subscribes; emits go to the host-supplied emitter (fail-closed until bound).
+  // host: MSD subscribes; emits go to the host-supplied emitter (fail-closed until bound).
   const hostEmit = options.hostEmit;
   return Object.freeze({
     bus: 'host',
     subscribe(_event: string, _handler: (payload?: unknown) => void) {
-      // Host owns the bus; GSD's subscriptions are dispatched by a Phase-5 host
+      // Host owns the bus; MSD's subscriptions are dispatched by a Phase-5 host
       // binding that calls the registered handlers when the host fires events.
       // Stored host-side; locally this is a seam until that binding lands.
     },

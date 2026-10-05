@@ -388,7 +388,7 @@ describe('require-issue-link policy — root-level documentation (#2290 shape)',
   // These are runtime-loaded text, deliberately gated by the same root-only
   // anchor pre-pr-gate.sh uses — a subdirectory .md file is not root-level.
   test('subdirectory markdown is not root-level documentation', () => {
-    const paths = ['gsd-core/workflows/next.md', 'agents/reviewer.md', 'commands/gsd/plan.md', 'src/notes.md'];
+    const paths = ['msd-core/workflows/next.md', 'agents/reviewer.md', 'commands/msd/plan.md', 'src/notes.md'];
     for (const p of paths) {
       const result = evaluateIssueLink(forkPr({
         prBody: 'Refs #2269', changedFiles: [p], changedFilesTotal: 1,

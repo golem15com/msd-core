@@ -58,7 +58,7 @@ const EXEMPT_PATH_PREFIXES = ['tests/', 'docs/'];
 // Root-level markdown is documentation — this mirrors the repo's own doc-only
 // classifier (.claude/hooks/pre-pr-gate.sh:111), whose `[^/]+\.md` anchor is
 // deliberately root-only so runtime-loaded text under a subdirectory
-// (gsd-core/workflows/*.md, agents/*.md, commands/**/*.md) stays gated.
+// (msd-core/workflows/*.md, agents/*.md, commands/**/*.md) stays gated.
 // CHANGELOG.md is excluded: scripts/changeset/lint.cjs classes a direct edit to
 // it as user-facing precisely to close a bypass, so it must not ride in on the
 // docs carve-out either.

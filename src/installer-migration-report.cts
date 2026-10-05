@@ -5,7 +5,7 @@
  * hand-written .cjs; only types are added.
  *
  * Resolution environment variable surface for #3541 — when the installer
- * runs without a TTY (typical /gsd:update path via Claude Code or any
+ * runs without a TTY (typical /msd:update path via Claude Code or any
  * scripted update), prompt-user migration actions cannot be answered
  * interactively. Classification-based defaults apply; anything else falls
  * through to the hard assertion with a grouped, actionable error message.
@@ -13,51 +13,51 @@
  * docs/installer-migrations.md#prompt-user-resolution for the spec.
  */
 
-export const RESOLUTION_ENV_VAR = 'GSD_INSTALLER_MIGRATION_RESOLVE';
+export const RESOLUTION_ENV_VAR = 'MSD_INSTALLER_MIGRATION_RESOLVE';
 const VALID_CHOICES: ReadonlyArray<string> = ['keep', 'remove'];
 
 // #3628: explicit whitelist of bundled hook files shipped in the npm
 // distribution under `hooks/`. The classifier-based auto-removal of these
 // files at first-time-baseline scan (added in #3610) is restricted to this
-// set — a shape regex like `^hooks/gsd-[^/]+\.(?:js|sh|cjs|mjs)$` also
+// set — a shape regex like `^hooks/msd-[^/]+\.(?:js|sh|cjs|mjs)$` also
 // matches user-authored custom hooks and retired bundled hooks from prior
 // versions, and auto-removing those is silent data loss.
 //
 // The bug-3628 regression guard asserts this Set stays aligned with the
 // on-disk `hooks/` directory in both directions: whitelist-but-missing
 // AND shipped-but-not-whitelisted both fail CI.
-export const BUNDLED_GSD_HOOK_FILES: ReadonlySet<string> = Object.freeze(new Set([
-  'hooks/gsd-agent-isolation-guard.js',
-  'hooks/gsd-check-update-worker.js',
-  'hooks/gsd-check-update.js',
-  'hooks/gsd-config-reload.js',
-  'hooks/gsd-context-monitor.js',
-  'hooks/gsd-cursor-post-tool.js',
-  'hooks/gsd-cursor-pre-tool.js',
-  'hooks/gsd-cursor-session-start.js',
-  'hooks/gsd-cursor-stop.js',
-  'hooks/gsd-cursor-subagent-start.js',
-  'hooks/gsd-cursor-subagent-stop.js',
+export const BUNDLED_MSD_HOOK_FILES: ReadonlySet<string> = Object.freeze(new Set([
+  'hooks/msd-agent-isolation-guard.js',
+  'hooks/msd-check-update-worker.js',
+  'hooks/msd-check-update.js',
+  'hooks/msd-config-reload.js',
+  'hooks/msd-context-monitor.js',
+  'hooks/msd-cursor-post-tool.js',
+  'hooks/msd-cursor-pre-tool.js',
+  'hooks/msd-cursor-session-start.js',
+  'hooks/msd-cursor-stop.js',
+  'hooks/msd-cursor-subagent-start.js',
+  'hooks/msd-cursor-subagent-stop.js',
   // Windsurf/Cascade blocking hooks — registered by writeWindsurfHooksJson (#2100).
-  'hooks/gsd-windsurf-pre-write.js',
-  'hooks/gsd-windsurf-pre-command.js',
-  'hooks/gsd-ensure-canonical-path.js',
-  'hooks/gsd-graphify-update.sh',
+  'hooks/msd-windsurf-pre-write.js',
+  'hooks/msd-windsurf-pre-command.js',
+  'hooks/msd-ensure-canonical-path.js',
+  'hooks/msd-graphify-update.sh',
   // #3662: portable node resolver staged into hooks/ (not itself a lifecycle
   // hook — managed JS hook commands route through it under --portable-hooks).
-  'hooks/gsd-node-runner.sh',
-  'hooks/gsd-phase-boundary.sh',
-  'hooks/gsd-prompt-guard.js',
-  'hooks/gsd-read-guard.js',
-  'hooks/gsd-read-injection-scanner.js',
-  'hooks/gsd-secret-read-guard.js',
-  'hooks/gsd-session-state.sh',
-  'hooks/gsd-statusline.js',
-  'hooks/gsd-update-banner.js',
-  'hooks/gsd-validate-commit.sh',
-  'hooks/gsd-workflow-guard.js',
-  'hooks/gsd-worktree-path-guard.js',
-  'hooks/gsd-write-guard.js',
+  'hooks/msd-node-runner.sh',
+  'hooks/msd-phase-boundary.sh',
+  'hooks/msd-prompt-guard.js',
+  'hooks/msd-read-guard.js',
+  'hooks/msd-read-injection-scanner.js',
+  'hooks/msd-secret-read-guard.js',
+  'hooks/msd-session-state.sh',
+  'hooks/msd-statusline.js',
+  'hooks/msd-update-banner.js',
+  'hooks/msd-validate-commit.sh',
+  'hooks/msd-workflow-guard.js',
+  'hooks/msd-worktree-path-guard.js',
+  'hooks/msd-write-guard.js',
 ]));
 
 // ── Internal action types ─────────────────────────────────────────────────────
@@ -219,28 +219,28 @@ export function summarizeInstallerMigrationResult(result: MigrationResult | null
 // categories. Returns null when no safe default applies — caller must
 // fall back to the hard assertion / interactive prompt for those.
 //
-// Stale SDK build artifacts live under gsd-core/sdk/{dist,src}/
+// Stale SDK build artifacts live under msd-core/sdk/{dist,src}/
 // and are regenerated on every install, so removing them is lossless.
 // User-facing skill anchors are the .md files that surface as commands
 // to the user — these are user-owned and must be kept.
 export function classifyPromptUserAction(action: MigrationAction): ClassifyResult | null {
   const relPath = action && action.relPath;
   if (typeof relPath !== 'string' || !relPath) return null;
-  if (/^gsd-core\/sdk\/(dist|src)\//.test(relPath)) {
+  if (/^msd-core\/sdk\/(dist|src)\//.test(relPath)) {
     return { category: 'stale-sdk-build-artifact', choice: 'remove' };
   }
-  if (/^skills\/gsd-[^/]+\/SKILL\.md$/.test(relPath)) {
+  if (/^skills\/msd-[^/]+\/SKILL\.md$/.test(relPath)) {
     return { category: 'user-facing-skill', choice: 'keep' };
   }
-  // #3610 / #3628: bundled GSD hooks shipped under `hooks/`. The whitelist
+  // #3610 / #3628: bundled MSD hooks shipped under `hooks/`. The whitelist
   // is the explicit set of filenames in the npm distribution — files that
   // match the shape but are NOT in the whitelist (user-authored hooks,
   // retired hooks from prior versions) fall through to the block-or-prompt
   // flow so the user retains control. On a first-time-baseline scan the
   // installer can safely remove whitelisted hooks because it is about to
   // write the fresh bundled versions in their place.
-  if (BUNDLED_GSD_HOOK_FILES.has(relPath)) {
-    return { category: 'bundled-gsd-hook', choice: 'remove' };
+  if (BUNDLED_MSD_HOOK_FILES.has(relPath)) {
+    return { category: 'bundled-msd-hook', choice: 'remove' };
   }
   return null;
 }
@@ -248,7 +248,7 @@ export function classifyPromptUserAction(action: MigrationAction): ClassifyResul
 // Convert a blocked prompt-user action into a concrete plan action.
 // `keep` → baseline-preserve-user (idempotent — already on disk).
 // `remove` → backup-and-remove (safe: keeps a rollback copy in the
-// migration journal under gsd-migration-journal/<runId>-backups/).
+// migration journal under msd-migration-journal/<runId>-backups/).
 function materializeResolution(action: MigrationAction, choice: string): MigrationAction {
   const base: MigrationAction = {
     type: '',          // overridden in each return branch below

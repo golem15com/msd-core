@@ -2,7 +2,7 @@
 
 /**
  * Preload fixture for #3808 — pin the SPAWNED context-monitor hook's
- * `Date.now()` to `GSD_TEST_NOW_MS`, so any wall-clock boundary can be driven
+ * `Date.now()` to `MSD_TEST_NOW_MS`, so any wall-clock boundary can be driven
  * at exactly limit-1 / limit / limit+1. Added for STALE_SECONDS (review round 3,
  * Major 2); now also drives AC2, AC3, the COMPACT_GRACE_SECONDS trio and the
  * WATERMARK_SKEW_SECONDS trio, which is what lets those rows use the real
@@ -17,7 +17,7 @@
  * render a date string inside the breadcrumb text, never for comparisons.
  */
 
-const fixed = Number(process.env.GSD_TEST_NOW_MS || '');
+const fixed = Number(process.env.MSD_TEST_NOW_MS || '');
 
 if (Number.isFinite(fixed) && fixed > 0) {
   Date.now = () => fixed;

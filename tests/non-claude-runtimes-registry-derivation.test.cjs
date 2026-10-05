@@ -18,9 +18,9 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const conversion = require('../gsd-core/bin/lib/runtime-artifact-conversion.cjs');
-const registry = require('../gsd-core/bin/lib/capability-registry.cjs');
-const runtimeNamePolicy = require('../gsd-core/bin/lib/runtime-name-policy.cjs');
+const conversion = require('../msd-core/bin/lib/runtime-artifact-conversion.cjs');
+const registry = require('../msd-core/bin/lib/capability-registry.cjs');
+const runtimeNamePolicy = require('../msd-core/bin/lib/runtime-name-policy.cjs');
 
 const { NON_CLAUDE_RUNTIMES } = conversion;
 const { getDirName, NO_LOCAL_CONFIG_DIR_SENTINEL } = runtimeNamePolicy;

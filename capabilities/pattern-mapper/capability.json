@@ -9,7 +9,7 @@
     "research"
   ],
   "engines": {
-    "gsd": ">=1.6.0"
+    "msd": ">=1.6.0"
   },
   "runtimeCompat": {
     "supported": [
@@ -19,7 +19,7 @@
   },
   "skills": [],
   "agents": [
-    "gsd-pattern-mapper"
+    "msd-pattern-mapper"
   ],
   "hooks": [],
   "config": {
@@ -33,7 +33,7 @@
     {
       "point": "plan:pre",
       "ref": {
-        "agent": "gsd-pattern-mapper"
+        "agent": "msd-pattern-mapper"
       },
       "fragment": {
         "path": "fragments/plan-pre.md"

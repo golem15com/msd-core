@@ -8,7 +8,7 @@ on:
       - 'release/**'
       - 'hotfix/**'
     paths:
-      - 'gsd-core/**'
+      - 'msd-core/**'
       - 'agents/**'
       - 'commands/**'
       - 'hooks/**'
@@ -75,7 +75,7 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: |
           chmod +x scripts/prompt-injection-scan.sh
-          . gsd-core/bin/shared/exit-codes.sh
+          . msd-core/bin/shared/exit-codes.sh
           set +e
           scripts/prompt-injection-scan.sh --diff "origin/$BASE_REF"
           code=$?
@@ -91,7 +91,7 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: |
           chmod +x scripts/base64-scan.sh
-          . gsd-core/bin/shared/exit-codes.sh
+          . msd-core/bin/shared/exit-codes.sh
           set +e
           scripts/base64-scan.sh --diff "origin/$BASE_REF"
           code=$?
@@ -107,7 +107,7 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: |
           chmod +x scripts/secret-scan.sh
-          . gsd-core/bin/shared/exit-codes.sh
+          . msd-core/bin/shared/exit-codes.sh
           set +e
           scripts/secret-scan.sh --diff "origin/$BASE_REF"
           code=$?
@@ -128,7 +128,7 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: |
           # Ensure .planning/ runtime data is not committed in PRs
-          # (The GSD repo itself has .planning/ in .gitignore, but PRs
+          # (The MSD repo itself has .planning/ in .gitignore, but PRs
           # from forks or misconfigured clones might include it)
           PLANNING_FILES=$(git diff --name-only --diff-filter=ACMR "origin/$BASE_REF"...HEAD | grep '^\.planning/' || true)
           if [ -n "$PLANNING_FILES" ]; then

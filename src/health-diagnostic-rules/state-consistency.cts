@@ -27,14 +27,14 @@
  * - W002's original message interpolates `${slash('health')}`
  *   (`verify.cts:1770`) and W011's interpolates `${slash('progress')}`
  *   (`verify.cts:2126`) — both per-project runtime-resolved values
- *   (`formatGsdSlash`, `src/runtime-slash.cts`) this rule's
+ *   (`formatMsdSlash`, `src/runtime-slash.cts`) this rule's
  *   `(snapshot) => Diagnostic[]` signature has no access to. Hardcodes the
- *   canonical `/gsd-health`/`/gsd-progress` hyphen form instead, mirroring
+ *   canonical `/msd-health`/`/msd-progress` hyphen form instead, mirroring
  *   the sibling "config.json validation" group's W016 rule
  *   (`src/health-diagnostic-rules/config-validation.cts`), which hardcodes
- *   `/gsd-ai-integration-phase` the same way for the identical reason.
+ *   `/msd-ai-integration-phase` the same way for the identical reason.
  *
- * Design: .gsd/phase/refactor-3309-health-diagnostic-rule-table/40-design.md
+ * Design: .msd/phase/refactor-3309-health-diagnostic-rule-table/40-design.md
  */
 
 // Runtime values (SEVERITY/REMEDY_ACTION/REMEDY_RISK) are needed here, not
@@ -128,7 +128,7 @@ function buildValidPhaseSet(snapshot: PlanningSnapshot): Set<string> {
     // #612: the pre-migration source of this third was
     // `collectDiskPhases(planBase, convention)`, whose keys came from the
     // convention-aware extractor. Left convention-less here, a bracket repo's
-    // `GSD.02-05-slug` contributes `GSD.02` instead of `05`, so every STATE.md
+    // `MSD.02-05-slug` contributes `MSD.02` instead of `05`, so every STATE.md
     // reference to a real phase falls outside the valid set and W002 fires on
     // all of them.
     const token = extractPhaseToken(dir, snapshot.phaseIdConvention);
@@ -197,7 +197,7 @@ const RULE_W002: Rule = {
         severity: SEVERITY.WARNING,
         message: `STATE.md references phase ${ref}, but only phases ${sortedValid.join(', ')} are declared${scopeClause}`,
         remedy: adviseRemedy(
-          'Review STATE.md manually before changing it; /gsd-health --repair will not overwrite an existing STATE.md for phase mismatches',
+          'Review STATE.md manually before changing it; /msd-health --repair will not overwrite an existing STATE.md for phase mismatches',
         ),
       });
     }
@@ -219,7 +219,7 @@ const RULE_W002: Rule = {
  * so extracting its leading number is the equivalent-intent read against
  * the template STATE.md actually ships. #3280: the label's ladder
  * (`buildStateFields`, `src/planning-snapshot.cts`) now leads with the
- * frontmatter `current_phase` scalar — the key `gsd-tools state update` /
+ * frontmatter `current_phase` scalar — the key `msd-tools state update` /
  * `state begin-phase` persist — so a bare `"2"` is the expected value on
  * the machine-readable format, and this leading-number extraction handles
  * it identically.
@@ -255,7 +255,7 @@ const RULE_W011: Rule = {
         code: 'W011',
         severity: SEVERITY.WARNING,
         message: `STATE.md says current phase is ${phaseId} (status: ${statusVal.toLowerCase() || 'unknown'}) but ROADMAP.md shows it as [x] complete — state files may be out of sync`,
-        remedy: adviseRemedy('Run /gsd-progress to re-derive current position, or manually update STATE.md'),
+        remedy: adviseRemedy('Run /msd-progress to re-derive current position, or manually update STATE.md'),
       },
     ];
   },
@@ -335,7 +335,7 @@ function checkMilestonePrefixW021(snapshot: PlanningSnapshot): Diagnostic[] {
       code: 'W021',
       severity: SEVERITY.WARNING,
       message: `Phase ${entry.phaseId}: integer prefix implies ${expectedMilestone} but listed under ${entry.milestone}`,
-      remedy: adviseRemedy('gsd-tools roadmap upgrade --convention milestone-prefixed'),
+      remedy: adviseRemedy('msd-tools roadmap upgrade --convention milestone-prefixed'),
     });
   }
   return diagnostics;

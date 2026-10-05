@@ -1,6 +1,6 @@
 # 讨论模式：假设模式与访谈模式
 
-GSD Core 的讨论阶段提供两种模式，用于在规划开始前收集实现上下文。了解何时使用哪种模式，有助于减少来回沟通，更快地生成确认后的 `CONTEXT.md`。
+MSD Core 的讨论阶段提供两种模式，用于在规划开始前收集实现上下文。了解何时使用哪种模式，有助于减少来回沟通，更快地生成确认后的 `CONTEXT.md`。
 
 有关运行任一模式的分步说明，请参阅[讨论阶段使用指南](how-to/discuss-a-phase.md)。
 
@@ -26,10 +26,10 @@ GSD Core 的讨论阶段提供两种模式，用于在规划开始前收集实�
 
 ```bash
 # 启用假设模式
-node gsd-tools.cjs config-set workflow.discuss_mode assumptions
+node msd-tools.cjs config-set workflow.discuss_mode assumptions
 
 # 切换回访谈模式
-node gsd-tools.cjs config-set workflow.discuss_mode discuss
+node msd-tools.cjs config-set workflow.discuss_mode discuss
 ```
 
 该设置为每个项目独立存储（保存于 `.planning/config.json`）。有关两种模式所生成文件的完整结构，请参阅 [CONTEXT.md 结构说明](reference/context-md.md)。
@@ -69,7 +69,7 @@ node gsd-tools.cjs config-set workflow.discuss_mode discuss
 
 ## 相关资源
 
-- [讨论阶段](how-to/discuss-a-phase.md) — 运行 `/gsd-discuss-phase` 的分步指南（支持两种模式）。
+- [讨论阶段](how-to/discuss-a-phase.md) — 运行 `/msd-discuss-phase` 的分步指南（支持两种模式）。
 - [CONTEXT.md 结构说明](reference/context-md.md) — 两种模式所生成文件的完整字段参考。
 - [阶段循环](explanation/the-phase-loop.md) — 讨论如何融入更广泛的 讨论 → 规划 → 执行 → 验证 → 发布 循环。
-- [文档索引](README.md) — GSD Core 文档的完整目录。
+- [文档索引](README.md) — MSD Core 文档的完整目录。

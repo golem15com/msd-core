@@ -21,10 +21,10 @@ const {
   resolveLoopHooks,
   renderLoopHooks,
   CANONICAL_POINTS,
-} = require('../gsd-core/bin/lib/loop-resolver.cjs');
+} = require('../msd-core/bin/lib/loop-resolver.cjs');
 
 // Real registry (UI capability at plan:pre, configSchema['workflow.ui_phase'].default = true)
-const realRegistry = require('../gsd-core/bin/lib/capability-registry.cjs');
+const realRegistry = require('../msd-core/bin/lib/capability-registry.cjs');
 
 // ─── hostConsume helper ───────────────────────────────────────────────────────
 //

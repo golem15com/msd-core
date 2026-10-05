@@ -23,7 +23,7 @@ history, CHANGELOG) on branch `next` at commit `c0b2a05d2f`. Every claim below i
   - `GEMINI.md` itself was **repointed, not deleted**, in the same commit (`git log --oneline -- GEMINI.md` shows `8f2ebbe9bf` as the second-most-recent touch after the original `a3aa0ae142` "ship a gemini-extension.json extension package" (#775/#818)).
 - **`capabilities/gemini/capability.json` was re-created later**, as a reviewer-lane-only
   manifest, by the reviewer-lane-declaration work: `6a9babda69` `chore(#2798): declare the
-  eleven reviewer lanes as manifest data (#2837)`, per ADR-2782 (`docs/adr/2782-reviewer-lane-capability-surface.md`). Confirmed live today: `capabilities/gemini/capability.json:1-6` — `"role": "reviewer"`, description *"cross-AI `/gsd-review` reviewer lane only; not a GSD install target (no runtime body, no artifacts)"*. This is intentional, not a regression of #1928 — CHANGELOG.md:810 documents the same PR: *"Five reviewers GSD never installs into (Gemini, CodeRabbit, Ollama, LM Studio, llama.cpp) become lane-only capabilities with no install surface."*
+  eleven reviewer lanes as manifest data (#2837)`, per ADR-2782 (`docs/adr/2782-reviewer-lane-capability-surface.md`). Confirmed live today: `capabilities/gemini/capability.json:1-6` — `"role": "reviewer"`, description *"cross-AI `/msd-review` reviewer lane only; not a MSD install target (no runtime body, no artifacts)"*. This is intentional, not a regression of #1928 — CHANGELOG.md:810 documents the same PR: *"Five reviewers MSD never installs into (Gemini, CodeRabbit, Ollama, LM Studio, llama.cpp) become lane-only capabilities with no install surface."*
 - **Antigravity's own evolution as a runtime** (separate from the Gemini removal, but
   entangled with it because it shares the `.gemini` dialect):
   - `fbd62cd84f` `feat(#1035): phase 5a — author 16 role:runtime capability descriptors (registry-only) (#1039)` — Antigravity first declared as a capability descriptor.
@@ -41,7 +41,7 @@ history, CHANGELOG) on branch `next` at commit `c0b2a05d2f`. Every claim below i
 - `capabilities/antigravity/capability.json:1-6` no longer has a `gemini` sibling runtime descriptor; `capabilities/gemini/capability.json:1-4` explicitly has **no `runtime` body at all** — only `reviewer`.
 
 **(b) Gemini *CLI reviewer lane* (`capabilities/gemini/`) — LIVE and INTENTIONAL.**
-- `capabilities/gemini/capability.json:1-40` — `role: "reviewer"`, `reviewer.slug: "gemini"`, flags `--gemini`, spawn transport `gemini -p - -m <model>`. Still wired into the registry: `gsd-core/bin/lib/capability-registry.cjs:1793-1817` (reviewer body), `:4945-4947` (config-key ownership), `:8148` (`"gemini": []` — no requires).
+- `capabilities/gemini/capability.json:1-40` — `role: "reviewer"`, `reviewer.slug: "gemini"`, flags `--gemini`, spawn transport `gemini -p - -m <model>`. Still wired into the registry: `msd-core/bin/lib/capability-registry.cjs:1793-1817` (reviewer body), `:4945-4947` (config-key ownership), `:8148` (`"gemini": []` — no requires).
 - Documented as a live reviewer flag in `docs/COMMANDS.md:269,757,1038,1810,1826,1834,1847-1851` and `docs/CONFIGURATION.md:297,329,340,384,394,401,1464,1474,1476,1492`, and in `docs/reference/capability-matrix.md:125` — `| gemini | reviewer | full | >=1.8.0 | — | — | first-party |`.
 - CHANGELOG.md:89 shows the lane still receiving fixes as recently as #3996/#4184. This is a maintained, first-party lane — not an oversight.
 
@@ -56,7 +56,7 @@ Confirmed exactly as the CRITICAL CONTEXT states, all still present and load-bea
 - `docs/reference/host-integration-capability-matrix.md:315,317,322,330` cite Google's own migration blog (`developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli`) as the evidentiary source for Antigravity inheriting the Gemini backend.
 
 **(d) Gemini *models* in the model catalog — legitimate product names.**
-- `gsd-core/bin/shared/model-catalog.json` contains `gemini-*` model IDs (not read directly here per the guard, but referenced in CHANGELOG.md:1561: *"the gemini opus default `gemini-3-pro` → `gemini-3.1-pro-preview`"*).
+- `msd-core/bin/shared/model-catalog.json` contains `gemini-*` model IDs (not read directly here per the guard, but referenced in CHANGELOG.md:1561: *"the gemini opus default `gemini-3-pro` → `gemini-3.1-pro-preview`"*).
 - Config docs: `docs/CONFIGURATION.md:297,1492` (`"gemini": "gemini-2.5-pro"`), `docs/CLI-TOOLS.md:1426` (`review.models.gemini "gemini-2.5-pro"`). All legitimate — naming the provider's model, not the retired runtime.
 
 **(e) Historical/archival references — immutable, must not be rewritten.**
@@ -76,7 +76,7 @@ while the English originals were scrubbed clean in `8f2ebbe9bf` and have zero su
 - **What it is now**: Antigravity's `contextFileName` (inherited from the shared Gemini 3
   backend) — the file Antigravity auto-reads for project context, analogous to `CLAUDE.md` for
   Claude Code or `AGENTS.md` for Codex/OpenCode. Confirmed by its own banner: `GEMINI.md:1-6`
-  — *"# GSD Core — Antigravity CLI context… this file is the context Antigravity reads
+  — *"# MSD Core — Antigravity CLI context… this file is the context Antigravity reads
   automatically (its `contextFileName` is `GEMINI.md`, inherited from the shared Gemini 3
   backend)."*
 - **Provenance**: originally shipped as part of a Gemini CLI extension package
@@ -85,12 +85,12 @@ while the English originals were scrubbed clean in `8f2ebbe9bf` and have zero su
   the Gemini runtime). It is correctly an Antigravity artifact today, not a Gemini-runtime
   leftover — PRESERVE.
 - **Who generates/consumes it for user projects** (distinct from this repo's own root
-  `GEMINI.md`, which is GSD's self-description for AI agents working on GSD itself):
+  `GEMINI.md`, which is MSD's self-description for AI agents working on MSD itself):
   `getProjectInstructionFile(runtime)` in `src/runtime-name-policy.cts:105-127` maps
   `antigravity → GEMINI.md` (also `gemini → GEMINI.md` per CHANGELOG.md:1488, though the
   `gemini` runtime key itself no longer resolves to an installable runtime — the mapping table
   entry is vestigial/defensive, not reachable through `--gemini`). Compiled counterpart:
-  `gsd-core/bin/lib/runtime-name-policy.cjs:118,130,140`. Consumed by the new-project workflow
+  `msd-core/bin/lib/runtime-name-policy.cjs:118,130,140`. Consumed by the new-project workflow
   and `generate-claude-md` path per CHANGELOG.md:1488: *"A shared `getProjectInstructionFile(runtime)` policy… is now the single source of truth consumed by both the new-project workflow and the generate-claude-md path, with a parity test guarding drift."*
 - **Guard**: `tests/project-instruction-file-parity.test.cjs` exists (per the file inventory)
   and is the parity test CHANGELOG.md:1488 refers to. `tests/product-name-purity.test.cjs:23-41`
@@ -106,11 +106,11 @@ while the English originals were scrubbed clean in `8f2ebbe9bf` and have zero su
 reviewer-lane docs, model-catalog entries, ADR/CHANGELOG history, and the Antigravity dialect
 notes in `CONTEXT.md`, `docs/reference/host-integration-capability-matrix.md`, and
 `docs/installer-migrations.md:446,583`. The generated files (`docs/FEATURES.md`,
-`gsd-core/bin/lib/capability-registry.cjs`, `gsd-core/bin/lib/capability-validator.cjs`) are
+`msd-core/bin/lib/capability-registry.cjs`, `msd-core/bin/lib/capability-validator.cjs`) are
 **not hand-edited** — `docs/FEATURES.md` is emitted by `scripts/gen-features.cjs` (registered
-in `scripts/docs-guard-registry.cjs`), and the `.cjs` registry files under `gsd-core/bin/lib/`
+in `scripts/docs-guard-registry.cjs`), and the `.cjs` registry files under `msd-core/bin/lib/`
 are the build output of the `.cts` sources under `src/` (per `CONTEXT.md:248`, "NOT generated
-from `src/*.cts`" applies only to `bin/install.js` itself — the `gsd-core/bin/lib/*` modules
+from `src/*.cts`" applies only to `bin/install.js` itself — the `msd-core/bin/lib/*` modules
 ARE generated). Do not hand-edit generated files; any fix belongs in the `.cts` source or the
 capability `.json` and must be regenerated.
 
@@ -122,7 +122,7 @@ capability `.json` and must be regenerated.
 | `README.pt-BR.md` | 9, 24, 46 | Same as above (Portuguese) | (f) | **MIGRATE** | Same |
 | `docs/ja-JP/ARCHITECTURE.md` | 24, 115, 449, 561, 637 | Describes Gemini CLI as a live runtime with install paths (`~/.gemini/`), colon-form commands, and a runtime table row | (f) | **MIGRATE** | `docs/ARCHITECTURE.md` (EN) has no such runtime-table row for gemini; only legitimate Antigravity `.gemini/*` path mentions (`:708,995`) |
 | `docs/ko-KR/ARCHITECTURE.md` | 24, 118, 487, 615 | Same (Korean) | (f) | **MIGRATE** | Same |
-| `docs/ja-JP/COMMANDS.md` | 10, 1241 | "Gemini CLI: `/gsd:command-name`" colon-namespace install instructions; `--gemini` reviewer row mixed with stale namespace claim | (f) partial | **MIGRATE** (namespace claim only) | EN `docs/COMMANDS.md` documents `--gemini` only as a reviewer flag (sense b, legitimate); the colon-namespace-install prose is runtime-install language that no longer applies |
+| `docs/ja-JP/COMMANDS.md` | 10, 1241 | "Gemini CLI: `/msd:command-name`" colon-namespace install instructions; `--gemini` reviewer row mixed with stale namespace claim | (f) partial | **MIGRATE** (namespace claim only) | EN `docs/COMMANDS.md` documents `--gemini` only as a reviewer flag (sense b, legitimate); the colon-namespace-install prose is runtime-install language that no longer applies |
 | `docs/ko-KR/COMMANDS.md` | 10, 1247 | Same | (f) partial | **MIGRATE** | Same |
 | `docs/ja-JP/USER-GUIDE.md` | 39, 674, 751 | "Gemini CLI-only" colon-form install flag, `~/.gemini` config dir table row, non-Claude runtime list including Gemini CLI | (f) | **MIGRATE** | EN `docs/USER-GUIDE.md` has zero gemini mentions |
 | `docs/ko-KR/USER-GUIDE.md`, `docs/pt-BR/USER-GUIDE.md`, `docs/zh-CN/USER-GUIDE.md` | (equivalent) | Same pattern | (f) | **MIGRATE** | Same |
@@ -183,7 +183,7 @@ accounts for nearly all of it.
   repo's translation-parity guards, but (per their names and the `docs-guard-registry.cjs`
   registration table) they check *structural* parity — that a live registry-derived table
   (reviewer flags, STATE.md field reference) is present and enumerated identically across
-  locales — not that free-form prose describing "which runtimes GSD supports" is factually
+  locales — not that free-form prose describing "which runtimes MSD supports" is factually
   current. They would catch a **missing row**, not a **stale but present** row.
 - **Missing guard**: there is no test that asserts "no locale doc claims Gemini CLI is an
   installable runtime" the way `tests/gemini-runtime-removed.test.cjs` asserts it for the
@@ -227,7 +227,7 @@ touches the stale references identified in §4 must carry:
   — **UNDETERMINED**: no `gen-features-<locale>.cjs` or translation-sync script was found by
   name; the translated FEATURES.md files may be manually maintained mirrors, which would make
   them structurally prone to exactly this kind of drift).
-- **Glossary gate** — `CLAUDE.md` "Repo conventions" cites `gsd-context-md-glossary-is-a-pr-gate` (per user memory index); `CONTEXT.md` itself mentions Gemini/Antigravity only in the legitimate installer/config-dir sense (`CONTEXT.md:248`) and does not need correction based on this pass.
+- **Glossary gate** — `CLAUDE.md` "Repo conventions" cites `msd-context-md-glossary-is-a-pr-gate` (per user memory index); `CONTEXT.md` itself mentions Gemini/Antigravity only in the legitimate installer/config-dir sense (`CONTEXT.md:248`) and does not need correction based on this pass.
 - **Translation parity** — no dedicated "translation must match EN" gate was found beyond the
   narrow structural `LOCALES`-based tests in §5; this is the actual missing-guard finding.
 - **ADR requirement** — a prose/docs correction of this kind (removing stale claims,
@@ -249,7 +249,7 @@ edited** — remediation is a separate, subsequent change subject to the ripple 
 ## 7. Addendum — the severest class the §4 sweep missed: live workflow behavior
 
 §4 concluded the residue is "overwhelmingly a translation-parity problem". That is true by
-*count*, but not by *severity*. Runtime-loaded workflow text under `gsd-core/workflows/` still
+*count*, but not by *severity*. Runtime-loaded workflow text under `msd-core/workflows/` still
 assigns and offers the retired `gemini` runtime id, and the name policy resolves that id to
 **Claude Code** instead of failing loudly.
 
@@ -272,35 +272,35 @@ A stale `RUNTIME="gemini"` therefore produces a *plausible wrong answer* rather 
 the Claude config dir, the label "Claude Code", and `AGENTS.md` as the instruction file.
 
 Note `AGENTS.md` also contradicts the workflow's own documented claim at
-`gsd-core/workflows/new-project.md:1216` and `:1238` ("`GEMINI.md` for gemini/antigravity").
+`msd-core/workflows/new-project.md:1216` and `:1238` ("`GEMINI.md` for gemini/antigravity").
 The prose and the policy disagree about the same retired id.
 
 ### 7.2 The live assignment sites that reach it
 
 | File | Line | Text | Verdict |
 |---|---|---|---|
-| `gsd-core/workflows/new-project.md` | 76 | `` Path contains `/.gemini/` → `RUNTIME=gemini` `` | **MIGRATE** — `~/.gemini` is Antigravity's parent; the only live child is `~/.gemini/antigravity` |
-| `gsd-core/workflows/new-project.md` | 84 | `elif [ -n "$GEMINI_CONFIG_DIR" ]; then RUNTIME="gemini"` | **MIGRATE** — live shell branch minting a non-canonical id that silently resolves to Claude Code (§7.1) |
-| `gsd-core/workflows/new-project.md` | 576 | "required for non-Claude runtimes: Codex, Gemini CLI, OpenCode…" | **MIGRATE** — names a sunset product as a supported runtime |
-| `gsd-core/workflows/new-project.md` | 1216, 1238 | "`GEMINI.md` for gemini/antigravity" | **MIGRATE** — drop `gemini/`; keep `antigravity` |
-| `gsd-core/workflows/settings-advanced.md` | 412 | `{ label: "gemini", description: "Gemini CLI." }` | **MIGRATE** — a user-facing `AskUserQuestion` menu still **offers Gemini CLI as a selectable runtime** |
-| `gsd-core/workflows/settings-advanced.md` | 393 | "Common runtimes: claude, codex, gemini, qwen" | **MIGRATE** |
-| `gsd-core/workflows/settings-advanced.md` | 360 | model-profile table row keyed `gemini` (runtime axis) | **MIGRATE** — the row key is the retired runtime; the `gemini-*` model IDs in it are legitimate (sense d) |
-| `gsd-core/workflows/settings-advanced.md` | 510-512 | `config-set runtime gemini`, `model_profile_overrides.gemini.*` | **MIGRATE** — documented examples that set a non-canonical runtime |
-| `gsd-core/workflows/settings-advanced.md` | 673-675 | `google` provider rows | **PRESERVE** — provider axis, not runtime |
-| `gsd-core/workflows/reapply-patches.md` | 62-63, 91-92, 101 | probes `$GEMINI_CONFIG_DIR` and `~/.gemini/gsd-local-patches`; bare `.gemini` in the dir scan | **MIGRATE** — same class as #4347 but **hand-written, so `npm run sync:launcher` does not reach it** |
-| `gsd-core/workflows/update.md` | 77, 135, 276, 277, 315 | bare `~/.gemini/` / `./.gemini/` as a runtime config dir | **MIGRATE** — the live dir is `~/.gemini/antigravity` |
-| `gsd-core/workflows/update.md` | 466 | dir scan list including bare `.gemini` | **MIGRATE** |
-| `gsd-core/workflows/update.md` | 17, 466 | `.gemini/antigravity{,-ide,-cli}` → `antigravity` | **PRESERVE** |
+| `msd-core/workflows/new-project.md` | 76 | `` Path contains `/.gemini/` → `RUNTIME=gemini` `` | **MIGRATE** — `~/.gemini` is Antigravity's parent; the only live child is `~/.gemini/antigravity` |
+| `msd-core/workflows/new-project.md` | 84 | `elif [ -n "$GEMINI_CONFIG_DIR" ]; then RUNTIME="gemini"` | **MIGRATE** — live shell branch minting a non-canonical id that silently resolves to Claude Code (§7.1) |
+| `msd-core/workflows/new-project.md` | 576 | "required for non-Claude runtimes: Codex, Gemini CLI, OpenCode…" | **MIGRATE** — names a sunset product as a supported runtime |
+| `msd-core/workflows/new-project.md` | 1216, 1238 | "`GEMINI.md` for gemini/antigravity" | **MIGRATE** — drop `gemini/`; keep `antigravity` |
+| `msd-core/workflows/settings-advanced.md` | 412 | `{ label: "gemini", description: "Gemini CLI." }` | **MIGRATE** — a user-facing `AskUserQuestion` menu still **offers Gemini CLI as a selectable runtime** |
+| `msd-core/workflows/settings-advanced.md` | 393 | "Common runtimes: claude, codex, gemini, qwen" | **MIGRATE** |
+| `msd-core/workflows/settings-advanced.md` | 360 | model-profile table row keyed `gemini` (runtime axis) | **MIGRATE** — the row key is the retired runtime; the `gemini-*` model IDs in it are legitimate (sense d) |
+| `msd-core/workflows/settings-advanced.md` | 510-512 | `config-set runtime gemini`, `model_profile_overrides.gemini.*` | **MIGRATE** — documented examples that set a non-canonical runtime |
+| `msd-core/workflows/settings-advanced.md` | 673-675 | `google` provider rows | **PRESERVE** — provider axis, not runtime |
+| `msd-core/workflows/reapply-patches.md` | 62-63, 91-92, 101 | probes `$GEMINI_CONFIG_DIR` and `~/.gemini/msd-local-patches`; bare `.gemini` in the dir scan | **MIGRATE** — same class as #4347 but **hand-written, so `npm run sync:launcher` does not reach it** |
+| `msd-core/workflows/update.md` | 77, 135, 276, 277, 315 | bare `~/.gemini/` / `./.gemini/` as a runtime config dir | **MIGRATE** — the live dir is `~/.gemini/antigravity` |
+| `msd-core/workflows/update.md` | 466 | dir scan list including bare `.gemini` | **MIGRATE** |
+| `msd-core/workflows/update.md` | 17, 466 | `.gemini/antigravity{,-ide,-cli}` → `antigravity` | **PRESERVE** |
 
 These are **not** doc-only paths for gating purposes: `pre-pr-gate.sh`'s `DOC_ONLY_RE` anchors
-its `*.md` arm at repo root only, so `gsd-core/workflows/*.md` is gated code.
+its `*.md` arm at repo root only, so `msd-core/workflows/*.md` is gated code.
 
 ### 7.3 Second, un-migrated launcher generation
 
-`commands/gsd/graphify.md:83,100,125,144,164` and `skills/gsd-graphify/SKILL.md` carry an
-**older** launcher form (the long `elif [ -f … ]` chain) than the compact `_gsd_at` form in
-`gsd-core/workflows/_runtime-launcher.snippet.sh:1`. Both generations carry the
+`commands/msd/graphify.md:83,100,125,144,164` and `skills/msd-graphify/SKILL.md` carry an
+**older** launcher form (the long `elif [ -f … ]` chain) than the compact `_msd_at` form in
+`msd-core/workflows/_runtime-launcher.snippet.sh:1`. Both generations carry the
 `${GEMINI_CONFIG_DIR:-$HOME/.gemini}` arm. Any fix that only re-runs the launcher sync will
 therefore miss the graphify copies — a generative-fix divergence hazard.
 
@@ -343,7 +343,7 @@ search_file_content  google_web_search  web_fetch  write_todos
 
 Those are Gemini's built-in tool names, Antigravity genuinely speaks that dialect, and they remain
 byte-identical — the "trap" the table warned about is real and still stands for them. What (c) had
-swept in along with them were two **GSD-chosen identifiers**, which no external contract references.
+swept in along with them were two **MSD-chosen identifiers**, which no external contract references.
 Renaming those breaks nothing and removes a name that had outlived its runtime by more than a year.
 
 Superseded rows, named explicitly so a later reader is not misled: §2(c)'s
@@ -370,7 +370,7 @@ still carries 36 `gemini` references after the rename, which is the correct numb
 The symbol existed **twice** — the extracted copy in `src/runtime-artifact-conversion.cts` (and that
 module's `export =` block, added by #1182 as a dependency closure) plus a working inline copy in
 `bin/install.js`. `CLAUDE.md` labels that file "(generated)", but no `package.json` script emits it;
-`build:lib` is `tsc -p tsconfig.build.json` and writes `gsd-core/bin/lib/**` only. Both copies were
+`build:lib` is `tsc -p tsconfig.build.json` and writes `msd-core/bin/lib/**` only. Both copies were
 renamed, since renaming one would have left two names for one concept.
 
 **Known gap:** the `bin/install.js` half is test-unprotected. That file exports none of the four

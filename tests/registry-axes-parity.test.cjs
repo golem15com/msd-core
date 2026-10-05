@@ -1,5 +1,5 @@
 'use strict';
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 /**
  * tests/registry-axes-parity.test.cjs — regression coverage for issue #2810.
@@ -7,7 +7,7 @@ process.env.GSD_TEST_MODE = '1';
  * `scripts/registry-schema.cjs`'s `AXES` (the eight ADR-1239 negotiated axes
  * mirrored into the EoS Registry schema) and `src/host-integration.cts`'s
  * `HOST_INTEGRATION_AXES` (the canonical runtime vocabulary, compiled to
- * `gsd-core/bin/lib/host-integration.cjs`) are two independent, hand-written
+ * `msd-core/bin/lib/host-integration.cjs`) are two independent, hand-written
  * mirrors of the same underlying axis vocabulary. ADR-1239 amendment #2481
  * added a ninth axis, `effortSurface`, to the canonical vocabulary but not to
  * the registry's closed `AXES` key set — so a registry entry that faithfully
@@ -36,14 +36,14 @@ const {
 } = require(path.join(__dirname, '..', 'scripts', 'registry-schema.cjs'));
 
 const { HOST_INTEGRATION_AXES } = require(
-  path.join(__dirname, '..', 'gsd-core', 'bin', 'lib', 'host-integration.cjs'),
+  path.join(__dirname, '..', 'msd-core', 'bin', 'lib', 'host-integration.cjs'),
 );
 
 // ─── Fixtures ─────────────────────────────────────────────────────────────
 
 // A fully-valid eos entry carrying exactly the eight REQUIRED axes keys (no
 // `effortSurface`) — same shape as the two real docs/registries/eos.json
-// entries (gsd-cursor, gsd-omp), both published before ADR-1239 amendment
+// entries (msd-cursor, msd-omp), both published before ADR-1239 amendment
 // #2481 and neither carrying `effortSurface`.
 function baseEosEntry() {
   return {
@@ -51,10 +51,10 @@ function baseEosEntry() {
     name: 'My Host Plugin',
     type: 'eos',
     repo: 'octocat/my-host-plugin',
-    description: 'Embeds GSD as an orchestration engine in My Host.',
+    description: 'Embeds MSD as an orchestration engine in My Host.',
     author: 'Octocat',
     license: 'MIT',
-    enginesGsd: '>=1.6.0 <3.0.0',
+    enginesMsd: '>=1.6.0 <3.0.0',
     install: 'See the My Host plugin marketplace listing.',
     uninstall: 'Uninstall via the My Host plugin manager.',
     protocolVersion: 1,

@@ -16,7 +16,7 @@ const os = require('node:os');
 const path = require('node:path');
 
 const { cleanup } = require('./helpers.cjs');
-const { scanFencedBlocks } = require('../gsd-core/bin/lib/markdown-sectionizer.cjs');
+const { scanFencedBlocks } = require('../msd-core/bin/lib/markdown-sectionizer.cjs');
 
 const {
   validateCapability,
@@ -67,11 +67,11 @@ const {
   CANONICAL_POINTS,
 } = require('../scripts/gen-loop-host-contract.cjs');
 
-const { LOOP_HOST_CONTRACT } = require('../gsd-core/bin/lib/loop-host-contract.cjs');
+const { LOOP_HOST_CONTRACT } = require('../msd-core/bin/lib/loop-host-contract.cjs');
 
 // ADR-1244 D2: the validator was extracted to a shared runtime-callable module.
 // The generator must re-export it verbatim — the parity suite below proves no drift.
-const capValidatorModule = require('../gsd-core/bin/lib/capability-validator.cjs');
+const capValidatorModule = require('../msd-core/bin/lib/capability-validator.cjs');
 const generatorModule = require('../scripts/gen-capability-registry.cjs');
 
 const fc = require('fast-check');
@@ -129,9 +129,9 @@ describe('UI pilot capability', () => {
     assert.strictEqual(registry.bySkill['ui-phase'], 'ui');
     assert.strictEqual(registry.bySkill['ui-review'], 'ui');
 
-    // byAgent maps gsd-ui-checker and gsd-ui-auditor to 'ui'
-    assert.strictEqual(registry.byAgent['gsd-ui-checker'], 'ui');
-    assert.strictEqual(registry.byAgent['gsd-ui-auditor'], 'ui');
+    // byAgent maps msd-ui-checker and msd-ui-auditor to 'ui'
+    assert.strictEqual(registry.byAgent['msd-ui-checker'], 'ui');
+    assert.strictEqual(registry.byAgent['msd-ui-auditor'], 'ui');
 
     // byLoopPoint['plan:pre'].steps contains the ui-phase step
     const planPreSteps = registry.byLoopPoint['plan:pre'].steps;
@@ -277,7 +277,7 @@ describe('validateCapability adversarial cases', () => {
       gates: [
         {
           point: 'execute:wave:post',
-          check: { agentVerdict: { ref: 'gsd-ui-checker', prompt: 'check' } },
+          check: { agentVerdict: { ref: 'msd-ui-checker', prompt: 'check' } },
           blocking: true,
           onError: 'halt',
         },
@@ -627,7 +627,7 @@ describe('validateCrossCapability adversarial cases', () => {
       ...UI_CAP,
       id: 'ui2',
       skills: ['ui-phase'],  // duplicate
-      agents: ['gsd-other-agent'],
+      agents: ['msd-other-agent'],
       config: {},
     };
     const capMap = new Map([['ui', cap1], ['ui2', cap2]]);
@@ -693,12 +693,12 @@ describe('validateCrossCapability adversarial cases', () => {
   test('tier-monotone violation: core requires full rejected', () => {
     const coreCap = {
       id: 'core-cap', role: 'feature', title: 'Core', tier: 'core', requires: ['full-cap'],
-      skills: ['core-skill'], agents: ['gsd-core-agent'], hooks: [], config: {},
+      skills: ['core-skill'], agents: ['msd-core-agent'], hooks: [], config: {},
       steps: [], contributions: [], gates: [],
     };
     const fullCap = {
       id: 'full-cap', role: 'feature', title: 'Full', tier: 'full', requires: [],
-      skills: ['full-skill'], agents: ['gsd-full-agent'], hooks: [], config: {},
+      skills: ['full-skill'], agents: ['msd-full-agent'], hooks: [], config: {},
       steps: [], contributions: [], gates: [],
     };
     const capMap = new Map([['core-cap', coreCap], ['full-cap', fullCap]]);
@@ -723,7 +723,7 @@ describe('validateCrossCapability adversarial cases', () => {
     const cap1 = { ...UI_CAP };
     const cap2 = {
       id: 'ui2', role: 'feature', title: 'UI2', tier: 'standard', requires: [],
-      skills: ['other-skill'], agents: ['gsd-other-agent'], hooks: [],
+      skills: ['other-skill'], agents: ['msd-other-agent'], hooks: [],
       config: { 'workflow.ui_phase': { type: 'boolean', default: true, description: 'dup' } },
       steps: [], contributions: [], gates: [],
     };
@@ -896,7 +896,7 @@ describe('topological step ordering', () => {
 // tampered registry and exits 0 when only the auto-generated timestamp comment
 // changes (comment immunity).
 
-const REGISTRY_PATH = path.join(ROOT, 'gsd-core', 'bin', 'lib', 'capability-registry.cjs');
+const REGISTRY_PATH = path.join(ROOT, 'msd-core', 'bin', 'lib', 'capability-registry.cjs');
 
 /**
  * Mirror of the private stripGeneratedComment() from gen-capability-registry.cjs.
@@ -1125,17 +1125,17 @@ describe('registry structure', () => {
   test('requiresClosure works for a cap with transitive requires', () => {
     const capA = {
       id: 'cap-a', role: 'feature', title: 'A', tier: 'standard', requires: ['cap-b'],
-      skills: ['a-skill'], agents: ['gsd-a-agent'], hooks: [], config: {},
+      skills: ['a-skill'], agents: ['msd-a-agent'], hooks: [], config: {},
       steps: [], contributions: [], gates: [],
     };
     const capB = {
       id: 'cap-b', role: 'feature', title: 'B', tier: 'standard', requires: ['cap-c'],
-      skills: ['b-skill'], agents: ['gsd-b-agent'], hooks: [], config: {},
+      skills: ['b-skill'], agents: ['msd-b-agent'], hooks: [], config: {},
       steps: [], contributions: [], gates: [],
     };
     const capC = {
       id: 'cap-c', role: 'feature', title: 'C', tier: 'standard', requires: [],
-      skills: ['c-skill'], agents: ['gsd-c-agent'], hooks: [], config: {},
+      skills: ['c-skill'], agents: ['msd-c-agent'], hooks: [], config: {},
       steps: [], contributions: [], gates: [],
     };
     const capMap = new Map([['cap-a', capA], ['cap-b', capB], ['cap-c', capC]]);
@@ -1147,7 +1147,7 @@ describe('registry structure', () => {
 });
 
 describe('ADR-857 phase 6 planning feature capabilities', () => {
-  const realRegistry = require('../gsd-core/bin/lib/capability-registry.cjs');
+  const realRegistry = require('../msd-core/bin/lib/capability-registry.cjs');
 
   test('real registry declares research, ai-integration, and pattern-mapper capabilities', () => {
     for (const capId of ['research', 'ai-integration', 'pattern-mapper']) {
@@ -1184,7 +1184,7 @@ describe('#3778 — plan:pre contribution set feeding the quick.md planner dispa
       { file: 'quick.md', point: 'plan:pre', kinds: ['contribution'], into: 'planner' },
     ]);
     assert.ok(
-      HOST_LOOP_FILES.includes('gsd-core/workflows/quick.md'),
+      HOST_LOOP_FILES.includes('msd-core/workflows/quick.md'),
       'Quick must be enumerated by the generator-owned host set',
     );
 
@@ -1379,7 +1379,7 @@ describe('Fix #4: step.ref must be exclusive skill XOR agent', () => {
       steps: [
         {
           point: 'plan:pre',
-          ref: { skill: 'ui-phase', agent: 'gsd-ui-checker' },  // BOTH keys — invalid
+          ref: { skill: 'ui-phase', agent: 'msd-ui-checker' },  // BOTH keys — invalid
           produces: ['UI-SPEC.md'],
           consumes: ['CONTEXT.md'],
           when: 'workflow.ui_phase',
@@ -1419,7 +1419,7 @@ describe('Fix #4: step.ref must be exclusive skill XOR agent', () => {
       steps: [
         {
           point: 'plan:pre',
-          ref: { agent: 'gsd-ui-checker' },
+          ref: { agent: 'msd-ui-checker' },
           produces: ['UI-SPEC.md'],
           consumes: ['CONTEXT.md'],
           when: 'workflow.ui_phase',
@@ -1432,18 +1432,18 @@ describe('Fix #4: step.ref must be exclusive skill XOR agent', () => {
   });
 });
 
-describe('double-prefix guard: step.ref.skill must not start with "gsd-"', () => {
+describe('double-prefix guard: step.ref.skill must not start with "msd-"', () => {
   // ref.skill is an unprefixed stem (e.g. "ui-review"). Workflow dispatch prepends
-  // "gsd-" at runtime. A stem already starting with "gsd-" would produce "gsd-gsd-..."
+  // "msd-" at runtime. A stem already starting with "msd-" would produce "msd-msd-..."
   // at dispatch time, silently invoking a non-existent skill.
 
-  test('ref.skill starting with "gsd-" is rejected', () => {
+  test('ref.skill starting with "msd-" is rejected', () => {
     const cap = {
       ...UI_CAP,
       steps: [
         {
           point: 'verify:post',
-          ref: { skill: 'gsd-ui-review' },  // wrong: stem must NOT have gsd- prefix
+          ref: { skill: 'msd-ui-review' },  // wrong: stem must NOT have msd- prefix
           produces: ['UI-REVIEW.md'],
           consumes: ['UI-SPEC.md'],
           when: 'workflow.ui_review',
@@ -1452,14 +1452,14 @@ describe('double-prefix guard: step.ref.skill must not start with "gsd-"', () =>
       ],
     };
     const errors = validateCapability(cap, 'ui');
-    assert.ok(errors.length > 0, 'Expected an error for gsd-prefixed ref.skill');
+    assert.ok(errors.length > 0, 'Expected an error for msd-prefixed ref.skill');
     assert.ok(
-      errors.some((e) => e.includes('gsd-') && (e.includes('double') || e.includes('unprefixed') || e.includes('must not start'))),
+      errors.some((e) => e.includes('msd-') && (e.includes('double') || e.includes('unprefixed') || e.includes('must not start'))),
       'Error should mention the double-prefix problem, got: ' + JSON.stringify(errors),
     );
   });
 
-  test('ref.skill without "gsd-" prefix is accepted (stem only)', () => {
+  test('ref.skill without "msd-" prefix is accepted (stem only)', () => {
     const cap = {
       ...UI_CAP,
       steps: [
@@ -1473,7 +1473,7 @@ describe('double-prefix guard: step.ref.skill must not start with "gsd-"', () =>
         },
       ],
     };
-    const prefixErrors = validateCapability(cap, 'ui').filter((e) => e.includes('gsd-') && e.includes('stem'));
+    const prefixErrors = validateCapability(cap, 'ui').filter((e) => e.includes('msd-') && e.includes('stem'));
     assert.deepEqual(prefixErrors, [], 'No prefix errors expected for unprefixed stem, got: ' + JSON.stringify(prefixErrors));
   });
 
@@ -1547,8 +1547,8 @@ describe('ref membership check: step.ref.skill must be in cap.skills', () => {
 });
 
 describe('ref membership check: step.ref.agent must be in cap.agents', () => {
-  // A capability declares agents: ["gsd-ui-checker", "gsd-ui-auditor"].
-  // A step with ref.agent "gsd-unknown-agent" (not in agents) must be rejected.
+  // A capability declares agents: ["msd-ui-checker", "msd-ui-auditor"].
+  // A step with ref.agent "msd-unknown-agent" (not in agents) must be rejected.
 
   test('step.ref.agent NOT in cap.agents is rejected', () => {
     const cap = {
@@ -1556,7 +1556,7 @@ describe('ref membership check: step.ref.agent must be in cap.agents', () => {
       steps: [
         {
           point: 'plan:pre',
-          ref: { agent: 'gsd-unknown-agent' },  // not in agents: ["gsd-ui-checker", "gsd-ui-auditor"]
+          ref: { agent: 'msd-unknown-agent' },  // not in agents: ["msd-ui-checker", "msd-ui-auditor"]
           produces: ['UI-SPEC.md'],
           consumes: ['CONTEXT.md'],
           when: 'workflow.ui_phase',
@@ -1567,8 +1567,8 @@ describe('ref membership check: step.ref.agent must be in cap.agents', () => {
     const errors = validateCapability(cap, 'ui');
     assert.ok(errors.length > 0, 'Expected errors for undeclared ref.agent');
     assert.ok(
-      errors.some((e) => e.includes('gsd-unknown-agent') && e.includes('not declared')),
-      'Error should mention "gsd-unknown-agent" and "not declared", got: ' + JSON.stringify(errors),
+      errors.some((e) => e.includes('msd-unknown-agent') && e.includes('not declared')),
+      'Error should mention "msd-unknown-agent" and "not declared", got: ' + JSON.stringify(errors),
     );
   });
 
@@ -1578,7 +1578,7 @@ describe('ref membership check: step.ref.agent must be in cap.agents', () => {
       steps: [
         {
           point: 'plan:pre',
-          ref: { agent: 'gsd-ui-checker' },  // declared in agents
+          ref: { agent: 'msd-ui-checker' },  // declared in agents
           produces: ['UI-SPEC.md'],
           consumes: ['CONTEXT.md'],
           when: 'workflow.ui_phase',
@@ -1587,7 +1587,7 @@ describe('ref membership check: step.ref.agent must be in cap.agents', () => {
       ],
     };
     const errors = validateCapability(cap, 'ui');
-    const membershipErrors = errors.filter((e) => e.includes('not declared') && e.includes('gsd-ui-checker'));
+    const membershipErrors = errors.filter((e) => e.includes('not declared') && e.includes('msd-ui-checker'));
     assert.deepEqual(
       membershipErrors, [],
       'No membership errors expected for declared ref.agent, got: ' + JSON.stringify(membershipErrors),
@@ -1599,17 +1599,17 @@ describe('Fix: 3-node requires cycle (A→B→C→A) is detected', () => {
   test('three-node requires cycle is reported as an error', () => {
     const capA = {
       id: 'cyc-a', role: 'feature', title: 'CycA', tier: 'standard', requires: ['cyc-b'],
-      skills: ['cyc-a-skill'], agents: ['gsd-cyc-a'], hooks: [], config: {},
+      skills: ['cyc-a-skill'], agents: ['msd-cyc-a'], hooks: [], config: {},
       steps: [], contributions: [], gates: [],
     };
     const capB = {
       id: 'cyc-b', role: 'feature', title: 'CycB', tier: 'standard', requires: ['cyc-c'],
-      skills: ['cyc-b-skill'], agents: ['gsd-cyc-b'], hooks: [], config: {},
+      skills: ['cyc-b-skill'], agents: ['msd-cyc-b'], hooks: [], config: {},
       steps: [], contributions: [], gates: [],
     };
     const capC = {
       id: 'cyc-c', role: 'feature', title: 'CycC', tier: 'standard', requires: ['cyc-a'],
-      skills: ['cyc-c-skill'], agents: ['gsd-cyc-c'], hooks: [], config: {},
+      skills: ['cyc-c-skill'], agents: ['msd-cyc-c'], hooks: [], config: {},
       steps: [], contributions: [], gates: [],
     };
     const capMap = new Map([['cyc-a', capA], ['cyc-b', capB], ['cyc-c', capC]]);
@@ -1630,7 +1630,7 @@ describe('Fix: agentVerdict gate with blocking:false is accepted', () => {
       gates: [
         {
           point: 'execute:wave:post',
-          check: { agentVerdict: { ref: 'gsd-ui-checker', prompt: 'check ui' } },
+          check: { agentVerdict: { ref: 'msd-ui-checker', prompt: 'check ui' } },
           blocking: false,  // advisory — valid
           onError: 'skip',
         },
@@ -1781,7 +1781,7 @@ describe('S1: fragment.path traversal guard', () => {
   });
 
   test('fragment.path is materialized into inline registry content', (t) => {
-    const capsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-cap-fragment-'));
+    const capsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-cap-fragment-'));
     t.after(() => cleanup(capsDir));
     const capDir = path.join(capsDir, 'planning-advice');
     fs.mkdirSync(path.join(capDir, 'fragments'), { recursive: true });
@@ -1827,7 +1827,7 @@ describe('S1: fragment.path traversal guard', () => {
   });
 
   test('step fragment.path is materialized into inline registry content', (t) => {
-    const capsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-cap-step-fragment-'));
+    const capsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-cap-step-fragment-'));
     t.after(() => cleanup(capsDir));
     const capDir = path.join(capsDir, 'research');
     fs.mkdirSync(path.join(capDir, 'fragments'), { recursive: true });
@@ -1847,12 +1847,12 @@ describe('S1: fragment.path traversal guard', () => {
         requires: [],
         runtimeCompat: { supported: ['*'], unsupported: [] },
         skills: [],
-        agents: ['gsd-phase-researcher'],
+        agents: ['msd-phase-researcher'],
         hooks: [],
         config: {},
         steps: [{
           point: 'plan:pre',
-          ref: { agent: 'gsd-phase-researcher' },
+          ref: { agent: 'msd-phase-researcher' },
           fragment: { path: 'fragments/plan-pre.md' },
           produces: ['RESEARCH.md'],
           consumes: ['CONTEXT.md'],
@@ -1929,7 +1929,7 @@ describe('C2: cross-capability consumes satisfiability (global pass)', () => {
   test('cap B step consuming artifact produced by cap A at earlier point is accepted', () => {
     const capA = {
       id: 'cap-a', role: 'feature', title: 'A', description: 'A', tier: 'standard', requires: [],
-      skills: ['a-skill'], agents: ['gsd-a-agent'], hooks: [], config: {},
+      skills: ['a-skill'], agents: ['msd-a-agent'], hooks: [], config: {},
       steps: [
         {
           point: 'plan:pre',
@@ -1943,7 +1943,7 @@ describe('C2: cross-capability consumes satisfiability (global pass)', () => {
     };
     const capB = {
       id: 'cap-b', role: 'feature', title: 'B', description: 'B', tier: 'standard', requires: [],
-      skills: ['b-skill'], agents: ['gsd-b-agent'], hooks: [], config: {},
+      skills: ['b-skill'], agents: ['msd-b-agent'], hooks: [], config: {},
       steps: [
         {
           point: 'execute:pre',  // after plan:pre — A-OUTPUT.md is available
@@ -1964,7 +1964,7 @@ describe('C2: cross-capability consumes satisfiability (global pass)', () => {
   test('consuming an artifact that is never produced is rejected', () => {
     const cap = {
       id: 'cap-a', role: 'feature', title: 'A', description: 'A', tier: 'standard', requires: [],
-      skills: ['a-skill'], agents: ['gsd-a-agent'], hooks: [], config: {},
+      skills: ['a-skill'], agents: ['msd-a-agent'], hooks: [], config: {},
       steps: [
         {
           point: 'plan:pre',
@@ -1988,7 +1988,7 @@ describe('C2: cross-capability consumes satisfiability (global pass)', () => {
     // Same-point is OK — topoSortSteps will ensure A runs before B.
     const capA = {
       id: 'cap-a', role: 'feature', title: 'A', description: 'A', tier: 'standard', requires: [],
-      skills: ['a-skill'], agents: ['gsd-a-agent'], hooks: [], config: {},
+      skills: ['a-skill'], agents: ['msd-a-agent'], hooks: [], config: {},
       steps: [
         {
           point: 'plan:pre',
@@ -2002,7 +2002,7 @@ describe('C2: cross-capability consumes satisfiability (global pass)', () => {
     };
     const capB = {
       id: 'cap-b', role: 'feature', title: 'B', description: 'B', tier: 'standard', requires: [],
-      skills: ['b-skill'], agents: ['gsd-b-agent'], hooks: [], config: {},
+      skills: ['b-skill'], agents: ['msd-b-agent'], hooks: [], config: {},
       steps: [
         {
           point: 'plan:pre',  // same point — OK for global check; topo handles ordering
@@ -2235,18 +2235,18 @@ describe('C4: description and hooks validation', () => {
 
   // ─── Generative-fix-divergence parity: `isSafeHookScriptPath` is duplicated hand-maintained
   // logic in src/capability-lifecycle.cts (via `confinedBundleScript`, the nearest exported
-  // consumer) and gsd-core/bin/lib/capability-validator.cjs (via `validateCapability`, the
+  // consumer) and msd-core/bin/lib/capability-validator.cjs (via `validateCapability`, the
   // nearest exported consumer). There is no src/capability-validator.cts — the .cjs is hand
   // -maintained — so this drives BOTH real copies behaviorally (never source-greps either file)
   // and asserts they agree on every path, catching the two implementations drifting apart. #3631
   // finding 1 removed the `.DS_Store` DIGEST exclusion, but the validator never rejected
   // `.DS_Store` on either side — `hooks/.DS_Store` is expected to be ACCEPTED by both.
   test('isSafeHookScriptPath parity: capability-lifecycle.cts and capability-validator.cjs agree on every path', () => {
-    const { confinedBundleScript } = require('../gsd-core/bin/lib/capability-lifecycle.cjs');
+    const { confinedBundleScript } = require('../msd-core/bin/lib/capability-lifecycle.cjs');
     // A capDir that does not exist on disk: confinedBundleScript falls into its lexical
     // (does-not-exist-yet) branch, so the verdict reflects ONLY isSafeHookScriptPath — never a
     // realpath/confinement side effect unrelated to what is under test here.
-    const fakeCapDir = path.join(os.tmpdir(), 'gsd-parity-probe-nonexistent-cap-dir');
+    const fakeCapDir = path.join(os.tmpdir(), 'msd-parity-probe-nonexistent-cap-dir');
 
     const cases = [
       ['hooks/check.js', true],
@@ -2367,7 +2367,7 @@ describe('FIX 1: self-consume rejection in validateConsumesGlobal', () => {
     const cap = {
       id: 'self-cap', role: 'feature', title: 'Self', description: 'Self consume test',
       tier: 'standard', requires: [],
-      skills: ['self-skill'], agents: ['gsd-self-agent'], hooks: [], config: {},
+      skills: ['self-skill'], agents: ['msd-self-agent'], hooks: [], config: {},
       steps: [
         {
           point: 'plan:pre',
@@ -2396,7 +2396,7 @@ describe('FIX 1: self-consume rejection in validateConsumesGlobal', () => {
     const producerCap = {
       id: 'producer-cap', role: 'feature', title: 'Producer', description: 'Produces SELF.md',
       tier: 'standard', requires: [],
-      skills: ['producer-skill'], agents: ['gsd-producer-agent'], hooks: [], config: {},
+      skills: ['producer-skill'], agents: ['msd-producer-agent'], hooks: [], config: {},
       steps: [
         {
           point: 'plan:pre',  // same point, but different cap — satisfies self-cap's consume
@@ -2411,7 +2411,7 @@ describe('FIX 1: self-consume rejection in validateConsumesGlobal', () => {
     const selfCap = {
       id: 'self-cap', role: 'feature', title: 'Self', description: 'Self consume test',
       tier: 'standard', requires: [],
-      skills: ['self-skill'], agents: ['gsd-self-agent'], hooks: [], config: {},
+      skills: ['self-skill'], agents: ['msd-self-agent'], hooks: [], config: {},
       steps: [
         {
           point: 'execute:pre',  // later point than plan:pre — producer-cap satisfies it
@@ -2443,7 +2443,7 @@ describe('FIX 1: self-consume rejection in validateConsumesGlobal', () => {
     const producerCap = {
       id: 'producer-cap', role: 'feature', title: 'Producer', description: 'Produces SELF.md',
       tier: 'standard', requires: [],
-      skills: ['producer-skill'], agents: ['gsd-producer-agent'], hooks: [], config: {},
+      skills: ['producer-skill'], agents: ['msd-producer-agent'], hooks: [], config: {},
       steps: [
         {
           point: 'plan:pre',
@@ -2458,7 +2458,7 @@ describe('FIX 1: self-consume rejection in validateConsumesGlobal', () => {
     const consumerCap = {
       id: 'self-cap', role: 'feature', title: 'Self', description: 'Consume test',
       tier: 'standard', requires: [],
-      skills: ['self-skill'], agents: ['gsd-self-agent'], hooks: [], config: {},
+      skills: ['self-skill'], agents: ['msd-self-agent'], hooks: [], config: {},
       steps: [
         {
           point: 'plan:pre',  // same point — producer-cap (different cap) satisfies the consume
@@ -2524,7 +2524,7 @@ describe('configSchema emission (ADR-857 phase 3b)', () => {
   });
 
   test('committed capability-registry.cjs has configSchema with correct shape', () => {
-    const registry = require('../gsd-core/bin/lib/capability-registry.cjs');
+    const registry = require('../msd-core/bin/lib/capability-registry.cjs');
     assert.ok(registry.configSchema, 'capability-registry.cjs must export configSchema');
 
     const uiPhase = registry.configSchema['workflow.ui_phase'];
@@ -2801,7 +2801,7 @@ describe('ADR-857 phase 4a: capabilityClusters shape', () => {
   });
 
   test('committed capability-registry.cjs has capabilityClusters with ui=[ui-phase,ui-review]', () => {
-    const registry = require('../gsd-core/bin/lib/capability-registry.cjs');
+    const registry = require('../msd-core/bin/lib/capability-registry.cjs');
     assert.ok(registry.capabilityClusters, 'capability-registry.cjs must export capabilityClusters');
     assert.deepEqual(
       registry.capabilityClusters.ui,
@@ -2951,7 +2951,7 @@ describe('ADR-857 phase 4a: profileMembership derivation', () => {
   });
 
   test('committed capability-registry.cjs has profileMembership with correct ui value', () => {
-    const registry = require('../gsd-core/bin/lib/capability-registry.cjs');
+    const registry = require('../msd-core/bin/lib/capability-registry.cjs');
     assert.ok(registry.profileMembership, 'capability-registry.cjs must export profileMembership');
     // After ADR-857 phase 4c reconciliation: ui is tier:full → profiles: ['full'] only
     assert.deepEqual(
@@ -3001,7 +3001,7 @@ describe('ADR-857 phase 4a: pending-reconciliation warnings (SOFT gate)', () => 
     );
 
     // Confirm ui-phase is NOT in standard profile — that's expected and correct for full-tier skills.
-    const { resolveProfile: rp } = require('../gsd-core/bin/lib/install-profiles.cjs');
+    const { resolveProfile: rp } = require('../msd-core/bin/lib/install-profiles.cjs');
     const resolved = rp({ modes: ['standard'], manifest: new Map() });
     assert.ok(
       resolved.skills !== '*',
@@ -3951,7 +3951,7 @@ describe('ADR-1016 phase 5a: closed-vocab rejection — tightened validateRuntim
       id: 'test-rt',
       runtime: {
         artifactLayout: {
-          global: [{ kind: 'skills', destSubpath: 'skills', prefix: 'gsd-', nesting: 'deep', recursive: false, converter: null }],
+          global: [{ kind: 'skills', destSubpath: 'skills', prefix: 'msd-', nesting: 'deep', recursive: false, converter: null }],
           local: [],
         },
       },
@@ -4039,7 +4039,7 @@ describe('ADR-1016 phase 5a: validateArtifactLayout unit tests', () => {
 
   test('valid skills entry in global → no errors', () => {
     const errors = validateArtifactLayout('test', {
-      global: [{ kind: 'skills', destSubpath: 'skills', prefix: 'gsd-', nesting: 'flat', recursive: false, converter: null }],
+      global: [{ kind: 'skills', destSubpath: 'skills', prefix: 'msd-', nesting: 'flat', recursive: false, converter: null }],
       local: [],
     });
     assert.deepEqual(errors, []);
@@ -4078,7 +4078,7 @@ describe('ADR-1016 phase 5a: validateArtifactLayout unit tests', () => {
 
   test('kimi-agents kind → no errors', () => {
     const errors = validateArtifactLayout('test', {
-      global: [{ kind: 'kimi-agents', destSubpath: 'agents', prefix: 'gsd', nesting: 'flat', recursive: false, converter: null }],
+      global: [{ kind: 'kimi-agents', destSubpath: 'agents', prefix: 'msd', nesting: 'flat', recursive: false, converter: null }],
       local: [],
     });
     assert.deepEqual(errors, []);
@@ -4088,7 +4088,7 @@ describe('ADR-1016 phase 5a: validateArtifactLayout unit tests', () => {
     const entry = {
       kind: 'skills',
       destSubpath: 'skills',
-      prefix: 'gsd-',
+      prefix: 'msd-',
       nesting: 'flat',
       recursive: false,
       converter: null,
@@ -4198,7 +4198,7 @@ describe('FIX 3: tightened runtime validator — ArtifactKind field type checks'
       id: 'test-rt',
       runtime: {
         artifactLayout: {
-          global: [{ kind: 'skills', destSubpath: 'skills', prefix: 'gsd-', nesting: 'flat', recursive: 'yes', converter: null }],
+          global: [{ kind: 'skills', destSubpath: 'skills', prefix: 'msd-', nesting: 'flat', recursive: 'yes', converter: null }],
           local: [],
         },
       },
@@ -4215,7 +4215,7 @@ describe('FIX 3: tightened runtime validator — ArtifactKind field type checks'
       id: 'test-rt',
       runtime: {
         artifactLayout: {
-          global: [{ kind: 'skills', destSubpath: 'skills', prefix: 'gsd-', nesting: 'flat', recursive: true, converter: null }],
+          global: [{ kind: 'skills', destSubpath: 'skills', prefix: 'msd-', nesting: 'flat', recursive: true, converter: null }],
           local: [],
         },
       },
@@ -4247,7 +4247,7 @@ describe('FIX 3: tightened runtime validator — ArtifactKind field type checks'
       id: 'test-rt',
       runtime: {
         artifactLayout: {
-          global: [{ kind: 'skills', destSubpath: 'skills', prefix: 'gsd-', nesting: 'flat', recursive: false, converter: 123 }],
+          global: [{ kind: 'skills', destSubpath: 'skills', prefix: 'msd-', nesting: 'flat', recursive: false, converter: 123 }],
           local: [],
         },
       },
@@ -4264,7 +4264,7 @@ describe('FIX 3: tightened runtime validator — ArtifactKind field type checks'
       id: 'test-rt',
       runtime: {
         artifactLayout: {
-          global: [{ kind: 'skills', destSubpath: 'skills', prefix: 'gsd-', nesting: 'flat', recursive: false, converter: null }],
+          global: [{ kind: 'skills', destSubpath: 'skills', prefix: 'msd-', nesting: 'flat', recursive: false, converter: null }],
           local: [],
         },
       },
@@ -4279,7 +4279,7 @@ describe('FIX 3: tightened runtime validator — ArtifactKind field type checks'
       id: 'test-rt',
       runtime: {
         artifactLayout: {
-          global: [{ kind: 'skills', destSubpath: 'skills', prefix: 'gsd-', nesting: 'flat', recursive: true, converter: 'convertClaudeCommandToKiloSkill' }],
+          global: [{ kind: 'skills', destSubpath: 'skills', prefix: 'msd-', nesting: 'flat', recursive: true, converter: 'convertClaudeCommandToKiloSkill' }],
           local: [],
         },
       },
@@ -4470,7 +4470,7 @@ describe('ADR-857 phase 5e: validateArtifactKindEntry — ConverterName enum (FA
       kind: 'skills',
       destSubpath: 'skills',
       nesting: 'flat',
-      prefix: 'gsd-',
+      prefix: 'msd-',
       recursive: false,
       converter: null,
       ...overrides,
@@ -4553,7 +4553,7 @@ describe('ADR-857 phase 5e: validateArtifactKindEntry — ConverterName enum (FA
             kind: 'skills',
             destSubpath: 'skills',
             nesting: 'flat',
-            prefix: 'gsd-',
+            prefix: 'msd-',
             recursive: false,
             converter: 'convertClaudeCommandToUnknownRuntime',
           }],
@@ -5038,7 +5038,7 @@ describe('duplicate-producer invariant — same artifact same point (Issue #1123
     const capA = makeFeatureCap({
       id: 'dup-a',
       skills: ['dup-a-skill'],
-      agents: ['gsd-dup-a-agent'],
+      agents: ['msd-dup-a-agent'],
       config: {},
       steps: [
         {
@@ -5055,7 +5055,7 @@ describe('duplicate-producer invariant — same artifact same point (Issue #1123
     const capB = makeFeatureCap({
       id: 'dup-b',
       skills: ['dup-b-skill'],
-      agents: ['gsd-dup-b-agent'],
+      agents: ['msd-dup-b-agent'],
       config: {},
       steps: [
         {
@@ -5098,7 +5098,7 @@ describe('duplicate-producer invariant — same artifact same point (Issue #1123
     const capDiffA = makeFeatureCap({
       id: 'diff-a',
       skills: ['diff-a-skill'],
-      agents: ['gsd-diff-a-agent'],
+      agents: ['msd-diff-a-agent'],
       config: {},
       steps: [
         {
@@ -5115,7 +5115,7 @@ describe('duplicate-producer invariant — same artifact same point (Issue #1123
     const capDiffB = makeFeatureCap({
       id: 'diff-b',
       skills: ['diff-b-skill'],
-      agents: ['gsd-diff-b-agent'],
+      agents: ['msd-diff-b-agent'],
       config: {},
       steps: [
         {
@@ -5152,8 +5152,8 @@ describe('#1196 — discuss loop wiring + wired-point guard', () => {
         'HOST_LOOP_FILES must be an array',
       );
       assert.ok(
-        HOST_LOOP_FILES.includes('gsd-core/workflows/discuss-phase.md'),
-        `HOST_LOOP_FILES must include 'gsd-core/workflows/discuss-phase.md'. Got: ${JSON.stringify(HOST_LOOP_FILES)}`,
+        HOST_LOOP_FILES.includes('msd-core/workflows/discuss-phase.md'),
+        `HOST_LOOP_FILES must include 'msd-core/workflows/discuss-phase.md'. Got: ${JSON.stringify(HOST_LOOP_FILES)}`,
       );
     });
 
@@ -5293,8 +5293,8 @@ describe('#1196 — discuss loop wiring + wired-point guard', () => {
         `execute:wave:pre must dispatch step hooks before executor spawning. Errors: ${errs.join('; ')}`,
       );
 
-      const workflow = fs.readFileSync(path.join(ROOT, 'gsd-core', 'workflows', 'execute-phase.md'), 'utf8');
-      const wavePre = workflow.indexOf('WAVE_PRE_HOOKS_JSON=$(gsd_run loop render-hooks execute:wave:pre --raw)');
+      const workflow = fs.readFileSync(path.join(ROOT, 'msd-core', 'workflows', 'execute-phase.md'), 'utf8');
+      const wavePre = workflow.indexOf('WAVE_PRE_HOOKS_JSON=$(msd_run loop render-hooks execute:wave:pre --raw)');
       const stepDispatch = workflow.indexOf('**Step dispatch:**', wavePre);
       const executorSpawn = workflow.indexOf('3. **Spawn executor agents:**', wavePre);
       assert.ok(
@@ -5495,14 +5495,14 @@ describe('#1196 — discuss loop wiring + wired-point guard', () => {
 
   describe('coveredKindsInRegion: dispatch-text kind coverage (#3606)', () => {
     test('deferral line without a kind discriminator covers every kind', () => {
-      const region = 'Apply each entry in `activeHooks` per @gsd-core/references/loop-hook-dispatch.md\n';
+      const region = 'Apply each entry in `activeHooks` per @msd-core/references/loop-hook-dispatch.md\n';
       const { coveredKindsInRegion } = require('../scripts/gen-loop-host-contract.cjs');
       assert.deepEqual([...coveredKindsInRegion(region)].sort(), ['contribution', 'gate', 'step']);
     });
 
     test('deferral line naming one kind covers only that kind', () => {
       const { coveredKindsInRegion } = require('../scripts/gen-loop-host-contract.cjs');
-      const region = 'Dispatch `kind == "step"` hooks per @gsd-core/references/loop-hook-dispatch.md.\n';
+      const region = 'Dispatch `kind == "step"` hooks per @msd-core/references/loop-hook-dispatch.md.\n';
       assert.deepEqual([...coveredKindsInRegion(region)], ['step']);
     });
 
@@ -5526,7 +5526,7 @@ describe('#1196 — discuss loop wiring + wired-point guard', () => {
 
     test('CRLF input yields the same verdicts as LF', () => {
       const { coveredKindsInRegion } = require('../scripts/gen-loop-host-contract.cjs');
-      const lf = 'per @gsd-core/references/loop-hook-dispatch.md\n`kind == "gate"` unconditional\n';
+      const lf = 'per @msd-core/references/loop-hook-dispatch.md\n`kind == "gate"` unconditional\n';
       const crlf = lf.replace(/\n/g, '\r\n');
       assert.deepEqual([...coveredKindsInRegion(crlf)].sort(), [...coveredKindsInRegion(lf)].sort());
     });
@@ -5534,10 +5534,10 @@ describe('#1196 — discuss loop wiring + wired-point guard', () => {
     test('scanWiredKinds accumulates per-point unions across multiple call sites', () => {
       const { scanWiredKinds } = require('../scripts/gen-loop-host-contract.cjs');
       const text = [
-        'X=$(gsd_run loop render-hooks verify:post --raw)',
+        'X=$(msd_run loop render-hooks verify:post --raw)',
         '**For each active entry where `kind == "gate"`**',
-        'Y=$(gsd_run loop render-hooks verify:post --raw)',
-        'Dispatch `kind == "step"` hooks per @gsd-core/references/loop-hook-dispatch.md.',
+        'Y=$(msd_run loop render-hooks verify:post --raw)',
+        'Dispatch `kind == "step"` hooks per @msd-core/references/loop-hook-dispatch.md.',
         '',
       ].join('\n');
       const m = scanWiredKinds(text);
@@ -5568,14 +5568,14 @@ describe('#1196 — discuss loop wiring + wired-point guard', () => {
 
     test('a deferral sentence keeps its credit when the NEXT sentence specializes (segment split)', () => {
       const { coveredKindsInRegion } = require('../scripts/gen-loop-host-contract.cjs');
-      const region = 'Dispatch `kind == "step"` hooks per @gsd-core/references/loop-hook-dispatch.md. `ref.skill == "code-review"`:\n';
+      const region = 'Dispatch `kind == "step"` hooks per @msd-core/references/loop-hook-dispatch.md. `ref.skill == "code-review"`:\n';
       assert.deepEqual([...coveredKindsInRegion(region)], ['step'],
         'the generic deferral and the one-hook specialization are separate sentences');
     });
 
     test('a deferral path with a period (loop-hook-dispatch.md) is not split into segments', () => {
       const { coveredKindsInRegion } = require('../scripts/gen-loop-host-contract.cjs');
-      const region = 'Apply each entry per @~/.claude/gsd-core/references/loop-hook-dispatch.md\n';
+      const region = 'Apply each entry per @~/.claude/msd-core/references/loop-hook-dispatch.md\n';
       assert.deepEqual([...coveredKindsInRegion(region)].sort(), ['contribution', 'gate', 'step'],
         'the .md inside the deferral path is not a sentence boundary');
     });
@@ -5599,7 +5599,7 @@ describe('#1196 — discuss loop wiring + wired-point guard', () => {
 
     test('HOOK_KINDS vocabulary parity: scanner kinds match the validator group->kind mapping', () => {
       const { HOOK_KINDS } = require('../scripts/gen-loop-host-contract.cjs');
-      const { HOOK_GROUP_KINDS } = require('../gsd-core/bin/lib/capability-validator.cjs');
+      const { HOOK_GROUP_KINDS } = require('../msd-core/bin/lib/capability-validator.cjs');
       assert.deepEqual(
         [...HOOK_KINDS].sort(),
         Object.values(HOOK_GROUP_KINDS).sort(),
@@ -5611,9 +5611,9 @@ describe('#1196 — discuss loop wiring + wired-point guard', () => {
   // ─── Anti-pattern parity guards ──────────────────────────────────────────────
 
   describe('Anti-pattern parity: host-file set has a single source of truth', () => {
-    test('every STEP_WORKFLOWS entry file exists on disk and contains a gsd:loop-host marker', () => {
+    test('every STEP_WORKFLOWS entry file exists on disk and contains a msd:loop-host marker', () => {
       for (const { file, step } of STEP_WORKFLOWS) {
-        const absPath = path.join(ROOT, 'gsd-core', 'workflows', file);
+        const absPath = path.join(ROOT, 'msd-core', 'workflows', file);
         assert.ok(
           fs.existsSync(absPath),
           `STEP_WORKFLOWS entry ${file} (step: ${step}) does not exist on disk at ${absPath}`,
@@ -5621,16 +5621,16 @@ describe('#1196 — discuss loop wiring + wired-point guard', () => {
         const content = fs.readFileSync(absPath, 'utf8');
         assert.match(
           content,
-          /<!--\s*gsd:loop-host/,
-          `${file} (step: ${step}) is listed in STEP_WORKFLOWS but lacks a gsd:loop-host marker`,
+          /<!--\s*msd:loop-host/,
+          `${file} (step: ${step}) is listed in STEP_WORKFLOWS but lacks a msd:loop-host marker`,
         );
       }
     });
 
     test('HOST_LOOP_FILES matches STEP_WORKFLOWS rows and auxiliary hosts', () => {
       const expectedFromStepWorkflows = STEP_WORKFLOWS.flatMap(({ file, auxiliaryHosts = [] }) => [
-        'gsd-core/workflows/' + file,
-        ...auxiliaryHosts.map((host) => 'gsd-core/workflows/' + host.file),
+        'msd-core/workflows/' + file,
+        ...auxiliaryHosts.map((host) => 'msd-core/workflows/' + host.file),
       ]);
       assert.deepEqual(
         HOST_LOOP_FILES,
@@ -5639,8 +5639,8 @@ describe('#1196 — discuss loop wiring + wired-point guard', () => {
       );
     });
 
-    test('every workflow file carrying a gsd:loop-host marker is present in STEP_WORKFLOWS', () => {
-      const workflowsDir = path.join(ROOT, 'gsd-core', 'workflows');
+    test('every workflow file carrying a msd:loop-host marker is present in STEP_WORKFLOWS', () => {
+      const workflowsDir = path.join(ROOT, 'msd-core', 'workflows');
 
       // Find all .md files in workflows dir (non-recursive — top-level only, subdirs are mode files)
       const allMdFiles = fs.readdirSync(workflowsDir)
@@ -5653,14 +5653,14 @@ describe('#1196 — discuss loop wiring + wired-point guard', () => {
       for (const mdFile of allMdFiles) {
         const absPath = path.join(workflowsDir, mdFile);
         const content = fs.readFileSync(absPath, 'utf8');
-        if (/<!--\s*gsd:loop-host/.test(content) && !stepWorkflowFiles.has(mdFile)) {
+        if (/<!--\s*msd:loop-host/.test(content) && !stepWorkflowFiles.has(mdFile)) {
           missingFromStepWorkflows.push(mdFile);
         }
       }
 
       assert.deepEqual(
         missingFromStepWorkflows, [],
-        `These workflow files have a gsd:loop-host marker but are absent from STEP_WORKFLOWS: ` +
+        `These workflow files have a msd:loop-host marker but are absent from STEP_WORKFLOWS: ` +
         `${missingFromStepWorkflows.join(', ')}. Add them to STEP_WORKFLOWS in scripts/gen-loop-host-contract.cjs.`,
       );
     });
@@ -5701,9 +5701,9 @@ describe('#1196 — discuss loop wiring + wired-point guard', () => {
           fc.subarray(allPoints, { minLength: 0, maxLength: allPoints.length }),
           (subset) => {
             // Build a synthetic text containing one call site per point in the subset
-            const lines = subset.map((p) => `HOOKS_JSON=$(gsd_run loop render-hooks ${p} --raw)`);
+            const lines = subset.map((p) => `HOOKS_JSON=$(msd_run loop render-hooks ${p} --raw)`);
             // Add some noise to exercise robustness
-            const noise = ['# comment', 'echo hello', `gsd_run loop some-other-command`, ''];
+            const noise = ['# comment', 'echo hello', `msd_run loop some-other-command`, ''];
             const text = [...lines, ...noise].join('\n');
 
             const result = scanWiredPoints(text);
@@ -5727,7 +5727,7 @@ describe('#1196 — discuss loop wiring + wired-point guard', () => {
 
     test('NIT-02: scanWiredPoints does not match an incomplete occurrence (no point token after render-hooks)', () => {
       // A line with `loop render-hooks` but no following point token must not match
-      const incompleteText = 'HOOKS_JSON=$(gsd_run loop render-hooks\n)';
+      const incompleteText = 'HOOKS_JSON=$(msd_run loop render-hooks\n)';
       const result = scanWiredPoints(incompleteText);
       assert.strictEqual(
         result.size,
@@ -6010,7 +6010,7 @@ describe('activationKey validation', () => {
 
 // ─── ADR-1244 D2: validator extraction generative parity ──────────────────────
 //
-// The validator now lives in gsd-core/bin/lib/capability-validator.cjs and is
+// The validator now lives in msd-core/bin/lib/capability-validator.cjs and is
 // re-exported by the generator. These assertions guarantee the build-time
 // generator and the runtime overlay share ONE validator implementation — no
 // divergent copy can drift between them, because the generator re-exports the
@@ -6086,20 +6086,20 @@ describe('ADR-1244 D2: validator extraction generative parity', () => {
  *          accepted by isValidConfigKey (written by workflows) without being user-visible
  * #1747 — buildNewProjectConfig emits four search-provider keys (tavily_search, ref_search,
  *          perplexity, jina) that research-provider.cts consumes but were missing from
- *          VALID_CONFIG_KEYS, causing /gsd-settings unknown-key warnings on fresh projects
+ *          VALID_CONFIG_KEYS, causing /msd-settings unknown-key warnings on fresh projects
  */
 
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
-const { createTempProject, cleanup, runGsdTools } = require('./helpers.cjs');
+const { createTempProject, cleanup, runMsdTools } = require('./helpers.cjs');
 
 const {
   VALID_CONFIG_KEYS,
   isCentralConfigKey,
   isValidConfigKey,
-} = require('../gsd-core/bin/lib/config-schema.cjs');
+} = require('../msd-core/bin/lib/config-schema.cjs');
 
-const capabilityRegistry = require('../gsd-core/bin/lib/capability-registry.cjs');
+const capabilityRegistry = require('../msd-core/bin/lib/capability-registry.cjs');
 
 describe('VALID_CONFIG_KEYS correctness', () => {
   test('#2530: workflow._auto_chain_active must not be in VALID_CONFIG_KEYS (internal state)', () => {
@@ -6112,7 +6112,7 @@ describe('VALID_CONFIG_KEYS correctness', () => {
   test('#2531: hooks.workflow_guard must be in VALID_CONFIG_KEYS (used by hook, documented)', () => {
     assert.ok(
       VALID_CONFIG_KEYS.has('hooks.workflow_guard'),
-      'hooks.workflow_guard is read by gsd-workflow-guard.js hook and documented in CONFIGURATION.md'
+      'hooks.workflow_guard is read by msd-workflow-guard.js hook and documented in CONFIGURATION.md'
     );
   });
 
@@ -6132,7 +6132,7 @@ describe('VALID_CONFIG_KEYS correctness', () => {
   test('#2533: workflow.max_discuss_passes must be in VALID_CONFIG_KEYS (used in discuss-phase.md)', () => {
     assert.ok(
       VALID_CONFIG_KEYS.has('workflow.max_discuss_passes'),
-      'workflow.max_discuss_passes is read in discuss-phase.md via gsd-sdk query config-get'
+      'workflow.max_discuss_passes is read in discuss-phase.md via msd-sdk query config-get'
     );
   });
 
@@ -6155,7 +6155,7 @@ describe('VALID_CONFIG_KEYS correctness', () => {
 describe('#1747: new-project config emits only schema-recognized provider keys', () => {
   // buildNewProjectConfig emits seven search-provider availability flags and
   // research-provider.cts providerAvailability() consumes all seven, but only
-  // three were in VALID_CONFIG_KEYS → /gsd-settings warned on the four
+  // three were in VALID_CONFIG_KEYS → /msd-settings warned on the four
   // unregistered keys (tavily_search, ref_search, perplexity, jina) for every
   // freshly generated .planning/config.json.
 
@@ -6180,7 +6180,7 @@ describe('#1747: new-project config emits only schema-recognized provider keys',
     assert.deepStrictEqual(
       absent,
       [],
-      `These provider keys are emitted by buildNewProjectConfig and consumed by research-provider.cts but missing from VALID_CONFIG_KEYS:\n  ${absent.join('\n  ')}\n\nAdd them to gsd-core/bin/shared/config-schema.manifest.json (validKeys).`
+      `These provider keys are emitted by buildNewProjectConfig and consumed by research-provider.cts but missing from VALID_CONFIG_KEYS:\n  ${absent.join('\n  ')}\n\nAdd them to msd-core/bin/shared/config-schema.manifest.json (validKeys).`
     );
   });
 
@@ -6189,7 +6189,7 @@ describe('#1747: new-project config emits only schema-recognized provider keys',
     assert.deepStrictEqual(
       drifted,
       [],
-      `These research-provider config flags are not in VALID_CONFIG_KEYS — a fresh /gsd-new-project config would trigger an unknown-key warning under /gsd-settings:\n  ${drifted.join('\n  ')}\n\nWhen you add a provider to providerAvailability() in src/research-provider.cts, also register its config key in gsd-core/bin/shared/config-schema.manifest.json.`
+      `These research-provider config flags are not in VALID_CONFIG_KEYS — a fresh /msd-new-project config would trigger an unknown-key warning under /msd-settings:\n  ${drifted.join('\n  ')}\n\nWhen you add a provider to providerAvailability() in src/research-provider.cts, also register its config key in msd-core/bin/shared/config-schema.manifest.json.`
     );
   });
 });
@@ -6214,7 +6214,7 @@ describe('CONFIG_KEY_SUGGESTIONS migration hints (#2535)', () => {
     tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
 
-    const result = runGsdTools(['config-set', 'sub_repos', '[]'], tmpDir);
+    const result = runMsdTools(['config-set', 'sub_repos', '[]'], tmpDir);
     assert.ok(!result.success, 'config-set sub_repos should fail');
     const combined = result.error + result.output;
     assert.ok(
@@ -6227,7 +6227,7 @@ describe('CONFIG_KEY_SUGGESTIONS migration hints (#2535)', () => {
     tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
 
-    const result = runGsdTools(['config-set', 'plan_checker', 'true'], tmpDir);
+    const result = runMsdTools(['config-set', 'plan_checker', 'true'], tmpDir);
     assert.ok(!result.success, 'config-set plan_checker should fail');
     const combined = result.error + result.output;
     assert.ok(
@@ -6241,31 +6241,31 @@ describe('CONFIG_KEY_SUGGESTIONS migration hints (#2535)', () => {
 
 
 // ────────────────────────────────────────────────────────────────────────
-// Folded from tests/bug-2851-workflow-bare-gsd-tools.test.cjs — consolidation epic #1969 (B3 #1972)
+// Folded from tests/bug-2851-workflow-bare-msd-tools.test.cjs — consolidation epic #1969 (B3 #1972)
 // ────────────────────────────────────────────────────────────────────────
 {
   const { describe: __foldDescribe } = require('node:test');
-  __foldDescribe("folded:bug-2851-workflow-bare-gsd-tools (consolidation epic #1969 B3 #1972)", () => {
+  __foldDescribe("folded:bug-2851-workflow-bare-msd-tools (consolidation epic #1969 B3 #1972)", () => {
 /**
- * Bug #2851: plan-phase.md §13e calls bare `gsd-tools` — incomplete fix of #2245
+ * Bug #2851: plan-phase.md §13e calls bare `msd-tools` — incomplete fix of #2245
  *
- * Workflow bodies should not call `gsd-tools` as an unguarded bare command.
+ * Workflow bodies should not call `msd-tools` as an unguarded bare command.
  * Use the resolver snippets for SDK calls, or an explicit local CJS path when
  * a command intentionally targets the checked-in legacy script:
  *
- *   node "$HOME/.claude/gsd-core/bin/gsd-tools.cjs" <subcommand> [args]
+ *   node "$HOME/.claude/msd-core/bin/msd-tools.cjs" <subcommand> [args]
  *
- * As of #621, the §13e gap-analysis call uses the `gsd_run` launcher (the
+ * As of #621, the §13e gap-analysis call uses the `msd_run` launcher (the
  * canonical resolvable form) instead of the absolute-$HOME path above.
- * Both forms are resolvable; `gsd_run` is now the preferred canonical form.
+ * Both forms are resolvable; `msd_run` is now the preferred canonical form.
  *
- * Some workflow markdown files leaked the bare `gsd-tools <subcommand>` form,
+ * Some workflow markdown files leaked the bare `msd-tools <subcommand>` form,
  * which fails with `command not found` at runtime.
  *
- * This test parses every markdown file in gsd-core/workflows/ structurally:
+ * This test parses every markdown file in msd-core/workflows/ structurally:
  * it tokenizes the content into fenced code blocks, then on each shell-block
- * line checks whether `gsd-tools` appears as a bare command (not preceded by
- * `node `, not part of the filename `gsd-tools.cjs`, not inside a comment).
+ * line checks whether `msd-tools` appears as a bare command (not preceded by
+ * `node `, not part of the filename `msd-tools.cjs`, not inside a comment).
  *
  * Per project rule: this test does NOT use grep/regex .includes() on raw file
  * content as the assertion surface. Instead, it splits into code-fenced blocks
@@ -6278,7 +6278,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const WORKFLOWS_DIR = path.join(__dirname, '..', 'gsd-core', 'workflows');
+const WORKFLOWS_DIR = path.join(__dirname, '..', 'msd-core', 'workflows');
 
 /**
  * Extract shell-fenced code blocks from a markdown file.
@@ -6289,7 +6289,7 @@ function extractShellBlocks(content) {
   // #4489: CRLF-safe split (mirrors src/text-lines.cts's splitLines() and the
   // fixed sibling copy in tests/runtime-launcher-parity.test.cjs:221) — a bare
   // '\n' split leaves a trailing \r on every line on a CRLF checkout, which
-  // reaches lineHasBareGsdTools' whitespace tokenizer below.
+  // reaches lineHasBareMsdTools' whitespace tokenizer below.
   const allLines = content.split(/\r?\n/);
   const blocks = [];
   let inBlock = false;
@@ -6324,10 +6324,10 @@ function extractShellBlocks(content) {
 }
 
 /**
- * Check a single shell-block line for a bare `gsd-tools` command-position token.
+ * Check a single shell-block line for a bare `msd-tools` command-position token.
  * Returns true if the line is a violation.
  */
-function lineHasBareGsdTools(line) {
+function lineHasBareMsdTools(line) {
   // Strip leading whitespace and any prompt prefix ($ , > , # )
   let l = line.replace(/^\s*[$>]\s*/, '');
   // Skip pure comment lines
@@ -6341,7 +6341,7 @@ function lineHasBareGsdTools(line) {
 
   // Unwrap command-substitution forms so the substituted command is in
   // command position. `$(cmd …)` and `` `cmd …` `` both run the inner string
-  // as a fresh command, so a bare `gsd-tools` inside them is just as broken
+  // as a fresh command, so a bare `msd-tools` inside them is just as broken
   // as one at the start of the line. Iterate until stable for nested forms.
   let prev;
   do {
@@ -6350,14 +6350,14 @@ function lineHasBareGsdTools(line) {
   } while (l !== prev);
 
   // Tokenize on whitespace, semicolons, pipes, and && / ||
-  // Then walk tokens — a violation is a token that starts with `gsd-tools`
-  // followed by a word boundary (so `gsd-tools.cjs` does NOT match), and the
+  // Then walk tokens — a violation is a token that starts with `msd-tools`
+  // followed by a word boundary (so `msd-tools.cjs` does NOT match), and the
   // preceding token is NOT `node`.
   const segments = l.split(/(?:\s*(?:&&|\|\||;|\|)\s*)/);
   for (const seg of segments) {
     const tokens = seg.trim().split(/\s+/).filter(Boolean);
     if (tokens.length === 0) continue;
-    // Skip env var assignments at the start (FOO=bar gsd-tools …, tmp=1 gsd-tools …).
+    // Skip env var assignments at the start (FOO=bar msd-tools …, tmp=1 msd-tools …).
     // POSIX shell variable names are [A-Za-z_][A-Za-z0-9_]*; lowercase is valid.
     let cmdIdx = 0;
     while (cmdIdx < tokens.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(tokens[cmdIdx])) {
@@ -6365,8 +6365,8 @@ function lineHasBareGsdTools(line) {
     }
     if (cmdIdx >= tokens.length) continue;
     const cmd = tokens[cmdIdx];
-    // Match `gsd-tools` exactly (no extension), as command position.
-    if (cmd === 'gsd-tools') return true;
+    // Match `msd-tools` exactly (no extension), as command position.
+    if (cmd === 'msd-tools') return true;
   }
   return false;
 }
@@ -6408,9 +6408,9 @@ describe('bug #4489: extractShellBlocks is CRLF-safe (sibling of #4409)', () => 
   });
 });
 
-describe('bug #1041: agent files must not call bare gsd-tools (all-runtime resolver)', () => {
-  test('no agents/gsd-*.md file contains a bare gsd-tools command', () => {
-    const files = fs.readdirSync(AGENTS_DIR).filter((f) => f.startsWith('gsd-') && f.endsWith('.md'));
+describe('bug #1041: agent files must not call bare msd-tools (all-runtime resolver)', () => {
+  test('no agents/msd-*.md file contains a bare msd-tools command', () => {
+    const files = fs.readdirSync(AGENTS_DIR).filter((f) => f.startsWith('msd-') && f.endsWith('.md'));
     assert.ok(files.length > 0, 'expected agent files to exist');
 
     const violations = [];
@@ -6420,7 +6420,7 @@ describe('bug #1041: agent files must not call bare gsd-tools (all-runtime resol
       const blocks = extractShellBlocks(content);
       for (const blk of blocks) {
         for (let i = 0; i < blk.lines.length; i++) {
-          if (lineHasBareGsdTools(blk.lines[i])) {
+          if (lineHasBareMsdTools(blk.lines[i])) {
             violations.push(`${f}:${blk.startLine + i}: ${blk.lines[i].trim()}`);
           }
         }
@@ -6430,15 +6430,15 @@ describe('bug #1041: agent files must not call bare gsd-tools (all-runtime resol
     assert.deepStrictEqual(
       violations,
       [],
-      'Bare `gsd-tools` invocations found in agent shell blocks. ' +
-        'Inject the runtime-launcher preamble (_runtime-launcher.snippet.sh) and use `gsd_run` instead.\n' +
+      'Bare `msd-tools` invocations found in agent shell blocks. ' +
+        'Inject the runtime-launcher preamble (_runtime-launcher.snippet.sh) and use `msd_run` instead.\n' +
         violations.join('\n'),
     );
   });
 });
 
-describe('bug-2851: workflow files must not call bare `gsd-tools` (#2245 sweep regression)', () => {
-  test('no gsd-core/workflows/*.md file contains a bare gsd-tools command', () => {
+describe('bug-2851: workflow files must not call bare `msd-tools` (#2245 sweep regression)', () => {
+  test('no msd-core/workflows/*.md file contains a bare msd-tools command', () => {
     const files = fs.readdirSync(WORKFLOWS_DIR).filter((f) => f.endsWith('.md'));
     assert.ok(files.length > 0, 'expected workflow files to exist');
 
@@ -6449,7 +6449,7 @@ describe('bug-2851: workflow files must not call bare `gsd-tools` (#2245 sweep r
       const blocks = extractShellBlocks(content);
       for (const blk of blocks) {
         for (let i = 0; i < blk.lines.length; i++) {
-          if (lineHasBareGsdTools(blk.lines[i])) {
+          if (lineHasBareMsdTools(blk.lines[i])) {
             violations.push(`${f}:${blk.startLine + i}: ${blk.lines[i].trim()}`);
           }
         }
@@ -6459,28 +6459,28 @@ describe('bug-2851: workflow files must not call bare `gsd-tools` (#2245 sweep r
     assert.deepStrictEqual(
       violations,
       [],
-      'Bare `gsd-tools` invocations found in workflow shell blocks. ' +
-        'Use a resolver snippet or `node "$HOME/.claude/gsd-core/bin/gsd-tools.cjs" <subcommand>` instead.\n' +
+      'Bare `msd-tools` invocations found in workflow shell blocks. ' +
+        'Use a resolver snippet or `node "$HOME/.claude/msd-core/bin/msd-tools.cjs" <subcommand>` instead.\n' +
         violations.join('\n'),
     );
   });
 
-  test('plan-phase.md §13e gap-analysis dispatches via gsd_run loop render-hooks plan:post (ADR-857 capability gate, #621)', () => {
+  test('plan-phase.md §13e gap-analysis dispatches via msd_run loop render-hooks plan:post (ADR-857 capability gate, #621)', () => {
     const planPhase = fs.readFileSync(path.join(WORKFLOWS_DIR, 'plan-phase.md'), 'utf-8');
     const blocks = extractShellBlocks(planPhase);
     let foundPlanPostDispatch = false;
     for (const blk of blocks) {
       for (const line of blk.lines) {
-        if (/gsd_run\s+loop\s+render-hooks\s+plan:post\s+--raw/.test(line) && !/^\s*#/.test(line)) {
+        if (/msd_run\s+loop\s+render-hooks\s+plan:post\s+--raw/.test(line) && !/^\s*#/.test(line)) {
           foundPlanPostDispatch = true;
         }
       }
     }
     assert.ok(
       foundPlanPostDispatch,
-      'expected plan-phase.md §13e to dispatch gsd_run loop render-hooks plan:post --raw (gap-analysis moved to capability gate plan:post in ADR-857 migration)',
+      'expected plan-phase.md §13e to dispatch msd_run loop render-hooks plan:post --raw (gap-analysis moved to capability gate plan:post in ADR-857 migration)',
     );
-    const registry = require('../gsd-core/bin/lib/capability-registry.cjs');
+    const registry = require('../msd-core/bin/lib/capability-registry.cjs');
     const planPostPoint = (registry.byLoopPoint || {})['plan:post'] || {};
     const gates = planPostPoint.gates || [];
     const gapAnalysisGate = gates.find((g) => g.capId === 'gap-analysis');
@@ -6527,7 +6527,7 @@ describe('bug-2851: workflow files must not call bare `gsd-tools` (#2245 sweep r
 
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
-const { createTempProject, cleanup, runGsdTools } = require('./helpers.cjs');
+const { createTempProject, cleanup, runMsdTools } = require('./helpers.cjs');
 
 // ─── Registry canary ──────────────────────────────────────────────────────────
 // Verify the capability registry's declared .values for workflow.security_block_on
@@ -6539,7 +6539,7 @@ describe('fix-1628: registry canary — capability registry declares the canonic
     // Load the capability registry as a module (behavioral call, not source grep).
     // The registry IS the source of truth: config.cts reads from it at runtime.
     // This assertion guards against the registry entry being gutted or values removed.
-    const { configSchema } = require('../gsd-core/bin/lib/capability-registry.cjs');
+    const { configSchema } = require('../msd-core/bin/lib/capability-registry.cjs');
     const entry = configSchema['workflow.security_block_on'];
     assert.ok(entry, 'capability registry must have an entry for workflow.security_block_on');
     assert.ok(Array.isArray(entry.values), 'registry entry must have a .values array');
@@ -6564,7 +6564,7 @@ describe('fix-1628: workflow.security_block_on enum validation', () => {
     test(`config-set workflow.security_block_on=${v} is ACCEPTED`, (t) => {
       const tmpDir = createTempProject();
       t.after(() => cleanup(tmpDir));
-      const result = runGsdTools(
+      const result = runMsdTools(
         ['config-set', 'workflow.security_block_on', v],
         tmpDir
       );
@@ -6583,7 +6583,7 @@ describe('fix-1628: workflow.security_block_on enum validation', () => {
     test(`config-set workflow.security_block_on=${JSON.stringify(v)} is REJECTED`, (t) => {
       const tmpDir = createTempProject();
       t.after(() => cleanup(tmpDir));
-      const result = runGsdTools(
+      const result = runMsdTools(
         ['config-set', 'workflow.security_block_on', v],
         tmpDir
       );
@@ -6617,7 +6617,7 @@ describe('fix-1628: workflow.security_block_on rejects JSON-parsed non-string in
     test(`config-set workflow.security_block_on=${label} is REJECTED`, (t) => {
       const tmpDir = createTempProject();
       t.after(() => cleanup(tmpDir));
-      const result = runGsdTools(
+      const result = runMsdTools(
         ['config-set', 'workflow.security_block_on', val],
         tmpDir
       );
@@ -6646,7 +6646,7 @@ describe('fix-1628: workflow.security_asvs_level range validation', () => {
     test(`config-set workflow.security_asvs_level=${n} is ACCEPTED`, (t) => {
       const tmpDir = createTempProject();
       t.after(() => cleanup(tmpDir));
-      const result = runGsdTools(
+      const result = runMsdTools(
         ['config-set', 'workflow.security_asvs_level', String(n)],
         tmpDir
       );
@@ -6665,7 +6665,7 @@ describe('fix-1628: workflow.security_asvs_level range validation', () => {
     test(`config-set workflow.security_asvs_level=${label} is REJECTED`, (t) => {
       const tmpDir = createTempProject();
       t.after(() => cleanup(tmpDir));
-      const result = runGsdTools(
+      const result = runMsdTools(
         ['config-set', 'workflow.security_asvs_level', val],
         tmpDir
       );
@@ -6718,7 +6718,7 @@ for (const { key, member } of ENUM_KEYS) {
       const tmpDir = createTempProject();
       t.after(() => cleanup(tmpDir));
       const val = `["${member}"]`;
-      const result = runGsdTools(['config-set', key, val], tmpDir);
+      const result = runMsdTools(['config-set', key, val], tmpDir);
       assert.ok(
         !result.success,
         [
@@ -6734,7 +6734,7 @@ for (const { key, member } of ENUM_KEYS) {
       const tmpDir = createTempProject();
       t.after(() => cleanup(tmpDir));
       const val = '{"x":1}';
-      const result = runGsdTools(['config-set', key, val], tmpDir);
+      const result = runMsdTools(['config-set', key, val], tmpDir);
       assert.ok(
         !result.success,
         [
@@ -6749,7 +6749,7 @@ for (const { key, member } of ENUM_KEYS) {
     test(`"${member}" (plain valid string) is ACCEPTED`, (t) => {
       const tmpDir = createTempProject();
       t.after(() => cleanup(tmpDir));
-      const result = runGsdTools(['config-set', key, member], tmpDir);
+      const result = runMsdTools(['config-set', key, member], tmpDir);
       assert.ok(
         result.success,
         [
@@ -6771,7 +6771,7 @@ describe('fix-1628 capability validation: workflow.code_review_depth (enum)', ()
     test(`config-set workflow.code_review_depth=${v} is ACCEPTED`, (t) => {
       const tmpDir = createTempProject();
       t.after(() => cleanup(tmpDir));
-      const result = runGsdTools(['config-set', 'workflow.code_review_depth', v], tmpDir);
+      const result = runMsdTools(['config-set', 'workflow.code_review_depth', v], tmpDir);
       assert.ok(
         result.success,
         [
@@ -6786,7 +6786,7 @@ describe('fix-1628 capability validation: workflow.code_review_depth (enum)', ()
   test('config-set workflow.code_review_depth=["standard"] (JSON array bypass) is REJECTED', (t) => {
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
-    const result = runGsdTools(['config-set', 'workflow.code_review_depth', '["standard"]'], tmpDir);
+    const result = runMsdTools(['config-set', 'workflow.code_review_depth', '["standard"]'], tmpDir);
     assert.ok(
       !result.success,
       [
@@ -6800,7 +6800,7 @@ describe('fix-1628 capability validation: workflow.code_review_depth (enum)', ()
   test('config-set workflow.code_review_depth=garbage is REJECTED', (t) => {
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
-    const result = runGsdTools(['config-set', 'workflow.code_review_depth', 'garbage'], tmpDir);
+    const result = runMsdTools(['config-set', 'workflow.code_review_depth', 'garbage'], tmpDir);
     assert.ok(
       !result.success,
       [
@@ -6821,7 +6821,7 @@ describe('fix-1628 capability validation: mempalace.memory_mode (enum)', () => {
     test(`config-set mempalace.memory_mode=${v} is ACCEPTED`, (t) => {
       const tmpDir = createTempProject();
       t.after(() => cleanup(tmpDir));
-      const result = runGsdTools(['config-set', 'mempalace.memory_mode', v], tmpDir);
+      const result = runMsdTools(['config-set', 'mempalace.memory_mode', v], tmpDir);
       assert.ok(
         result.success,
         [
@@ -6836,7 +6836,7 @@ describe('fix-1628 capability validation: mempalace.memory_mode (enum)', () => {
   test('config-set mempalace.memory_mode=["augment"] (JSON array bypass) is REJECTED', (t) => {
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
-    const result = runGsdTools(['config-set', 'mempalace.memory_mode', '["augment"]'], tmpDir);
+    const result = runMsdTools(['config-set', 'mempalace.memory_mode', '["augment"]'], tmpDir);
     assert.ok(
       !result.success,
       [
@@ -6850,7 +6850,7 @@ describe('fix-1628 capability validation: mempalace.memory_mode (enum)', () => {
   test('config-set mempalace.memory_mode=garbage is REJECTED', (t) => {
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
-    const result = runGsdTools(['config-set', 'mempalace.memory_mode', 'garbage'], tmpDir);
+    const result = runMsdTools(['config-set', 'mempalace.memory_mode', 'garbage'], tmpDir);
     assert.ok(
       !result.success,
       [
@@ -6866,7 +6866,7 @@ describe('fix-1628 capability validation: mempalace.memory_mode (enum)', () => {
 //
 // memory_mode is an instruction-only contract: `augment`/`kg_backend`/`replace`
 // change how the mempalace recall/capture/curator markdown tells the agent to
-// treat the palace vs. GSD native memory. There is no code branch to unit-test,
+// treat the palace vs. MSD native memory. There is no code branch to unit-test,
 // so the governed surface IS the instruction text across five parallel surfaces
 // plus the capability schema. This block asserts (a) every mode is named with
 // distinct, non-forward-declared routing, and (b) the parallel surfaces stay in
@@ -6881,9 +6881,9 @@ describe('#2007 mempalace.memory_mode routing contract (instruction surfaces)', 
   const SURFACES = [
     'capabilities/mempalace/fragments/recall-discuss.md',
     'capabilities/mempalace/fragments/capture-problems.md',
-    'commands/gsd/mempalace-recall.md',
-    'commands/gsd/mempalace-capture.md',
-    'agents/gsd-mempalace-curator.md',
+    'commands/msd/mempalace-recall.md',
+    'commands/msd/mempalace-capture.md',
+    'agents/msd-mempalace-curator.md',
   ];
 
   // Retired forward-declaration hedges — the presence of any one means a surface
@@ -6980,7 +6980,7 @@ describe('fix-1628 capability validation: workflow.tdd_mode (boolean)', () => {
   test('config-set workflow.tdd_mode=true is ACCEPTED', (t) => {
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
-    const result = runGsdTools(['config-set', 'workflow.tdd_mode', 'true'], tmpDir);
+    const result = runMsdTools(['config-set', 'workflow.tdd_mode', 'true'], tmpDir);
     assert.ok(
       result.success,
       [
@@ -6994,7 +6994,7 @@ describe('fix-1628 capability validation: workflow.tdd_mode (boolean)', () => {
   test('config-set workflow.tdd_mode=false is ACCEPTED', (t) => {
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
-    const result = runGsdTools(['config-set', 'workflow.tdd_mode', 'false'], tmpDir);
+    const result = runMsdTools(['config-set', 'workflow.tdd_mode', 'false'], tmpDir);
     assert.ok(
       result.success,
       [
@@ -7008,7 +7008,7 @@ describe('fix-1628 capability validation: workflow.tdd_mode (boolean)', () => {
   test('config-set workflow.tdd_mode=["true"] (JSON array bypass) is REJECTED', (t) => {
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
-    const result = runGsdTools(['config-set', 'workflow.tdd_mode', '["true"]'], tmpDir);
+    const result = runMsdTools(['config-set', 'workflow.tdd_mode', '["true"]'], tmpDir);
     assert.ok(
       !result.success,
       [
@@ -7022,7 +7022,7 @@ describe('fix-1628 capability validation: workflow.tdd_mode (boolean)', () => {
   test('config-set workflow.tdd_mode={"x":1} (JSON object) is REJECTED', (t) => {
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
-    const result = runGsdTools(['config-set', 'workflow.tdd_mode', '{"x":1}'], tmpDir);
+    const result = runMsdTools(['config-set', 'workflow.tdd_mode', '{"x":1}'], tmpDir);
     assert.ok(
       !result.success,
       [
@@ -7036,7 +7036,7 @@ describe('fix-1628 capability validation: workflow.tdd_mode (boolean)', () => {
   test('config-set workflow.tdd_mode=maybe (non-boolean string) is REJECTED', (t) => {
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
-    const result = runGsdTools(['config-set', 'workflow.tdd_mode', 'maybe'], tmpDir);
+    const result = runMsdTools(['config-set', 'workflow.tdd_mode', 'maybe'], tmpDir);
     assert.ok(
       !result.success,
       [
@@ -7050,7 +7050,7 @@ describe('fix-1628 capability validation: workflow.tdd_mode (boolean)', () => {
   test('config-set workflow.tdd_mode=1 (numeric 1 coerces to number, not boolean) is REJECTED', (t) => {
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
-    const result = runGsdTools(['config-set', 'workflow.tdd_mode', '1'], tmpDir);
+    const result = runMsdTools(['config-set', 'workflow.tdd_mode', '1'], tmpDir);
     assert.ok(
       !result.success,
       [
@@ -7068,7 +7068,7 @@ describe('fix-1628 capability validation: graphify.enabled (boolean)', () => {
   test('config-set graphify.enabled=true is ACCEPTED', (t) => {
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
-    const result = runGsdTools(['config-set', 'graphify.enabled', 'true'], tmpDir);
+    const result = runMsdTools(['config-set', 'graphify.enabled', 'true'], tmpDir);
     assert.ok(
       result.success,
       [
@@ -7082,7 +7082,7 @@ describe('fix-1628 capability validation: graphify.enabled (boolean)', () => {
   test('config-set graphify.enabled=false is ACCEPTED', (t) => {
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
-    const result = runGsdTools(['config-set', 'graphify.enabled', 'false'], tmpDir);
+    const result = runMsdTools(['config-set', 'graphify.enabled', 'false'], tmpDir);
     assert.ok(
       result.success,
       [
@@ -7096,7 +7096,7 @@ describe('fix-1628 capability validation: graphify.enabled (boolean)', () => {
   test('config-set graphify.enabled=["true"] (JSON array bypass) is REJECTED', (t) => {
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
-    const result = runGsdTools(['config-set', 'graphify.enabled', '["true"]'], tmpDir);
+    const result = runMsdTools(['config-set', 'graphify.enabled', '["true"]'], tmpDir);
     assert.ok(
       !result.success,
       [
@@ -7110,7 +7110,7 @@ describe('fix-1628 capability validation: graphify.enabled (boolean)', () => {
   test('config-set graphify.enabled={"x":1} (JSON object) is REJECTED', (t) => {
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
-    const result = runGsdTools(['config-set', 'graphify.enabled', '{"x":1}'], tmpDir);
+    const result = runMsdTools(['config-set', 'graphify.enabled', '{"x":1}'], tmpDir);
     assert.ok(
       !result.success,
       [
@@ -7124,7 +7124,7 @@ describe('fix-1628 capability validation: graphify.enabled (boolean)', () => {
   test('config-set graphify.enabled=maybe (non-boolean string) is REJECTED', (t) => {
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
-    const result = runGsdTools(['config-set', 'graphify.enabled', 'maybe'], tmpDir);
+    const result = runMsdTools(['config-set', 'graphify.enabled', 'maybe'], tmpDir);
     assert.ok(
       !result.success,
       [
@@ -7138,7 +7138,7 @@ describe('fix-1628 capability validation: graphify.enabled (boolean)', () => {
   test('config-set graphify.enabled=1 (numeric 1, not boolean) is REJECTED', (t) => {
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
-    const result = runGsdTools(['config-set', 'graphify.enabled', '1'], tmpDir);
+    const result = runMsdTools(['config-set', 'graphify.enabled', '1'], tmpDir);
     assert.ok(
       !result.success,
       [
@@ -7156,7 +7156,7 @@ describe('fix-1628 capability validation: workflow.drift_threshold (number)', ()
   test('config-set workflow.drift_threshold=5 is ACCEPTED', (t) => {
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
-    const result = runGsdTools(['config-set', 'workflow.drift_threshold', '5'], tmpDir);
+    const result = runMsdTools(['config-set', 'workflow.drift_threshold', '5'], tmpDir);
     assert.ok(
       result.success,
       [
@@ -7170,7 +7170,7 @@ describe('fix-1628 capability validation: workflow.drift_threshold (number)', ()
   test('config-set workflow.drift_threshold=["3"] (JSON array bypass) is REJECTED', (t) => {
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
-    const result = runGsdTools(['config-set', 'workflow.drift_threshold', '["3"]'], tmpDir);
+    const result = runMsdTools(['config-set', 'workflow.drift_threshold', '["3"]'], tmpDir);
     assert.ok(
       !result.success,
       [
@@ -7188,7 +7188,7 @@ describe('fix-1628 capability validation: mempalace.wing (string)', () => {
   test('config-set mempalace.wing=myWing is ACCEPTED', (t) => {
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
-    const result = runGsdTools(['config-set', 'mempalace.wing', 'myWing'], tmpDir);
+    const result = runMsdTools(['config-set', 'mempalace.wing', 'myWing'], tmpDir);
     assert.ok(
       result.success,
       [
@@ -7202,7 +7202,7 @@ describe('fix-1628 capability validation: mempalace.wing (string)', () => {
   test('config-set mempalace.wing=["x"] (JSON array bypass) is REJECTED', (t) => {
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
-    const result = runGsdTools(['config-set', 'mempalace.wing', '["x"]'], tmpDir);
+    const result = runMsdTools(['config-set', 'mempalace.wing', '["x"]'], tmpDir);
     assert.ok(
       !result.success,
       [
@@ -7216,7 +7216,7 @@ describe('fix-1628 capability validation: mempalace.wing (string)', () => {
   test('config-set mempalace.wing={"a":1} (JSON object) is REJECTED', (t) => {
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
-    const result = runGsdTools(['config-set', 'mempalace.wing', '{"a":1}'], tmpDir);
+    const result = runMsdTools(['config-set', 'mempalace.wing', '{"a":1}'], tmpDir);
     assert.ok(
       !result.success,
       [
@@ -7257,8 +7257,8 @@ const ROOT = path.join(__dirname, '..');
 const {
   resolveRuntimeConfigIntent,
   ALLOWED_CONFIG_RUNTIMES,
-} = require(path.join(ROOT, 'gsd-core', 'bin', 'lib', 'runtime-config-adapter-registry.cjs'));
-const enh1055Registry = require(path.join(ROOT, 'gsd-core', 'bin', 'lib', 'capability-registry.cjs'));
+} = require(path.join(ROOT, 'msd-core', 'bin', 'lib', 'runtime-config-adapter-registry.cjs'));
+const enh1055Registry = require(path.join(ROOT, 'msd-core', 'bin', 'lib', 'capability-registry.cjs'));
 
 // ---------------------------------------------------------------------------
 // Expected table — DERIVED from the capability registry descriptors. The
@@ -7398,7 +7398,7 @@ describe('enh-1055 descriptor-drive: finishPermissionWriter passthrough', () => 
  * so autonomous/CI runs can silence the plan-time advisory without disabling the execute-time gates.
  * The gate declaration conforms to ADR-857 (`plan:pre` is an enumerated, additive-only loop point).
  *
- * Issue: #1592 (open-gsd/gsd-core).
+ * Issue: #1592 (golem15com/msd-core).
  */
 
 const { describe, test, after } = require('node:test');
@@ -7415,7 +7415,7 @@ const DRIFT_CAP = JSON.parse(
   fs.readFileSync(path.join(REPO_ROOT, 'capabilities', 'drift', 'capability.json'), 'utf8'),
 );
 const PLAN_PHASE = fs.readFileSync(
-  path.join(REPO_ROOT, 'gsd-core', 'workflows', 'plan-phase.md'),
+  path.join(REPO_ROOT, 'msd-core', 'workflows', 'plan-phase.md'),
   'utf8',
 );
 
@@ -7533,12 +7533,12 @@ describe('#1592 — plan-phase host dispatches the drift plan:pre gate before pl
 
   test('§5.65 invokes the verify codebase-drift check', () => {
     assert.match(PLAN_PHASE, /5\.65\. Codebase Map Freshness Pre-Check/, 'plan-phase must declare §5.65');
-    assert.match(PLAN_PHASE, /gsd_run verify codebase-drift/, '§5.65 must invoke `verify codebase-drift`');
+    assert.match(PLAN_PHASE, /msd_run verify codebase-drift/, '§5.65 must invoke `verify codebase-drift`');
   });
 
   test('the drift pre-check runs BEFORE the planner spawn (load-bearing ordering)', () => {
     const preCheckIdx = PLAN_PHASE.indexOf('5.65. Codebase Map Freshness Pre-Check');
-    const plannerIdx = PLAN_PHASE.indexOf('## 8. Spawn gsd-planner Agent');
+    const plannerIdx = PLAN_PHASE.indexOf('## 8. Spawn msd-planner Agent');
     assert.ok(preCheckIdx > 0, '§5.65 must exist');
     assert.ok(plannerIdx > 0, '§8 planner spawn must exist');
     assert.ok(
@@ -7705,7 +7705,7 @@ describe('validateCapability catches original #1464 bug shapes', () => {
       description: 'Test fixture for #1464 regression.',
       tier: 'standard',
       requires: [],
-      engines: { gsd: '>=1.6.0' },
+      engines: { msd: '>=1.6.0' },
       runtimeCompat: { supported: ['*'], unsupported: [] },
       skills: [],
       agents: [],

@@ -16,8 +16,8 @@ through a new call site.
   itself uses, and the two are structurally distinct (an assignment target is never a
   `CallExpression`).
 - Registered on four globs: `src/**/*.cts`, `scripts/**/*.cjs`, `hooks/**/*.js`,
-  `gsd-core/bin/**/*.cjs` (`eslint.config.mjs:420-426,545-547,574-576,601`). Registering on
-  `src/**/*.cts` — not only the emitted `gsd-core/bin/lib/*.cjs` mirrors, which are globally
+  `msd-core/bin/**/*.cjs` (`eslint.config.mjs:420-426,545-547,574-576,601`). Registering on
+  `src/**/*.cts` — not only the emitted `msd-core/bin/lib/*.cjs` mirrors, which are globally
   eslint-ignored (ADR-457) — is load-bearing: a rule registered only on the emitted surface is
   blind to the real sources, the same way `n/no-process-exit` went invisible (#3496).
 - The dead `n/no-process-exit: 'off'` carve-out for `hooks/**` is deleted: Phase 7 (#3911)
@@ -26,7 +26,7 @@ through a new call site.
   1. The body of `terminateNow` in `src/cli-exit.cts` — detected **structurally** (any
      `process.exit()` lexically nested inside a function named `terminateNow`, *and* the file's
      basename is `cli-exit.cts`), not by path+line, so it does not rot when the function moves.
-  2. `gsd-core/bin/gsd-tools.cjs`'s `ensureRuntimeBuild` bootstrap-failure path, via an inline
+  2. `msd-core/bin/msd-tools.cjs`'s `ensureRuntimeBuild` bootstrap-failure path, via an inline
      `// eslint-disable-next-line local/require-registered-exit` with a stated reason — it runs
      *before* `./lib/cli-exit.cjs` is even required, so the registered-exit seam does not exist
      yet at that point in the process's lifetime.

@@ -5,8 +5,8 @@
  * #3309, ADR-3180 §8.2/§8.3/§8.5) — group "config.json validation": W003,
  * E005, W004, W008, W016, W012, W013, W014, W015, W022.
  *
- * Design: .gsd/phase/refactor-3309-health-diagnostic-rule-table/40-design.md
- * Test matrix: .gsd/phase/refactor-3309-health-diagnostic-rule-table/50-test-matrix.md
+ * Design: .msd/phase/refactor-3309-health-diagnostic-rule-table/40-design.md
+ * Test matrix: .msd/phase/refactor-3309-health-diagnostic-rule-table/50-test-matrix.md
  *
  * Fixture provenance (§8.5 + CONTRIBUTING "Fixture provenance (#2371)"):
  *
@@ -14,7 +14,7 @@
  *   exempt from external-citation provenance, mirrors
  *   tests/health-diagnostic-rules/root-existence.test.cjs's own framing.
  * - E005, W004, W012, W013, W014, W015, W022 are MECHANICAL MUTATION: each
- *   fixture starts from `gsd-core/templates/config.json` (the real shipped
+ *   fixture starts from `msd-core/templates/config.json` (the real shipped
  *   shape, parsed once as `BASE_CONFIG`) with exactly ONE field changed to
  *   the invalid value under test, per the design doc's Fixture provenance
  *   §4. `w022`'s `models` key and `branching_strategy`/`context_window`/
@@ -31,7 +31,7 @@
  *
  * TDD RED: `src/health-diagnostic-rules/config-validation.cts` does not
  * exist yet at the start of this batch — this file's
- * `require('../../gsd-core/bin/lib/health-diagnostic-rules/config-validation.cjs')`
+ * `require('../../msd-core/bin/lib/health-diagnostic-rules/config-validation.cjs')`
  * throws MODULE_NOT_FOUND until this batch's implementation lands.
  */
 
@@ -44,16 +44,16 @@ const childProcess = require('node:child_process');
 const { createTempDir, createTempGitProject, cleanup } = require('../helpers.cjs');
 const { gitOrThrow } = require('../helpers/git-fixture.cjs');
 
-const configValidation = require('../../gsd-core/bin/lib/health-diagnostic-rules/config-validation.cjs');
+const configValidation = require('../../msd-core/bin/lib/health-diagnostic-rules/config-validation.cjs');
 const { RULES } = configValidation;
 
-const { buildPlanningSnapshot } = require('../../gsd-core/bin/lib/planning-snapshot.cjs');
-const { SEVERITY, REMEDY_ACTION, REMEDY_RISK, applyRepairs } = require('../../gsd-core/bin/lib/health-diagnostic.cjs');
-const { SCOPE } = require('../../gsd-core/bin/lib/planning-scope.cjs');
+const { buildPlanningSnapshot } = require('../../msd-core/bin/lib/planning-snapshot.cjs');
+const { SEVERITY, REMEDY_ACTION, REMEDY_RISK, applyRepairs } = require('../../msd-core/bin/lib/health-diagnostic.cjs');
+const { SCOPE } = require('../../msd-core/bin/lib/planning-scope.cjs');
 
 // Real shipped default, parsed once — the mutation base for every
 // MECHANICAL MUTATION fixture below (design doc Fixture provenance §4).
-const TEMPLATE_CONFIG_PATH = path.join(__dirname, '..', '..', 'gsd-core', 'templates', 'config.json');
+const TEMPLATE_CONFIG_PATH = path.join(__dirname, '..', '..', 'msd-core', 'templates', 'config.json');
 const BASE_CONFIG = JSON.parse(fs.readFileSync(TEMPLATE_CONFIG_PATH, 'utf-8'));
 
 function planningDirOf(cwd) {
@@ -107,7 +107,7 @@ describe('RULES (config-validation group)', () => {
 
 describe('W003 — config.json not found', () => {
   test('fires when config.json is absent (structural absence)', (t) => {
-    const cwd = createTempDir('gsd-3309-w003-1-');
+    const cwd = createTempDir('msd-3309-w003-1-');
     t.after(() => cleanup(cwd));
     fs.mkdirSync(planningDirOf(cwd), { recursive: true });
 
@@ -125,7 +125,7 @@ describe('W003 — config.json not found', () => {
   });
 
   test('does not fire when config.json exists', (t) => {
-    const cwd = createTempDir('gsd-3309-w003-2-');
+    const cwd = createTempDir('msd-3309-w003-2-');
     t.after(() => cleanup(cwd));
     writeConfig(cwd, BASE_CONFIG);
 
@@ -138,7 +138,7 @@ describe('W003 — config.json not found', () => {
 
 describe('E005 — config.json invalid JSON', () => {
   test('fires when config.json exists but is unparseable', (t) => {
-    const cwd = createTempDir('gsd-3309-e005-1-');
+    const cwd = createTempDir('msd-3309-e005-1-');
     t.after(() => cleanup(cwd));
     writeRawConfig(cwd, '{ not valid json');
 
@@ -156,7 +156,7 @@ describe('E005 — config.json invalid JSON', () => {
   });
 
   test('does not fire when config.json is absent (that is W003s job)', (t) => {
-    const cwd = createTempDir('gsd-3309-e005-2-');
+    const cwd = createTempDir('msd-3309-e005-2-');
     t.after(() => cleanup(cwd));
     fs.mkdirSync(planningDirOf(cwd), { recursive: true });
 
@@ -166,7 +166,7 @@ describe('E005 — config.json invalid JSON', () => {
   });
 
   test('does not fire when config.json is well-formed', (t) => {
-    const cwd = createTempDir('gsd-3309-e005-3-');
+    const cwd = createTempDir('msd-3309-e005-3-');
     t.after(() => cleanup(cwd));
     writeConfig(cwd, BASE_CONFIG);
 
@@ -179,7 +179,7 @@ describe('E005 — config.json invalid JSON', () => {
 
 describe('W004 — invalid model_profile', () => {
   test('fires on an invalid model_profile value (mutated shipped config)', (t) => {
-    const cwd = createTempDir('gsd-3309-w004-1-');
+    const cwd = createTempDir('msd-3309-w004-1-');
     t.after(() => cleanup(cwd));
     const cfg = mutatedConfig((c) => {
       c.model_profile = 'not-a-real-profile';
@@ -204,7 +204,7 @@ describe('W004 — invalid model_profile', () => {
   });
 
   test('does not fire on a valid model_profile', (t) => {
-    const cwd = createTempDir('gsd-3309-w004-2-');
+    const cwd = createTempDir('msd-3309-w004-2-');
     t.after(() => cleanup(cwd));
     const cfg = mutatedConfig((c) => {
       c.model_profile = 'balanced';
@@ -216,7 +216,7 @@ describe('W004 — invalid model_profile', () => {
   });
 
   test('does not fire when model_profile is absent', (t) => {
-    const cwd = createTempDir('gsd-3309-w004-3-');
+    const cwd = createTempDir('msd-3309-w004-3-');
     t.after(() => cleanup(cwd));
     writeConfig(cwd, BASE_CONFIG);
 
@@ -229,7 +229,7 @@ describe('W004 — invalid model_profile', () => {
 
 describe('W008 — workflow.nyquist_validation absent', () => {
   test('fires when workflow is present but nyquist_validation key is deleted', (t) => {
-    const cwd = createTempDir('gsd-3309-w008-1-');
+    const cwd = createTempDir('msd-3309-w008-1-');
     t.after(() => cleanup(cwd));
     const cfg = mutatedConfig((c) => {
       delete c.workflow.nyquist_validation;
@@ -250,7 +250,7 @@ describe('W008 — workflow.nyquist_validation absent', () => {
   });
 
   test('does not fire when nyquist_validation is present (shipped default)', (t) => {
-    const cwd = createTempDir('gsd-3309-w008-2-');
+    const cwd = createTempDir('msd-3309-w008-2-');
     t.after(() => cleanup(cwd));
     writeConfig(cwd, BASE_CONFIG);
 
@@ -259,7 +259,7 @@ describe('W008 — workflow.nyquist_validation absent', () => {
   });
 
   test('does not fire when workflow itself is absent (guard mirrors original)', (t) => {
-    const cwd = createTempDir('gsd-3309-w008-3-');
+    const cwd = createTempDir('msd-3309-w008-3-');
     t.after(() => cleanup(cwd));
     const cfg = mutatedConfig((c) => {
       delete c.workflow;
@@ -275,7 +275,7 @@ describe('W008 — workflow.nyquist_validation absent', () => {
 
 describe('W016 — workflow.ai_integration_phase absent', () => {
   test('fires on the unmodified shipped default — ai_integration_phase is not in the template at all (structural absence)', (t) => {
-    const cwd = createTempDir('gsd-3309-w016-1-');
+    const cwd = createTempDir('msd-3309-w016-1-');
     t.after(() => cleanup(cwd));
     writeConfig(cwd, BASE_CONFIG);
 
@@ -287,14 +287,14 @@ describe('W016 — workflow.ai_integration_phase absent', () => {
         code: 'W016',
         severity: SEVERITY.WARNING,
         message:
-          'config.json: workflow.ai_integration_phase absent (defaults to enabled — run /gsd-ai-integration-phase before planning AI system phases)',
+          'config.json: workflow.ai_integration_phase absent (defaults to enabled — run /msd-ai-integration-phase before planning AI system phases)',
         remedy: { action: REMEDY_ACTION.ADD_AI_INTEGRATION_PHASE_KEY, risk: REMEDY_RISK.NONE, args: {} },
       },
     ]);
   });
 
   test('does not fire when ai_integration_phase key is present', (t) => {
-    const cwd = createTempDir('gsd-3309-w016-2-');
+    const cwd = createTempDir('msd-3309-w016-2-');
     t.after(() => cleanup(cwd));
     const cfg = mutatedConfig((c) => {
       c.workflow.ai_integration_phase = true;
@@ -306,7 +306,7 @@ describe('W016 — workflow.ai_integration_phase absent', () => {
   });
 
   test('does not fire when workflow itself is absent (guard mirrors original)', (t) => {
-    const cwd = createTempDir('gsd-3309-w016-3-');
+    const cwd = createTempDir('msd-3309-w016-3-');
     t.after(() => cleanup(cwd));
     const cfg = mutatedConfig((c) => {
       delete c.workflow;
@@ -322,7 +322,7 @@ describe('W016 — workflow.ai_integration_phase absent', () => {
 
 describe('W012 — invalid branching_strategy', () => {
   test('fires on an invalid branching_strategy value', (t) => {
-    const cwd = createTempDir('gsd-3309-w012-1-');
+    const cwd = createTempDir('msd-3309-w012-1-');
     t.after(() => cleanup(cwd));
     const cfg = mutatedConfig((c) => {
       c.branching_strategy = 'bogus-strategy';
@@ -348,7 +348,7 @@ describe('W012 — invalid branching_strategy', () => {
 
   for (const valid of ['none', 'phase', 'milestone']) {
     test(`does not fire on valid branching_strategy "${valid}"`, (t) => {
-      const cwd = createTempDir('gsd-3309-w012-valid-');
+      const cwd = createTempDir('msd-3309-w012-valid-');
       t.after(() => cleanup(cwd));
       const cfg = mutatedConfig((c) => {
         c.branching_strategy = valid;
@@ -361,7 +361,7 @@ describe('W012 — invalid branching_strategy', () => {
   }
 
   test('does not fire when branching_strategy is absent', (t) => {
-    const cwd = createTempDir('gsd-3309-w012-2-');
+    const cwd = createTempDir('msd-3309-w012-2-');
     t.after(() => cleanup(cwd));
     writeConfig(cwd, BASE_CONFIG);
 
@@ -374,7 +374,7 @@ describe('W012 — invalid branching_strategy', () => {
 
 describe('W013 — context_window not a positive integer', () => {
   test('fires on a non-integer context_window', (t) => {
-    const cwd = createTempDir('gsd-3309-w013-1-');
+    const cwd = createTempDir('msd-3309-w013-1-');
     t.after(() => cleanup(cwd));
     const cfg = mutatedConfig((c) => {
       c.context_window = 3.5;
@@ -399,7 +399,7 @@ describe('W013 — context_window not a positive integer', () => {
   });
 
   test('fires on a non-positive context_window (boundary: 0)', (t) => {
-    const cwd = createTempDir('gsd-3309-w013-2-');
+    const cwd = createTempDir('msd-3309-w013-2-');
     t.after(() => cleanup(cwd));
     const cfg = mutatedConfig((c) => {
       c.context_window = 0;
@@ -411,7 +411,7 @@ describe('W013 — context_window not a positive integer', () => {
   });
 
   test('fires on a negative context_window', (t) => {
-    const cwd = createTempDir('gsd-3309-w013-3-');
+    const cwd = createTempDir('msd-3309-w013-3-');
     t.after(() => cleanup(cwd));
     const cfg = mutatedConfig((c) => {
       c.context_window = -1;
@@ -423,7 +423,7 @@ describe('W013 — context_window not a positive integer', () => {
   });
 
   test('does not fire on a valid positive integer (boundary: 1)', (t) => {
-    const cwd = createTempDir('gsd-3309-w013-4-');
+    const cwd = createTempDir('msd-3309-w013-4-');
     t.after(() => cleanup(cwd));
     const cfg = mutatedConfig((c) => {
       c.context_window = 1;
@@ -435,7 +435,7 @@ describe('W013 — context_window not a positive integer', () => {
   });
 
   test('does not fire on the conventional default (200000)', (t) => {
-    const cwd = createTempDir('gsd-3309-w013-5-');
+    const cwd = createTempDir('msd-3309-w013-5-');
     t.after(() => cleanup(cwd));
     const cfg = mutatedConfig((c) => {
       c.context_window = 200000;
@@ -447,7 +447,7 @@ describe('W013 — context_window not a positive integer', () => {
   });
 
   test('does not fire when context_window is absent', (t) => {
-    const cwd = createTempDir('gsd-3309-w013-6-');
+    const cwd = createTempDir('msd-3309-w013-6-');
     t.after(() => cleanup(cwd));
     writeConfig(cwd, BASE_CONFIG);
 
@@ -460,7 +460,7 @@ describe('W013 — context_window not a positive integer', () => {
 
 describe('W014 — phase_branch_template missing {phase} placeholder', () => {
   test('fires when the placeholder is stripped', (t) => {
-    const cwd = createTempDir('gsd-3309-w014-1-');
+    const cwd = createTempDir('msd-3309-w014-1-');
     t.after(() => cleanup(cwd));
     const cfg = mutatedConfig((c) => {
       c.phase_branch_template = 'phase/no-placeholder-here';
@@ -485,7 +485,7 @@ describe('W014 — phase_branch_template missing {phase} placeholder', () => {
   });
 
   test('does not fire when the placeholder is present', (t) => {
-    const cwd = createTempDir('gsd-3309-w014-2-');
+    const cwd = createTempDir('msd-3309-w014-2-');
     t.after(() => cleanup(cwd));
     const cfg = mutatedConfig((c) => {
       c.phase_branch_template = 'phase/{phase}';
@@ -497,7 +497,7 @@ describe('W014 — phase_branch_template missing {phase} placeholder', () => {
   });
 
   test('does not fire when phase_branch_template is absent', (t) => {
-    const cwd = createTempDir('gsd-3309-w014-3-');
+    const cwd = createTempDir('msd-3309-w014-3-');
     t.after(() => cleanup(cwd));
     writeConfig(cwd, BASE_CONFIG);
 
@@ -510,7 +510,7 @@ describe('W014 — phase_branch_template missing {phase} placeholder', () => {
 
 describe('W015 — milestone_branch_template missing {milestone} placeholder', () => {
   test('fires when the placeholder is stripped', (t) => {
-    const cwd = createTempDir('gsd-3309-w015-1-');
+    const cwd = createTempDir('msd-3309-w015-1-');
     t.after(() => cleanup(cwd));
     const cfg = mutatedConfig((c) => {
       c.milestone_branch_template = 'milestone/no-placeholder-here';
@@ -535,7 +535,7 @@ describe('W015 — milestone_branch_template missing {milestone} placeholder', (
   });
 
   test('does not fire when the placeholder is present', (t) => {
-    const cwd = createTempDir('gsd-3309-w015-2-');
+    const cwd = createTempDir('msd-3309-w015-2-');
     t.after(() => cleanup(cwd));
     const cfg = mutatedConfig((c) => {
       c.milestone_branch_template = 'milestone/{milestone}';
@@ -547,7 +547,7 @@ describe('W015 — milestone_branch_template missing {milestone} placeholder', (
   });
 
   test('does not fire when milestone_branch_template is absent', (t) => {
-    const cwd = createTempDir('gsd-3309-w015-3-');
+    const cwd = createTempDir('msd-3309-w015-3-');
     t.after(() => cleanup(cwd));
     writeConfig(cwd, BASE_CONFIG);
 
@@ -560,7 +560,7 @@ describe('W015 — milestone_branch_template missing {milestone} placeholder', (
 
 describe('W022 — config.json models malformed', () => {
   test('(a) unknown phase type key fires', (t) => {
-    const cwd = createTempDir('gsd-3309-w022a-');
+    const cwd = createTempDir('msd-3309-w022a-');
     t.after(() => cleanup(cwd));
     const cfg = mutatedConfig((c) => {
       c.models = { not_a_real_phase_type: 'sonnet' };
@@ -587,7 +587,7 @@ describe('W022 — config.json models malformed', () => {
   });
 
   test('(b) known phase type with an invalid tier value fires', (t) => {
-    const cwd = createTempDir('gsd-3309-w022b-');
+    const cwd = createTempDir('msd-3309-w022b-');
     t.after(() => cleanup(cwd));
     const cfg = mutatedConfig((c) => {
       c.models = { planning: 'not-a-real-tier' };
@@ -612,7 +612,7 @@ describe('W022 — config.json models malformed', () => {
   });
 
   test('(c) models present but not an object fires, and does NOT also run (a)/(b)', (t) => {
-    const cwd = createTempDir('gsd-3309-w022c-');
+    const cwd = createTempDir('msd-3309-w022c-');
     t.after(() => cleanup(cwd));
     const cfg = mutatedConfig((c) => {
       c.models = 'not-an-object';
@@ -640,7 +640,7 @@ describe('W022 — config.json models malformed', () => {
   });
 
   test('(c) an array also counts as "not an object" (Array.isArray guard)', (t) => {
-    const cwd = createTempDir('gsd-3309-w022c-array-');
+    const cwd = createTempDir('msd-3309-w022c-array-');
     t.after(() => cleanup(cwd));
     const cfg = mutatedConfig((c) => {
       c.models = ['sonnet'];
@@ -654,7 +654,7 @@ describe('W022 — config.json models malformed', () => {
   });
 
   test('multiple malformed entries in one models object each produce their own diagnostic', (t) => {
-    const cwd = createTempDir('gsd-3309-w022-multi-');
+    const cwd = createTempDir('msd-3309-w022-multi-');
     t.after(() => cleanup(cwd));
     const cfg = mutatedConfig((c) => {
       c.models = { planning: 'bogus-tier', not_a_real_phase_type: 'sonnet' };
@@ -668,7 +668,7 @@ describe('W022 — config.json models malformed', () => {
   });
 
   test('does not fire when models is a well-formed object', (t) => {
-    const cwd = createTempDir('gsd-3309-w022-ok-');
+    const cwd = createTempDir('msd-3309-w022-ok-');
     t.after(() => cleanup(cwd));
     const cfg = mutatedConfig((c) => {
       c.models = { planning: 'sonnet', research: 'inherit' };
@@ -680,7 +680,7 @@ describe('W022 — config.json models malformed', () => {
   });
 
   test('does not fire when models is absent', (t) => {
-    const cwd = createTempDir('gsd-3309-w022-absent-');
+    const cwd = createTempDir('msd-3309-w022-absent-');
     t.after(() => cleanup(cwd));
     writeConfig(cwd, BASE_CONFIG);
 
@@ -689,7 +689,7 @@ describe('W022 — config.json models malformed', () => {
   });
 
   test('does not fire when models is null', (t) => {
-    const cwd = createTempDir('gsd-3309-w022-null-');
+    const cwd = createTempDir('msd-3309-w022-null-');
     t.after(() => cleanup(cwd));
     const cfg = mutatedConfig((c) => {
       c.models = null;
@@ -703,7 +703,7 @@ describe('W022 — config.json models malformed', () => {
 
 // ─── W029 — .planning/ ignored but still tracked (#3586, epic #2292) ──────
 //
-// Group B of the test matrix (.gsd/phase/fix-3586-tracked-gitignored-planning/
+// Group B of the test matrix (.msd/phase/fix-3586-tracked-gitignored-planning/
 // 50-test-matrix.md): the rule is a pure predicate over
 // `snapshot.planningTracked` — every fixture here is driven through the REAL
 // `buildPlanningSnapshot(cwd)` against a REAL temp git repo, mirroring
@@ -722,7 +722,7 @@ function commitAll(cwd, message) {
 
 describe('W029 — .planning/ ignored but still tracked', () => {
   test('B1: fires when ignored AND tracked, carrying the git rm -r --cached remedy', (t) => {
-    const cwd = createTempGitProject('gsd-3586-w029-b1-');
+    const cwd = createTempGitProject('msd-3586-w029-b1-');
     t.after(() => cleanup(cwd));
     writeGitignore(cwd, '.planning/\n');
     commitAll(cwd, 'add gitignore');
@@ -739,7 +739,7 @@ describe('W029 — .planning/ ignored but still tracked', () => {
   });
 
   test('B2a: tracked + NOT ignored (the default project) is silent', (t) => {
-    const cwd = createTempGitProject('gsd-3586-w029-b2a-');
+    const cwd = createTempGitProject('msd-3586-w029-b2a-');
     t.after(() => cleanup(cwd));
     // No .gitignore at all.
 
@@ -748,7 +748,7 @@ describe('W029 — .planning/ ignored but still tracked', () => {
   });
 
   test('B2b: ignored + untracked (the healthy ignored state) is silent', (t) => {
-    const cwd = createTempDir('gsd-3586-w029-b2b-');
+    const cwd = createTempDir('msd-3586-w029-b2b-');
     t.after(() => cleanup(cwd));
     gitOrThrow(['init'], { cwd });
     gitOrThrow(['config', 'user.email', 'test@test.com'], { cwd });
@@ -764,7 +764,7 @@ describe('W029 — .planning/ ignored but still tracked', () => {
   });
 
   test('B2c: neither tracked nor ignored (fresh project) is silent', (t) => {
-    const cwd = createTempDir('gsd-3586-w029-b2c-');
+    const cwd = createTempDir('msd-3586-w029-b2c-');
     t.after(() => cleanup(cwd));
     gitOrThrow(['init'], { cwd });
     gitOrThrow(['config', 'user.email', 'test@test.com'], { cwd });
@@ -779,7 +779,7 @@ describe('W029 — .planning/ ignored but still tracked', () => {
   });
 
   test('B3: a degraded (UNREADABLE) probe produces zero findings — never a finding from a failed probe', (t) => {
-    const cwd = createTempDir('gsd-3586-w029-b3-');
+    const cwd = createTempDir('msd-3586-w029-b3-');
     t.after(() => cleanup(cwd));
     fs.mkdirSync(path.join(cwd, '.planning'), { recursive: true });
     // No `git init` at all — the probe degrades to UNREADABLE/not_a_git_repo.
@@ -807,7 +807,7 @@ describe('W029 — .planning/ ignored but still tracked', () => {
   // against the real fixture `.gitignore`.
 
   test('B1-enobufs: an ENOBUFS-overflowed ls-files still fires W029 (tracked is proof, not a failure)', (t) => {
-    const cwd = createTempGitProject('gsd-3586-w029-b1-enobufs-');
+    const cwd = createTempGitProject('msd-3586-w029-b1-enobufs-');
     t.after(() => cleanup(cwd));
     writeGitignore(cwd, '.planning/\n');
     commitAll(cwd, 'add gitignore');
@@ -838,7 +838,7 @@ describe('W029 — .planning/ ignored but still tracked', () => {
   // ─── C3 — negative-proof: --repair must NOT untrack anything ─────────────
 
   test('C3: applyRepairs never applies the W029 remedy, and .planning/ stays tracked afterward', (t) => {
-    const cwd = createTempGitProject('gsd-3586-w029-c3-');
+    const cwd = createTempGitProject('msd-3586-w029-c3-');
     t.after(() => cleanup(cwd));
     writeGitignore(cwd, '.planning/\n');
     commitAll(cwd, 'add gitignore');

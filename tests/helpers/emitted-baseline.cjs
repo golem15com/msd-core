@@ -42,10 +42,10 @@
  *
  * Keep it that way: anything that sets this variable is asserting "use THIS, or stop".
  */
-const BASELINE_ENV = 'GSD_EMITTED_BASELINE';
+const BASELINE_ENV = 'MSD_EMITTED_BASELINE';
 
 /** Default on-disk cache location, relative to the repo root. */
-const DEFAULT_CACHE_PATH = '.gsd-cache/emitted-baseline.json';
+const DEFAULT_CACHE_PATH = '.msd-cache/emitted-baseline.json';
 
 /** Baseline artifact schema version — pinned so a format change fails loudly.
  * v2 (#3547): the harness now measures every global family in the REAL
@@ -115,7 +115,7 @@ function validateBaseline(doc, expectedSha, source) {
  * Resolve the baseline through the documented precedence, reporting WHICH step supplied
  * it so a failure message can say where the answer came from.
  *
- *   1. `GSD_EMITTED_BASELINE` — an operator pin; a mismatch here is a HARD STOP
+ *   1. `MSD_EMITTED_BASELINE` — an operator pin; a mismatch here is a HARD STOP
  *   2. the on-disk cache, validated against the expected sha — a mismatch RECOVERS
  *   3. an in-job build at `origin/next` (slow fallback)
  *   4. none → explicit failure (NEVER a silent pass)

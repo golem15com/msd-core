@@ -91,7 +91,7 @@
  * guard its precision.
  *
  * SCOPE. `src/`, `scripts/`, `tests/`, `eslint-rules/` — NOT
- * `gsd-core/bin/lib/**` or `bin/install.js`, which are `src/`'s own BUILT
+ * `msd-core/bin/lib/**` or `bin/install.js`, which are `src/`'s own BUILT
  * OUTPUT (via `npm run build:lib` / the installer bundling step): scanning
  * them in addition to `src/` would double-count every authored re-derivation
  * once for its source and once for its compiled mirror. Both are simply
@@ -149,7 +149,7 @@ const driftScan = require('./lib/drift-scan.cjs');
 const { MAX_REGEX_LITERAL_LEN, sanitizeForReport, scanTree, readRegexLiteralAt } = driftScan;
 
 // Authored source across the four surfaces the brief scopes this guard to.
-// `gsd-core/bin/lib/**` (src/'s build output) and `bin/install.js` are never
+// `msd-core/bin/lib/**` (src/'s build output) and `bin/install.js` are never
 // visited because they are not in this list — see the header comment.
 const SCAN_DIRS = ['src', 'scripts', 'tests', 'eslint-rules'];
 // `.mjs`/`.tsx`/`.jsx` added (MINOR fix): the original set silently never

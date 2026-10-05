@@ -26,7 +26,7 @@ retires a generated runtime artifact must cite the registry row in
 commands, skills, agents, hooks, or rules, the PR must update both the registry
 and `docs/ARCHITECTURE.md`.
 
-The registry records what GSD installs, where it installs it, when migrations
+The registry records what MSD installs, where it installs it, when migrations
 may touch it, who owns the surrounding config, and why the shape matches the
 host runtime. When upstream docs do not publish an API or docs version, the
 checked date is the drift sentinel. A later upstream docs or CLI release that
@@ -36,7 +36,7 @@ snapshot before migration work proceeds.
 ## Consequences
 
 - Retiring features requires an explicit migration instead of a hidden cleanup block.
-- The installer can remove stale GSD-owned artifacts without guessing about user files.
+- The installer can remove stale MSD-owned artifacts without guessing about user files.
 - Locally modified managed files get a consistent backup path before removal or replacement.
 - Future rollback work can become runtime-neutral instead of Codex-specific.
 - Migration authors must define ownership evidence, conflict behavior, runtime scope, and non-interactive behavior.

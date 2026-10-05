@@ -1,7 +1,7 @@
 name: Default Flip Documentation
 
 # DEFECT.DEFAULT-FLIP-DOCUMENTATION (CONTEXT.md): a PR that changes an
-# existing default value in gsd-core/bin/shared/config-defaults.manifest.json
+# existing default value in msd-core/bin/shared/config-defaults.manifest.json
 # must document the migration semantics in a `## Breaking Changes` PR-body
 # section (when the new default takes effect, the opt-back-in command,
 # effect on in-flight artifacts) — see scripts/lint-default-flip-documentation.cjs

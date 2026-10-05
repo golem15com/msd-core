@@ -17,7 +17,7 @@
  *           https://github.com/cline/cline/blob/main/sdk/packages/agents/README.md
  *
  *   UPGRADE 2 — `DefaultGateway.createAgentModel({providerId, modelId})`.
- *     Resolves GSD's per-subagent `model_overrides` / `model_profile_overrides`
+ *     Resolves MSD's per-subagent `model_overrides` / `model_profile_overrides`
  *     (already used for OpenCode/Codex passive hosts) into the createAgentModel
  *     call params for cline's active model mode. The host gateway owns the
  *     actual model instantiation; this binding resolves WHICH model an
@@ -58,7 +58,7 @@ export const PLANNING_PATH_PATTERN = /(^|[\\/])\.planning([\\/]|$)/;
  * identically to the user (cancel→skip, errorMessage→reason).
  */
 export const PLANNING_GUARD_REASON: string = Object.freeze(
-  'GSD: .planning/ artifacts are managed by GSD workflows. Edit them only through a /gsd-* command, not directly.',
+  'MSD: .planning/ artifacts are managed by MSD workflows. Edit them only through a /msd-* command, not directly.',
 );
 
 /**
@@ -148,11 +148,11 @@ export function evaluateBeforeTool(payload: BeforeToolPayload | null | undefined
  * `{skip:true, reason}` to block or `undefined` to allow.
  *
  * This object is the portable plugin a host loads from `~/.cline/plugins/`
- * (analogous to `.opencode/plugins/gsd-core.js`). Its `beforeTool` delegates to
+ * (analogous to `.opencode/plugins/msd-core.js`). Its `beforeTool` delegates to
  * the pure `evaluateBeforeTool` so the decision logic is testable without the
  * SDK linked.
  */
-export const clineGsdPlugin: {
+export const clineMsdPlugin: {
   name: string;
   setup: (ctx: { agentId?: string }) => {
     hooks: {
@@ -160,7 +160,7 @@ export const clineGsdPlugin: {
     };
   };
 } = Object.freeze({
-  name: 'gsd-planning-guard',
+  name: 'msd-planning-guard',
   setup(_ctx: { agentId?: string }) {
     return {
       hooks: {
@@ -207,12 +207,12 @@ type ProfileOverrideMap = Record<string, Record<string, string>> | null | undefi
 type AgentModelParams = { providerId: string; modelId: string };
 
 /**
- * Resolve the createAgentModel call params for a cline subagent from GSD's model
+ * Resolve the createAgentModel call params for a cline subagent from MSD's model
  * override config. Mirrors the precedence OpenCode/Codex use (passive hosts
  * embed the resolved model into agent frontmatter); for cline's active model
  * mode the same resolution flows to `gateway.createAgentModel(params)`.
  *
- * Precedence (matches GSD's model_overrides > model_profile_overrides contract):
+ * Precedence (matches MSD's model_overrides > model_profile_overrides contract):
  *   1. `modelOverrides[agentType]` — direct per-agent override
  *   2. `modelProfileOverrides[profile][agentType]` — profile-scoped override
  *   3. null — no override; the host gateway applies its own default
@@ -220,7 +220,7 @@ type AgentModelParams = { providerId: string; modelId: string };
  * Pure; never throws. Non-string / empty override values are ignored (fail-safe).
  *
  * @returns the `{providerId, modelId}` for createAgentModel, or null when no
- *          override is configured (the gateway default applies — GSD does NOT
+ *          override is configured (the gateway default applies — MSD does NOT
  *          call createAgentModel in that case).
  */
 export function resolveClineAgentModelParams(args: {

@@ -6,7 +6,7 @@
  * (epic #3180, ADR-3180 §8.4 deliverable C, Phase 12 #3310).
  *
  * `src/artifacts.cts`'s `isCanonicalPlanningFile` enumerates every file name
- * gsd workflows officially write at the `.planning/` ROOT (used today by
+ * msd workflows officially write at the `.planning/` ROOT (used today by
  * `validate.health`'s W019 to flag unrecognized files). Nothing previously
  * checked the OTHER direction: that every actual writer of a `.planning/`
  * root file is itself represented in that registry. This guard closes that
@@ -49,7 +49,7 @@
  * Anything else — a template-literal or otherwise runtime-computed target,
  * a multi-segment join landing under `phases/`, `milestones/`, or
  * `workstreams/`, a path built through an intermediate helper this guard
- * does not recognize (e.g. `path.dirname(x)`, a ternary, a `.gsd/`
+ * does not recognize (e.g. `path.dirname(x)`, a ternary, a `.msd/`
  * fallback) — is silently skipped. This guard reports VIOLATIONS only; a
  * skipped write is never counted as a pass either. See the module docblock
  * above `src/artifacts.cts` for the registry's own stated scope
@@ -85,7 +85,7 @@ const driftScan = require('./lib/drift-scan.cjs');
 const { sanitizeForReport, scanTree } = driftScan;
 
 const REPO_ROOT = path.join(__dirname, '..');
-const COMPILED_MODULE_REL = path.join('gsd-core', 'bin', 'lib', 'artifacts.cjs');
+const COMPILED_MODULE_REL = path.join('msd-core', 'bin', 'lib', 'artifacts.cjs');
 const COMPILED_MODULE_PATH = path.join(REPO_ROOT, COMPILED_MODULE_REL);
 
 // Authored TypeScript source only — mirrors every sibling drift guard.

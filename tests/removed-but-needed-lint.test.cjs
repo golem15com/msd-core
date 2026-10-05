@@ -1,6 +1,6 @@
 // docs-guard-exempt: docs/getting-started.md, docs/setup.md, docs/README.md, and docs/some-doc.md are synthetic { file, content } corpus fixtures fed to a lint checker, not real repo docs.
 'use strict';
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 /**
  * Removed-but-needed lint (DEFECT.REMOVED-BUT-NEEDED, CONTEXT.md).
@@ -9,7 +9,7 @@ process.env.GSD_TEST_MODE = '1';
  * live consumer (a workflow, docs, or package.json) still references it —
  * #3316 (root package-lock.json deleted while workflows still used
  * `cache: 'npm'` + `npm ci`), e3b52c70 (docs referenced a removed
- * `/gsd-new-workspace` workflow).
+ * `/msd-new-workspace` workflow).
  */
 
 const { test, describe } = require('node:test');
@@ -38,11 +38,11 @@ const { copyScriptWithDeps } = require('./helpers/copy-script-fixture.cjs');
 
 describe('removed-but-needed lint: referencesBasename (pure)', () => {
   test('a plain filename reference in prose is found', () => {
-    assert.equal(referencesBasename('see docs/gsd-new-workspace.md for details', 'gsd-new-workspace.md'), true);
+    assert.equal(referencesBasename('see docs/msd-new-workspace.md for details', 'msd-new-workspace.md'), true);
   });
 
   test('no reference at all is not found', () => {
-    assert.equal(referencesBasename('nothing to see here', 'gsd-new-workspace.md'), false);
+    assert.equal(referencesBasename('nothing to see here', 'msd-new-workspace.md'), false);
   });
 
   test('a coincidental substring inside a different filename is NOT a false match (word-boundary guard)', () => {
@@ -50,7 +50,7 @@ describe('removed-but-needed lint: referencesBasename (pure)', () => {
   });
 
   test('a path-embedded reference (with separators) IS found', () => {
-    assert.equal(referencesBasename('run: node scripts/gsd-new-workspace.cjs', 'gsd-new-workspace.cjs'), true);
+    assert.equal(referencesBasename('run: node scripts/msd-new-workspace.cjs', 'msd-new-workspace.cjs'), true);
   });
 });
 
@@ -71,7 +71,7 @@ describe('removed-but-needed lint: referencesNpmLockfileDependency (pure)', () =
 // ─── #3907: basename-collision refinement — match by full path, not bare
 // basename, when the deleted file's basename also belongs to a surviving
 // file. The original defect shape: #3907 deleted `bin/lib/ui-safety-gate.cjs`
-// while the SEPARATE, still-live `gsd-core/bin/lib/ui-safety-gate.cjs`
+// while the SEPARATE, still-live `msd-core/bin/lib/ui-safety-gate.cjs`
 // survived — every reference to the survivor (including the survivor
 // referencing itself) was misattributed to the deletion.
 
@@ -82,7 +82,7 @@ describe('removed-but-needed lint: referencesPath (pure, #3907)', () => {
 
   test('a longer path that has the target as a SUFFIX is NOT a false match', () => {
     assert.equal(
-      referencesPath('canonical: gsd-core/bin/lib/ui-safety-gate.cjs', 'bin/lib/ui-safety-gate.cjs'),
+      referencesPath('canonical: msd-core/bin/lib/ui-safety-gate.cjs', 'bin/lib/ui-safety-gate.cjs'),
       false,
     );
   });
@@ -94,7 +94,7 @@ describe('removed-but-needed lint: referencesPath (pure, #3907)', () => {
 
 describe('removed-but-needed lint: buildSurvivingBasenames (pure, #3907)', () => {
   test('collects basenames from repo-relative paths', () => {
-    const set = buildSurvivingBasenames(['gsd-core/bin/lib/ui-safety-gate.cjs', 'docs/README.md']);
+    const set = buildSurvivingBasenames(['msd-core/bin/lib/ui-safety-gate.cjs', 'docs/README.md']);
     assert.equal(set.has('ui-safety-gate.cjs'), true);
     assert.equal(set.has('README.md'), true);
     assert.equal(set.has('nope.md'), false);
@@ -105,15 +105,15 @@ describe('removed-but-needed lint: findSurvivingReferences basename-collision re
   test('PROBE 1 — unique basename, surviving reference STILL FAILS (refinement did not neuter the guard)', () => {
     const violations = findSurvivingReferences(
       ['bin/lib/unique-only.cjs'],
-      [{ file: 'gsd-core/some-consumer.cjs', content: "require('./unique-only.cjs')" }],
-      buildSurvivingBasenames(['gsd-core/some-consumer.cjs']),
+      [{ file: 'msd-core/some-consumer.cjs', content: "require('./unique-only.cjs')" }],
+      buildSurvivingBasenames(['msd-core/some-consumer.cjs']),
     );
     assert.equal(violations.length, 1);
     assert.match(violations[0].reason, /basename 'unique-only\.cjs' still referenced/);
   });
 
   test('PROBE 2 — colliding basename, FULL-PATH reference to the deleted file STILL FAILS', () => {
-    const survivingBasenames = buildSurvivingBasenames(['gsd-core/bin/lib/ui-safety-gate.cjs']);
+    const survivingBasenames = buildSurvivingBasenames(['msd-core/bin/lib/ui-safety-gate.cjs']);
     const violations = findSurvivingReferences(
       ['bin/lib/ui-safety-gate.cjs'],
       [{ file: 'docs/some-doc.md', content: 'see bin/lib/ui-safety-gate.cjs for the old copy' }],
@@ -124,12 +124,12 @@ describe('removed-but-needed lint: findSurvivingReferences basename-collision re
   });
 
   test('PROBE 3 — colliding basename, bare-basename reference only PASSES (the actual #3907 shape)', () => {
-    const survivingBasenames = buildSurvivingBasenames(['gsd-core/bin/lib/ui-safety-gate.cjs']);
+    const survivingBasenames = buildSurvivingBasenames(['msd-core/bin/lib/ui-safety-gate.cjs']);
     const violations = findSurvivingReferences(
       ['bin/lib/ui-safety-gate.cjs'],
       [
-        { file: 'gsd-core/bin/lib/check-command-router.cjs', content: "require('./ui-safety-gate.cjs')" },
-        { file: 'gsd-core/bin/lib/ui-safety-gate.cjs', content: '// canonical gsd-core/bin/lib/ui-safety-gate.cjs' },
+        { file: 'msd-core/bin/lib/check-command-router.cjs', content: "require('./ui-safety-gate.cjs')" },
+        { file: 'msd-core/bin/lib/ui-safety-gate.cjs', content: '// canonical msd-core/bin/lib/ui-safety-gate.cjs' },
       ],
       survivingBasenames,
     );
@@ -139,7 +139,7 @@ describe('removed-but-needed lint: findSurvivingReferences basename-collision re
   test('no collision (default empty set): behaviour is unchanged from the original basename rule', () => {
     const violations = findSurvivingReferences(
       ['bin/lib/ui-safety-gate.cjs'],
-      [{ file: 'gsd-core/bin/lib/check-command-router.cjs', content: "require('./ui-safety-gate.cjs')" }],
+      [{ file: 'msd-core/bin/lib/check-command-router.cjs', content: "require('./ui-safety-gate.cjs')" }],
     );
     assert.equal(violations.length, 1);
     assert.match(violations[0].reason, /basename 'ui-safety-gate\.cjs' still referenced/);
@@ -157,8 +157,8 @@ describe('removed-but-needed lint: findSurvivingReferences (pure)', () => {
 
   test('a deleted workflow still referenced in docs IS flagged (e3b52c70 shape)', () => {
     const violations = findSurvivingReferences(
-      ['gsd-core/workflows/new-workspace.md'],
-      [{ file: 'docs/getting-started.md', content: 'run /gsd:new-workspace.md to start' }],
+      ['msd-core/workflows/new-workspace.md'],
+      [{ file: 'docs/getting-started.md', content: 'run /msd:new-workspace.md to start' }],
     );
     assert.equal(violations.length, 1);
     assert.equal(violations[0].referencedIn, 'docs/getting-started.md');
@@ -166,7 +166,7 @@ describe('removed-but-needed lint: findSurvivingReferences (pure)', () => {
 
   test('LOOKALIKE: a deleted file with zero surviving references is clean', () => {
     const violations = findSurvivingReferences(
-      ['gsd-core/workflows/retired.md'],
+      ['msd-core/workflows/retired.md'],
       [{ file: 'docs/getting-started.md', content: 'nothing relevant here' }],
     );
     assert.deepEqual(violations, []);
@@ -253,7 +253,7 @@ function copyScriptInto(tmpDir) {
 
 describe('removed-but-needed lint: main() end-to-end wiring', () => {
   test('exit 1 in a fixture repo reproducing the real defect shape (package-lock.json deleted, workflow still npm ci)', (t) => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-removed-but-needed-e2e-'));
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-removed-but-needed-e2e-'));
     t.after(() => cleanup(tmpDir));
     buildTempRepo(
       tmpDir,
@@ -266,14 +266,14 @@ describe('removed-but-needed lint: main() end-to-end wiring', () => {
     const scriptCopy = copyScriptInto(tmpDir);
     const result = runNode(
       [scriptCopy],
-      { cwd: tmpDir, env: { ...process.env, GSD_REMOVED_BUT_NEEDED_BASE: 'main' } },
+      { cwd: tmpDir, env: { ...process.env, MSD_REMOVED_BUT_NEEDED_BASE: 'main' } },
     );
     assert.equal(result.exitCode, 1, `expected exit 1, got ${result.exitCode}: ${result.stderr}`);
     assert.match(result.stderr, /REMOVED-BUT-NEEDED/);
   });
 
   test('exit 0 in a fixture repo where the deletion is clean (no surviving reference, workflow updated too)', (t) => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-removed-but-needed-e2e-clean-'));
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-removed-but-needed-e2e-clean-'));
     t.after(() => cleanup(tmpDir));
     buildTempRepo(
       tmpDir,
@@ -286,13 +286,13 @@ describe('removed-but-needed lint: main() end-to-end wiring', () => {
     const scriptCopy = copyScriptInto(tmpDir);
     const result = runNode(
       [scriptCopy],
-      { cwd: tmpDir, env: { ...process.env, GSD_REMOVED_BUT_NEEDED_BASE: 'main' } },
+      { cwd: tmpDir, env: { ...process.env, MSD_REMOVED_BUT_NEEDED_BASE: 'main' } },
     );
     assert.equal(result.exitCode, 0, `expected exit 0, got ${result.exitCode}: ${result.stderr}`);
   });
 
   test('gracefully skips (exit 0) when the base ref cannot be resolved', (t) => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-removed-but-needed-e2e-noref-'));
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-removed-but-needed-e2e-noref-'));
     t.after(() => cleanup(tmpDir));
     const git = (...args) => gitOrThrow(args, { cwd: tmpDir });
     git('init', '-q', '-b', 'main');
@@ -305,7 +305,7 @@ describe('removed-but-needed lint: main() end-to-end wiring', () => {
 
     const result = runNode(
       [scriptCopy],
-      { cwd: tmpDir, env: { ...process.env, GSD_REMOVED_BUT_NEEDED_BASE: 'nonexistent-branch' } },
+      { cwd: tmpDir, env: { ...process.env, MSD_REMOVED_BUT_NEEDED_BASE: 'nonexistent-branch' } },
     );
     assert.equal(result.exitCode, 0, `expected graceful skip (exit 0), got ${result.exitCode}: ${result.stderr}`);
     assert.match(result.stdout, /skipping/);
@@ -313,19 +313,19 @@ describe('removed-but-needed lint: main() end-to-end wiring', () => {
 });
 
 describe('removed-but-needed lint: main() end-to-end, basename-collision refinement (#3907)', () => {
-  test('exit 0 reproducing the real #3907 shape: deleted root copy, surviving gsd-core twin referencing itself', (t) => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-removed-but-needed-e2e-collision-clean-'));
+  test('exit 0 reproducing the real #3907 shape: deleted root copy, surviving msd-core twin referencing itself', (t) => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-removed-but-needed-e2e-collision-clean-'));
     t.after(() => cleanup(tmpDir));
     buildTempRepo(
       tmpDir,
       [
         { file: 'bin/lib/ui-safety-gate.cjs', content: '// root copy\n' },
         {
-          file: 'gsd-core/bin/lib/ui-safety-gate.cjs',
-          content: '// canonical gsd-core/bin/lib/ui-safety-gate.cjs\nmodule.exports = {};\n',
+          file: 'msd-core/bin/lib/ui-safety-gate.cjs',
+          content: '// canonical msd-core/bin/lib/ui-safety-gate.cjs\nmodule.exports = {};\n',
         },
         {
-          file: 'gsd-core/bin/lib/check-command-router.cjs',
+          file: 'msd-core/bin/lib/check-command-router.cjs',
           content: "require('./ui-safety-gate.cjs');\n",
         },
       ],
@@ -334,21 +334,21 @@ describe('removed-but-needed lint: main() end-to-end, basename-collision refinem
     const scriptCopy = copyScriptInto(tmpDir);
     const result = runNode(
       [scriptCopy],
-      { cwd: tmpDir, env: { ...process.env, GSD_REMOVED_BUT_NEEDED_BASE: 'main' } },
+      { cwd: tmpDir, env: { ...process.env, MSD_REMOVED_BUT_NEEDED_BASE: 'main' } },
     );
     assert.equal(result.exitCode, 0, `expected exit 0, got ${result.exitCode}: ${result.stderr}`);
   });
 
   test('exit 1 when, despite the basename collision, something still references the deleted file by its FULL PATH', (t) => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-removed-but-needed-e2e-collision-full-path-'));
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-removed-but-needed-e2e-collision-full-path-'));
     t.after(() => cleanup(tmpDir));
     buildTempRepo(
       tmpDir,
       [
         { file: 'bin/lib/ui-safety-gate.cjs', content: '// root copy\n' },
         {
-          file: 'gsd-core/bin/lib/ui-safety-gate.cjs',
-          content: '// canonical gsd-core/bin/lib/ui-safety-gate.cjs\nmodule.exports = {};\n',
+          file: 'msd-core/bin/lib/ui-safety-gate.cjs',
+          content: '// canonical msd-core/bin/lib/ui-safety-gate.cjs\nmodule.exports = {};\n',
         },
         { file: 'docs/setup.md', content: 'run: node bin/lib/ui-safety-gate.cjs to check\n' },
       ],
@@ -357,7 +357,7 @@ describe('removed-but-needed lint: main() end-to-end, basename-collision refinem
     const scriptCopy = copyScriptInto(tmpDir);
     const result = runNode(
       [scriptCopy],
-      { cwd: tmpDir, env: { ...process.env, GSD_REMOVED_BUT_NEEDED_BASE: 'main' } },
+      { cwd: tmpDir, env: { ...process.env, MSD_REMOVED_BUT_NEEDED_BASE: 'main' } },
     );
     assert.equal(result.exitCode, 1, `expected exit 1, got ${result.exitCode}: ${result.stderr}`);
     assert.match(result.stderr, /full path 'bin\/lib\/ui-safety-gate\.cjs' still referenced/);
@@ -453,7 +453,7 @@ describe('removed-but-needed lint: findSurvivingTestReferences (pure, #3565)', (
 
   test('an absence assertion alone is NOT a violation — the case that reverted the naive #3560 widening', () => {
     const vs = findSurvivingTestReferences(
-      ['gsd-core/workflows/discovery-phase.md'],
+      ['msd-core/workflows/discovery-phase.md'],
       [CORPUS[0]],
     );
     assert.deepEqual(vs, []);
@@ -461,18 +461,18 @@ describe('removed-but-needed lint: findSurvivingTestReferences (pure, #3565)', (
 
   test('an existence pin on the deleted file IS a violation — the #3560 red-runner case', () => {
     const vs = findSurvivingTestReferences(
-      ['gsd-core/workflows/discovery-phase.md'],
+      ['msd-core/workflows/discovery-phase.md'],
       [CORPUS[1]],
     );
     assert.equal(vs.length, 1);
-    assert.equal(vs[0].deletedFile, 'gsd-core/workflows/discovery-phase.md');
+    assert.equal(vs[0].deletedFile, 'msd-core/workflows/discovery-phase.md');
     assert.equal(vs[0].referencedIn, 'tests/pin.test.cjs');
     assert.match(vs[0].reason, /pins-existence/);
   });
 
   test('a file with BOTH shapes reports the pin only, per-reference', () => {
     const vs = findSurvivingTestReferences(
-      ['gsd-core/workflows/discovery-phase.md'],
+      ['msd-core/workflows/discovery-phase.md'],
       [CORPUS[2]],
     );
     assert.equal(vs.length, 1);
@@ -481,7 +481,7 @@ describe('removed-but-needed lint: findSurvivingTestReferences (pure, #3565)', (
 
   test('a basename referenced for a DIFFERENT (undeleted) file is independent', () => {
     const vs = findSurvivingTestReferences(
-      ['gsd-core/workflows/other.md'],
+      ['msd-core/workflows/other.md'],
       [CORPUS[1]],
     );
     assert.deepEqual(vs, []);
@@ -490,30 +490,30 @@ describe('removed-but-needed lint: findSurvivingTestReferences (pure, #3565)', (
 
 describe('removed-but-needed lint: tests/ arm end-to-end (#3565)', () => {
   test('a deleted workflow pinned by a test existsSync fails with the pins-existence reason', (t) => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-rbn-tests-pin-'));
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-rbn-tests-pin-'));
     t.after(() => cleanup(tmpDir));
     buildTempRepo(
       tmpDir,
       [
-        { file: 'gsd-core/workflows/gone.md', content: '# gone\n' },
+        { file: 'msd-core/workflows/gone.md', content: '# gone\n' },
         {
           file: 'tests/pin.test.cjs',
           content: [
             "const fs = require('node:fs');",
             "const path = require('node:path');",
             "test('gone.md still ships', () => {",
-            "  assert.ok(fs.existsSync(path.join('gsd-core', 'workflows', 'gone.md')));",
+            "  assert.ok(fs.existsSync(path.join('msd-core', 'workflows', 'gone.md')));",
             '});',
             '',
           ].join('\n'),
         },
       ],
-      [{ file: 'gsd-core/workflows/gone.md', content: null }],
+      [{ file: 'msd-core/workflows/gone.md', content: null }],
     );
     const scriptCopy = copyScriptInto(tmpDir);
     const result = runNode(
       [scriptCopy],
-      { cwd: tmpDir, env: { ...process.env, GSD_REMOVED_BUT_NEEDED_BASE: 'main' } },
+      { cwd: tmpDir, env: { ...process.env, MSD_REMOVED_BUT_NEEDED_BASE: 'main' } },
     );
     assert.equal(result.exitCode, 1, `expected exit 1, got ${result.exitCode}: ${result.stderr}`);
     assert.match(result.stderr, /pins-existence/);
@@ -521,12 +521,12 @@ describe('removed-but-needed lint: tests/ arm end-to-end (#3565)', () => {
   });
 
   test('a deleted workflow asserted ABSENT by a test passes — the discriminator is the whole point', (t) => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-rbn-tests-absence-'));
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-rbn-tests-absence-'));
     t.after(() => cleanup(tmpDir));
     buildTempRepo(
       tmpDir,
       [
-        { file: 'gsd-core/workflows/gone.md', content: '# gone\n' },
+        { file: 'msd-core/workflows/gone.md', content: '# gone\n' },
         {
           file: 'tests/gone.test.cjs',
           content: [
@@ -538,12 +538,12 @@ describe('removed-but-needed lint: tests/ arm end-to-end (#3565)', () => {
           ].join('\n'),
         },
       ],
-      [{ file: 'gsd-core/workflows/gone.md', content: null }],
+      [{ file: 'msd-core/workflows/gone.md', content: null }],
     );
     const scriptCopy = copyScriptInto(tmpDir);
     const result = runNode(
       [scriptCopy],
-      { cwd: tmpDir, env: { ...process.env, GSD_REMOVED_BUT_NEEDED_BASE: 'main' } },
+      { cwd: tmpDir, env: { ...process.env, MSD_REMOVED_BUT_NEEDED_BASE: 'main' } },
     );
     assert.equal(result.exitCode, 0, `expected exit 0, got ${result.exitCode}: ${result.stderr}`);
   });
@@ -587,89 +587,89 @@ describe('removed-but-needed lint: isDocsHistoricalRecord (pure, #3942)', () => 
 
 describe('removed-but-needed lint: docs historical-record exemption end-to-end (#3942)', () => {
   test('exit 1: the gate still FIRES for a deleted file referenced from a live docs/ path outside adr/research (guard proven to fail, not just to pass)', (t) => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-rbn-docs-live-'));
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-rbn-docs-live-'));
     t.after(() => cleanup(tmpDir));
     buildTempRepo(
       tmpDir,
       [
-        { file: 'gsd-core/workflows/retired-thing.md', content: '# retired\n' },
+        { file: 'msd-core/workflows/retired-thing.md', content: '# retired\n' },
         // docs/some-doc.md is already a pinned docs-guard-exempt fingerprint
         // token for this file — reused rather than introducing a new one.
-        { file: 'docs/some-doc.md', content: 'see gsd-core/workflows/retired-thing.md for details\n' },
+        { file: 'docs/some-doc.md', content: 'see msd-core/workflows/retired-thing.md for details\n' },
       ],
-      [{ file: 'gsd-core/workflows/retired-thing.md', content: null }],
+      [{ file: 'msd-core/workflows/retired-thing.md', content: null }],
     );
     const scriptCopy = copyScriptInto(tmpDir);
     const result = runNode(
       [scriptCopy],
-      { cwd: tmpDir, env: { ...process.env, GSD_REMOVED_BUT_NEEDED_BASE: 'main' } },
+      { cwd: tmpDir, env: { ...process.env, MSD_REMOVED_BUT_NEEDED_BASE: 'main' } },
     );
     assert.equal(result.exitCode, 1, `expected exit 1, got ${result.exitCode}: ${result.stderr}`);
     assert.match(result.stderr, /retired-thing\.md/);
   });
 
   test('exit 0: the SAME deleted-file reference is exempt when the referencing document lives under the docs adr subdirectory', (t) => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-rbn-docs-adr-'));
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-rbn-docs-adr-'));
     t.after(() => cleanup(tmpDir));
     const adrFile = ['docs', 'adr', '9999-retire-the-thing.md'].join('/');
     buildTempRepo(
       tmpDir,
       [
-        { file: 'gsd-core/workflows/retired-thing.md', content: '# retired\n' },
+        { file: 'msd-core/workflows/retired-thing.md', content: '# retired\n' },
         {
           file: adrFile,
-          content: '# ADR: retire retired-thing.md\n\nRecords the deletion of gsd-core/workflows/retired-thing.md.\n',
+          content: '# ADR: retire retired-thing.md\n\nRecords the deletion of msd-core/workflows/retired-thing.md.\n',
         },
       ],
-      [{ file: 'gsd-core/workflows/retired-thing.md', content: null }],
+      [{ file: 'msd-core/workflows/retired-thing.md', content: null }],
     );
     const scriptCopy = copyScriptInto(tmpDir);
     const result = runNode(
       [scriptCopy],
-      { cwd: tmpDir, env: { ...process.env, GSD_REMOVED_BUT_NEEDED_BASE: 'main' } },
+      { cwd: tmpDir, env: { ...process.env, MSD_REMOVED_BUT_NEEDED_BASE: 'main' } },
     );
     assert.equal(result.exitCode, 0, `expected exit 0, got ${result.exitCode}: ${result.stderr}`);
   });
 
   test('exit 0: the exemption also applies to the docs research subdirectory', (t) => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-rbn-docs-research-'));
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-rbn-docs-research-'));
     t.after(() => cleanup(tmpDir));
     const researchFile = ['docs', 'research', '9999-post-mortem.md'].join('/');
     buildTempRepo(
       tmpDir,
       [
-        { file: 'gsd-core/workflows/retired-thing.md', content: '# retired\n' },
+        { file: 'msd-core/workflows/retired-thing.md', content: '# retired\n' },
         {
           file: researchFile,
-          content: '# Post-mortem\n\nNarrates the deletion of gsd-core/workflows/retired-thing.md.\n',
+          content: '# Post-mortem\n\nNarrates the deletion of msd-core/workflows/retired-thing.md.\n',
         },
       ],
-      [{ file: 'gsd-core/workflows/retired-thing.md', content: null }],
+      [{ file: 'msd-core/workflows/retired-thing.md', content: null }],
     );
     const scriptCopy = copyScriptInto(tmpDir);
     const result = runNode(
       [scriptCopy],
-      { cwd: tmpDir, env: { ...process.env, GSD_REMOVED_BUT_NEEDED_BASE: 'main' } },
+      { cwd: tmpDir, env: { ...process.env, MSD_REMOVED_BUT_NEEDED_BASE: 'main' } },
     );
     assert.equal(result.exitCode, 0, `expected exit 0, got ${result.exitCode}: ${result.stderr}`);
   });
 
   test('exit 1: a docs/ file whose name merely STARTS WITH "adr" (not inside the adr subdirectory) is NOT exempt — no accidental over-exemption', (t) => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-rbn-docs-adr-lookalike-'));
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-rbn-docs-adr-lookalike-'));
     t.after(() => cleanup(tmpDir));
     const lookalikeFile = ['docs', 'adr-notes.md'].join('/');
     buildTempRepo(
       tmpDir,
       [
-        { file: 'gsd-core/workflows/retired-thing.md', content: '# retired\n' },
-        { file: lookalikeFile, content: 'see gsd-core/workflows/retired-thing.md\n' },
+        { file: 'msd-core/workflows/retired-thing.md', content: '# retired\n' },
+        { file: lookalikeFile, content: 'see msd-core/workflows/retired-thing.md\n' },
       ],
-      [{ file: 'gsd-core/workflows/retired-thing.md', content: null }],
+      [{ file: 'msd-core/workflows/retired-thing.md', content: null }],
     );
     const scriptCopy = copyScriptInto(tmpDir);
     const result = runNode(
       [scriptCopy],
-      { cwd: tmpDir, env: { ...process.env, GSD_REMOVED_BUT_NEEDED_BASE: 'main' } },
+      { cwd: tmpDir, env: { ...process.env, MSD_REMOVED_BUT_NEEDED_BASE: 'main' } },
     );
     assert.equal(result.exitCode, 1, `expected exit 1, got ${result.exitCode}: ${result.stderr}`);
   });

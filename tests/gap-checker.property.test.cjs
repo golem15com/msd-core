@@ -4,7 +4,7 @@
  * Property-based tests for normalizePhaseReqIds range expansion (#1269) and
  * post-expand ID-shape filtering (#3189).
  *
- * Module: gsd-core/bin/lib/gap-checker.cjs
+ * Module: msd-core/bin/lib/gap-checker.cjs
  * Exported: normalizePhaseReqIds(rawVal)
  *
  * Range form (#1269): a `--phase-req-ids` list element of the shape
@@ -45,7 +45,7 @@ const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fc = require('./helpers/fast-check-setup.cjs');
 
-const { normalizePhaseReqIds } = require('../gsd-core/bin/lib/gap-checker.cjs');
+const { normalizePhaseReqIds } = require('../msd-core/bin/lib/gap-checker.cjs');
 
 // A safe prefix that always ends in '-', contains no whitespace, commas,
 // brackets, quotes, parens, or dots (those are stripped/split by the
@@ -279,8 +279,8 @@ const { describe, test, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { runGsdTools, createTempProject, cleanup } = require('./helpers.cjs');
-const { normalizePhaseReqIds } = require('../gsd-core/bin/lib/gap-checker.cjs');
+const { runMsdTools, createTempProject, cleanup } = require('./helpers.cjs');
+const { normalizePhaseReqIds } = require('../msd-core/bin/lib/gap-checker.cjs');
 
 describe('gap-analysis --phase-req-ids scoping (#447)', () => {
   let tmpDir;
@@ -310,7 +310,7 @@ describe('gap-analysis --phase-req-ids scoping (#447)', () => {
     tmpDir = createTempProject();
     phaseDir = path.join(tmpDir, '.planning', 'phases', '01-test');
     fs.mkdirSync(phaseDir, { recursive: true });
-    const r = runGsdTools('config-ensure-section', tmpDir);
+    const r = runMsdTools('config-ensure-section', tmpDir);
     assert.ok(r.success, `config-ensure-section failed: ${r.error}`);
   });
 
@@ -323,7 +323,7 @@ describe('gap-analysis --phase-req-ids scoping (#447)', () => {
     writeRequirements(['BACK-01', 'WEB-03', 'API-07', 'DATA-02']);
     writePlan('01', '# Plan 1\n\nStandalone phase, maps no project requirements.\n');
 
-    const r = runGsdTools(
+    const r = runMsdTools(
       ['gap-analysis', '--phase-dir', phaseDir, '--phase-req-ids', 'TBD'], tmpDir);
     assert.ok(r.success, `gap-analysis failed: ${r.error}`);
     const out = JSON.parse(r.output);
@@ -338,7 +338,7 @@ describe('gap-analysis --phase-req-ids scoping (#447)', () => {
     writeRequirements(['BACK-01', 'WEB-03']);
     writePlan('01', '# Plan\n\nNo mapped reqs.\n');
 
-    const r = runGsdTools(
+    const r = runMsdTools(
       ['gap-analysis', '--phase-dir', phaseDir, '--phase-req-ids', 'null'], tmpDir);
     assert.ok(r.success, r.error);
     const out = JSON.parse(r.output);
@@ -352,7 +352,7 @@ describe('gap-analysis --phase-req-ids scoping (#447)', () => {
     // Plan covers REQ-01 only; REQ-02 is mapped to the phase but not yet addressed.
     writePlan('01', '# Plan\n\nImplements REQ-01 only.\n');
 
-    const r = runGsdTools(
+    const r = runMsdTools(
       ['gap-analysis', '--phase-dir', phaseDir, '--phase-req-ids', 'REQ-01,REQ-02'], tmpDir);
     assert.ok(r.success, r.error);
     const out = JSON.parse(r.output);
@@ -369,7 +369,7 @@ describe('gap-analysis --phase-req-ids scoping (#447)', () => {
     writeRequirements(['REQ-01', 'REQ-02']);
     writePlan('01', '# Plan\n\nImplements REQ-01.\n');
 
-    const r = runGsdTools(
+    const r = runMsdTools(
       ['gap-analysis', '--phase-dir', phaseDir, '--phase-req-ids', '["REQ-01"]'], tmpDir);
     assert.ok(r.success, r.error);
     const out = JSON.parse(r.output);
@@ -383,7 +383,7 @@ describe('gap-analysis --phase-req-ids scoping (#447)', () => {
     writeContext([{ id: 'D-01', text: 'Use a local notification daemon' }]);
     writePlan('01', '# Plan\n\nUnrelated work, no decisions addressed.\n');
 
-    const r = runGsdTools(
+    const r = runMsdTools(
       ['gap-analysis', '--phase-dir', phaseDir, '--phase-req-ids', 'TBD'], tmpDir);
     assert.ok(r.success, r.error);
     const out = JSON.parse(r.output);
@@ -400,7 +400,7 @@ describe('gap-analysis --phase-req-ids scoping (#447)', () => {
   test('whitespace/newline-separated IDs are tolerated and scoped', () => {
     writeRequirements(['REQ-01', 'REQ-02', 'REQ-03']);
     writePlan('01', '# Plan\n\nImplements the first one.\n');
-    const r = runGsdTools(
+    const r = runMsdTools(
       ['gap-analysis', '--phase-dir', phaseDir, '--phase-req-ids', 'REQ-01 REQ-02\nREQ-03'], tmpDir);
     assert.ok(r.success, r.error);
     const out = JSON.parse(r.output);
@@ -413,7 +413,7 @@ describe('gap-analysis --phase-req-ids scoping (#447)', () => {
     writeRequirements(['REQ-01', 'REQ-02']);
     writePlan('01', '# Plan\n\nImplements REQ-01 only.\n');
 
-    const r = runGsdTools(['gap-analysis', '--phase-dir', phaseDir], tmpDir);
+    const r = runMsdTools(['gap-analysis', '--phase-dir', phaseDir], tmpDir);
     assert.ok(r.success, r.error);
     const out = JSON.parse(r.output);
     assert.deepStrictEqual(reqRows(out).sort(), ['REQ-01', 'REQ-02'],
@@ -436,12 +436,12 @@ describe('gap-analysis --phase-req-ids scoping (#447)', () => {
     writeRequirements(['REQ-01', 'REQ-02', 'REQ-03']);
     writePlan('01', '# Plan\n\nImplements the first requirement only.\n');
 
-    const q = runGsdTools(['query', 'init.plan-phase', '1', '--pick', 'phase_req_ids'], tmpDir);
+    const q = runMsdTools(['query', 'init.plan-phase', '1', '--pick', 'phase_req_ids'], tmpDir);
     assert.ok(q.success, `init.plan-phase query failed: ${q.error}`);
     const ids = q.output.trim();
     assert.match(ids, /REQ-01/, 'init.plan-phase must expose phase_req_ids (roadmap.get-phase does NOT)');
 
-    const r = runGsdTools(['gap-analysis', '--phase-dir', phaseDir, '--phase-req-ids', ids], tmpDir);
+    const r = runMsdTools(['gap-analysis', '--phase-dir', phaseDir, '--phase-req-ids', ids], tmpDir);
     assert.ok(r.success, r.error);
     const out = JSON.parse(r.output);
     assert.deepStrictEqual(reqRows(out).sort(), ['REQ-01', 'REQ-02'],
@@ -452,7 +452,7 @@ describe('gap-analysis --phase-req-ids scoping (#447)', () => {
     writeRequirements(['REQ-01']);
     writePlan('01', '# Plan\n\nImplements REQ-01.\n');
 
-    const r = runGsdTools(
+    const r = runMsdTools(
       ['gap-analysis', '--phase-dir', phaseDir, '--phase-req-ids', 'REQ-01,REQ-99'], tmpDir);
     assert.ok(r.success, r.error);
     const out = JSON.parse(r.output);
@@ -470,12 +470,12 @@ describe('gap-analysis --phase-req-ids scoping (#447)', () => {
     writeRequirements(['REQ-01', 'REQ-02']);
     writePlan('01', '# Plan\n\nStandalone phase.\n');
 
-    const q = runGsdTools(['query', 'init.plan-phase', '1', '--pick', 'phase_req_ids'], tmpDir);
+    const q = runMsdTools(['query', 'init.plan-phase', '1', '--pick', 'phase_req_ids'], tmpDir);
     assert.ok(q.success, q.error);
     const ids = q.output.trim(); // expected empty
 
     // The workflow passes the (possibly empty) value through verbatim.
-    const r = runGsdTools(['gap-analysis', '--phase-dir', phaseDir, '--phase-req-ids', ids], tmpDir);
+    const r = runMsdTools(['gap-analysis', '--phase-dir', phaseDir, '--phase-req-ids', ids], tmpDir);
     assert.ok(r.success, r.error);
     const out = JSON.parse(r.output);
     assert.deepStrictEqual(reqRows(out), [],
@@ -617,7 +617,7 @@ describe('#1269 — gap-analysis --phase-req-ids range (integration)', () => {
     tmpDir = createTempProject();
     phaseDir = path.join(tmpDir, '.planning', 'phases', '01-test');
     fs.mkdirSync(phaseDir, { recursive: true });
-    const r = runGsdTools('config-ensure-section', tmpDir);
+    const r = runMsdTools('config-ensure-section', tmpDir);
     assert.ok(r.success, `config-ensure-section failed: ${r.error}`);
   });
 
@@ -628,7 +628,7 @@ describe('#1269 — gap-analysis --phase-req-ids range (integration)', () => {
     // The plan addresses each expanded SEL id and TEST-01.
     writePlan('01', '# Plan\n\nImplements SEL-01, SEL-02, SEL-03, and TEST-01.\n');
 
-    const r = runGsdTools(
+    const r = runMsdTools(
       ['gap-analysis', '--phase-dir', phaseDir, '--phase-req-ids', 'SEL-01..SEL-03,TEST-01'], tmpDir);
     assert.ok(r.success, r.error);
     const out = JSON.parse(r.output);
@@ -838,7 +838,7 @@ describe('#3885 (ADR-3473 §8.5): runGapAnalysis distinguishes unreadable from a
   const fs = require('fs');
   const path = require('path');
   const { createTempProject, cleanup } = require('./helpers.cjs');
-  const { runGapAnalysis } = require('../gsd-core/bin/lib/gap-checker.cjs');
+  const { runGapAnalysis } = require('../msd-core/bin/lib/gap-checker.cjs');
 
   let tmpDir;
   let phaseDir;
@@ -956,9 +956,9 @@ describe('#4014 matrix row 15: unreadable-vs-empty identity is consistent across
   const fs = require('fs');
   const path = require('path');
   const { createTempProject, cleanup, captureFdSync } = require('./helpers.cjs');
-  const { runGapAnalysis } = require('../gsd-core/bin/lib/gap-checker.cjs');
-  const roadmapLib = require('../gsd-core/bin/lib/roadmap.cjs');
-  const initMod = require('../gsd-core/bin/lib/init.cjs');
+  const { runGapAnalysis } = require('../msd-core/bin/lib/gap-checker.cjs');
+  const roadmapLib = require('../msd-core/bin/lib/roadmap.cjs');
+  const initMod = require('../msd-core/bin/lib/init.cjs');
 
   function injectReaddirFailure(t, targetPath, code) {
     const resolved = path.resolve(targetPath);

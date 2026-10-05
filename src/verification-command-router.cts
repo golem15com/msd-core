@@ -6,7 +6,7 @@
  * (runs verification checks like plan-structure/artifacts). Keep them separate.
  *
  * ADR-457 build-at-publish: source in src/verification-command-router.cts,
- * compiled to gsd-core/bin/lib/verification-command-router.cjs (gitignored).
+ * compiled to msd-core/bin/lib/verification-command-router.cjs (gitignored).
  */
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports

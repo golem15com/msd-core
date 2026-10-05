@@ -496,13 +496,13 @@ export function stateFieldValue(
 /**
  * Match the "Current Position" section body from a STATE.md body. #2956: this
  * is the Phase analogue of state.cts's matchSessionSection. `Phase` canonically
- * lives under `## Current Position` (gsd-core/templates/state.md), so — like
+ * lives under `## Current Position` (msd-core/templates/state.md), so — like
  * Stopped At / Paused At under `## Session` — it must be extracted from THAT
  * section, not from the first `Phase:` / `**Phase:**` line anywhere in the
  * body. Without the scope, a historical `Phase:` line in an archive section
  * silently shadows the real one on every read/write, and because callers use
  * this for routing (state.cts's current_phase) and for drift detection
- * (gsd-tools.cjs's `drift-guard phase-status` CLI seam), a stale match either
+ * (msd-tools.cjs's `drift-guard phase-status` CLI seam), a stale match either
  * routes work to the wrong phase or fabricates a drift finding.
  *
  * Level-flexible: the canonical template uses an h2 `## Current Position`, the
@@ -537,7 +537,7 @@ export function stateCurrentPositionSlice(body: string): string | null {
  * exception is a non-empty field written with NO separator at all (a hand-edited
  * `**Status:**value`): the narrowed gap captures nothing, `[ \t]$` is false, and a
  * single space is inserted — an intentional normalization, not byte-identical, and
- * with no GSD-template trigger. An empty new value inserts no separator, avoiding a
+ * with no MSD-template trigger. An empty new value inserts no separator, avoiding a
  * dangling trailing space. See #4010.
  */
 function joinFieldReplacement(prefix: string, newValue: string): string {
@@ -802,7 +802,7 @@ export function normalizeProgressNumbers(progress: unknown): unknown {
 
 /**
  * KNOWN_TEMPLATE_DEFAULTS — per-field table of string values that were written
- * by a GSD handler (not by an executor / human).  A value that appears in this
+ * by a MSD handler (not by an executor / human).  A value that appears in this
  * list is safe to overwrite on the next handler call.  Any other value was
  * authored by the executor and must be preserved (Knuth invariant:
  * handler-owns-transition-between-known-template-defaults).
@@ -865,7 +865,7 @@ export const KNOWN_STATUS_PATTERNS: RegExp[] = [
 
 /**
  * Returns true when the given value is a known template default for the field,
- * meaning a GSD handler wrote it and a subsequent handler may replace it.
+ * meaning a MSD handler wrote it and a subsequent handler may replace it.
  *
  * A value is considered a template default when:
  *   (a) it appears in KNOWN_TEMPLATE_DEFAULTS[field] (exact, case-insensitive), OR

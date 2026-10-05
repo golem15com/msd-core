@@ -7,14 +7,14 @@
  *   cmdCapabilitySet(cwd, runtimeConfigDir, capId, options, raw)
  *
  * Projection rules (three axes: install, surface, config):
- *   - enabled axis: mutates .gsd-surface.json via readSurface/writeSurface
+ *   - enabled axis: mutates .msd-surface.json via readSurface/writeSurface
  *   - gates axis: mutates .planning/config.json via setConfigValues (batched)
  *   - materialize: optionally calls applySurface to write skill files
  *   - re-resolve: always calls resolveCapabilityRuntimeState for the return value
  *
  * Dependencies (leaf modules only — no circular risk):
  *   - ./io.cjs                 (output, error)
- *   - ./capability-state.cjs   (resolveCapabilityRuntimeState, _resolveManifest, _resolveCommandsGsdDir)
+ *   - ./capability-state.cjs   (resolveCapabilityRuntimeState, _resolveManifest, _resolveCommandsMsdDir)
  *   - ./surface.cjs            (readSurface, writeSurface, applySurface)
  *   - ./install-profiles.cjs   (readActiveProfile)
  *   - ./config.cjs             (setConfigValues)
@@ -26,7 +26,7 @@
 import ioMod = require('./io.cjs');
 const { output: coreOutput } = ioMod;
 
-// ExitError (NOT process.exit) is how every gsd-tools command signals a non-zero exit: runMain
+// ExitError (NOT process.exit) is how every msd-tools command signals a non-zero exit: runMain
 // translates it to process.exitCode so buffered stdout flushes first. Calling process.exit() here
 // truncates a just-written --raw JSON payload before the reader sees it (a real silent-output bug).
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -35,7 +35,7 @@ const { ExitError } = cliExitMod;
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 import capabilityStateMod = require('./capability-state.cjs');
-const { resolveCapabilityRuntimeState, _resolveManifest, _resolveCommandsGsdDir } = capabilityStateMod;
+const { resolveCapabilityRuntimeState, _resolveManifest, _resolveCommandsMsdDir } = capabilityStateMod;
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 import surfaceMod = require('./surface.cjs');
@@ -161,7 +161,7 @@ function setCapabilityState(
   // is STILL rejected because it is absent from the composed capabilities map.
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { loadRegistry } = require('./capability-loader.cjs') as { loadRegistry: (opts?: Record<string, unknown>) => Record<string, unknown> };
-  const registry = loadRegistry({ includeInstalled: true, cwd, gsdHome: process.env['GSD_HOME'] });
+  const registry = loadRegistry({ includeInstalled: true, cwd, msdHome: process.env['MSD_HOME'] });
   const capabilitiesMap = (
     registry['capabilities'] && typeof registry['capabilities'] === 'object' && !Array.isArray(registry['capabilities'])
       ? registry['capabilities']
@@ -373,8 +373,8 @@ function setCapabilityState(
       // (see resolveRuntimeArtifactLayout's #2322 doc comment).
       // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
       const layout = runtimeArtifactLayout.resolveRuntimeArtifactLayout(runtime, resolvedConfigDir, scope, registry);
-      const commandsGsdDir = _resolveCommandsGsdDir();
-      const manifest = _resolveManifest(commandsGsdDir, resolvedConfigDir);
+      const commandsMsdDir = _resolveCommandsMsdDir();
+      const manifest = _resolveManifest(commandsMsdDir, resolvedConfigDir);
       // #1575: applySurface now accepts opts.resolveAttribution so surface-path
       // agents get the same Co-Authored-By trailer as the install path. The
       // resolver is not threaded here yet — the CLI command handler does not have
@@ -412,7 +412,7 @@ function setCapabilityState(
       const afterCap = after.capabilities.find((c: CapabilityStateEntry) => c.id === entry.id);
       if (afterCap && afterCap.enabled !== true) {
         errors.push(
-          `cannot enable "${entry.id}": not in the active surface/profile (widen the profile or use /gsd:surface enable)`,
+          `cannot enable "${entry.id}": not in the active surface/profile (widen the profile or use /msd:surface enable)`,
         );
       }
     }
@@ -455,7 +455,7 @@ function setCapabilityState(
 }
 
 /**
- * CLI command entry point for `gsd-tools capability set`.
+ * CLI command entry point for `msd-tools capability set`.
  *
  * Builds one DesiredCapability from the provided options, calls setCapabilityState,
  * then prints the result. When raw=true emits JSON; else emits a human summary.

@@ -4,7 +4,7 @@ title: Assumptions Discussion Mode
 group: v1.28 Features
 ---
 
-**Command:** `/gsd-discuss-phase` with `workflow.discuss_mode: 'assumptions'`
+**Command:** `/msd-discuss-phase` with `workflow.discuss_mode: 'assumptions'`
 
 **Purpose:** Replace interview-style questioning with codebase-first assumption analysis.
 

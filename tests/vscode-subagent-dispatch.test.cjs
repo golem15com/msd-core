@@ -47,7 +47,7 @@ test('registerSubagentDispatch reports maxDepth matching capabilities/vscode/cap
   const wiring = extension.registerSubagentDispatch(mockVscodeWithSubagentSupport(true));
   assert.equal(wiring.maxDepth, cap.runtime.hostIntegration.dispatch.maxDepth,
     'the extension-side depth cap must mirror the descriptor-declared maxDepth');
-  assert.equal(extension.GSD_MAX_SUBAGENT_DEPTH, cap.runtime.hostIntegration.dispatch.maxDepth);
+  assert.equal(extension.MSD_MAX_SUBAGENT_DEPTH, cap.runtime.hostIntegration.dispatch.maxDepth);
 });
 
 test('registerSubagentDispatch: available:true when chat.subagents.allowInvocationsFromSubagents is configured', () => {

@@ -1,5 +1,5 @@
 /**
- * lib/intel.cts -- Intel storage and query operations for GSD.
+ * lib/intel.cts -- Intel storage and query operations for MSD.
  *
  * Provides a persistent, queryable intelligence system for project metadata.
  * Intel files live in .planning/intel/ and store structured data about
@@ -417,7 +417,7 @@ function intelUpdate(planningDir: string): { action: string; message: string } |
 
   return {
     action: 'spawn_agent',
-    message: 'Run gsd-tools intel update or spawn gsd-intel-updater agent for full refresh',
+    message: 'Run msd-tools intel update or spawn msd-intel-updater agent for full refresh',
   };
 }
 

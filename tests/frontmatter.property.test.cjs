@@ -3,7 +3,7 @@
 /**
  * Property-based tests for frontmatter.cjs
  *
- * Module: gsd-core/bin/lib/frontmatter.cjs
+ * Module: msd-core/bin/lib/frontmatter.cjs
  * Exported (pure): extractFrontmatter, reconstructFrontmatter, spliceFrontmatter
  *
  * Properties tested:
@@ -29,7 +29,7 @@ const {
   spliceFrontmatter,
   parseFrontmatter,
   parseMustHavesBlock,
-} = require('../gsd-core/bin/lib/frontmatter.cjs');
+} = require('../msd-core/bin/lib/frontmatter.cjs');
 
 // ─── Arbitraries ─────────────────────────────────────────────────────────────
 

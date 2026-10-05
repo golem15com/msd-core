@@ -40,7 +40,7 @@
  *
  * ESLint's `ignores:` blocks are the one legitimate "this file is not meant
  * to be linted" decision (e.g. the ADR-457 tsc-emitted `.cjs` artifacts
- * under `gsd-core/bin/lib/`) and must NOT be reported as uncovered. But
+ * under `msd-core/bin/lib/`) and must NOT be reported as uncovered. But
  * `ESLint#isPathIgnored` cannot be trusted uniformly across extensions:
  * for ESLint's default-lintable extensions (`.js`/`.mjs`/`.cjs`), it
  * reports `true` only when the path matches an explicit `ignores:` glob —
@@ -61,7 +61,7 @@
  *
  * The allowlist below is exclusively for files that resolve to ZERO rules —
  * it is a registry of accepted escapes, not a general-purpose "reasons for
- * how a file is configured" log. The `bin/install.js` / `bin/gsd-mcp-server.js`
+ * how a file is configured" log. The `bin/install.js` / `bin/msd-mcp-server.js`
  * / `scripts/build-hooks.js` family is deliberately covered by a minimal,
  * 2-rule block in `eslint.config.mjs` per ADR-1703 (targeting only the
  * portability defect surface, not a full style sweep of ~12k lines of

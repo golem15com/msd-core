@@ -13,17 +13,17 @@
 // This is the cheap safety-guarantee half; the heavy "real negative-test enforcement mechanism" half
 // is OUT of #644 scope (follow-up PR). No `polarity` key; no LLM judgment asserted (ADR-550 D5).
 'use strict';
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 
-const PROBE_CORE_LIB = path.join(__dirname, '..', 'gsd-core', 'bin', 'lib', 'probe-core.cjs');
+const PROBE_CORE_LIB = path.join(__dirname, '..', 'msd-core', 'bin', 'lib', 'probe-core.cjs');
 // The ENFORCEMENT-half producer (#1259, ADR-550 D5d heavy half). Authored as
 // src/prohibition-enforcement.cts and compiled by `npm run build:lib` to this gitignored
 // artifact — mirroring how PROBE_CORE_LIB requires the BUILT probe-core.cjs above.
-const ENFORCEMENT_LIB = path.join(__dirname, '..', 'gsd-core', 'bin', 'lib', 'prohibition-enforcement.cjs');
+const ENFORCEMENT_LIB = path.join(__dirname, '..', 'msd-core', 'bin', 'lib', 'prohibition-enforcement.cjs');
 
 describe('prohibition-probe verify-tier: test-tier fail-closed safety (PROB-12 / ADR-550 D5d)', () => {
   test('probe-core exports a deterministic prohibition-disposition helper', () => {
@@ -61,7 +61,7 @@ describe('prohibition-probe verify-tier: test-tier fail-closed safety (PROB-12 /
 
 // ─── ENFORCEMENT HALF (#1259, ADR-550 D5d heavy half) ──────────────────────────
 //
-// RED-first: these assertions require the BUILT gsd-core/bin/lib/prohibition-enforcement.cjs,
+// RED-first: these assertions require the BUILT msd-core/bin/lib/prohibition-enforcement.cjs,
 // which does not exist until Task 2 authors src/prohibition-enforcement.cts and runs build:lib.
 // They prove the previously-unreachable green branch in dispositionForProhibition (probe-core
 // 420-427) becomes reachable from a real PRODUCER: a passing wired test-tier check builds

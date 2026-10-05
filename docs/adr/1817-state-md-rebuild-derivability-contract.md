@@ -21,7 +21,7 @@ three frontmatter fields — `Total Plans in Phase`, `Progress`, `Last Activity`
 and intentionally does not re-derive body structure. `buildStateFrontmatter`
 re-derives all frontmatter from body + disk scan but does not touch the body
 itself. The result: **the body can diverge from ground truth indefinitely while
-`gsd-tools state sync` reports `synced: true`.**
+`msd-tools state sync` reports `synced: true`.**
 
 Observed drift signatures (full list in epic #1817):
 
@@ -161,7 +161,7 @@ would break.
 | Transition | Scope | Trigger | Latency |
 |---|---|---|---|
 | `sync` | 3 frontmatter fields (`Total Plans in Phase`, `Progress`, `Last Activity`) | Auto-triggered on every state transition | Lightweight, runs on every transition |
-| `rebuild` | Body structure (`## Current Position`, `## By-Phase Progress`, archive dedup) | Manual (`gsd-tools state rebuild`) | Heavier; reads disk + ROADMAP; explicit user invocation |
+| `rebuild` | Body structure (`## Current Position`, `## By-Phase Progress`, archive dedup) | Manual (`msd-tools state rebuild`) | Heavier; reads disk + ROADMAP; explicit user invocation |
 
 Running `sync` after `rebuild` is safe: `sync`'s 3 fields are a strict subset
 of what `rebuild` reconciled (in canonical form), so sync's derivation will
@@ -212,7 +212,7 @@ re-derives structure.
 
 **Negative:**
 
-- A new body section (`## Rebuild Log`) is added to STATE.md. Older GSD
+- A new body section (`## Rebuild Log`) is added to STATE.md. Older MSD
   versions reading the file ignore the section (preserved verbatim by
   `readModifyWriteStateMd`'s post-sync block — the section name is not in
   the field-classification table, so it falls through as "unknown, preserved").

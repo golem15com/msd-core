@@ -6,7 +6,7 @@
 // Consolidated home (epic #1969, batch B8 #1977) for regression tests that walk
 // whole top-level directories (docs/, agents/, commands/, workflows/, references/,
 // templates/, bin/lib/, …) asserting a CROSS-CUTTING invariant with no single
-// module subject — e.g. "no retired /gsd-next token in any doc", "no gsd-sdk
+// module subject — e.g. "no retired /msd-next token in any doc", "no msd-sdk
 // reference in any runtime surface", "ESLint coverage tracks the bin/lib migration",
 // "every CLI command family fails cleanly on bad input". Each block below is folded
 // verbatim from its origin issue-named file and keeps its origin issue number.
@@ -23,7 +23,7 @@
 /**
  * Regression / migration-gate test for #551 and ADR-457 (TS migration).
  *
- * ESLint must apply the correct policy to every gsd-core/bin/lib/*.cjs
+ * ESLint must apply the correct policy to every msd-core/bin/lib/*.cjs
  * file as modules migrate from hand-written CJS to tsc-generated artifacts:
  *
  *   - tsc-generated artifact (has src/<basename>.cts counterpart) → MUST be
@@ -48,7 +48,7 @@ const path = require('node:path');
 const { ESLint } = require('eslint');
 
 const ROOT = path.resolve(__dirname, '..');
-const LIB_DIR = path.join(ROOT, 'gsd-core', 'bin', 'lib');
+const LIB_DIR = path.join(ROOT, 'msd-core', 'bin', 'lib');
 const SRC_DIR = path.join(ROOT, 'src');
 
 /**
@@ -173,65 +173,65 @@ describe('ESLint coverage tracks the bin/lib TS migration (ADR-457 / #537)', () 
 
 
 // ────────────────────────────────────────────────────────────────────────
-// RETIRED: folded:bug-3054-stale-gsd-next-references (consolidation epic #1969 B8 #1977)
+// RETIRED: folded:bug-3054-stale-msd-next-references (consolidation epic #1969 B8 #1977)
 // ────────────────────────────────────────────────────────────────────────
 //
 // This invariant used to fail any docs/workflows/README file that contained
-// the literal string `/gsd-next`, on the premise that `/gsd-next` named a
+// the literal string `/msd-next`, on the premise that `/msd-next` named a
 // RETIRED workflow-advance command and any occurrence was a stale reference
-// that should have read `/gsd-progress --next` instead.
+// that should have read `/msd-progress --next` instead.
 //
 // That premise is now obsolete. #2903 established that human-facing docs
-// must use the hyphen command form (`/gsd-<cmd>`), and the maintainer
+// must use the hyphen command form (`/msd-<cmd>`), and the maintainer
 // resolved the #3054-vs-#2903 conflict in favor of retiring this invariant
 // (option B) rather than exempting `next` from the #2903 sweep (option A):
-// `/gsd-next` no longer names the retired workflow-advance command — it is
+// `/msd-next` no longer names the retired workflow-advance command — it is
 // the correct, live, user-facing name for the state-aware smart-entry
-// launcher (`commands/gsd/next.md`), exactly as documented by
-// `docs/FEATURES.md`'s REQ-CONSOLIDATE-03 ("`/gsd-next` is not the retired
+// launcher (`commands/msd/next.md`), exactly as documented by
+// `docs/FEATURES.md`'s REQ-CONSOLIDATE-03 ("`/msd-next` is not the retired
 // workflow-advance command; it is reserved for the state-aware smart-entry
-// launcher. Workflow advancement remains under `/gsd-progress --next`.").
+// launcher. Workflow advancement remains under `/msd-progress --next`.").
 //
 // Keeping this scan alive would now contradict the documented command form:
-// it would fail the build the moment `/gsd-next` legitimately appears in
+// it would fail the build the moment `/msd-next` legitimately appears in
 // docs, which #2903 requires everywhere `next` is referenced. See #3054,
 // #2903, and docs/FEATURES.md REQ-CONSOLIDATE-03.
 
 
 // ────────────────────────────────────────────────────────────────────────
-// Folded from tests/bug-3810-no-gsd-sdk-runtime-refs.test.cjs — consolidation epic #1969 (B8 #1977)
+// Folded from tests/bug-3810-no-msd-sdk-runtime-refs.test.cjs — consolidation epic #1969 (B8 #1977)
 // ────────────────────────────────────────────────────────────────────────
 {
   const { describe: __foldDescribe } = require('node:test');
-  __foldDescribe("folded:bug-3810-no-gsd-sdk-runtime-refs (consolidation epic #1969 B8 #1977)", () => {
+  __foldDescribe("folded:bug-3810-no-msd-sdk-runtime-refs (consolidation epic #1969 B8 #1977)", () => {
 // allow-test-rule: source-text-is-the-product (see #3810)
 // Runtime prompt/hook files are deployed verbatim — their text IS what the
-// runtime loads and executes. Asserting that text carries no retired `gsd-sdk`
+// runtime loads and executes. Asserting that text carries no retired `msd-sdk`
 // reference tests the deployed contract, which no behavioral seam can observe
 // (there is no runtime API that enumerates "did any shipped prompt name the
 // removed SDK binary").
 
 /**
- * Regression guard: no `gsd-sdk` references in runtime-facing surfaces (#339).
+ * Regression guard: no `msd-sdk` references in runtime-facing surfaces (#339).
  *
- * The `@opengsd/gsd-sdk` package and its `gsd-sdk` binary were retired (ADR 0174,
+ * The `@opengsd/gsd-sdk` package and its `msd-sdk` binary were retired (ADR 0174,
  * #191). The bulk runtime cleanup is already done — this test locks it in so a
- * `gsd-sdk` / `GSD_SDK` reference cannot creep back into a shipped prompt or hook
+ * `msd-sdk` / `MSD_SDK` reference cannot creep back into a shipped prompt or hook
  * and re-introduce drift between the documented surface and the supported
- * `gsd-tools` binary.
+ * `msd-tools` binary.
  *
  * Scope: runtime surfaces only — the prompts and hooks the installer ships into
  * a user's runtime config dir. Explicitly NOT covered here:
  *   - `bin/install.js` — installer code, not a runtime-deployed prompt/hook
- *     surface. (It carries zero `gsd-sdk` references today; the SDK-shim
+ *     surface. (It carries zero `msd-sdk` references today; the SDK-shim
  *     verification subsystem was removed in #515 and the shim retired in #522.)
- *   - `gsd-core/bin/` — executable library code, not deployed prompt text; it
+ *   - `msd-core/bin/` — executable library code, not deployed prompt text; it
  *     may legitimately reference the SDK retirement in comments.
  *   - `tests/`, `docs/`, `.changeset/`, CI/lint scripts — legitimately reference
  *     the SDK retirement as history or detect its stale artifacts.
  *
- * Complements `tests/gsd-tools-path-refs.test.cjs`, which only catches the
- * `gsd-sdk query` binary-invocation form; this catches ANY runtime reference.
+ * Complements `tests/msd-tools-path-refs.test.cjs`, which only catches the
+ * `msd-sdk query` binary-invocation form; this catches ANY runtime reference.
  */
 
 'use strict';
@@ -251,14 +251,14 @@ const RUNTIME_SURFACES = [
   // by scripts/sync-runtime-launcher.cjs) and discuss-phase/templates/*.json
   // (loaded at runtime by discuss-phase.md). Scanning only .md left these two
   // deployed files uncovered. (#691 review)
-  { dir: path.join('gsd-core', 'workflows'), exts: ['.md', '.sh', '.json'] },
-  { dir: path.join('gsd-core', 'references'), exts: ['.md'] },
+  { dir: path.join('msd-core', 'workflows'), exts: ['.md', '.sh', '.json'] },
+  { dir: path.join('msd-core', 'references'), exts: ['.md'] },
   // Prompt surfaces the installer deep-copies and the runtime loads via
-  // `@~/.claude/gsd-core/templates/*.md` anchors in workflows/commands; the
+  // `@~/.claude/msd-core/templates/*.md` anchors in workflows/commands; the
   // lone config.json under templates/ ships too. (#691 review)
-  { dir: path.join('gsd-core', 'templates'), exts: ['.md', '.json'] },
-  { dir: path.join('gsd-core', 'contexts'), exts: ['.md'] },
-  { dir: path.join('commands', 'gsd'), exts: ['.md'] },
+  { dir: path.join('msd-core', 'templates'), exts: ['.md', '.json'] },
+  { dir: path.join('msd-core', 'contexts'), exts: ['.md'] },
+  { dir: path.join('commands', 'msd'), exts: ['.md'] },
   { dir: 'agents', exts: ['.md'] },
   // Hooks ship as executable text (.js/.cjs/.sh). `hooks/dist/` is a gitignored
   // build artifact regenerated from these sources, so scanning the sources is
@@ -267,8 +267,8 @@ const RUNTIME_SURFACES = [
 ];
 
 // Matches every casing/separator variant of the retired SDK token:
-// gsd-sdk, gsd_sdk, GSD-SDK, GSD_SDK, etc.
-const SDK_REF = /gsd[-_]sdk/i;
+// msd-sdk, msd_sdk, MSD-SDK, MSD_SDK, etc.
+const SDK_REF = /msd[-_]sdk/i;
 
 /**
  * Recursively collect files under `absDir` whose extension is in `exts`,
@@ -292,8 +292,8 @@ function rel(file) {
   return path.relative(REPO_ROOT, file).split(path.sep).join('/');
 }
 
-describe('#339 no gsd-sdk references in runtime surfaces', () => {
-  test('shipped prompts and hooks carry no retired gsd-sdk reference', () => {
+describe('#339 no msd-sdk references in runtime surfaces', () => {
+  test('shipped prompts and hooks carry no retired msd-sdk reference', () => {
     const violations = [];
 
     for (const { dir, exts, skipDirs = [] } of RUNTIME_SURFACES) {
@@ -311,8 +311,8 @@ describe('#339 no gsd-sdk references in runtime surfaces', () => {
     assert.strictEqual(
       violations.length,
       0,
-      'Runtime surfaces must not reference the retired gsd-sdk binary/package — ' +
-        'use gsd-tools instead.\nViolations:\n' + violations.join('\n')
+      'Runtime surfaces must not reference the retired msd-sdk binary/package — ' +
+        'use msd-tools instead.\nViolations:\n' + violations.join('\n')
     );
   });
 
@@ -320,7 +320,7 @@ describe('#339 no gsd-sdk references in runtime surfaces', () => {
     // A path typo, directory rename, or stale extension could silently make
     // collectFiles() return [] for part of a surface, turning the guard above
     // into a no-op that always passes. Checking per-surface isn't enough: for
-    // gsd-core/workflows the .md files alone keep a per-surface count > 0, so
+    // msd-core/workflows the .md files alone keep a per-surface count > 0, so
     // dropping .sh/.json would stop covering _runtime-launcher.snippet.sh and
     // discuss-phase/templates/*.json while the test stayed green. Assert each
     // configured extension actually resolves to scanned files. (#691 review)

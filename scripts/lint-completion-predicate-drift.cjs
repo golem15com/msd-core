@@ -26,7 +26,7 @@
  * WHOLE `src/` TREE, never an allowlist of known files. Per Decision 4(d)
  * that surface is widened further: `src/` alone is itself the forbidden
  * allowlist, one directory wide, so this guard ALSO scans the prompt-layer
- * markdown (`gsd-core/workflows`, `commands`, `agents`, `skills`) — see the
+ * markdown (`msd-core/workflows`, `commands`, `agents`, `skills`) — see the
  * "PROMPT-LAYER PROSE DETECTION" section below.
  *
  * FOUR INDEPENDENT SHAPES are detected, matching issue #3186's dispatch (shape
@@ -159,7 +159,7 @@
 const path = require('node:path');
 const driftScan = require('./lib/drift-scan.cjs');
 const { MAX_REGEX_LITERAL_LEN, sanitizeForReport, scanTree } = driftScan;
-const { escapeRegex } = require('../gsd-core/bin/lib/pattern.cjs');
+const { escapeRegex } = require('../msd-core/bin/lib/pattern.cjs');
 
 // ─── SHARED TOKENIZER + FUNCTION ATTRIBUTION (mirrors lint-state-field-drift.cjs) ──
 //
@@ -731,7 +731,7 @@ function findCompletionPredicateDrift(text, relPath) {
 // ─── PROMPT-LAYER PROSE/SHELL DETECTION (ADR-3180 Decision 4(d)) ───────────
 //
 // The SAME question — "is phase P complete?" — expressed as shell/jq inside
-// workflow markdown rather than TypeScript. `gsd-core/workflows/mvp-phase.md`
+// workflow markdown rather than TypeScript. `msd-core/workflows/mvp-phase.md`
 // reads `.roadmap_complete` (a ROADMAP-checkbox-derived JSON field) into a
 // shell variable and later OR's it directly into a `STATUS="completed"`
 // decision — shape (a), independently of and in addition to
@@ -777,7 +777,7 @@ function findPromptCompletionDrift(text, _relPath) {
 
 // Authored TypeScript source AND the prompt layer (ADR-3180 Decision 4(d)):
 // `src/` alone is itself the forbidden allowlist Decision 4(d) names.
-const SCAN_DIRS = ['src', 'gsd-core/workflows', 'commands', 'agents', 'skills'];
+const SCAN_DIRS = ['src', 'msd-core/workflows', 'commands', 'agents', 'skills'];
 const SCAN_EXT = new Set(['.cts', '.ts', '.mts', '.md']);
 
 // The designated owner (issue #3186, ADR-3180 §7.4) — does NOT exist yet.

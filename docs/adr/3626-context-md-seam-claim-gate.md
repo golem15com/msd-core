@@ -62,7 +62,7 @@ writes around it.
    STATE.md Document Module functions); these are deliberately out of scope — a seam claim is
    about a module's boundary, matching the granularity `WORKTREE.SEAM.*` already set as precedent,
    not every function-level ownership sentence. See
-   `.gsd/phase/feat-3626-context-seam-claim-gate/40-design.md` for the full seam-by-seam
+   `.msd/phase/feat-3626-context-seam-claim-gate/40-design.md` for the full seam-by-seam
    disposition table, the scope-boundary rationale, and verification evidence.
 
 ## Consequences

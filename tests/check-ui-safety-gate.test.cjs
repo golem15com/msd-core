@@ -26,7 +26,7 @@ const path = require('node:path');
 
 const { cleanup } = require('./helpers.cjs');
 const { copyScriptWithDeps } = require('./helpers/copy-script-fixture.cjs');
-const { computeUiSafetyGate } = require('../gsd-core/bin/lib/check-command-router.cjs');
+const { computeUiSafetyGate } = require('../msd-core/bin/lib/check-command-router.cjs');
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -184,7 +184,7 @@ describe('computeUiSafetyGate — ui.safety-gate check logic (#1168)', () => {
 
   describe('graceful degradation', () => {
     test('non-existent project dir returns frontend:false, block:false (no crash)', () => {
-      const r = computeUiSafetyGate('/tmp/nonexistent-gsd-test-dir-xyz', '1');
+      const r = computeUiSafetyGate('/tmp/nonexistent-msd-test-dir-xyz', '1');
       assert.strictEqual(typeof r.frontend, 'boolean', 'frontend must be boolean');
       assert.strictEqual(r.frontend, false, 'missing roadmap → no frontend indicators');
       assert.strictEqual(r.block, false, 'missing roadmap → block false');
@@ -235,7 +235,7 @@ describe('computeUiSafetyGate — ui.safety-gate check logic (#1168)', () => {
 
   describe('routing — ui-safety-gate is routable via check-command-router', () => {
     test('routeCheckCommand routes ui-safety-gate (hyphen form)', () => {
-      const { routeCheckCommand } = require('../gsd-core/bin/lib/check-command-router.cjs');
+      const { routeCheckCommand } = require('../msd-core/bin/lib/check-command-router.cjs');
       // Should not throw; just verify routing works (output goes to stdout)
       let threw = false;
       try {
@@ -247,7 +247,7 @@ describe('computeUiSafetyGate — ui.safety-gate check logic (#1168)', () => {
     });
 
     test('routeCheckCommand routes ui.safety-gate (dot form — normalized to hyphens)', () => {
-      const { routeCheckCommand } = require('../gsd-core/bin/lib/check-command-router.cjs');
+      const { routeCheckCommand } = require('../msd-core/bin/lib/check-command-router.cjs');
       let threw = false;
       try {
         routeCheckCommand({ args: ['check', 'ui.safety-gate', '1'], cwd: nonFrontend.tmpDir, raw: true });
@@ -277,9 +277,9 @@ describe('computeUiSafetyGate — ui.safety-gate check logic (#1168)', () => {
  * Root cause (#3718): shell-based invocation (with locale env-var prefix) silently
  * degrades on Windows PowerShell — the prefix is not recognised by pwsh.
  *
- * Fix (#3718, Approach A): gate logic moved to `gsd-core/bin/lib/ui-safety-gate.cjs` (Node.js).
+ * Fix (#3718, Approach A): gate logic moved to `msd-core/bin/lib/ui-safety-gate.cjs` (Node.js).
  * Reads phase text from STDIN (not argv) to avoid OS ARG_MAX limits.
- * Invoked as: printf '%s' "$PHASE_SECTION" | node "${GSD_REPO_ROOT}/gsd-core/bin/lib/ui-safety-gate.cjs"
+ * Invoked as: printf '%s' "$PHASE_SECTION" | node "${MSD_REPO_ROOT}/msd-core/bin/lib/ui-safety-gate.cjs"
  * Path anchored to repo root via `git rev-parse --show-toplevel`.
  *
  * Test strategy:
@@ -301,18 +301,18 @@ const { runNode, runHook } = require('./helpers/process-seam.cjs');
 const { toLegacyResult } = require('./helpers/git-fixture.cjs');
 const { PROBE_TIMEOUT_MS, HOOK_FANOUT_TIMEOUT_MS } = require('./helpers/timeouts.cjs');
 
-const HELPER_PATH = path.join(__dirname, '..', 'gsd-core', 'bin', 'lib', 'ui-safety-gate.cjs');
-const PLAN_PHASE_PATH = path.join(__dirname, '..', 'gsd-core', 'workflows', 'plan-phase.md');
-const AUTONOMOUS_PATH = path.join(__dirname, '..', 'gsd-core', 'workflows', 'autonomous.md');
+const HELPER_PATH = path.join(__dirname, '..', 'msd-core', 'bin', 'lib', 'ui-safety-gate.cjs');
+const PLAN_PHASE_PATH = path.join(__dirname, '..', 'msd-core', 'workflows', 'plan-phase.md');
+const AUTONOMOUS_PATH = path.join(__dirname, '..', 'msd-core', 'workflows', 'autonomous.md');
 const AUTONOMOUS_UI_DESIGN_CONTRACT_REF_PATH = path.join(
-  __dirname, '..', 'gsd-core', 'references', 'autonomous-ui-design-contract.md'
+  __dirname, '..', 'msd-core', 'references', 'autonomous-ui-design-contract.md'
 );
 
 const { checkUiPresence } = require(HELPER_PATH);
 
 /**
  * #2994 fragmentization moved §3a.5's body out of autonomous.md into
- * gsd-core/references/autonomous-ui-design-contract.md, leaving an
+ * msd-core/references/autonomous-ui-design-contract.md, leaving an
  * unconditional `Read and execute:` pointer in the host. Read host +
  * reference file combined so the structural guards below still see the
  * real §3a.5 body (and its absence of the retired ui-safety-gate.cjs /
@@ -351,7 +351,7 @@ describe('Workflow .md structural guard (#3718)', () => {
   // the shell-based locale-prefix invocation that silently breaks on Windows PowerShell.
 
   // plan-phase.md (post-#1026): §5.6 now delegates UI gate evaluation to
-  // `gsd_run check ui-plan-gate` (a CLI command that internally calls checkUiPresence
+  // `msd_run check ui-plan-gate` (a CLI command that internally calls checkUiPresence
   // from ui-safety-gate.cjs). The direct shell invocation of ui-safety-gate.cjs was
   // intentionally removed from the workflow — cross-shell portability is now provided
   // by the CLI command layer, not inline shell code.
@@ -420,9 +420,9 @@ describe('Cross-shell portability — spawnSync with shell:false, stdin (#3718)'
   });
 
   test('spawn with shell:false + stdin: empty input exits NO_INPUT (#3907)', () => {
-    // See the `gsd-core/bin/lib/ui-safety-gate.cjs CLI — NO_INPUT / UNAVAILABLE`
+    // See the `msd-core/bin/lib/ui-safety-gate.cjs CLI — NO_INPUT / UNAVAILABLE`
     // describe block below for the full NO_INPUT/UNAVAILABLE coverage matrix.
-    const { exitCodeFor } = require('../gsd-core/bin/lib/exit-code-registry.cjs');
+    const { exitCodeFor } = require('../msd-core/bin/lib/exit-code-registry.cjs');
     const result = spawnGate('');
     assert.strictEqual(
       result.status, exitCodeFor('NO_INPUT'),
@@ -463,19 +463,19 @@ describe('Cross-shell portability — spawnSync with shell:false, stdin (#3718)'
 // that was never examined. These tests spawn the REAL module and assert on
 // the child's exit status, per RULESET.TESTS.
 //
-// NOTE (scope note): this block targets `gsd-core/bin/lib/ui-safety-gate.cjs`
+// NOTE (scope note): this block targets `msd-core/bin/lib/ui-safety-gate.cjs`
 // — the tsc-compiled output of `src/ui-safety-gate.cts`, the module #3907
 // fixed. That is also the only shipped copy: the hand-written root
 // `bin/lib/ui-safety-gate.cjs` was removed as dead code (#3907) — no
 // installer reference, no workflow invocation, no fallback chain — so there
 // is no second copy to keep in sync.
-describe('gsd-core/bin/lib/ui-safety-gate.cjs CLI — NO_INPUT / UNAVAILABLE (ADR-3889 Phase 3, #3907)', () => {
-  const { exitCodeFor } = require('../gsd-core/bin/lib/exit-code-registry.cjs');
-  const GSD_CORE_HELPER_PATH = path.join(__dirname, '..', 'gsd-core', 'bin', 'lib', 'ui-safety-gate.cjs');
+describe('msd-core/bin/lib/ui-safety-gate.cjs CLI — NO_INPUT / UNAVAILABLE (ADR-3889 Phase 3, #3907)', () => {
+  const { exitCodeFor } = require('../msd-core/bin/lib/exit-code-registry.cjs');
+  const MSD_CORE_HELPER_PATH = path.join(__dirname, '..', 'msd-core', 'bin', 'lib', 'ui-safety-gate.cjs');
   const INJECT_STDIN_ERROR = path.join(__dirname, 'helpers', 'inject-stdin-error.cjs');
 
   function spawnCompiledGate(input, extraEnv = {}) {
-    return runNode([GSD_CORE_HELPER_PATH], {
+    return runNode([MSD_CORE_HELPER_PATH], {
       input,
       env: { ...process.env, ...extraEnv },
       timeoutMs: PROBE_TIMEOUT_MS,
@@ -529,23 +529,23 @@ describe('gsd-core/bin/lib/ui-safety-gate.cjs CLI — NO_INPUT / UNAVAILABLE (AD
   });
 
   test('a stdin read error exits UNAVAILABLE (injected via monkeypatched process.stdin, not chmod)', () => {
-    const result = runNode(['-r', INJECT_STDIN_ERROR, GSD_CORE_HELPER_PATH], { timeoutMs: PROBE_TIMEOUT_MS });
+    const result = runNode(['-r', INJECT_STDIN_ERROR, MSD_CORE_HELPER_PATH], { timeoutMs: PROBE_TIMEOUT_MS });
     assert.strictEqual(
       result.exitCode, exitCodeFor('UNAVAILABLE'),
       `stdin read error must exit UNAVAILABLE (${exitCodeFor('UNAVAILABLE')}); got ${result.exitCode}. stderr: ${result.stderr}`,
     );
   });
 
-  test('NO_INPUT / UNAVAILABLE codes are identical under GSD_EXIT_CONTRACT=v1 and v2', () => {
+  test('NO_INPUT / UNAVAILABLE codes are identical under MSD_EXIT_CONTRACT=v1 and v2', () => {
     for (const version of ['v1', 'v2']) {
-      const emptyResult = spawnCompiledGate('', { GSD_EXIT_CONTRACT: version });
+      const emptyResult = spawnCompiledGate('', { MSD_EXIT_CONTRACT: version });
       assert.strictEqual(
         emptyResult.exitCode, exitCodeFor('NO_INPUT'),
         `NO_INPUT must be ${exitCodeFor('NO_INPUT')} under ${version}; got ${emptyResult.exitCode}`,
       );
 
-      const errResult = runNode(['-r', INJECT_STDIN_ERROR, GSD_CORE_HELPER_PATH], {
-        env: { ...process.env, GSD_EXIT_CONTRACT: version },
+      const errResult = runNode(['-r', INJECT_STDIN_ERROR, MSD_CORE_HELPER_PATH], {
+        env: { ...process.env, MSD_EXIT_CONTRACT: version },
         timeoutMs: PROBE_TIMEOUT_MS,
       });
       assert.strictEqual(
@@ -559,7 +559,7 @@ describe('gsd-core/bin/lib/ui-safety-gate.cjs CLI — NO_INPUT / UNAVAILABLE (AD
 // ── The root copy stays dead (#3907) ──────────────────────────────────────────
 // The hand-written root `bin/lib/ui-safety-gate.cjs` was removed as dead code:
 // no installer reference (bin/install.js only ever requires
-// gsd-core/bin/lib/*), no workflow or capability content invokes it, and it
+// msd-core/bin/lib/*), no workflow or capability content invokes it, and it
 // had no fallback chain in shipped content. This guards against it silently
 // coming back (e.g. a re-added generator, a stray hand copy).
 describe('bin/lib/ui-safety-gate.cjs (root copy) — removed as dead code (#3907)', () => {
@@ -692,8 +692,8 @@ describe('UI gate resolves the helper against RUNTIME_DIR, not the consuming rep
   // candidate path is correct and the helper is actually found + executed when
   // the CWD is a consuming project that has no bin/lib of its own.
   const GATE_SNIPPET = [
-    '_GSD_RT="${RUNTIME_DIR:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"',
-    'UI_GATE_JS=$(for _c in "$_GSD_RT/gsd-core/bin/lib/ui-safety-gate.cjs" "$_GSD_RT/.claude/bin/lib/ui-safety-gate.cjs" "$HOME/.claude/gsd-core/bin/lib/ui-safety-gate.cjs" "$HOME/.claude/bin/lib/ui-safety-gate.cjs"; do [ -f "$_c" ] && { echo "$_c"; break; }; done)',
+    '_MSD_RT="${RUNTIME_DIR:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"',
+    'UI_GATE_JS=$(for _c in "$_MSD_RT/msd-core/bin/lib/ui-safety-gate.cjs" "$_MSD_RT/.claude/bin/lib/ui-safety-gate.cjs" "$HOME/.claude/msd-core/bin/lib/ui-safety-gate.cjs" "$HOME/.claude/bin/lib/ui-safety-gate.cjs"; do [ -f "$_c" ] && { echo "$_c"; break; }; done)',
     'if [ -n "$UI_GATE_JS" ]; then printf \'%s\' "$PHASE_SECTION" | node "$UI_GATE_JS" >/dev/null 2>&1; HAS_UI=$?; else HAS_UI=0; fi',
     'echo "$HAS_UI"',
   ].join('\n');
@@ -716,7 +716,7 @@ describe('UI gate resolves the helper against RUNTIME_DIR, not the consuming rep
   }
 
   test('UI text is detected (HAS_UI=0) from a project without bin/lib', () => {
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-consuming-'));
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-consuming-'));
     try {
       const res = runGateFrom(tmp, 'UI Refactor: migrate all screens');
       assert.strictEqual(res.status, 0, `bash failed: ${res.stderr}`);
@@ -728,7 +728,7 @@ describe('UI gate resolves the helper against RUNTIME_DIR, not the consuming rep
   });
 
   test('non-UI text returns HAS_UI=1 via the RUNTIME_DIR-resolved helper', () => {
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-consuming-'));
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-consuming-'));
     try {
       const res = runGateFrom(tmp, 'Requirements: backend REST API only');
       assert.strictEqual(res.stdout.trim(), '1');
@@ -737,17 +737,17 @@ describe('UI gate resolves the helper against RUNTIME_DIR, not the consuming rep
     }
   });
 
-  test('UI gate found via gsd-core/bin/lib/ in installed layout (no root bin/lib/)', () => {
-    // Regression for #448: installed RUNTIME_DIR has gsd-core/bin/lib/ but NOT root bin/lib/.
+  test('UI gate found via msd-core/bin/lib/ in installed layout (no root bin/lib/)', () => {
+    // Regression for #448: installed RUNTIME_DIR has msd-core/bin/lib/ but NOT root bin/lib/.
     // The probe must find the helper at the installed path, not silently no-op to HAS_UI=0.
-    const fakeRuntime = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-installed-rt-'));
-    const consumingProject = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-consuming-'));
+    const fakeRuntime = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-installed-rt-'));
+    const consumingProject = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-consuming-'));
     try {
       // ui-safety-gate.cjs requires ./cli-exit.cjs (-> ./exit-code-registry.cjs),
       // so a hand-copy of just the one file would MODULE_NOT_FOUND. Walk the
       // require graph instead (tests/helpers/copy-script-fixture.cjs) — see
       // its docstring for the #3412-class bug this avoids.
-      copyScriptWithDeps(REPO_ROOT, fakeRuntime, path.join('gsd-core', 'bin', 'lib', 'ui-safety-gate.cjs'));
+      copyScriptWithDeps(REPO_ROOT, fakeRuntime, path.join('msd-core', 'bin', 'lib', 'ui-safety-gate.cjs'));
 
       // Same bash FAN-OUT class as runGateFrom above (git rev-parse + a
       // candidate-path probe loop + node) — see HOOK_FANOUT_TIMEOUT_MS in
@@ -762,7 +762,7 @@ describe('UI gate resolves the helper against RUNTIME_DIR, not the consuming rep
       );
       assert.strictEqual(res.status, 0, `bash failed: ${res.stderr}`);
       assert.strictEqual(res.stdout.trim(), '0',
-        'helper must be found via gsd-core/bin/lib/ in installed layout and report UI present');
+        'helper must be found via msd-core/bin/lib/ in installed layout and report UI present');
     } finally {
       cleanup(fakeRuntime);
       cleanup(consumingProject);

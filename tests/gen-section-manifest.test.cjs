@@ -3,11 +3,11 @@
 /**
  * gen-section-manifest.cjs drift-guard tests — 50-test-matrix.md rows 29-41
  * (issue #2932, epic #1671 Phase 5,
- * `.gsd/phase/chore-2932-init-section-manifest/50-test-matrix.md` section D).
+ * `.msd/phase/chore-2932-init-section-manifest/50-test-matrix.md` section D).
  *
  * Every test spawns the real CLI (execFileSync) against a temp fixture tree
- * shaped like the real repo (`<root>/gsd-core/workflows/<name>.md` +
- * `<root>/gsd-core/workflows/<name>/steps/<id>.md`), using the generator's
+ * shaped like the real repo (`<root>/msd-core/workflows/<name>.md` +
+ * `<root>/msd-core/workflows/<name>/steps/<id>.md`), using the generator's
  * `--workflows-dir`/`--manifest-path`/`--repo-root` overrides — no fs
  * monkeypatching except rows 40/41, which inject the exact fault
  * `writeManifestAtomically` cannot otherwise be made to hit (CONTRIBUTING.md
@@ -41,19 +41,19 @@ const STACK_FRAME_RE = /\n\s+at\s+\S+\s+\(.*:\d+:\d+\)/;
 // ─── Fixture builder ───────────────────────────────────────────────────────
 
 /**
- * Build a `<tmpRoot>/gsd-core/workflows/` tree containing one workflow file
+ * Build a `<tmpRoot>/msd-core/workflows/` tree containing one workflow file
  * plus (optionally) its `steps/` directory, matching the real repo's
  * relative shape exactly so `--repo-root <tmpRoot>` produces the same
- * `gsd-core/workflows/...` POSIX `read` paths the real generator emits.
+ * `msd-core/workflows/...` POSIX `read` paths the real generator emits.
  *
  * @param {string} tmpRoot
- * @param {string} workflowName - e.g. "sample" -> gsd-core/workflows/sample.md
+ * @param {string} workflowName - e.g. "sample" -> msd-core/workflows/sample.md
  * @param {string} sourceContent
  * @param {{[stepFileName: string]: string}} [stepFiles]
  * @returns {{ workflowsDir: string, manifestPath: string }}
  */
 function buildFixture(tmpRoot, workflowName, sourceContent, stepFiles = {}) {
-  const workflowsDir = path.join(tmpRoot, 'gsd-core', 'workflows');
+  const workflowsDir = path.join(tmpRoot, 'msd-core', 'workflows');
   fs.mkdirSync(workflowsDir, { recursive: true });
   fs.writeFileSync(path.join(workflowsDir, `${workflowName}.md`), sourceContent, 'utf8');
 
@@ -73,9 +73,9 @@ function markerSource(id, when, refFile) {
   return [
     '# Sample workflow',
     '',
-    `<!-- gsd:section id="${id}" when="${when}" -->`,
-    `Read and execute \`gsd-core/workflows/sample/steps/${refFile}\`.`,
-    '<!-- /gsd:section -->',
+    `<!-- msd:section id="${id}" when="${when}" -->`,
+    `Read and execute \`msd-core/workflows/sample/steps/${refFile}\`.`,
+    '<!-- /msd:section -->',
     '',
   ].join('\n');
 }
@@ -143,7 +143,7 @@ describe('gen-section-manifest.cjs --check / --write (matrix D)', () => {
     // source's marker (must reach FAIL_STALE, not trip the shape check).
     fs.writeFileSync(
       manifestPath,
-      JSON.stringify({ workflows: { sample: [{ id: 'handle-x', when: 'flag:--wave', read: 'gsd-core/workflows/sample/steps/handle-x.md' }] } }, null, 2) + '\n',
+      JSON.stringify({ workflows: { sample: [{ id: 'handle-x', when: 'flag:--wave', read: 'msd-core/workflows/sample/steps/handle-x.md' }] } }, null, 2) + '\n',
       'utf8',
     );
 
@@ -266,7 +266,7 @@ describe('gen-section-manifest.cjs --check / --write (matrix D)', () => {
     // silently attributed to whichever workflow asks first (design row C4).
     fs.writeFileSync(
       manifestPath,
-      JSON.stringify({ sections: [{ id: 'handle-x', when: 'always', read: 'gsd-core/workflows/sample/steps/handle-x.md' }] }, null, 2) + '\n',
+      JSON.stringify({ sections: [{ id: 'handle-x', when: 'always', read: 'msd-core/workflows/sample/steps/handle-x.md' }] }, null, 2) + '\n',
       'utf8',
     );
 
@@ -302,7 +302,7 @@ describe('gen-section-manifest.cjs --check / --write (matrix D)', () => {
     assert.equal(report.reason, REASON.FAIL_MISSING_STEP_FILE);
     assert.equal(
       report.subject,
-      'gsd-core/workflows/sample/steps/handle-x.md',
+      'msd-core/workflows/sample/steps/handle-x.md',
       'report must name the missing step file path',
     );
   });
@@ -333,7 +333,7 @@ describe('gen-section-manifest.cjs --check / --write (matrix D)', () => {
     assert.equal(report.reason, REASON.FAIL_ORPHAN_STEP_FILE);
     assert.equal(
       report.subject,
-      'gsd-core/workflows/sample/steps/stray.md',
+      'msd-core/workflows/sample/steps/stray.md',
       'report must name the orphan step file path',
     );
   });
@@ -350,7 +350,7 @@ describe('gen-section-manifest.cjs --check / --write (matrix D)', () => {
       'sample',
       markerSource('handle-x', 'always', 'handle-x.md'),
       {
-        'handle-x.md': 'Read and execute `gsd-core/workflows/sample/steps/handle-x-run.md`.\n',
+        'handle-x.md': 'Read and execute `msd-core/workflows/sample/steps/handle-x-run.md`.\n',
         'handle-x-run.md': 'the nested run body\n',
       },
     );
@@ -395,15 +395,15 @@ describe('gen-section-manifest.cjs --check / --write (matrix D)', () => {
     const source = [
       '# Sample workflow',
       '',
-      '<!-- gsd:section id="handle-x" when="always" -->',
-      'Read and execute `gsd-core/workflows/sample/steps/handle-x.md`.',
-      '<!-- /gsd:section -->',
+      '<!-- msd:section id="handle-x" when="always" -->',
+      'Read and execute `msd-core/workflows/sample/steps/handle-x.md`.',
+      '<!-- /msd:section -->',
       '',
       'Documentation of the marker grammar (must NOT be treated as real):',
       '```',
-      '<!-- gsd:section id="fake" when="always" -->',
+      '<!-- msd:section id="fake" when="always" -->',
       'never a real section',
-      '<!-- /gsd:section -->',
+      '<!-- /msd:section -->',
       '```',
       '',
     ].join('\n');
@@ -428,13 +428,13 @@ describe('gen-section-manifest.cjs --check / --write (matrix D)', () => {
     t.after(() => cleanup(tmpRoot));
 
     const source = [
-      '<!-- gsd:loop-host name="example" -->',
+      '<!-- msd:loop-host name="example" -->',
       '',
       '# Sample workflow',
       '',
-      '<!-- gsd:section id="handle-x" when="always" -->',
-      'Read and execute `gsd-core/workflows/sample/steps/handle-x.md`.',
-      '<!-- /gsd:section -->',
+      '<!-- msd:section id="handle-x" when="always" -->',
+      'Read and execute `msd-core/workflows/sample/steps/handle-x.md`.',
+      '<!-- /msd:section -->',
       '',
     ].join('\n');
 
@@ -443,7 +443,7 @@ describe('gen-section-manifest.cjs --check / --write (matrix D)', () => {
     });
 
     const fresh = buildFreshManifest(workflowsDir, tmpRoot);
-    assert.equal(fresh.workflows.sample.length, 1, 'gsd:loop-host must never be treated as a gsd:section marker');
+    assert.equal(fresh.workflows.sample.length, 1, 'msd:loop-host must never be treated as a msd:section marker');
     assert.equal(fresh.workflows.sample[0].id, 'handle-x');
 
     fs.writeFileSync(manifestPath, JSON.stringify(fresh, null, 2) + '\n', 'utf8');
@@ -542,7 +542,7 @@ describe('gen-section-manifest.cjs --check / --write (matrix D)', () => {
     assert.throws(() => loadWorkflowFragmentsLib(), (err) => {
       assert.ok(err instanceof ManifestBuildError, 'must throw a ManifestBuildError, not a plain ExitError');
       assert.equal(err.reason, REASON.FAIL_LIB_NOT_BUILT);
-      assert.equal(err.subject, 'gsd-core/bin/lib/workflow-fragments.cjs');
+      assert.equal(err.subject, 'msd-core/bin/lib/workflow-fragments.cjs');
       assert.match(err.message, /npm run build:lib/);
       return true;
     });
@@ -573,19 +573,19 @@ describe('gen-section-manifest.cjs --check / --write (matrix D)', () => {
     const report = checkReport(workflowsDir, manifestPath, tmpRoot);
     assert.equal(report.ok, false);
     assert.equal(report.reason, REASON.FAIL_LIB_NOT_BUILT);
-    assert.equal(report.subject, 'gsd-core/bin/lib/workflow-fragments.cjs');
+    assert.equal(report.subject, 'msd-core/bin/lib/workflow-fragments.cjs');
   });
 });
 
 // ─── #2993 (epic #1671 Phase 6.2) rows C1/C2: the shipped, committed
-// gsd-core/workflows/section-manifest.json artifact itself — never a
+// msd-core/workflows/section-manifest.json artifact itself — never a
 // regenerated fixture — gains a `plan-phase` key with all 6 sections in
 // document order (C1), while `execute-phase`'s own entry stays
 // BYTE-IDENTICAL (C2, a Hyrum gate: #2932/#2992's 3 pre-existing sections
 // must not shift shape just because a sibling workflow key was added).
 
-describe('shipped gsd-core/workflows/section-manifest.json (#2993 rows C1/C2)', () => {
-  const SHIPPED_MANIFEST_PATH = path.join(ROOT, 'gsd-core', 'workflows', 'section-manifest.json');
+describe('shipped msd-core/workflows/section-manifest.json (#2993 rows C1/C2)', () => {
+  const SHIPPED_MANIFEST_PATH = path.join(ROOT, 'msd-core', 'workflows', 'section-manifest.json');
 
   function readShippedManifest() {
     return JSON.parse(fs.readFileSync(SHIPPED_MANIFEST_PATH, 'utf8'));
@@ -597,32 +597,32 @@ describe('shipped gsd-core/workflows/section-manifest.json (#2993 rows C1/C2)', 
       {
         id: 'reviews-prerequisite',
         when: 'flag:--reviews',
-        read: 'gsd-core/workflows/plan-phase/steps/reviews-prerequisite.md',
+        read: 'msd-core/workflows/plan-phase/steps/reviews-prerequisite.md',
       },
       {
         id: 'prd-express-gate',
         when: 'flag:--prd',
-        read: 'gsd-core/workflows/plan-phase/steps/prd-express-gate.md',
+        read: 'msd-core/workflows/plan-phase/steps/prd-express-gate.md',
       },
       {
         id: 'adr-ingest-express-path',
         when: 'flag:--ingest',
-        read: 'gsd-core/workflows/plan-phase/steps/adr-ingest-express-path.md',
+        read: 'msd-core/workflows/plan-phase/steps/adr-ingest-express-path.md',
       },
       {
         id: 'research-only-modifiers',
         when: 'flag:--research-phase',
-        read: 'gsd-core/workflows/plan-phase/steps/research-only-modifiers.md',
+        read: 'msd-core/workflows/plan-phase/steps/research-only-modifiers.md',
       },
       {
         id: 'research-only-early-exit',
         when: 'flag:--research-phase',
-        read: 'gsd-core/workflows/plan-phase/steps/research-only-early-exit.md',
+        read: 'msd-core/workflows/plan-phase/steps/research-only-early-exit.md',
       },
       {
         id: 'chunked-planning-mode',
         when: 'state:chunked-mode',
-        read: 'gsd-core/workflows/plan-phase/steps/chunked-planning-mode.md',
+        read: 'msd-core/workflows/plan-phase/steps/chunked-planning-mode.md',
       },
     ]);
   });
@@ -633,24 +633,24 @@ describe('shipped gsd-core/workflows/section-manifest.json (#2993 rows C1/C2)', 
       {
         id: 'partial-wave',
         when: 'flag:--wave',
-        read: 'gsd-core/workflows/execute-phase/steps/partial-wave.md',
+        read: 'msd-core/workflows/execute-phase/steps/partial-wave.md',
       },
       {
         id: 'gap-closure-artifacts',
         when: 'state:gap-closure-phase',
-        read: 'gsd-core/workflows/execute-phase/steps/gap-closure-artifacts.md',
+        read: 'msd-core/workflows/execute-phase/steps/gap-closure-artifacts.md',
       },
       {
         id: 'regression-gate',
         when: 'state:has-prior-phases',
-        read: 'gsd-core/workflows/execute-phase/steps/regression-gate.md',
+        read: 'msd-core/workflows/execute-phase/steps/regression-gate.md',
       },
     ]);
   });
 
   test('shippedManifestPassesTheRealCheckAgainstTheRealRepo (idempotency, mirrors row 29)', () => {
     const r = runGenSectionManifest([
-      '--check', '--workflows-dir', path.join(ROOT, 'gsd-core', 'workflows'), '--manifest-path', SHIPPED_MANIFEST_PATH, '--repo-root', ROOT,
+      '--check', '--workflows-dir', path.join(ROOT, 'msd-core', 'workflows'), '--manifest-path', SHIPPED_MANIFEST_PATH, '--repo-root', ROOT,
     ]);
     assert.equal(r.code, 0, `the shipped manifest must already be up to date; stderr: ${r.stderr}`);
   });
@@ -666,8 +666,8 @@ describe('shipped gsd-core/workflows/section-manifest.json (#2993 rows C1/C2)', 
 // {workflow, flag} list — so it also catches the NEXT `flag:--X` atom added
 // to any workflow without its own dedicated test.
 
-describe('workflow gsd_run query init.<workflow> invocations forward every flag:--X atom (regression guard)', () => {
-  const SHIPPED_MANIFEST_PATH = path.join(ROOT, 'gsd-core', 'workflows', 'section-manifest.json');
+describe('workflow msd_run query init.<workflow> invocations forward every flag:--X atom (regression guard)', () => {
+  const SHIPPED_MANIFEST_PATH = path.join(ROOT, 'msd-core', 'workflows', 'section-manifest.json');
 
   function readShippedManifest() {
     return JSON.parse(fs.readFileSync(SHIPPED_MANIFEST_PATH, 'utf8'));
@@ -712,20 +712,20 @@ describe('workflow gsd_run query init.<workflow> invocations forward every flag:
     ];
     if (flagAtoms.length === 0) continue;
 
-    test(`${workflow}.md forwards [${flagAtoms.join(', ')}] to its gsd_run query init.${workflow} invocation`, () => {
-      const workflowMdPath = path.join(ROOT, 'gsd-core', 'workflows', `${workflow}.md`);
+    test(`${workflow}.md forwards [${flagAtoms.join(', ')}] to its msd_run query init.${workflow} invocation`, () => {
+      const workflowMdPath = path.join(ROOT, 'msd-core', 'workflows', `${workflow}.md`);
       const content = fs.readFileSync(workflowMdPath, 'utf8');
 
-      // A workflow may call `gsd_run query init.<workflow>` more than once
+      // A workflow may call `msd_run query init.<workflow>` more than once
       // (e.g. new-milestone.md's early INIT_EARLY call, whose section_manifest
       // gates ONLY project-md-milestone-write per its own prose, followed by
       // a later full INIT call that gates every other flag-gated section and
       // does forward the flag). Every occurrence is a candidate carrier —
       // a flagAtom only needs forwarding by AT LEAST ONE invocation line,
       // not necessarily the first.
-      const initLineRe = new RegExp(`^.*gsd_run query init\\.${workflow}\\b.*$`, 'mg');
+      const initLineRe = new RegExp(`^.*msd_run query init\\.${workflow}\\b.*$`, 'mg');
       const initLineMatches = [...content.matchAll(initLineRe)];
-      assert.ok(initLineMatches.length > 0, `${workflow}.md must contain a "gsd_run query init.${workflow}" invocation line`);
+      assert.ok(initLineMatches.length > 0, `${workflow}.md must contain a "msd_run query init.${workflow}" invocation line`);
 
       for (const atomFlag of flagAtoms) {
         const forwardedByAnyInvocation = initLineMatches.some((match) => {
@@ -747,7 +747,7 @@ describe('workflow gsd_run query init.<workflow> invocations forward every flag:
 
         assert.ok(
           forwardedByAnyInvocation,
-          `${workflow}.md's "gsd_run query init.${workflow}" invocation line(s) must forward a parameter for ` +
+          `${workflow}.md's "msd_run query init.${workflow}" invocation line(s) must forward a parameter for ` +
             `${atomFlag} (its gated section is otherwise permanently excluded — see BLOCKER, epic #1671 Phase 6.2). ` +
             `Invocation line(s): ${initLineMatches.map((m) => m[0]).join(' | ')}`,
         );

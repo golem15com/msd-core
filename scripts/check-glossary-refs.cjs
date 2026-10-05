@@ -37,7 +37,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const { ExitError, runMain } = require('./lib/cli-exit.cjs');
-const { tryWithinRoot, PathAcceptance } = require('../gsd-core/bin/lib/security.cjs');
+const { tryWithinRoot, PathAcceptance } = require('../msd-core/bin/lib/security.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 const CONTEXT_PATH = path.join(ROOT, 'CONTEXT.md');
@@ -45,7 +45,7 @@ const INSTALL_JS_PATH = path.join(ROOT, 'bin', 'install.js');
 
 /**
  * Directory prefixes this gate can verify against the shipped tree. A token
- * outside these — most importantly `gsd-core/bin/lib/**`, which is generated
+ * outside these — most importantly `msd-core/bin/lib/**`, which is generated
  * and gitignored — is not a claim this gate can check, so it is skipped
  * rather than asserted.
  */
@@ -54,10 +54,10 @@ const TRACKED_PREFIXES = [
   'tests/',
   'scripts/',
   'docs/',
-  'gsd-core/references/',
-  'gsd-core/workflows/',
-  'gsd-core/templates/',
-  'gsd-core/contexts/',
+  'msd-core/references/',
+  'msd-core/workflows/',
+  'msd-core/templates/',
+  'msd-core/contexts/',
   '.github/',
   'eslint-rules/',
 ];

@@ -1,12 +1,12 @@
 # O loop de fases
 
-> O modelo mental central de como o GSD Core organiza o trabalho.
+> O modelo mental central de como o MSD Core organiza o trabalho.
 
 ---
 
 ## O que é o loop
 
-O GSD Core estrutura todo o trabalho de desenvolvimento como um ciclo que se repete:
+O MSD Core estrutura todo o trabalho de desenvolvimento como um ciclo que se repete:
 
 ```text
 Discuss → (UI design) → Plan → Execute → Verify → Ship
@@ -30,7 +30,7 @@ A etapa Discuss é deliberadamente leve. É uma conversa, não um exercício de 
 
 ### UI design (opcional)
 
-Para fases com componente visual, existe uma etapa opcional `/gsd-ui-phase` entre Discuss e Plan. Ela produz um `UI-SPEC.md` — um contrato de design que descreve layout, interação e comportamento visual antes de qualquer código ser escrito. Vale a pena executar essa etapa quando a interface é complexa o suficiente para que ambiguidades no design produzam escolhas de implementação divergentes. Um contrato de design claro é muito mais barato de escrever do que de reimplementar.
+Para fases com componente visual, existe uma etapa opcional `/msd-ui-phase` entre Discuss e Plan. Ela produz um `UI-SPEC.md` — um contrato de design que descreve layout, interação e comportamento visual antes de qualquer código ser escrito. Vale a pena executar essa etapa quando a interface é complexa o suficiente para que ambiguidades no design produzam escolhas de implementação divergentes. Um contrato de design claro é muito mais barato de escrever do que de reimplementar.
 
 ### Plan
 
@@ -87,7 +87,7 @@ Um bom escopo de fase é aquele em que:
 - A execução pode ser paralelizada em um punhado de planos que não se sobrepõem, não dezenas.
 - Existe uma definição clara e testável de "concluído" que um verificador pode checar sem ler todo o código-base.
 
-Concretamente: "Adicionar middleware de validação de assinatura HMAC-SHA256" é um bom escopo de fase. "Construir o sistema de autenticação" geralmente não é — quase sempre contém múltiplas preocupações independentes que seriam melhor tratadas como fases separadas. "Corrigir o erro de digitação no README" está abaixo do limite onde o loop agrega valor; use `/gsd-quick` nesse caso.
+Concretamente: "Adicionar middleware de validação de assinatura HMAC-SHA256" é um bom escopo de fase. "Construir o sistema de autenticação" geralmente não é — quase sempre contém múltiplas preocupações independentes que seriam melhor tratadas como fases separadas. "Corrigir o erro de digitação no README" está abaixo do limite onde o loop agrega valor; use `/msd-quick` nesse caso.
 
 Na dúvida, divida. Uma fase menor completa mais rápido, verifica com mais confiança e facilita a correção de curso se uma decisão de design se mostrar errada.
 
@@ -113,7 +113,7 @@ O loop existe porque cada etapa previne falhas que são genuinamente caras de co
 
 Quando o loop funciona bem, ele parece um ritmo: uma cadência de trabalho focado e delimitado em que cada etapa é clara porque a etapa anterior fez seu trabalho. O custo adicional é real, mas está concentrado no início — pago em minutos de planejamento em vez de horas de retrabalho.
 
-Para trabalhos que ficam abaixo do limite em que o loop é justificado, o GSD Core oferece primitivas mais leves. O loop de fases é uma ferramenta, não a única ferramenta.
+Para trabalhos que ficam abaixo do limite em que o loop é justificado, o MSD Core oferece primitivas mais leves. O loop de fases é uma ferramenta, não a única ferramenta.
 
 ---
 

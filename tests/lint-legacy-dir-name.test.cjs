@@ -37,7 +37,7 @@ const GUARD_SCRIPT = path.resolve(__dirname, '..', 'scripts', 'lint-legacy-dir-n
 const GUARD_TIMEOUT_MS = 30_000;
 
 function createTempRepo() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-lint-legacy-test-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-lint-legacy-test-'));
   gitOrThrow(['init', '--initial-branch=main'], { cwd: dir });
   gitOrThrow(['config', 'user.email', 'test@example.com'], { cwd: dir });
   gitOrThrow(['config', 'user.name', 'Test'], { cwd: dir });
@@ -70,14 +70,14 @@ function runGuard(cwd) {
   // can use to override REPO_ROOT when present.
   const r = runNode([GUARD_SCRIPT], {
     cwd,
-    env: { ...process.env, GSD_LINT_LEGACY_REPO_ROOT: cwd },
+    env: { ...process.env, MSD_LINT_LEGACY_REPO_ROOT: cwd },
     timeoutMs: GUARD_TIMEOUT_MS,
   });
   return { status: r.exitCode, stdout: r.stdout, stderr: r.stderr };
 }
 
 // ---------------------------------------------------------------------------
-// The guard script needs to respect GSD_LINT_LEGACY_REPO_ROOT for testing.
+// The guard script needs to respect MSD_LINT_LEGACY_REPO_ROOT for testing.
 // We check how the script is designed and decide if we need a wrapper approach.
 // Read the script to see if it already uses the env var, or patch inline.
 // ---------------------------------------------------------------------------
@@ -104,7 +104,7 @@ function runGuard(cwd) {
 // BUT that is too invasive.
 //
 // The correct approach: the guard needs to support an override. Since we own
-// the guard, add GSD_LINT_LEGACY_REPO_ROOT env var support to it. We test
+// the guard, add MSD_LINT_LEGACY_REPO_ROOT env var support to it. We test
 // against that.
 
 // *** Re-reading the guard script: it uses path.resolve(__dirname, '..')
@@ -120,7 +120,7 @@ describe('lint-legacy-dir-name — clean repo', () => {
   test('exits 0 on a clean temporary repo with no forbidden token', () => {
     const dir = createTempRepo();
     try {
-      writeFile(dir, 'README.md', '# My Project\n\nThis is gsd-core.\n');
+      writeFile(dir, 'README.md', '# My Project\n\nThis is msd-core.\n');
       writeFile(dir, 'src/index.js', 'module.exports = {};\n');
       gitAdd(dir, 'README.md');
       gitAdd(dir, 'src/index.js');
@@ -172,13 +172,13 @@ describe('lint-legacy-dir-name — slug variant allowed', () => {
   });
 });
 
-describe('lint-legacy-dir-name — gsd-allow-legacy-name marker', () => {
+describe('lint-legacy-dir-name — msd-allow-legacy-name marker', () => {
   test('exits 0 when forbidden token is on a line with the allow marker', () => {
     const dir = createTempRepo();
     try {
       const bare = 'get-shit' + '-done';
       // Line contains the token BUT also the allow marker.
-      writeFile(dir, 'src/migration.js', `const legacyRoot = '${bare}'; // gsd-allow-legacy-name\n`);
+      writeFile(dir, 'src/migration.js', `const legacyRoot = '${bare}'; // msd-allow-legacy-name\n`);
       gitAdd(dir, 'src/migration.js');
 
       const result = runGuard(dir);

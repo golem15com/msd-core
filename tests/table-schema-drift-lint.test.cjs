@@ -1,5 +1,5 @@
 'use strict';
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 /**
  * Table-schema drift lint (ADR-2143 §3 Generative-Fix-Divergence guard, §7

@@ -18,17 +18,17 @@ group: Infrastructure Features
 
 **Statusline Display:**
 ```text
-[⬆ /gsd-update │] model │ [current task │] directory [█████░░░░░ 50%]
+[⬆ /msd-update │] model │ [current task │] directory [█████░░░░░ 50%]
 ```
 
 Color coding: <50% green, <65% yellow, <80% orange, ≥80% red with skull emoji
 
-**Update Banner (opt-in, when GSD statusline isn't used):**
+**Update Banner (opt-in, when MSD statusline isn't used):**
 
-When the user declines (or keeps a non-GSD) statusline, the installer offers a SessionStart banner that surfaces update availability without occupying statusline real estate. The banner reads `~/.cache/gsd/gsd-update-check.json` (written by `gsd-check-update-worker.js`) and emits one line only when an update is available:
+When the user declines (or keeps a non-MSD) statusline, the installer offers a SessionStart banner that surfaces update availability without occupying statusline real estate. The banner reads `~/.cache/msd/msd-update-check.json` (written by `msd-check-update-worker.js`) and emits one line only when an update is available:
 
 ```text
-GSD update available: 1.39.0 → 1.40.0. Run /gsd-update.
+MSD update available: 1.39.0 → 1.40.0. Run /msd-update.
 ```
 
-The banner is silent when up-to-date and rate-limits "check failed" diagnostics to once per 24 hours. Removed cleanly by `npx @opengsd/gsd-core --uninstall` or by deleting the SessionStart entry that references `gsd-update-banner.js`.
+The banner is silent when up-to-date and rate-limits "check failed" diagnostics to once per 24 hours. Removed cleanly by `npx @golem15/msd-core --uninstall` or by deleting the SessionStart entry that references `msd-update-banner.js`.

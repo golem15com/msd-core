@@ -4,7 +4,7 @@ title: Claim Provenance Tagging
 group: v1.31 Features
 ---
 
-**Part of:** `/gsd-plan-phase --research-phase <N>`
+**Part of:** `/msd-plan-phase --research-phase <N>`
 
 **Purpose:** Ensure research claims are tagged with source evidence and assumptions are logged separately.
 

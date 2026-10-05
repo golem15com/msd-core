@@ -10,7 +10,7 @@
  * root-confinement / literal-tokenizer / sanitizer implementation instead of
  * each copying it verbatim — the exact generative-fix-divergence class this
  * epic exists to remove, now applied to the guards themselves (see
- * `.gsd/phase/refactor-3184-milestone-window-single-owner/40-design.md`,
+ * `.msd/phase/refactor-3184-milestone-window-single-owner/40-design.md`,
  * "Rejected: let the new drift guard copy Phase 1's tree-walk /
  * root-confinement / sanitizer").
  *

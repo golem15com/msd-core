@@ -3,8 +3,8 @@
 /**
  * Tests for `src/health-diagnostic.cts` (Phase 11, #3309, ADR-3180 §8.2/§8.3/§8.5).
  *
- * Design:       .gsd/phase/refactor-3309-health-diagnostic-rule-table/40-design.md
- * Test matrix:  .gsd/phase/refactor-3309-health-diagnostic-rule-table/50-test-matrix.md
+ * Design:       .msd/phase/refactor-3309-health-diagnostic-rule-table/40-design.md
+ * Test matrix:  .msd/phase/refactor-3309-health-diagnostic-rule-table/50-test-matrix.md
  *
  * Covers test-matrix section 2 (rows 9-16) against the FULLY WIRED rule
  * table (`RULES` now carries all 31 rules — see the "RULES" describe block
@@ -24,10 +24,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 
-const healthDiagnostic = require('../gsd-core/bin/lib/health-diagnostic.cjs');
-const { buildPlanningSnapshot } = require('../gsd-core/bin/lib/planning-snapshot.cjs');
-const { cmdValidateHealth } = require('../gsd-core/bin/lib/verify.cjs');
-const { MANIFEST_NAME } = require('../gsd-core/bin/lib/installer-migrations.cjs');
+const healthDiagnostic = require('../msd-core/bin/lib/health-diagnostic.cjs');
+const { buildPlanningSnapshot } = require('../msd-core/bin/lib/planning-snapshot.cjs');
+const { cmdValidateHealth } = require('../msd-core/bin/lib/verify.cjs');
+const { MANIFEST_NAME } = require('../msd-core/bin/lib/installer-migrations.cjs');
 const { createTempProject, createTempGitProject, createTempDir, cleanup, captureConsole } = require('./helpers.cjs');
 
 const {
@@ -347,13 +347,13 @@ function writeClaudeManifest(configDir, scope, files) {
 
 describe('W028 (install surface shadowing)', () => {
   test('D1: health surfaces cross-scope shadowing when both scopes are installed', (t) => {
-    const home = createTempDir('gsd-w028-d1-home-');
-    const cwd = createTempDir('gsd-w028-d1-cwd-');
+    const home = createTempDir('msd-w028-d1-home-');
+    const cwd = createTempDir('msd-w028-d1-cwd-');
     t.after(() => { cleanup(home); cleanup(cwd); });
     withHomedir(t, home);
 
-    writeClaudeManifest(path.join(home, '.claude'), 'global', { 'skills/gsd-plan-phase/SKILL.md': 'a' });
-    writeClaudeManifest(path.join(cwd, '.claude'), 'local', { 'commands/gsd-plan-phase.md': 'a' });
+    writeClaudeManifest(path.join(home, '.claude'), 'global', { 'skills/msd-plan-phase/SKILL.md': 'a' });
+    writeClaudeManifest(path.join(cwd, '.claude'), 'local', { 'commands/msd-plan-phase.md': 'a' });
 
     const snapshot = buildPlanningSnapshot(cwd);
     const rule = RULES.find((r) => r.code === 'W028');
@@ -368,11 +368,11 @@ describe('W028 (install surface shadowing)', () => {
   });
 
   test('D2: health is quiet without shadowing', (t) => {
-    const home = createTempDir('gsd-w028-d2-home-');
-    const cwd = createTempDir('gsd-w028-d2-cwd-');
+    const home = createTempDir('msd-w028-d2-home-');
+    const cwd = createTempDir('msd-w028-d2-cwd-');
     t.after(() => { cleanup(home); cleanup(cwd); });
     withHomedir(t, home);
-    // Neither scope has any GSD install at all — nothing to shadow.
+    // Neither scope has any MSD install at all — nothing to shadow.
 
     const snapshot = buildPlanningSnapshot(cwd);
     const rule = RULES.find((r) => r.code === 'W028');
@@ -380,7 +380,7 @@ describe('W028 (install surface shadowing)', () => {
   });
 
   test('D3: --json output (cmdValidateHealth raw=true) carries the W028 code structurally', (t) => {
-    const home = createTempDir('gsd-w028-d3-home-');
+    const home = createTempDir('msd-w028-d3-home-');
     const cwd = createTempGitProject();
     t.after(() => { cleanup(home); cleanup(cwd); });
     withHomedir(t, home);
@@ -398,8 +398,8 @@ describe('W028 (install surface shadowing)', () => {
     }, null, 2));
     fs.mkdirSync(path.join(cwd, '.planning', 'phases', '01-setup'), { recursive: true });
 
-    writeClaudeManifest(path.join(home, '.claude'), 'global', { 'skills/gsd-plan-phase/SKILL.md': 'a' });
-    writeClaudeManifest(path.join(cwd, '.claude'), 'local', { 'commands/gsd-plan-phase.md': 'a' });
+    writeClaudeManifest(path.join(home, '.claude'), 'global', { 'skills/msd-plan-phase/SKILL.md': 'a' });
+    writeClaudeManifest(path.join(cwd, '.claude'), 'local', { 'commands/msd-plan-phase.md': 'a' });
 
     let result;
     captureConsole(() => {
@@ -436,8 +436,8 @@ describe('W028 (install surface shadowing)', () => {
   });
 
   test('D5: health run outside a project (no .planning/) never throws; rule degrades with no config dir', (t) => {
-    const home = createTempDir('gsd-w028-d5-home-');
-    const cwd = createTempDir('gsd-w028-d5-cwd-'); // deliberately no .planning/ created
+    const home = createTempDir('msd-w028-d5-home-');
+    const cwd = createTempDir('msd-w028-d5-cwd-'); // deliberately no .planning/ created
     t.after(() => { cleanup(home); cleanup(cwd); });
     withHomedir(t, home);
 
@@ -449,8 +449,8 @@ describe('W028 (install surface shadowing)', () => {
     // entirely, so `captureConsole` cannot observe it here — the CONTRACT
     // under test is `cmdValidateHealth`'s documented early-return shape
     // itself: `output(...); return;` with no explicit value, i.e. `undefined`.
-    writeClaudeManifest(path.join(home, '.claude'), 'global', { 'skills/gsd-plan-phase/SKILL.md': 'a' });
-    writeClaudeManifest(path.join(cwd, '.claude'), 'local', { 'commands/gsd-plan-phase.md': 'a' });
+    writeClaudeManifest(path.join(home, '.claude'), 'global', { 'skills/msd-plan-phase/SKILL.md': 'a' });
+    writeClaudeManifest(path.join(cwd, '.claude'), 'local', { 'commands/msd-plan-phase.md': 'a' });
 
     let result;
     assert.doesNotThrow(() => {
@@ -464,7 +464,7 @@ describe('W028 (install surface shadowing)', () => {
     const rule = RULES.find((r) => r.code === 'W028');
     const missingHome = path.join(home, 'does-not-exist-at-all');
     withHomedir(t, missingHome);
-    const bareCwd = createTempDir('gsd-w028-d5-barecwd-');
+    const bareCwd = createTempDir('msd-w028-d5-barecwd-');
     t.after(() => cleanup(bareCwd));
     const snapshot = buildPlanningSnapshot(bareCwd);
     assert.doesNotThrow(() => {
@@ -560,10 +560,10 @@ describe('applyRepairs — REAL diagnostics (rows 15-16)', () => {
   });
 });
 
-// ─── #3749: repair paths must be project-aware under GSD_PROJECT ────────────
-describe('health repair — GSD_PROJECT scoping (#3749)', () => {
+// ─── #3749: repair paths must be project-aware under MSD_PROJECT ────────────
+describe('health repair — MSD_PROJECT scoping (#3749)', () => {
   test('createConfig writes config.json beside the SCOPED planning dir, not the root', (t) => {
-    const tmpDir = createTempDir('gsd-3749-repair-');
+    const tmpDir = createTempDir('msd-3749-repair-');
     t.after(() => cleanup(tmpDir));
     fs.mkdirSync(path.join(tmpDir, '.planning', 'second-product'), { recursive: true });
     fs.writeFileSync(path.join(tmpDir, '.planning', 'second-product', 'PROJECT.md'), '# Second Product\n');
@@ -571,35 +571,35 @@ describe('health repair — GSD_PROJECT scoping (#3749)', () => {
     const diagnostics = [
       fakeDiagnostic('W003', REMEDY_ACTION.CREATE_CONFIG, REMEDY_RISK.NONE),
     ];
-    const prevProject = process.env['GSD_PROJECT'];
-    process.env['GSD_PROJECT'] = 'second-product';
+    const prevProject = process.env['MSD_PROJECT'];
+    process.env['MSD_PROJECT'] = 'second-product';
     t.after(() => {
-      if (prevProject === undefined) delete process.env['GSD_PROJECT'];
-      else process.env['GSD_PROJECT'] = prevProject;
+      if (prevProject === undefined) delete process.env['MSD_PROJECT'];
+      else process.env['MSD_PROJECT'] = prevProject;
     });
     const result = applyRepairs(tmpDir, diagnostics, true, false);
-    t.after(() => { delete process.env['GSD_PROJECT']; if (prevProject !== undefined) process.env['GSD_PROJECT'] = prevProject; });
+    t.after(() => { delete process.env['MSD_PROJECT']; if (prevProject !== undefined) process.env['MSD_PROJECT'] = prevProject; });
 
     assert.deepEqual(result.applied, ['W003']);
     const scopedConfig = path.join(tmpDir, '.planning', 'second-product', 'config.json');
     assert.ok(fs.existsSync(scopedConfig), '#3749: config.json must be created inside the scoped project');
     assert.ok(!fs.existsSync(path.join(tmpDir, '.planning', 'config.json')),
-      '#3749: the repair must not create a root config.json under GSD_PROJECT');
+      '#3749: the repair must not create a root config.json under MSD_PROJECT');
   });
 
-  test('under GSD_WORKSTREAM (no project) config stays OUT of the workstream dir', (t) => {
-    const tmpDir = createTempDir('gsd-3749-repair-ws-');
+  test('under MSD_WORKSTREAM (no project) config stays OUT of the workstream dir', (t) => {
+    const tmpDir = createTempDir('msd-3749-repair-ws-');
     t.after(() => cleanup(tmpDir));
     fs.mkdirSync(path.join(tmpDir, '.planning', 'workstreams', 'alpha'), { recursive: true });
 
     const diagnostics = [
       fakeDiagnostic('W003', REMEDY_ACTION.CREATE_CONFIG, REMEDY_RISK.NONE),
     ];
-    const prev = process.env['GSD_WORKSTREAM'];
-    process.env['GSD_WORKSTREAM'] = 'alpha';
+    const prev = process.env['MSD_WORKSTREAM'];
+    process.env['MSD_WORKSTREAM'] = 'alpha';
     const result = applyRepairs(tmpDir, diagnostics, true, false);
-    if (prev === undefined) delete process.env['GSD_WORKSTREAM'];
-    else process.env['GSD_WORKSTREAM'] = prev;
+    if (prev === undefined) delete process.env['MSD_WORKSTREAM'];
+    else process.env['MSD_WORKSTREAM'] = prev;
 
     assert.deepEqual(result.applied, ['W003']);
     assert.ok(fs.existsSync(path.join(tmpDir, '.planning', 'config.json')),

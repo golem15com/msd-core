@@ -4,7 +4,7 @@ title: Cross-AI Execution Delegation
 group: v1.36.0 Features
 ---
 
-**Command:** `/gsd-execute-phase N --cross-ai`
+**Command:** `/msd-execute-phase N --cross-ai`
 
 **Purpose:** Delegate individual plans to an external AI runtime for execution. Plans with `cross_ai: true` in their frontmatter (or all plans when `--cross-ai` is used) are sent to the configured command via stdin. Successfully handled plans are removed from the normal executor queue.
 

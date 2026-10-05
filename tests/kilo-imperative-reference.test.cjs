@@ -19,7 +19,7 @@
  * dispatch axis (namedDispatch/nested/maxDepth/background) matches the
  * unbounded-depth programmatic-cli baseline. This is the fail-closed
  * negotiation contract working as designed (see AC-specific test below).
- * The real upgrades (native `.kilo/plugins/gsd-core.js` hook-bus plugin,
+ * The real upgrades (native `.kilo/plugins/msd-core.js` hook-bus plugin,
  * active-model routing, MCP companion doc, named agent dispatch) are covered
  * in tests/kilo-upgrades.test.cjs.
  */
@@ -29,7 +29,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { createImperativeAdapter } = require('../gsd-core/bin/lib/adapter-imperative.cjs');
+const { createImperativeAdapter } = require('../msd-core/bin/lib/adapter-imperative.cjs');
 const {
   profileOf,
   negotiateHostCapabilities,
@@ -37,7 +37,7 @@ const {
   extensionEventSurfaceFor,
   PROFILE_BASELINES,
   UNDOCUMENTED,
-} = require('../gsd-core/bin/lib/host-integration.cjs');
+} = require('../msd-core/bin/lib/host-integration.cjs');
 
 const KILO_CAP = JSON.parse(
   fs.readFileSync(path.join(__dirname, '..', 'capabilities', 'kilo', 'capability.json'), 'utf8'),
@@ -138,8 +138,8 @@ test('kilo descriptor declares runtime.hostBehaviors (the folded-in behaviors)',
   assert.equal(hb.skipSharedHooksInstall, undefined);
   assert.ok(hb.nativePlugin && typeof hb.nativePlugin === 'object');
   assert.equal(hb.nativePlugin.dir, 'plugins');
-  assert.equal(hb.nativePlugin.file, 'gsd-core.js');
-  assert.equal(hb.nativePlugin.source, '.kilo/plugins/gsd-core.js');
+  assert.equal(hb.nativePlugin.file, 'msd-core.js');
+  assert.equal(hb.nativePlugin.source, '.kilo/plugins/msd-core.js');
 });
 
 // -- UPGRADE 1 dialect: kilo shares OpenCode's extension-event bus -----------

@@ -2,32 +2,32 @@
  * install-effort-resolver — install-time effort resolution (#443), extracted from
  * the package-root `bin/install.js` (#2071).
  *
- * `gsd-tools effort sync` (src/commands.cts `cmdEffortSync`) must mirror what the
- * installer writes — home `~/.gsd/defaults.json` merged with the project's
+ * `msd-tools effort sync` (src/commands.cts `cmdEffortSync`) must mirror what the
+ * installer writes — home `~/.msd/defaults.json` merged with the project's
  * `.planning/config.json` — which the runtime resolver (`resolveEffortInternal`
  * via `loadConfig`) does NOT do. It previously reached those two functions via
  * `require('../../../bin/install.js')`, but the installer never copies the
  * package-root `bin/install.js` into a runtime home, so `effort sync` crashed with
  * MODULE_NOT_FOUND in every installed runtime (#2071). Moving the logic here — a
- * `src/*.cts` module compiled into the shipped `gsd-core/bin/lib/` tree — lets both
+ * `src/*.cts` module compiled into the shipped `msd-core/bin/lib/` tree — lets both
  * the installer AND `effort sync` require it from a location that is always present,
  * keeping a single source of truth (no duplication / drift).
  *
- * Pure with respect to config: `readGsdEffectiveEffortConfig` performs the config
+ * Pure with respect to config: `readMsdEffectiveEffortConfig` performs the config
  * reads; `resolveInstallTimeEffort` is pure given a pre-merged effort object.
  *
  * #2875 defect fix: this module sits on the `installRuntimeArtifacts` call
  * tree (reached both directly from `runtime-artifact-conversion.cts`'s
  * effort-injection rewrite pass, and transitively via
- * `install-model-override-resolver.cts`'s `_readGsdConfigFile` reuse) — every
+ * `install-model-override-resolver.cts`'s `_readMsdConfigFile` reuse) — every
  * DESTINATION/config fs touch below routes through `installFs()`
  * (install-fs-adapter.cts), matching `retired-artifact-cleanup.cts` /
  * `user-artifact-staging.cts`'s existing precedent. `config-defaults.manifest.json`
- * (`_getGsdEffortCatalog`) stays on raw `node:fs`, deliberately: it is
- * PACKAGE-SOURCE (ships under `gsd-core/bin/shared/`, resolved from
+ * (`_getMsdEffortCatalog`) stays on raw `node:fs`, deliberately: it is
+ * PACKAGE-SOURCE (ships under `msd-core/bin/shared/`, resolved from
  * `__dirname`, never the install destination), the same class of read
  * `install-fs-adapter.cts`'s module doc documents as "DELIBERATELY NOT
- * ROUTED" for `findInstallSourceRoot`/`readGsdCommandNames`.
+ * ROUTED" for `findInstallSourceRoot`/`readMsdCommandNames`.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -39,7 +39,7 @@ const { installFs } = installFsAdapter;
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports -- model-resolver.cjs is an export= CommonJS module
 import modelResolver = require('./model-resolver.cjs');
-const { EFFORT_SET: GSD_EFFORT_SET } = modelResolver as { EFFORT_SET: Set<string> };
+const { EFFORT_SET: MSD_EFFORT_SET } = modelResolver as { EFFORT_SET: Set<string> };
 // eslint-disable-next-line @typescript-eslint/no-require-imports -- model-catalog.cjs is an export= CommonJS module
 import modelCatalog = require('./model-catalog.cjs');
 const { mergeEffortTierDefaults } = modelCatalog as { mergeEffortTierDefaults: typeof import('./model-catalog.cjs').mergeEffortTierDefaults };
@@ -52,24 +52,24 @@ interface EffortConfig {
 }
 
 /**
- * #2517 — Read a single GSD config file (defaults.json or per-project
+ * #2517 — Read a single MSD config file (defaults.json or per-project
  * config.json) into a plain object, returning null on missing/empty files
  * and warning to stderr on JSON parse failures so silent corruption can't
  * mask broken configs (review finding #5).
  */
-function _readGsdConfigFile(absPath: string, label: string): Record<string, unknown> | null {
+function _readMsdConfigFile(absPath: string, label: string): Record<string, unknown> | null {
   if (!installFs().existsSync(absPath)) return null;
   let raw: string;
   try {
     raw = installFs().readFileSync(absPath, 'utf-8');
   } catch (err) {
-    process.stderr.write(`gsd: warning — could not read ${label} (${absPath}): ${(err as Error).message}\n`);
+    process.stderr.write(`msd: warning — could not read ${label} (${absPath}): ${(err as Error).message}\n`);
     return null;
   }
   try {
     return JSON.parse(raw) as Record<string, unknown>;
   } catch (err) {
-    process.stderr.write(`gsd: warning — invalid JSON in ${label} (${absPath}): ${(err as Error).message}\n`);
+    process.stderr.write(`msd: warning — invalid JSON in ${label} (${absPath}): ${(err as Error).message}\n`);
     return null;
   }
 }
@@ -91,9 +91,9 @@ interface EffortCatalog {
 // first time they are needed so that requiring this module in test contexts that
 // never trigger an install does NOT produce module-load-time side effects (the
 // manifest read + hard throw) that could alter subprocess exit codes or stderr.
-let _gsdEffortCatalogCache: EffortCatalog | null = null;
-function _getGsdEffortCatalog(): EffortCatalog {
-  if (_gsdEffortCatalogCache) return _gsdEffortCatalogCache;
+let _msdEffortCatalogCache: EffortCatalog | null = null;
+function _getMsdEffortCatalog(): EffortCatalog {
+  if (_msdEffortCatalogCache) return _msdEffortCatalogCache;
 
   // eslint-disable-next-line @typescript-eslint/no-require-imports -- model-catalog.cjs is an export= CommonJS module
   const { AGENT_DEFAULT_TIERS, renderEffortForRuntime } = require('./model-catalog.cjs') as {
@@ -105,9 +105,9 @@ function _getGsdEffortCatalog(): EffortCatalog {
   renderEffortForRuntime: (runtime: string, effort: string) => { value: string | null };
   };
 
-  // This module lives in gsd-core/bin/lib/, so the shared manifest is one level
-  // up in gsd-core/bin/shared/ (bin/lib → bin → shared). (In bin/install.js this
-  // path was `.., gsd-core, bin, shared` relative to the package-root bin/.)
+  // This module lives in msd-core/bin/lib/, so the shared manifest is one level
+  // up in msd-core/bin/shared/ (bin/lib → bin → shared). (In bin/install.js this
+  // path was `.., msd-core, bin, shared` relative to the package-root bin/.)
   const manifestPath = path.join(__dirname, '..', 'shared', 'config-defaults.manifest.json');
   let manifestData: { effort?: { routing_tier_defaults?: Record<string, string>; default?: string } };
   try {
@@ -117,7 +117,7 @@ function _getGsdEffortCatalog(): EffortCatalog {
   } catch (_err) {
     // Fail loudly — a missing manifest is a broken install, not a soft degradation.
     throw new Error(
-      `gsd install: cannot load config-defaults.manifest.json at ${manifestPath}: ${(_err as Error).message}`,
+      `msd install: cannot load config-defaults.manifest.json at ${manifestPath}: ${(_err as Error).message}`,
     );
   }
 
@@ -134,13 +134,13 @@ function _getGsdEffortCatalog(): EffortCatalog {
       ? manifestData.effort.default
       : 'high'; // guard: unreachable if manifest is valid
 
-  _gsdEffortCatalogCache = {
+  _msdEffortCatalogCache = {
     AGENT_DEFAULT_TIERS,
     renderEffortForRuntime,
     EFFORT_MANIFEST_TIER_DEFAULTS: tierDefaults,
     EFFORT_MANIFEST_DEFAULT: effortDefault,
   };
-  return _gsdEffortCatalogCache;
+  return _msdEffortCatalogCache;
 }
 
 /**
@@ -148,8 +148,8 @@ function _getGsdEffortCatalog(): EffortCatalog {
  * exists to remove): the upward walk from a runtime install root looking for
  * `.planning/config.json`, capped at 8 ancestor levels, was duplicated
  * verbatim three times — once here, and twice more in
- * `install-model-override-resolver.cts` (`readGsdEffectiveModelOverrides`,
- * `readGsdRuntimeProfileResolver`) after that module was extracted FROM this
+ * `install-model-override-resolver.cts` (`readMsdEffectiveModelOverrides`,
+ * `readMsdRuntimeProfileResolver`) after that module was extracted FROM this
  * one specifically to stop duplicating shared install-time config logic.
  * Single-sourced here so the cap and the walk semantics (depth 0 = targetDir
  * itself, depth 7 = the last checked ancestor, 8 levels up is never reached)
@@ -159,7 +159,7 @@ function _getGsdEffortCatalog(): EffortCatalog {
  * @returns the first `.planning/config.json` found walking upward from
  *   `targetDir` (inclusive) through up to 8 ancestor levels, or `null`.
  */
-function _findAncestorGsdConfigPath(targetDir: string): string | null {
+function _findAncestorMsdConfigPath(targetDir: string): string | null {
   let probeDir = path.resolve(targetDir);
   for (let depth = 0; depth < 8; depth += 1) {
     const candidate = path.join(probeDir, '.planning', 'config.json');
@@ -174,8 +174,8 @@ function _findAncestorGsdConfigPath(targetDir: string): string | null {
 /**
  * #443 — Read the merged `effort` config block for install-time effort resolution.
  *
- * Probes the same config sources as readGsdRuntimeProfileResolver (per-project
- * `.planning/config.json` wins over `~/.gsd/defaults.json`) but extracts the
+ * Probes the same config sources as readMsdRuntimeProfileResolver (per-project
+ * `.planning/config.json` wins over `~/.msd/defaults.json`) but extracts the
  * `effort` object instead of the model-profile fields.
  *
  * Returns the merged `effort` object or null when neither source defines one.
@@ -184,16 +184,16 @@ function _findAncestorGsdConfigPath(targetDir: string): string | null {
  *
  * @param targetDir  Runtime install root (walks up to find .planning/).
  */
-function readGsdEffectiveEffortConfig(targetDir: string | null = null): EffortConfig | null {
-  const homeDefaults = _readGsdConfigFile(
-    path.join(os.homedir(), '.gsd', 'defaults.json'),
-    '~/.gsd/defaults.json',
+function readMsdEffectiveEffortConfig(targetDir: string | null = null): EffortConfig | null {
+  const homeDefaults = _readMsdConfigFile(
+    path.join(os.homedir(), '.msd', 'defaults.json'),
+    '~/.msd/defaults.json',
   );
 
   let projectConfig: Record<string, unknown> | null = null;
   if (targetDir) {
-    const candidate = _findAncestorGsdConfigPath(targetDir);
-    if (candidate) projectConfig = _readGsdConfigFile(candidate, '.planning/config.json');
+    const candidate = _findAncestorMsdConfigPath(targetDir);
+    if (candidate) projectConfig = _readMsdConfigFile(candidate, '.planning/config.json');
   }
 
   const homeEffort = (homeDefaults && homeDefaults.effort && typeof homeDefaults.effort === 'object' && !Array.isArray(homeDefaults.effort))
@@ -243,8 +243,8 @@ function readGsdEffectiveEffortConfig(targetDir: string | null = null): EffortCo
  *   3. effortCfg.default
  *   4. 'high' (hardcoded fallback)
  *
- * @param effortCfg   Result of readGsdEffectiveEffortConfig().
- * @param agentName   e.g. 'gsd-planner'
+ * @param effortCfg   Result of readMsdEffectiveEffortConfig().
+ * @param agentName   e.g. 'msd-planner'
  * @returns           Universal effort string (low/medium/high/xhigh/max/minimal)
  */
 function resolveInstallTimeEffort(effortCfg: EffortConfig | null, agentName: string): string {
@@ -258,15 +258,15 @@ function resolveInstallTimeEffort(effortCfg: EffortConfig | null, agentName: str
     const ao = effortCfg.agent_overrides;
     if (ao && typeof ao === 'object' && !Array.isArray(ao)) {
       const v = ao[agentName];
-      if (typeof v === 'string' && GSD_EFFORT_SET.has(v)) return v;
+      if (typeof v === 'string' && MSD_EFFORT_SET.has(v)) return v;
     }
   }
 
   // Step 2: routing_tier_defaults keyed by the agent's catalog tier
-  const { AGENT_DEFAULT_TIERS, EFFORT_MANIFEST_TIER_DEFAULTS, EFFORT_MANIFEST_DEFAULT } = _getGsdEffortCatalog();
+  const { AGENT_DEFAULT_TIERS, EFFORT_MANIFEST_TIER_DEFAULTS, EFFORT_MANIFEST_DEFAULT } = _getMsdEffortCatalog();
   const agentTier = AGENT_DEFAULT_TIERS[agentName];
   if (agentTier) {
-    const isValidEffort = (v: unknown): v is string => typeof v === 'string' && GSD_EFFORT_SET.has(v);
+    const isValidEffort = (v: unknown): v is string => typeof v === 'string' && MSD_EFFORT_SET.has(v);
     const merged = mergeEffortTierDefaults(
       EFFORT_MANIFEST_TIER_DEFAULTS,
       effortCfg ? effortCfg.routing_tier_defaults : undefined,
@@ -279,21 +279,21 @@ function resolveInstallTimeEffort(effortCfg: EffortConfig | null, agentName: str
   // Step 3: effort.default
   if (effortCfg) {
     const d = effortCfg.default;
-    if (typeof d === 'string' && GSD_EFFORT_SET.has(d)) return d;
+    if (typeof d === 'string' && MSD_EFFORT_SET.has(d)) return d;
   }
 
   // Step 4: manifest default (sourced from config-defaults.manifest.json effort.default)
   // If even the manifest default is invalid, fall back to 'high'.
-  if (typeof EFFORT_MANIFEST_DEFAULT === 'string' && GSD_EFFORT_SET.has(EFFORT_MANIFEST_DEFAULT)) {
+  if (typeof EFFORT_MANIFEST_DEFAULT === 'string' && MSD_EFFORT_SET.has(EFFORT_MANIFEST_DEFAULT)) {
     return EFFORT_MANIFEST_DEFAULT;
   }
   return 'high';
 }
 
 export = {
-  readGsdEffectiveEffortConfig,
+  readMsdEffectiveEffortConfig,
   resolveInstallTimeEffort,
-  _getGsdEffortCatalog,
-  _readGsdConfigFile,
-  _findAncestorGsdConfigPath,
+  _getMsdEffortCatalog,
+  _readMsdConfigFile,
+  _findAncestorMsdConfigPath,
 };

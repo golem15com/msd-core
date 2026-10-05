@@ -112,7 +112,7 @@ function parseRequirements(reqMd: unknown): ReqItem[] {
   // The **ID** is extracted from the bullet text caller-side — the seam provides
   // the raw text; we parse the bold-ID prefix from it here.
   const boldIdRe = new RegExp(`^\\*\\*(${ID_PATTERN})\\*\\*\\s*(.*)$`);
-  // The shipped template (gsd-core/templates/requirements.md) writes
+  // The shipped template (msd-core/templates/requirements.md) writes
   // `- [ ] **AUTH-01**: User can sign up` — a single separator delimiter
   // between the bold ID and the description. Strip AT MOST ONE leading
   // delimiter (plus its surrounding whitespace) before the final `.trim()`,

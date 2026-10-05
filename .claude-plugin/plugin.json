@@ -1,14 +1,14 @@
 {
-  "name": "gsd-core",
-  "displayName": "GSD Core",
+  "name": "msd-core",
+  "displayName": "MSD Core",
   "version": "1.14.0",
-  "description": "GSD Core is a meta-prompting, context engineering, and spec-driven development system for AI coding agents.",
+  "description": "MSD Core is a meta-prompting, context engineering, and spec-driven development system for AI coding agents.",
   "author": {
-    "name": "open-gsd",
-    "url": "https://github.com/open-gsd"
+    "name": "golem15com",
+    "url": "https://github.com/golem15com"
   },
-  "homepage": "https://github.com/open-gsd/gsd-core",
-  "repository": "https://github.com/open-gsd/gsd-core",
+  "homepage": "https://github.com/golem15com/msd-core",
+  "repository": "https://github.com/golem15com/msd-core",
   "license": "MIT",
   "keywords": [
     "spec-driven-development",
@@ -16,8 +16,8 @@
     "workflow",
     "context-engineering",
     "claude-code",
-    "gsd"
+    "msd"
   ],
-  "commands": "./commands/gsd/",
+  "commands": "./commands/msd/",
   "skills": "./skills/"
 }

@@ -26,8 +26,8 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const runtimeNamePolicy = require('../gsd-core/bin/lib/runtime-name-policy.cjs');
-const registry = require('../gsd-core/bin/lib/capability-registry.cjs');
+const runtimeNamePolicy = require('../msd-core/bin/lib/runtime-name-policy.cjs');
+const registry = require('../msd-core/bin/lib/capability-registry.cjs');
 
 const { getDirName, NO_LOCAL_CONFIG_DIR_SENTINEL } = runtimeNamePolicy;
 

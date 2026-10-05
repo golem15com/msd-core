@@ -2,20 +2,20 @@
 
 **Goal:** Get a reviewer lane you have built into the **Reviewer Lane Registry**, so other people can find it, install it, and give you feedback.
 
-**Prerequisites:** A working lane in a public repository, with a tagged release. If you have not built one yet, start with [Ship a reviewer lane in your capability](ship-a-reviewer-lane.md). GSD 1.9.1 or later.
+**Prerequisites:** A working lane in a public repository, with a tagged release. If you have not built one yet, start with [Ship a reviewer lane in your capability](ship-a-reviewer-lane.md). MSD 1.9.1 or later.
 
-Listing is a documentation PR against `gsd-core`. There is no separate account, package publish, or approval queue — you append one JSON object, regenerate a catalog, and open a PR.
+Listing is a documentation PR against `msd-core`. There is no separate account, package publish, or approval queue — you append one JSON object, regenerate a catalog, and open a PR.
 
 ---
 
 ## Check you are aiming at the right catalog
 
-GSD has three discoverability catalogs, and picking the wrong one costs you a review round-trip. Pick by what your capability *is*, not by what it does:
+MSD has three discoverability catalogs, and picking the wrong one costs you a review round-trip. Pick by what your capability *is*, not by what it does:
 
 | Your capability | Catalog | Source file |
 |---|---|---|
-| A lane and nothing else — `role: "reviewer"`, GSD never installs into it | **Reviewer Lane Registry** | `docs/registries/reviewers.json` |
-| A runtime GSD installs into, that *also* carries a `reviewer` body | Whichever matches its **primary install shape** — usually the Capability or EoS registry | `capabilities.json` / `eos.json` |
+| A lane and nothing else — `role: "reviewer"`, MSD never installs into it | **Reviewer Lane Registry** | `docs/registries/reviewers.json` |
+| A runtime MSD installs into, that *also* carries a `reviewer` body | Whichever matches its **primary install shape** — usually the Capability or EoS registry | `capabilities.json` / `eos.json` |
 | A feature capability attaching at Loop Extension Points | Community Capability Registry | `docs/registries/capabilities.json` |
 
 The Reviewer Lane Registry exists specifically for lanes that are **not install targets in their own right**. If your capability is a host integration that happens to review as well, it belongs under its primary shape — do not list it twice.
@@ -41,13 +41,13 @@ Append **exactly one** object to `docs/registries/reviewers.json`:
   "id": "acme-review-lane",
   "name": "Acme Review Lane",
   "type": "reviewer",
-  "repo": "some-org/gsd-lane-acme",
-  "description": "Adds an Acme-hosted model as an external reviewer lane for /gsd-review, evaluating diffs against Acme's static-analysis findings.",
+  "repo": "some-org/msd-lane-acme",
+  "description": "Adds an Acme-hosted model as an external reviewer lane for /msd-review, evaluating diffs against Acme's static-analysis findings.",
   "author": "Some Org <hello@some-org.example>",
   "license": "MIT",
-  "enginesGsd": ">=1.9.1",
-  "install": "gsd capability install https://github.com/some-org/gsd-lane-acme.git#v1.0.0",
-  "uninstall": "gsd capability remove acme-review-lane",
+  "enginesMsd": ">=1.9.1",
+  "install": "msd capability install https://github.com/some-org/msd-lane-acme.git#v1.0.0",
+  "uninstall": "msd capability remove acme-review-lane",
   "interactions": {
     "slug": "acme",
     "flags": ["--acme"],
@@ -102,7 +102,7 @@ A maintainer checks one thing: whether the entry is a real, linkable solution wi
 
 Each entry embeds a live shields.io badge and a permalink to your repository's latest release, rendered directly by GitHub's markdown viewer. Cutting `v1.1.0` updates what visitors see with no follow-up PR.
 
-The one thing worth revisiting is `enginesGsd` — if a later version of your lane starts depending on a newer GSD, update that range so the catalog does not advertise compatibility you no longer support.
+The one thing worth revisiting is `enginesMsd` — if a later version of your lane starts depending on a newer MSD, update that range so the catalog does not advertise compatibility you no longer support.
 
 ---
 
@@ -111,4 +111,4 @@ The one thing worth revisiting is `enginesGsd` — if a later version of your la
 - [Ship a reviewer lane in your capability](ship-a-reviewer-lane.md) — build the lane you are listing
 - [Registry specification](../registries/README.md) — the full entry schema, non-endorsement stance, and removal policy
 - [Reviewer Lane Registry](../registries/reviewer-registry.md) — the generated catalog itself
-- [Publish a capability](publish-a-capability.md) — versioning, `engines.gsd`, and distribution
+- [Publish a capability](publish-a-capability.md) — versioning, `engines.msd`, and distribution

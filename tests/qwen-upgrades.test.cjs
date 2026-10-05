@@ -7,8 +7,8 @@
  * `runMinimalInstall`) to prove the two real upgrades qwen contributes beyond
  * the hermes migration (#2091):
  *
- *   UPGRADE 1 — native `agents` artifact-layout kind: GSD specialist agents
- *   project into `<configDir>/agents/gsd-*.md` as native Qwen subagents
+ *   UPGRADE 1 — native `agents` artifact-layout kind: MSD specialist agents
+ *   project into `<configDir>/agents/msd-*.md` as native Qwen subagents
  *   (`name:`/`description:`/`tools:` YAML-block frontmatter — Qwen's own
  *   subagent schema, converted by `convertClaudeAgentToQwenAgent`).
  *
@@ -50,10 +50,10 @@ for (const scope of ['global', 'local']) {
 
     const expectedNames = listAgentFiles(); // dynamically derived source roster
     assert.equal(expectedNames.length, 35,
-      'sanity: shipped GSD agent roster is 35 files — update this boundary if the roster changes');
+      'sanity: shipped MSD agent roster is 35 files — update this boundary if the roster changes');
 
     const installedFiles = fs.readdirSync(agentsDir)
-      .filter((f) => f.startsWith('gsd-') && f.endsWith('.md'));
+      .filter((f) => f.startsWith('msd-') && f.endsWith('.md'));
     // Boundary-safe: at least the full expected roster, AND every expected
     // name present by NAME (not just count) — a mis-copy that drops one
     // agent while adding a stray file would still satisfy a bare >= count.
@@ -66,7 +66,7 @@ for (const scope of ['global', 'local']) {
     // A couple of named agents, explicitly, spanning both source frontmatter
     // styles (single-line `tools:` vs YAML block `tools:`) to exercise
     // parseFrontmatterTools' dual-format tolerance end to end.
-    for (const known of ['gsd-code-reviewer', 'gsd-security-auditor', 'gsd-nyquist-auditor']) {
+    for (const known of ['msd-code-reviewer', 'msd-security-auditor', 'msd-nyquist-auditor']) {
       const filePath = path.join(agentsDir, `${known}.md`);
       assert.ok(fs.existsSync(filePath), `${filePath} must exist`);
 

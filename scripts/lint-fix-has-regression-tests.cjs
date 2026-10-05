@@ -35,7 +35,7 @@
  *
  * ## Overrides
  *
- * Set GSD_SKIP_REGRESSION_TEST_GATE=1 for legitimate exceptions (e.g. a
+ * Set MSD_SKIP_REGRESSION_TEST_GATE=1 for legitimate exceptions (e.g. a
  * pure-config or pure-refactor PR where no behavioral test is possible).
  * This env var is auditable in CI logs.
  */
@@ -87,12 +87,12 @@ function getChangedTestFiles(baseRef) {
 }
 
 function main() {
-  if (process.env.GSD_SKIP_REGRESSION_TEST_GATE === '1') {
-    console.log('lint-fix-has-regression-tests: SKIPPED (GSD_SKIP_REGRESSION_TEST_GATE=1)');
+  if (process.env.MSD_SKIP_REGRESSION_TEST_GATE === '1') {
+    console.log('lint-fix-has-regression-tests: SKIPPED (MSD_SKIP_REGRESSION_TEST_GATE=1)');
     return;
   }
 
-  const baseRef = process.env.GSD_REGRESSION_GATE_BASE || 'origin/next';
+  const baseRef = process.env.MSD_REGRESSION_GATE_BASE || 'origin/next';
 
   let fixCommits;
   try {
@@ -124,7 +124,7 @@ function main() {
       `Fix commits:\n${commitList}\n\n` +
       `CONTRIBUTING.md:47: "Write a test that would have caught the bug."\n` +
       `Add a regression test to an existing tests/*.test.cjs file, or set ` +
-      `GSD_SKIP_REGRESSION_TEST_GATE=1 if no behavioral test is possible (auditable in CI).`
+      `MSD_SKIP_REGRESSION_TEST_GATE=1 if no behavioral test is possible (auditable in CI).`
     );
   }
 

@@ -4,7 +4,7 @@ title: Research Gate
 group: v1.32 Features
 ---
 
-**Part of:** `/gsd-plan-phase`
+**Part of:** `/msd-plan-phase`
 
 **Purpose:** Block planning when RESEARCH.md has unresolved open questions, preventing plans built on incomplete information.
 

@@ -11,7 +11,7 @@ const {
   isSemverNewer,
   toNumericTuple,
   semverSatisfies,
-} = require('../gsd-core/bin/lib/semver-compare.cjs');
+} = require('../msd-core/bin/lib/semver-compare.cjs');
 
 describe('isSemverNewer (shared semver comparison)', () => {
   test('newer major version', () => {
@@ -79,7 +79,7 @@ describe('isSemverNewer (shared semver comparison)', () => {
   });
 });
 
-describe('semverSatisfies (ADR-1244 engines.gsd range gate)', () => {
+describe('semverSatisfies (ADR-1244 engines.msd range gate)', () => {
   const sat = (v, r, expected) =>
     assert.strictEqual(semverSatisfies(v, r), expected, `expected satisfies(${JSON.stringify(v)}, ${JSON.stringify(r)}) === ${expected}`);
 
@@ -193,8 +193,8 @@ const assert = require('node:assert/strict');
 const {
   compareSemverCore,
   isStableTripletSemver,
-} = require('../gsd-core/bin/lib/semver-compare.cjs');
-const { isInstalledAheadOfLatest } = require('../hooks/gsd-statusline.js');
+} = require('../msd-core/bin/lib/semver-compare.cjs');
+const { isInstalledAheadOfLatest } = require('../hooks/msd-statusline.js');
 
 describe('bug #10: semver policy consolidation', () => {
   test('shared comparator treats prerelease patch increment as newer than previous stable', () => {

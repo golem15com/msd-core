@@ -53,7 +53,7 @@ The repo has already run this experiment and the result is unambiguous. **#3129*
 | Issue | State | The state the pattern could not see |
 |---|---|---|
 | #3197 | `confirmed-bug` | a `vX.Y` token inside a *phase heading* binds as the *milestone* name → milestone + `stopped_at` corruption on state writes |
-| #3169 | `confirmed-bug` | `/^\s*-\s+\*\*D-/` cannot distinguish a decision **declaration** from a **cross-reference**; one false miss zeroes a 15/15-covered analysis and blocks `/gsd-plan-phase` |
+| #3169 | `confirmed-bug` | `/^\s*-\s+\*\*D-/` cannot distinguish a decision **declaration** from a **cross-reference**; one false miss zeroes a 15/15-covered analysis and blocks `/msd-plan-phase` |
 | #2570 | `confirmed-bug` | a template `" — description"` suffix on `last_activity` → `Date.parse` → `NaN` → the staleness check fails open |
 | #2528 | `confirmed-bug` | a numeric slug word ("24/7 Autonomy") is swallowed as a phase number |
 | #2539, #2232, #2135 | fixed, locally | commit phase-token anchoring; continuation-segment digit cap; milestone heading anchoring |
@@ -93,7 +93,7 @@ No module outside the seam escapes a value for regex use. The ten existing copie
 
 ### 2. The Node floor is the Active LTS line
 
-`package.json` declares `engines.node: ">=22.0.0"` and the remote-runner matrix (`~/.config/gsd-test/config.toml`) runs `["22","24"]`. As of this ADR, **Node 22 is Maintenance LTS** (EOL 2027-04-30) and **Node 24 is Active LTS** (EOL 2028-04-30); Node 26 enters Active LTS 2026-10-28. This project standardizes on the LTS line and is forward-compatible to Node 26.
+`package.json` declares `engines.node: ">=22.0.0"` and the remote-runner matrix (`~/.config/msd-test/config.toml`) runs `["22","24"]`. As of this ADR, **Node 22 is Maintenance LTS** (EOL 2027-04-30) and **Node 24 is Active LTS** (EOL 2028-04-30); Node 26 enters Active LTS 2026-10-28. This project standardizes on the LTS line and is forward-compatible to Node 26.
 
 `RegExp.escape` ships in **Node 24** (V8 13.6) and is **absent in Node 22**. Phase 1 therefore raises `engines.node` to `>=24.0.0` and drops the `22` lane from the matrix. Phase 1 additionally asserts `typeof RegExp.escape === 'function'` in a seam test, so the floor and the capability cannot silently diverge.
 
@@ -182,7 +182,7 @@ No user-facing command output, file format, or CLI contract changes in any phase
 - **Point-fix each report (status quo).** Rejected — this is the game #1372 set out to end; on this layer it is still running, with four instances open.
 - **An eleventh shared `escapeRegex` instead of the built-in.** Rejected — preserves a hand-rolled implementation the language now ships; TC39's own motivation is that userland versions miss edge cases.
 - **Wholesale replacement of regex with a parser or tokenizer.** Rejected — 2,113 literals, most of them correct. Cost without benefit, and Gall's Law: a working complex system grows from a working simple seam, not from a big-bang rewrite.
-- **An external parsing library (remark, nearley, chevrotain) or an RE2 binding.** Rejected — "no external dependencies in core" (ADR-1372); `gsd-tools` is a zero-dependency deterministic CLI.
+- **An external parsing library (remark, nearley, chevrotain) or an RE2 binding.** Rejected — "no external dependencies in core" (ADR-1372); `msd-tools` is a zero-dependency deterministic CLI.
 - **Match timeouts instead of bounding.** Rejected — not available; JavaScript's `RegExp` exposes no timeout parameter.
 - **Fold into #2143.** Rejected — #2143 is open and scoped to tables / bounded mutation / fail-loud on two documents; this layer is beneath it and cuts across every module. One issue = one ADR = one PR.
 

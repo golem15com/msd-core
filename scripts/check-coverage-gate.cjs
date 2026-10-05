@@ -19,10 +19,10 @@ const OVERALL_LINES = 70;
 const OVERALL_BRANCHES = 60;
 const PER_FILE_BRANCHES = 70;
 const PER_FILE_FILES = [
-  'gsd-core/bin/lib/state.cjs',
-  'gsd-core/bin/lib/phase.cjs',
-  'gsd-core/bin/lib/verify.cjs',
-  'gsd-core/bin/lib/init.cjs',
+  'msd-core/bin/lib/state.cjs',
+  'msd-core/bin/lib/phase.cjs',
+  'msd-core/bin/lib/verify.cjs',
+  'msd-core/bin/lib/init.cjs',
 ];
 
 const overall = summary.total;

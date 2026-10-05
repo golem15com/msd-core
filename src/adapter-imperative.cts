@@ -39,7 +39,7 @@ export interface ImperativeAdapter extends HostIntegrationInterface {
 }
 
 export interface CreateImperativeAdapterOptions {
-  /** Optional overrides forwarded to loadRegistry (cwd, gsdHome, hostVersion). */
+  /** Optional overrides forwarded to loadRegistry (cwd, msdHome, hostVersion). */
   loadOptions?: Record<string, unknown>;
 }
 

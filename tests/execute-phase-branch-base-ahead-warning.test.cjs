@@ -1,5 +1,5 @@
 // allow-test-rule: source-text-is-the-product (see #2639)
-// gsd-core/workflows/execute-phase.md is the deployed CI contract; asserting
+// msd-core/workflows/execute-phase.md is the deployed CI contract; asserting
 // that handle_branching warns when local is ahead of origin is only expressible
 // against the workflow text.
 
@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const WORKFLOW = path.join(__dirname, '..', 'gsd-core', 'workflows', 'execute-phase.md');
+const WORKFLOW = path.join(__dirname, '..', 'msd-core', 'workflows', 'execute-phase.md');
 
 describe('#2639 — handle_branching warns when local is ahead of origin', () => {
   const text = fs.existsSync(WORKFLOW) ? fs.readFileSync(WORKFLOW, 'utf8') : '';

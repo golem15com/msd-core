@@ -7,9 +7,9 @@
  * `tests/inventory-manifest-sync.test.cjs`. This module supplies the second
  * comparison that test runs: every manifest entry must also have a hand-written row
  * in `docs/INVENTORY.md`, which calls itself "Authoritative roster of every shipped
- * GSD surface" (`docs/INVENTORY.md:3`) and promises "a new file without a matching
+ * MSD surface" (`docs/INVENTORY.md:3`) and promises "a new file without a matching
  * row here will fail CI" (`docs/INVENTORY.md:681`). Until #3762 neither claim was
- * true: PR #3758 shipped `gsd-core/references/planner-coupling.md` with a manifest
+ * true: PR #3758 shipped `msd-core/references/planner-coupling.md` with a manifest
  * entry, no roster row, and fully green CI.
  *
  * Everything here is PURE — text and the manifest object in, findings out, no
@@ -45,10 +45,10 @@
  *     `host-integration-adapters/imperative-hook-bus.cjs` row must not satisfy the
  *     separate top-level `hook-bus.cjs` entry, which is genuinely unrostered.
  *   • Subsections (`###`), column count, column order, CRLF, and trailing HTML
- *     comments (`| … |<!-- gsd-allow-legacy-name -->`) are all irrelevant.
+ *     comments (`| … |<!-- msd-allow-legacy-name -->`) are all irrelevant.
  *   • COMMANDS MATCH ON THEIR SOURCE LINK, not their rendered name. Six namespace
- *     routers deliberately render `/gsd-workflow` while sourcing
- *     `commands/gsd/ns-workflow.md`; the display value is not the file identity.
+ *     routers deliberately render `/msd-workflow` while sourcing
+ *     `commands/msd/ns-workflow.md`; the display value is not the file identity.
  *     `docs/INVENTORY.md:63` documents every command row as carrying "a link to the
  *     source file", so the link is both the documented shape and the only
  *     collision-free key.
@@ -70,9 +70,9 @@ const ROSTER_SECTIONS = Object.freeze({
   hooks: 'Hooks',
 });
 
-/** A manifest `commands` entry (`/gsd-ns-workflow`) → its source basename (`ns-workflow.md`). */
+/** A manifest `commands` entry (`/msd-ns-workflow`) → its source basename (`ns-workflow.md`). */
 function commandSourceBasename(entry) {
-  return entry.replace(/^\/gsd-/, '') + '.md';
+  return entry.replace(/^\/msd-/, '') + '.md';
 }
 
 /**
@@ -183,7 +183,7 @@ function tableCells(lines) {
 }
 
 /**
- * Basenames of every `commands/gsd/<file>.md` markdown-link target in `lines`,
+ * Basenames of every `commands/msd/<file>.md` markdown-link target in `lines`,
  * regardless of how many `../` hops the relative path takes or whether it carries a
  * `#anchor` / `?query`.
  */
@@ -194,7 +194,7 @@ function commandSourceLinks(lines) {
     let m;
     while ((m = linkRe.exec(line)) !== null) {
       const target = m[1].split('#')[0].split('?')[0];
-      const hit = /(?:^|\/)commands\/gsd\/([^/]+\.md)$/.exec(target);
+      const hit = /(?:^|\/)commands\/msd\/([^/]+\.md)$/.exec(target);
       if (hit) basenames.add(hit[1]);
     }
   }
@@ -252,7 +252,7 @@ function formatRosterFailure({ missingSections, missingRows }) {
         missingRows.map((e) => '  ! ' + e).join('\n') +
         '\nAdd a row to the matching "## " section of docs/INVENTORY.md: the file name in a cell,\n' +
         'plus the one-line role that section\'s table asks for. For a command, the row\'s Source\n' +
-        'column must link to ../commands/gsd/<file>.md — that link, not the rendered /gsd-name,\n' +
+        'column must link to ../commands/msd/<file>.md — that link, not the rendered /msd-name,\n' +
         'is what this gate reads. Regenerating the manifest does NOT satisfy this: the roster row\n' +
         'is hand-written by design, because a role sentence cannot be generated.'
       : '',

@@ -4,7 +4,7 @@ const cp = require('node:child_process');
 const path = require('node:path');
 
 const { parseFragment } = require('./parse.cjs');
-const { packageName, repoSlug: defaultRepoSlug } = require('../../gsd-core/bin/lib/package-identity.cjs');
+const { packageName, repoSlug: defaultRepoSlug } = require('../../msd-core/bin/lib/package-identity.cjs');
 
 const SECTION_ORDER = ['Fixed', 'Added', 'Changed', 'Deprecated', 'Removed', 'Security'];
 
@@ -19,14 +19,14 @@ const FIXED_GROUPS = [
   },
   {
     title: 'Install & runtime conversion',
-    pattern: /\b(install|installer|runtime|windows|powershell|codex|gemini|antigravity|hook|hooks|gsd-sdk|sdk readiness|cjs|model-catalog|path|shim)\b/i,
+    pattern: /\b(install|installer|runtime|windows|powershell|codex|gemini|antigravity|hook|hooks|msd-sdk|sdk readiness|cjs|model-catalog|path|shim)\b/i,
   },
 ];
 
 const REMOVED_GROUPS = [
   {
     title: 'Intel updater',
-    pattern: /\b(intel|gsd-intel-updater|layout detection)\b/i,
+    pattern: /\b(intel|msd-intel-updater|layout detection)\b/i,
   },
 ];
 

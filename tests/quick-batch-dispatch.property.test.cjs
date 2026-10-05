@@ -5,7 +5,7 @@
  * quick-batch dispatch decision core (#3676, Phase 4 of epic #3344 /
  * ADR-1239 "Quick-batch binding").
  *
- * Test matrix rows 51-53 (`.gsd/phase/feat-3676-quick-batch-command-workflow/
+ * Test matrix rows 51-53 (`.msd/phase/feat-3676-quick-batch-command-workflow/
  * 50-test-matrix.md`):
  *   51 — post-planning `updateBatchItems` wave recompute (src/quick-batch.cts)
  *        terminates and every item lands in exactly one wave, for any valid
@@ -27,8 +27,8 @@ const os = require('os');
 const path = require('path');
 const fc = require('./helpers/fast-check-setup.cjs');
 
-const { createBatch, updateBatchItems } = require('../gsd-core/bin/lib/quick-batch.cjs');
-const { computeMergeOrder, computeSpawnPlan } = require('../gsd-core/bin/lib/quick-batch-dispatch.cjs');
+const { createBatch, updateBatchItems } = require('../msd-core/bin/lib/quick-batch.cjs');
+const { computeMergeOrder, computeSpawnPlan } = require('../msd-core/bin/lib/quick-batch-dispatch.cjs');
 const { cleanup } = require('./helpers.cjs');
 
 function mkTmpProject() {

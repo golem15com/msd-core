@@ -4,9 +4,9 @@ title: Forensics
 group: v1.28 Features
 ---
 
-**Command:** `/gsd-forensics [description]`
+**Command:** `/msd-forensics [description]`
 
-**Purpose:** Post-mortem investigation of failed or stuck GSD workflows.
+**Purpose:** Post-mortem investigation of failed or stuck MSD workflows.
 
 **Requirements:**
 - REQ-FORENSICS-01: System MUST analyze git history for anomalies (stuck loops, long gaps, repeated commits)

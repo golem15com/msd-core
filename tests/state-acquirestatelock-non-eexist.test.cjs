@@ -40,14 +40,14 @@ const os = require('node:os');
 const { makeFakeClock } = require('./helpers/clock.cjs');
 const { withFaultyFs } = require('./helpers/faulty-deps.cjs');
 const { cleanup } = require('./helpers.cjs');
-const { acquireStateLock, releaseStateLock } = require('../gsd-core/bin/lib/state.cjs');
+const { acquireStateLock, releaseStateLock } = require('../msd-core/bin/lib/state.cjs');
 
 const originalOpenSync = fs.openSync;
 const originalReadFileSync = fs.readFileSync;
 
 /** Fresh temp project dir with a STATE.md, for a single test. */
 function makeTempState() {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-lock-non-eexist-'));
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-lock-non-eexist-'));
   fs.mkdirSync(path.join(tmpDir, '.planning'), { recursive: true });
   const statePath = path.join(tmpDir, '.planning', 'STATE.md');
   fs.writeFileSync(statePath, '# State\n');

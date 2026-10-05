@@ -83,7 +83,7 @@ function realpathNearestAncestor(candidate, realpathFn = defaultRealpath) {
  * MACOS SYMLINK CASE (do not "simplify" this back to a lexical compare): on macOS,
  * `os.tmpdir()` / `TMPDIR` resolves to `/var/folders/...`, which is itself a symlink to
  * `/private/var/folders/...`. `fs.mkdtempSync` returns the unresolved `/var/...` form, but
- * `gsd-tools` output paths are realpath-resolved by the OS/child process to the
+ * `msd-tools` output paths are realpath-resolved by the OS/child process to the
  * `/private/var/...` form. Comparing those two strings *lexically* makes the very same
  * directory compare as "outside the project" and fires a spurious `value-hygiene` smell on
  * every macOS run — and would make a legitimate `resolveWithin` call throw a false containment

@@ -24,7 +24,7 @@ const { execFileSync } = require('node:child_process');
 const { cleanup, TEST_ENV_BASE } = require('./helpers.cjs');
 const { LOOP_HOOK_POINT_CLI_TIMEOUT_MS } = require('./helpers/timeouts.cjs');
 
-const TOOLS_PATH = path.join(__dirname, '..', 'gsd-core', 'bin', 'gsd-tools.cjs');
+const TOOLS_PATH = path.join(__dirname, '..', 'msd-core', 'bin', 'msd-tools.cjs');
 
 function runTools(args, cwd) {
   const argv = Array.isArray(args)
@@ -51,7 +51,7 @@ function runTools(args, cwd) {
 }
 
 function makeProject(config) {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-adelta-'));
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-adelta-'));
   fs.mkdirSync(path.join(tmpDir, '.planning'), { recursive: true });
   fs.writeFileSync(
     path.join(tmpDir, '.planning', 'config.json'),
@@ -94,7 +94,7 @@ const ROADMAP = [
 ].join('\n');
 
 function makeRoadmapProject() {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-adelta-rm-'));
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-adelta-rm-'));
   fs.mkdirSync(path.join(tmpDir, '.planning'), { recursive: true });
   fs.writeFileSync(path.join(tmpDir, '.planning', 'ROADMAP.md'), ROADMAP, 'utf8');
   return tmpDir;
@@ -243,7 +243,7 @@ describe('assumption-delta capability — plan:pre render-hooks wiring (#1561)',
 // negative result. That is a fabricated verdict: the probe never had input.
 // The route now reports the skipped-with-reason shape instead. Exit code stays
 // 0 — this is an ADR-2980 degraded result reported through the payload, and
-// ADR-3889 P8 pins the gsd-tools projection at v1.
+// ADR-3889 P8 pins the msd-tools projection at v1.
 describe('query assumption-delta scan — unresolved phase reports skipped (#3909)', () => {
   let tmpDir;
   afterEach(() => { if (tmpDir) { cleanup(tmpDir); tmpDir = null; } });

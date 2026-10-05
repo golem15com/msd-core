@@ -28,8 +28,8 @@ const {
   profileOf,
   negotiateHostCapabilities,
   UNDOCUMENTED,
-} = require('../gsd-core/bin/lib/host-integration.cjs');
-const { createDeclarativeAdapter } = require('../gsd-core/bin/lib/adapter-declarative.cjs');
+} = require('../msd-core/bin/lib/host-integration.cjs');
+const { createDeclarativeAdapter } = require('../msd-core/bin/lib/adapter-declarative.cjs');
 const { cleanup } = require('./helpers.cjs');
 const { walk, runMinimalInstall, BUILD_SCRIPT } = require('./helpers/install-shared.cjs');
 
@@ -61,14 +61,14 @@ test('the public declarative adapter classifies Augment as a declarative host', 
   assert.equal(typeof adapter.uninstall, 'function');
 });
 
-test('a real Augment install emits a gsd command/skill surface (invocable)', () => {
+test('a real Augment install emits a msd command/skill surface (invocable)', () => {
   const { configDir, root } = runMinimalInstall({ runtime: 'augment', scope: 'global' });
   try {
     const files = walk(configDir);
     assert.ok(files.length > 0, 'install must emit artifacts');
-    const gsdSurface = files.filter((f) => /gsd/i.test(path.relative(configDir, f)));
-    assert.ok(gsdSurface.length > 0,
-      'install must emit a gsd command/skill surface (declarative reference)');
+    const msdSurface = files.filter((f) => /msd/i.test(path.relative(configDir, f)));
+    assert.ok(msdSurface.length > 0,
+      'install must emit a msd command/skill surface (declarative reference)');
   } finally {
     cleanup(root);
   }
@@ -92,7 +92,7 @@ test('negotiateHostCapabilities never throws for augment, even fully corrupted',
 // value, never their optimistic value — mirrors antigravity's equivalent
 // test, but Augment documents namedDispatch/background (unlike antigravity),
 // so only 3 sub-axes are undocumented here, not 4. Real values confirmed via:
-//   node -e "const {negotiateHostCapabilities}=require('./gsd-core/bin/lib/host-integration.cjs');
+//   node -e "const {negotiateHostCapabilities}=require('./msd-core/bin/lib/host-integration.cjs');
 //            const cap=require('./capabilities/augment/capability.json');
 //            console.log(negotiateHostCapabilities(cap.runtime.hostIntegration).effective.dispatch)"
 // -> { namedDispatch:true, nested:false, maxDepth:0, background:true, subagentToolkit:'full', backgroundDispatch:false }

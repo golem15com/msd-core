@@ -1,6 +1,6 @@
 # Como lidar com tarefas rápidas e ágeis
 
-Nem todo trabalho cabe dentro de uma fase. O GSD oferece dois comandos leves para trabalhos que não precisam do ciclo completo de discussão → planejamento → execução → verificação.
+Nem todo trabalho cabe dentro de uma fase. O MSD oferece dois comandos leves para trabalhos que não precisam do ciclo completo de discussão → planejamento → execução → verificação.
 
 Para contexto sobre quando o pipeline completo de fases vale o custo, consulte [Engenharia de contexto](../explanation/context-engineering.md).
 
@@ -10,30 +10,30 @@ Para contexto sobre quando o pipeline completo de fases vale o custo, consulte [
 
 | Situação | Comando |
 |-----------|---------|
-| Corrigir um bug, adicionar uma funcionalidade pequena ou qualquer tarefa que não possa ser resumida como uma única edição trivial | `/gsd-quick` |
-| Corrigir um erro de digitação, atualizar um valor de configuração, adicionar uma entrada ao `.gitignore` ou qualquer alteração que toque ≤ 3 arquivos e leve menos de um minuto | `/gsd-fast` |
-| A tarefa tem incógnitas, precisa de pesquisa ou vai tocar em mais do que um punhado de arquivos | `/gsd-quick` com `--research` |
+| Corrigir um bug, adicionar uma funcionalidade pequena ou qualquer tarefa que não possa ser resumida como uma única edição trivial | `/msd-quick` |
+| Corrigir um erro de digitação, atualizar um valor de configuração, adicionar uma entrada ao `.gitignore` ou qualquer alteração que toque ≤ 3 arquivos e leve menos de um minuto | `/msd-fast` |
+| A tarefa tem incógnitas, precisa de pesquisa ou vai tocar em mais do que um punhado de arquivos | `/msd-quick` com `--research` |
 
-**A regra prática:** se você hesitar por um momento sobre se a tarefa é trivial, use `/gsd-quick`. O `/gsd-fast` redireciona automaticamente para `/gsd-quick` se o escopo parecer não trivial.
+**A regra prática:** se você hesitar por um momento sobre se a tarefa é trivial, use `/msd-quick`. O `/msd-fast` redireciona automaticamente para `/msd-quick` se o escopo parecer não trivial.
 
 ---
 
-## `/gsd-quick` — tarefas ad-hoc com garantias GSD
+## `/msd-quick` — tarefas ad-hoc com garantias MSD
 
-O `/gsd-quick` executa um planejador e executor com as mesmas garantias de commit atômico e rastreamento no STATE.md que uma fase completa, mas sem o custo de uma fase (sem entrada no ROADMAP, sem fase de discussão, sem coordenação de ondas entre múltiplos planos).
+O `/msd-quick` executa um planejador e executor com as mesmas garantias de commit atômico e rastreamento no STATE.md que uma fase completa, mas sem o custo de uma fase (sem entrada no ROADMAP, sem fase de discussão, sem coordenação de ondas entre múltiplos planos).
 
 ### Uso básico
 
 ```bash
-/gsd-quick
+/msd-quick
 ```
 
-O GSD solicita uma descrição da tarefa, então planeja e executa. Os artefatos ficam em `.planning/quick/`.
+O MSD solicita uma descrição da tarefa, então planeja e executa. Os artefatos ficam em `.planning/quick/`.
 
 Você também pode passar a descrição diretamente:
 
 ```bash
-/gsd-quick "Fix the login button not responding on mobile Safari"
+/msd-quick "Fix the login button not responding on mobile Safari"
 ```
 
 ### Flags
@@ -50,9 +50,9 @@ Adicione flags para incluir mais do pipeline de qualidade quando a tarefa exigir
 As flags se combinam livremente:
 
 ```bash
-/gsd-quick --research --validate   # research + plan-checking + verification, no discuss
-/gsd-quick --discuss               # just surface grey areas before planning
-/gsd-quick --full                  # the complete quality pipeline
+/msd-quick --research --validate   # research + plan-checking + verification, no discuss
+/msd-quick --discuss               # just surface grey areas before planning
+/msd-quick --full                  # the complete quality pipeline
 ```
 
 ### Quando adicionar flags
@@ -65,38 +65,38 @@ As flags se combinam livremente:
 ### Listando e retomando tarefas rápidas
 
 ```bash
-/gsd-quick list                    # show all quick tasks with status
-/gsd-quick status my-task-slug     # show status of a specific task
-/gsd-quick resume my-task-slug     # resume an interrupted task
+/msd-quick list                    # show all quick tasks with status
+/msd-quick status my-task-slug     # show status of a specific task
+/msd-quick resume my-task-slug     # resume an interrupted task
 ```
 
 ---
 
-## `/gsd-fast` — edições triviais inline
+## `/msd-fast` — edições triviais inline
 
-O `/gsd-fast` faz o trabalho diretamente no contexto atual. Não há subagentes, nenhum `PLAN.md` e nenhuma pesquisa. É adequado apenas para alterações que você mesmo poderia fazer em menos de um minuto.
+O `/msd-fast` faz o trabalho diretamente no contexto atual. Não há subagentes, nenhum `PLAN.md` e nenhuma pesquisa. É adequado apenas para alterações que você mesmo poderia fazer em menos de um minuto.
 
 ```bash
-/gsd-fast "fix typo in README"
-/gsd-fast "add .env to .gitignore"
+/msd-fast "fix typo in README"
+/msd-fast "add .env to .gitignore"
 ```
 
-Se você omitir a descrição, o GSD vai solicitá-la.
+Se você omitir a descrição, o MSD vai solicitá-la.
 
-O `/gsd-fast` verifica se a tarefa é realmente trivial antes de prosseguir. Se julgar o escopo muito grande, ele para e redireciona você:
+O `/msd-fast` verifica se a tarefa é realmente trivial antes de prosseguir. Se julgar o escopo muito grande, ele para e redireciona você:
 
 ```text
-This looks like it needs planning. Use /gsd-quick instead:
-  /gsd-quick "your task description"
+This looks like it needs planning. Use /msd-quick instead:
+  /msd-quick "your task description"
 ```
 
-Após fazer a alteração, o `/gsd-fast` faz commit atomicamente e, se uma tabela `Quick Tasks Completed` existir em `.planning/STATE.md`, acrescenta uma linha a ela.
+Após fazer a alteração, o `/msd-fast` faz commit atomicamente e, se uma tabela `Quick Tasks Completed` existir em `.planning/STATE.md`, acrescenta uma linha a ela.
 
 ---
 
-## O que o `/gsd-quick` faz que o `/gsd-fast` não faz
+## O que o `/msd-quick` faz que o `/msd-fast` não faz
 
-| Capacidade | `/gsd-fast` | `/gsd-quick` |
+| Capacidade | `/msd-fast` | `/msd-quick` |
 |------------|------------|--------------|
 | Planejador subagente | Não | Sim |
 | Executor subagente | Não | Sim |
@@ -109,7 +109,7 @@ Após fazer a alteração, o `/gsd-fast` faz commit atomicamente e, se uma tabel
 | Rastreamento no STATE.md | Linha acrescentada se a tabela existir | Sempre atualizado |
 | Artefatos em `.planning/quick/` | Não | Sim |
 
-A distinção principal é o isolamento de subagentes. O `/gsd-quick` gera um planejador e executor novos em janelas de contexto separadas, o que significa que o trabalho é planejado adequadamente, os commits são atômicos por tarefa e o orquestrador pode verificar os resultados. O `/gsd-fast` usa apenas a janela de contexto atual e é intencionalmente limitado a alterações triviais o suficiente para não precisar de nada disso.
+A distinção principal é o isolamento de subagentes. O `/msd-quick` gera um planejador e executor novos em janelas de contexto separadas, o que significa que o trabalho é planejado adequadamente, os commits são atômicos por tarefa e o orquestrador pode verificar os resultados. O `/msd-fast` usa apenas a janela de contexto atual e é intencionalmente limitado a alterações triviais o suficiente para não precisar de nada disso.
 
 ---
 

@@ -2,18 +2,18 @@
 
 **Goal:** Gather the implementation decisions a phase needs before planning begins — so the researcher and planner can act without asking you again.
 
-**Prerequisites:** `.planning/ROADMAP.md` exists. If not, run `/gsd-new-project` first.
+**Prerequisites:** `.planning/ROADMAP.md` exists. If not, run `/msd-new-project` first.
 
 ---
 
 ## Choose your discuss mode
 
-GSD Core offers two modes. Choose based on how well-understood the codebase is.
+MSD Core offers two modes. Choose based on how well-understood the codebase is.
 
 **If you want to express your own implementation preferences upfront** (interview mode, the default):
 
 ```bash
-/gsd-discuss-phase 2
+/msd-discuss-phase 2
 ```
 
 Claude identifies grey areas in the phase scope, lets you select which to discuss, then works through approximately four questions per area.
@@ -21,8 +21,8 @@ Claude identifies grey areas in the phase scope, lets you select which to discus
 **If the codebase already has clear patterns and you find most questions obvious** (assumptions mode):
 
 ```bash
-node gsd-tools.cjs config-set workflow.discuss_mode assumptions
-/gsd-discuss-phase 2
+node msd-tools.cjs config-set workflow.discuss_mode assumptions
+/msd-discuss-phase 2
 ```
 
 Claude reads 5–15 relevant codebase files via a subagent, forms assumptions with evidence and confidence levels, and presents them for confirmation or correction. Typically 2–4 interactions rather than 15–20.
@@ -30,7 +30,7 @@ Claude reads 5–15 relevant codebase files via a subagent, forms assumptions wi
 To switch back:
 
 ```bash
-node gsd-tools.cjs config-set workflow.discuss_mode discuss
+node msd-tools.cjs config-set workflow.discuss_mode discuss
 ```
 
 See [Discuss modes explained](../workflow-discuss-mode.md) for a full comparison, including when each mode is likely to save time.
@@ -42,7 +42,7 @@ See [Discuss modes explained](../workflow-discuss-mode.md) for a full comparison
 By default, Claude presents grey areas and asks which you want to cover. If you want to work through all of them without that selection prompt:
 
 ```bash
-/gsd-discuss-phase 2 --all
+/msd-discuss-phase 2 --all
 ```
 
 ---
@@ -52,7 +52,7 @@ By default, Claude presents grey areas and asks which you want to cover. If you 
 **If the phase is well-understood and you want Claude to pick the recommended defaults without prompting you:**
 
 ```bash
-/gsd-discuss-phase 3 --auto
+/msd-discuss-phase 3 --auto
 ```
 
 Claude selects the recommended answer for every question and logs the choices. Use this for phases where the decisions are low-stakes or already implied by prior phases.
@@ -60,7 +60,7 @@ Claude selects the recommended answer for every question and logs the choices. U
 **If you have remote-session constraints (no TUI menus):**
 
 ```bash
-/gsd-discuss-phase 2 --text
+/msd-discuss-phase 2 --text
 ```
 
 All prompts are rendered as plain-text numbered lists instead of interactive selectors.
@@ -72,7 +72,7 @@ All prompts are rendered as plain-text numbered lists instead of interactive sel
 If you prefer to answer several questions at once rather than one at a time:
 
 ```bash
-/gsd-discuss-phase 2 --batch
+/msd-discuss-phase 2 --batch
 ```
 
 Claude groups 2–5 questions per turn.
@@ -84,7 +84,7 @@ Claude groups 2–5 questions per turn.
 If you want a comparison table of the options before committing:
 
 ```bash
-/gsd-discuss-phase 2 --analyze
+/msd-discuss-phase 2 --analyze
 ```
 
 ---
@@ -94,7 +94,7 @@ If you want a comparison table of the options before committing:
 If you have a prepared answers file and want to push all decisions in one pass:
 
 ```bash
-/gsd-discuss-phase 1 --power
+/msd-discuss-phase 1 --power
 ```
 
 ---
@@ -104,7 +104,7 @@ If you have a prepared answers file and want to push all decisions in one pass:
 **If you want to see what Claude would assume and do before any interactive session** — useful for validating alignment before investing discussion time:
 
 ```bash
-/gsd-discuss-phase 3 --assumptions
+/msd-discuss-phase 3 --assumptions
 ```
 
 Claude outputs its assumptions (with codebase evidence and confidence levels) and exits. No CONTEXT.md is written. Review the output, then run a normal discuss or assumptions-mode session if anything needs correcting.
@@ -132,9 +132,9 @@ See [CONTEXT.md schema](../reference/context-md.md) for the full field reference
 
 ## How decisions feed into planning
 
-When you run `/gsd-plan-phase` next, the planner reads CONTEXT.md to know which decisions are locked. It will not re-ask questions already answered here. The researcher reads it first to know what to investigate.
+When you run `/msd-plan-phase` next, the planner reads CONTEXT.md to know which decisions are locked. It will not re-ask questions already answered here. The researcher reads it first to know what to investigate.
 
-**If CONTEXT.md is missing when you run `/gsd-plan-phase`**, you will be offered the choice to continue without context (plans use research and requirements only, without your design preferences) or to run `/gsd-discuss-phase` first.
+**If CONTEXT.md is missing when you run `/msd-plan-phase`**, you will be offered the choice to continue without context (plans use research and requirements only, without your design preferences) or to run `/msd-discuss-phase` first.
 
 ---
 
@@ -143,7 +143,7 @@ When you run `/gsd-plan-phase` next, the planner reads CONTEXT.md to know which 
 Skip discuss-phase entirely and go straight to planning:
 
 ```bash
-/gsd-plan-phase 1 --prd path/to/prd.md
+/msd-plan-phase 1 --prd path/to/prd.md
 ```
 
 The planner synthesises CONTEXT.md from the PRD and treats all requirements as locked decisions.

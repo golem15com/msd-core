@@ -13,7 +13,7 @@ const assert = require('node:assert');
 const path = require('node:path');
 const fc = require('fast-check');
 
-const m = require('../gsd-core/bin/lib/external-job.cjs');
+const m = require('../msd-core/bin/lib/external-job.cjs');
 const {
   MANIFEST_VERSION,
   MANIFEST_STATUS,
@@ -103,7 +103,7 @@ function baseInput() {
     status: 'submitted',
     expected_artifacts: ['Artifacts/jobs/12345/result.h5'],
     verification_command: 'python -m verify.py 12345',
-    resume_command: '/gsd:execute-phase 3',
+    resume_command: '/msd:execute-phase 3',
   };
 }
 
@@ -423,7 +423,7 @@ test('property: buildManifest -> validateManifest round-trips for valid generate
         status: fc.constantFrom(...MANIFEST_STATUS),
         expected_artifacts: fc.array(fc.constantFrom('Artifacts/jobs/x/out.h5'), { minLength: 1 }),
         verification_command: fc.constantFrom('python -m verify.py'),
-        resume_command: fc.constantFrom('/gsd:execute-phase 3'),
+        resume_command: fc.constantFrom('/msd:execute-phase 3'),
         terminal_details: fc.oneof(fc.constant(null), fc.record({ code: fc.integer() })),
       }),
       (input) => {

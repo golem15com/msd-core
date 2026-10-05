@@ -1,6 +1,6 @@
 # How to resolve a contract-drift finding
 
-**Goal:** Bring `gsd-core/references/agent-contracts.md`'s Agent Registry back into agreement with what agents actually emit and what workflows, commands, and agents actually consume — so a completion marker, a read-tag gate, or a deleted-file reference can never silently drift apart again.
+**Goal:** Bring `msd-core/references/agent-contracts.md`'s Agent Registry back into agreement with what agents actually emit and what workflows, commands, and agents actually consume — so a completion marker, a read-tag gate, or a deleted-file reference can never silently drift apart again.
 
 **Prerequisites:** A failing `npm run lint:ci` (or a direct `npm run check:contract-drift`) reporting one or more violations. The check runs automatically as part of `lint:ci` — you do not invoke it separately.
 
@@ -14,7 +14,7 @@ For why the registry exists (five shipped defects, all one root cause: two surfa
 ERROR check-contract-drift: 2 violation(s) across 2 kind(s)
 
   no_consumer (1):
-    - gsd-example marker "EXAMPLE COMPLETE": no consumer text contains "EXAMPLE COMPLETE" (exact case)
+    - msd-example marker "EXAMPLE COMPLETE": no consumer text contains "EXAMPLE COMPLETE" (exact case)
       remedy: add an exact-case consumer for this marker, or reclassify the row Kind to artifact+query/structured-return
 ```
 
@@ -26,7 +26,7 @@ Every finding names its **kind**, the agent (or registry), the marker where one 
 | `declared_consumer_no_match` | The marker is consumed somewhere, but by none of the files the row's `Consumed by` cell names | Fix the cell to name a real consumer — the cell is what the read-tag arm and humans navigate by |
 | `case_only_match` | A marker matches a consumer only case-insensitively | Fix the casing to match exactly — never relax the matcher; lowercase prose is a coincidence, not a contract |
 | `case_collision` | Two declared markers differ only by case | Rename one deliberately; a case-insensitive runtime match cannot tell them apart |
-| `declared_marker_not_emitted` | The registry declares a marker the agent never emits in-fence | Emit it as a fenced example in the agent file (a `@`-included `gsd-core/references/**` file counts), or remove it from the row |
+| `declared_marker_not_emitted` | The registry declares a marker the agent never emits in-fence | Emit it as a fenced example in the agent file (a `@`-included `msd-core/references/**` file counts), or remove it from the row |
 | `emitted_marker_not_declared` | The agent emits an in-fence marker-shaped heading absent from its row | Add it to the row — after verifying a real consumer exists (it may be your next `no_consumer`) |
 | `vestigial_marker` | An `artifact+query`/`structured-return` row's agent still emits a marker | Delete the marker from the agent — unless it carries an `(unconsumed: …)` annotation (see below) |
 | `agent_without_contract` / `duplicate_registry_row` | An agent file with no row, or two rows | Add exactly one row; the registry is the declaration of record for every agent |
@@ -44,7 +44,7 @@ Every finding names its **kind**, the agent (or registry), the marker where one 
 Every row declares exactly one of three kinds, and the kind is a **measured fact about the consumer**, not a style preference:
 
 - **`sentinel-match`** — a workflow, command, or another agent detects completion by an exact-case string match. Only kind whose markers need a consumer.
-- **`artifact+query`** — the agent writes a file and the caller reads or queries it (`*-VERIFICATION.md` + `gsd_run query verification.status`). No marker required.
+- **`artifact+query`** — the agent writes a file and the caller reads or queries it (`*-VERIFICATION.md` + `msd_run query verification.status`). No marker required.
 - **`structured-return`** — the agent cannot write (no `Write` tool) or returns parseable sections/JSON inline, and the caller reads the return text.
 
 To decide, open the consumer and find the line that waits for the agent. If it greps a marker string → `sentinel-match`. If it reads a file or queries a CLI → `artifact+query`. If it parses the return message → `structured-return`.
@@ -67,7 +67,7 @@ Nothing regenerates from `agent-contracts.md` — it is the source of truth, rea
 npm run check:contract-drift
 ```
 
-If the failing finding came from the `tests/` arm of `lint-removed-but-needed`, re-run `npm run lint:removed-but-needed` with `GSD_REMOVED_BUT_NEEDED_BASE` pointing at your base branch (CI sets this automatically).
+If the failing finding came from the `tests/` arm of `lint-removed-but-needed`, re-run `npm run lint:removed-but-needed` with `MSD_REMOVED_BUT_NEEDED_BASE` pointing at your base branch (CI sets this automatically).
 
 ## Silent cases are clean by design
 

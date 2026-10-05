@@ -26,9 +26,9 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { createDeclarativeAdapter } = require('../gsd-core/bin/lib/adapter-declarative.cjs');
-const installEngine = require('../gsd-core/bin/lib/install-engine.cjs');
-const registry = require('../gsd-core/bin/lib/capability-registry.cjs');
+const { createDeclarativeAdapter } = require('../msd-core/bin/lib/adapter-declarative.cjs');
+const installEngine = require('../msd-core/bin/lib/install-engine.cjs');
+const registry = require('../msd-core/bin/lib/capability-registry.cjs');
 
 const RUNTIMES = Object.keys(registry.runtimes);
 

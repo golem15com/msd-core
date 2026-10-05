@@ -42,7 +42,7 @@ jobs:
       - name: Open a small PR with this run's new records, if any
         if: always()
         env:
-          GH_TOKEN: ${{ secrets.GSD_BOT_PR_TOKEN || secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.MSD_BOT_PR_TOKEN || secrets.GITHUB_TOKEN }}
           RUN_ID: ${{ github.run_id }}
         run: |
           set -euo pipefail
@@ -50,7 +50,7 @@ jobs:
             BR="automation/ci-timeout-report-$RUN_ID"
             git checkout -b "$BR"
             git add tests/ci-timeout-budget-history.jsonl
-            git -c user.name="gsd-bot" -c user.email="gsd-bot@users.noreply.github.com" \
+            git -c user.name="msd-bot" -c user.email="msd-bot@users.noreply.github.com" \
               commit -m "chore: CI timeout budget report — run $RUN_ID"
             git push origin "$BR"
             gh pr create \

@@ -54,7 +54,7 @@ function main() {
   for (const match of matches) {
     process.stderr.write(`  - ${match.label}\n`);
   }
-  process.stderr.write('Route shim/wrapper rendering through gsd-core/bin/lib/shell-command-projection.cjs\n');
+  process.stderr.write('Route shim/wrapper rendering through msd-core/bin/lib/shell-command-projection.cjs\n');
   process.stderr.write('Safe subprocess execution via spawnSync/execFileSync is intentionally allowed.\n');
   return 1;
 }

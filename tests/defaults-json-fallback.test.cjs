@@ -1,8 +1,8 @@
 /**
- * GSD Tools Tests — ~/.gsd/defaults.json fallback (#1683)
+ * MSD Tools Tests — ~/.msd/defaults.json fallback (#1683)
  *
  * When .planning/ does not exist (pre-project context), loadConfig() should
- * consult ~/.gsd/defaults.json before returning hardcoded defaults.
+ * consult ~/.msd/defaults.json before returning hardcoded defaults.
  * When .planning/ exists but config.json is missing, hardcoded defaults are used.
  */
 
@@ -13,18 +13,18 @@ const path = require('path');
 const os = require('os');
 const { cleanup } = require('./helpers.cjs');
 
-const { loadConfig } = require('../gsd-core/bin/lib/config-loader.cjs');
+const { loadConfig } = require('../msd-core/bin/lib/config-loader.cjs');
 
 /** Create a bare temp dir (no .planning/) to simulate pre-project context */
 function createBareTmpDir() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-test-'));
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'msd-test-'));
 }
 
-describe('loadConfig ~/.gsd/defaults.json fallback (#1683)', () => {
+describe('loadConfig ~/.msd/defaults.json fallback (#1683)', () => {
   test('pre-project, no defaults.json → hardcoded defaults', (t) => {
     const tmpDir = createBareTmpDir();
-    process.env.GSD_HOME = tmpDir;
-    t.after(() => { delete process.env.GSD_HOME; cleanup(tmpDir); });
+    process.env.MSD_HOME = tmpDir;
+    t.after(() => { delete process.env.MSD_HOME; cleanup(tmpDir); });
 
     const config = loadConfig(tmpDir);
     assert.strictEqual(config.model_profile, 'balanced');
@@ -36,16 +36,16 @@ describe('loadConfig ~/.gsd/defaults.json fallback (#1683)', () => {
   test('pre-project, defaults.json exists → merges with hardcoded defaults', (t) => {
     const tmpDir = createBareTmpDir();
 
-    // Create ~/.gsd/defaults.json under fake GSD_HOME
-    const gsdDir = path.join(tmpDir, '.gsd');
-    fs.mkdirSync(gsdDir, { recursive: true });
+    // Create ~/.msd/defaults.json under fake MSD_HOME
+    const msdDir = path.join(tmpDir, '.msd');
+    fs.mkdirSync(msdDir, { recursive: true });
     fs.writeFileSync(
-      path.join(gsdDir, 'defaults.json'),
+      path.join(msdDir, 'defaults.json'),
       JSON.stringify({ model_profile: 'quality', context_window: 1000000 })
     );
 
-    process.env.GSD_HOME = tmpDir;
-    t.after(() => { delete process.env.GSD_HOME; cleanup(tmpDir); });
+    process.env.MSD_HOME = tmpDir;
+    t.after(() => { delete process.env.MSD_HOME; cleanup(tmpDir); });
 
     const config = loadConfig(tmpDir);
     // Values from defaults.json
@@ -63,15 +63,15 @@ describe('loadConfig ~/.gsd/defaults.json fallback (#1683)', () => {
     fs.mkdirSync(path.join(tmpDir, '.planning'), { recursive: true });
 
     // Create defaults.json — should NOT be consulted
-    const gsdDir = path.join(tmpDir, '.gsd');
-    fs.mkdirSync(gsdDir, { recursive: true });
+    const msdDir = path.join(tmpDir, '.msd');
+    fs.mkdirSync(msdDir, { recursive: true });
     fs.writeFileSync(
-      path.join(gsdDir, 'defaults.json'),
+      path.join(msdDir, 'defaults.json'),
       JSON.stringify({ model_profile: 'quality', context_window: 1000000 })
     );
 
-    process.env.GSD_HOME = tmpDir;
-    t.after(() => { delete process.env.GSD_HOME; cleanup(tmpDir); });
+    process.env.MSD_HOME = tmpDir;
+    t.after(() => { delete process.env.MSD_HOME; cleanup(tmpDir); });
 
     const config = loadConfig(tmpDir);
     // Hardcoded defaults — NOT defaults.json values
@@ -88,15 +88,15 @@ describe('loadConfig ~/.gsd/defaults.json fallback (#1683)', () => {
     );
 
     // Also write defaults.json with a different value
-    const gsdDir = path.join(tmpDir, '.gsd');
-    fs.mkdirSync(gsdDir, { recursive: true });
+    const msdDir = path.join(tmpDir, '.msd');
+    fs.mkdirSync(msdDir, { recursive: true });
     fs.writeFileSync(
-      path.join(gsdDir, 'defaults.json'),
+      path.join(msdDir, 'defaults.json'),
       JSON.stringify({ model_profile: 'quality', context_window: 1000000 })
     );
 
-    process.env.GSD_HOME = tmpDir;
-    t.after(() => { delete process.env.GSD_HOME; cleanup(tmpDir); });
+    process.env.MSD_HOME = tmpDir;
+    t.after(() => { delete process.env.MSD_HOME; cleanup(tmpDir); });
 
     const config = loadConfig(tmpDir);
     assert.strictEqual(config.model_profile, 'budget');
@@ -106,10 +106,10 @@ describe('loadConfig ~/.gsd/defaults.json fallback (#1683)', () => {
   test('defaults.json with unknown keys → unknown keys NOT passed through', (t) => {
     const tmpDir = createBareTmpDir();
 
-    const gsdDir = path.join(tmpDir, '.gsd');
-    fs.mkdirSync(gsdDir, { recursive: true });
+    const msdDir = path.join(tmpDir, '.msd');
+    fs.mkdirSync(msdDir, { recursive: true });
     fs.writeFileSync(
-      path.join(gsdDir, 'defaults.json'),
+      path.join(msdDir, 'defaults.json'),
       JSON.stringify({
         model_profile: 'quality',
         unknown_key: 'should_not_appear',
@@ -117,8 +117,8 @@ describe('loadConfig ~/.gsd/defaults.json fallback (#1683)', () => {
       })
     );
 
-    process.env.GSD_HOME = tmpDir;
-    t.after(() => { delete process.env.GSD_HOME; cleanup(tmpDir); });
+    process.env.MSD_HOME = tmpDir;
+    t.after(() => { delete process.env.MSD_HOME; cleanup(tmpDir); });
 
     const config = loadConfig(tmpDir);
     assert.strictEqual(config.model_profile, 'quality');
@@ -129,12 +129,12 @@ describe('loadConfig ~/.gsd/defaults.json fallback (#1683)', () => {
   test('defaults.json with invalid JSON → returns hardcoded defaults', (t) => {
     const tmpDir = createBareTmpDir();
 
-    const gsdDir = path.join(tmpDir, '.gsd');
-    fs.mkdirSync(gsdDir, { recursive: true });
-    fs.writeFileSync(path.join(gsdDir, 'defaults.json'), '{ not valid json !!!');
+    const msdDir = path.join(tmpDir, '.msd');
+    fs.mkdirSync(msdDir, { recursive: true });
+    fs.writeFileSync(path.join(msdDir, 'defaults.json'), '{ not valid json !!!');
 
-    process.env.GSD_HOME = tmpDir;
-    t.after(() => { delete process.env.GSD_HOME; cleanup(tmpDir); });
+    process.env.MSD_HOME = tmpDir;
+    t.after(() => { delete process.env.MSD_HOME; cleanup(tmpDir); });
 
     const config = loadConfig(tmpDir);
     assert.strictEqual(config.model_profile, 'balanced');
@@ -143,7 +143,7 @@ describe('loadConfig ~/.gsd/defaults.json fallback (#1683)', () => {
 
   // ─── #2069: global-defaults must forward model_policy / model_profile_overrides / runtime ─
   // The _globalBaseCfg whitelist in Branch D of loadConfigResolved previously omitted these
-  // three keys, so they were silently dropped from ~/.gsd/defaults.json while the identical
+  // three keys, so they were silently dropped from ~/.msd/defaults.json while the identical
   // keys in a project's .planning/config.json were honored. The tests below are fail-first:
   // each asserts the global path forwards its key, mirroring the project-config parity test.
 
@@ -151,15 +151,15 @@ describe('loadConfig ~/.gsd/defaults.json fallback (#1683)', () => {
     const tmpDir = createBareTmpDir();
     const policy = { provider: 'anthropic', budget: 'high' };
 
-    const gsdDir = path.join(tmpDir, '.gsd');
-    fs.mkdirSync(gsdDir, { recursive: true });
+    const msdDir = path.join(tmpDir, '.msd');
+    fs.mkdirSync(msdDir, { recursive: true });
     fs.writeFileSync(
-      path.join(gsdDir, 'defaults.json'),
+      path.join(msdDir, 'defaults.json'),
       JSON.stringify({ model_policy: policy })
     );
 
-    process.env.GSD_HOME = tmpDir;
-    t.after(() => { delete process.env.GSD_HOME; cleanup(tmpDir); });
+    process.env.MSD_HOME = tmpDir;
+    t.after(() => { delete process.env.MSD_HOME; cleanup(tmpDir); });
 
     const config = loadConfig(tmpDir);
     assert.deepStrictEqual(config.model_policy, policy);
@@ -169,15 +169,15 @@ describe('loadConfig ~/.gsd/defaults.json fallback (#1683)', () => {
     const tmpDir = createBareTmpDir();
     const overrides = { claude: { planner: { model: 'claude-opus-4-5' } } };
 
-    const gsdDir = path.join(tmpDir, '.gsd');
-    fs.mkdirSync(gsdDir, { recursive: true });
+    const msdDir = path.join(tmpDir, '.msd');
+    fs.mkdirSync(msdDir, { recursive: true });
     fs.writeFileSync(
-      path.join(gsdDir, 'defaults.json'),
+      path.join(msdDir, 'defaults.json'),
       JSON.stringify({ model_profile_overrides: overrides })
     );
 
-    process.env.GSD_HOME = tmpDir;
-    t.after(() => { delete process.env.GSD_HOME; cleanup(tmpDir); });
+    process.env.MSD_HOME = tmpDir;
+    t.after(() => { delete process.env.MSD_HOME; cleanup(tmpDir); });
 
     const config = loadConfig(tmpDir);
     assert.deepStrictEqual(config.model_profile_overrides, overrides);
@@ -187,22 +187,22 @@ describe('loadConfig ~/.gsd/defaults.json fallback (#1683)', () => {
     const tmpDir = createBareTmpDir();
     const runtime = 'codex';
 
-    const gsdDir = path.join(tmpDir, '.gsd');
-    fs.mkdirSync(gsdDir, { recursive: true });
+    const msdDir = path.join(tmpDir, '.msd');
+    fs.mkdirSync(msdDir, { recursive: true });
     fs.writeFileSync(
-      path.join(gsdDir, 'defaults.json'),
+      path.join(msdDir, 'defaults.json'),
       JSON.stringify({ runtime })
     );
 
-    process.env.GSD_HOME = tmpDir;
-    t.after(() => { delete process.env.GSD_HOME; cleanup(tmpDir); });
+    process.env.MSD_HOME = tmpDir;
+    t.after(() => { delete process.env.MSD_HOME; cleanup(tmpDir); });
 
     const config = loadConfig(tmpDir);
     assert.strictEqual(config.runtime, runtime);
   });
 
   test('#2069 defaults.json parity: model_policy / model_profile_overrides / runtime survive identically to project-config path', (t) => {
-    // Identical values in ~/.gsd/defaults.json (no .planning/) vs .planning/config.json (no defaults.json)
+    // Identical values in ~/.msd/defaults.json (no .planning/) vs .planning/config.json (no defaults.json)
     // must produce identical config.<key> for each of the three previously-dropped keys. A future
     // regression breaking shape-parity for just one key — e.g. changing the project path to
     // `parsed['runtime'] ?? null` — would slip a single-key test, so all three are asserted here.
@@ -210,18 +210,18 @@ describe('loadConfig ~/.gsd/defaults.json fallback (#1683)', () => {
     const overrides = { claude: { planner: { model: 'claude-opus-4-5' } } };
     const runtime = 'codex';
 
-    // Global path: ~/.gsd/defaults.json only, no .planning/
+    // Global path: ~/.msd/defaults.json only, no .planning/
     const globalDir = createBareTmpDir();
-    const globalGsdDir = path.join(globalDir, '.gsd');
-    fs.mkdirSync(globalGsdDir, { recursive: true });
+    const globalMsdDir = path.join(globalDir, '.msd');
+    fs.mkdirSync(globalMsdDir, { recursive: true });
     fs.writeFileSync(
-      path.join(globalGsdDir, 'defaults.json'),
+      path.join(globalMsdDir, 'defaults.json'),
       JSON.stringify({ model_policy: policy, model_profile_overrides: overrides, runtime })
     );
 
-    process.env.GSD_HOME = globalDir;
+    process.env.MSD_HOME = globalDir;
     const globalConfig = loadConfig(globalDir);
-    delete process.env.GSD_HOME;
+    delete process.env.MSD_HOME;
     t.after(() => { cleanup(globalDir); });
 
     // Project path: .planning/config.json only, no defaults.json
@@ -232,11 +232,11 @@ describe('loadConfig ~/.gsd/defaults.json fallback (#1683)', () => {
       JSON.stringify({ model_policy: policy, model_profile_overrides: overrides, runtime })
     );
 
-    // GSD_HOME pointing somewhere with no defaults.json so the project path is the sole source.
+    // MSD_HOME pointing somewhere with no defaults.json so the project path is the sole source.
     const emptyHome = createBareTmpDir();
-    process.env.GSD_HOME = emptyHome;
+    process.env.MSD_HOME = emptyHome;
     const projectConfig = loadConfig(projectDir);
-    delete process.env.GSD_HOME;
+    delete process.env.MSD_HOME;
     t.after(() => { cleanup(projectDir); cleanup(emptyHome); });
 
     assert.deepStrictEqual(globalConfig.model_policy, projectConfig.model_policy);

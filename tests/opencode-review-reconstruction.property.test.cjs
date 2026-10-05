@@ -24,7 +24,7 @@
 const { describe, test } = require('node:test');
 const fc = require('fast-check');
 
-const { handleOpencodeOutput } = require('../gsd-core/bin/lib/review-lane-runner.cjs');
+const { handleOpencodeOutput } = require('../msd-core/bin/lib/review-lane-runner.cjs');
 
 /** Deterministic: pinned seed, bounded runs, replay data printed on failure. */
 const FC = { seed: 42, numRuns: 200 };

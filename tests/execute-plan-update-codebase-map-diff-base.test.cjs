@@ -35,7 +35,7 @@ const { gitOrThrow } = require('./helpers/git-fixture.cjs');
 const { GIT_FIXTURE_TIMEOUT_MS } = require('./helpers/timeouts.cjs');
 const { createTempDir, cleanup } = require('./helpers.cjs');
 
-const WORKFLOW_PATH = path.join(__dirname, '..', 'gsd-core', 'workflows', 'execute-plan.md');
+const WORKFLOW_PATH = path.join(__dirname, '..', 'msd-core', 'workflows', 'execute-plan.md');
 
 function extractNamedBlock(markdown, blockName) {
   const openStep = `<step name="${blockName}">`;
@@ -98,7 +98,7 @@ describe('#4459: update_codebase_map diff base is anchored to the phase director
   });
 
   test('real execution: milestone-2 reusing phase 03 scopes the diff to milestone-2\'s own files, not milestone-1\'s (issue #4459 repro)', () => {
-    const tmpDir = fs.realpathSync(createTempDir('gsd-4459-'));
+    const tmpDir = fs.realpathSync(createTempDir('msd-4459-'));
     try {
       seedFixtureRepo(tmpDir);
       writeAndCommit(tmpDir, 'README.md', '# init\n', 'chore: init');

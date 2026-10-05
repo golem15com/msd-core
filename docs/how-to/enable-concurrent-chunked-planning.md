@@ -8,14 +8,14 @@ the same time instead of one after another.
 ## Before you start
 
 This only matters if you already use chunked mode (`workflow.plan_chunked: true`, or
-`/gsd-plan-phase {N} --chunked`). Chunked mode splits planning into a short outline Task followed
+`/msd-plan-phase {N} --chunked`). Chunked mode splits planning into a short outline Task followed
 by one short Task per plan, committing each plan individually so an interrupted run resumes from
 the last committed plan. By default those per-plan Tasks still run one at a time.
 
 ## Enable it
 
 ```bash
-gsd config-set planning.chunked_parallel true
+msd config-set planning.chunked_parallel true
 ```
 
 ```json
@@ -29,7 +29,7 @@ gsd config-set planning.chunked_parallel true
 Then run chunked planning as usual:
 
 ```bash
-/gsd-plan-phase {N} --chunked
+/msd-plan-phase {N} --chunked
 ```
 
 That's it — no other setting to touch, and no other capability's config is involved.
@@ -44,7 +44,7 @@ commit before starting, so cross-Wave ordering is unaffected.
 ## Whether it actually does anything on your runtime
 
 This setting is gated on the runtime's own negotiated concurrency ceiling
-(`gsd-tools query dispatch-capacity`), not on the config value alone:
+(`msd-tools query dispatch-capacity`), not on the config value alone:
 
 - **Claude Code** declares a capacity above 1, so turning this on has a real effect there.
 - **Every other runtime today** (Codex, Cursor, OpenCode, ...) declares no concurrency ceiling and
@@ -72,7 +72,7 @@ If either of those matters more to you than the speed-up, leave this setting at 
 ## Turn it off again
 
 ```bash
-gsd config-set planning.chunked_parallel false
+msd config-set planning.chunked_parallel false
 ```
 
 Or just remove the key from `.planning/config.json` — `false` is the default.

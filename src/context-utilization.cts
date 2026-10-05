@@ -1,5 +1,5 @@
 /**
- * Context-utilization classifier for `gsd-health --context` (ADR-457
+ * Context-utilization classifier for `msd-health --context` (ADR-457
  * build-at-publish: the hand-written bin/lib/context-utilization.cjs collapsed
  * to a TypeScript source of truth). Behaviour is preserved byte-for-behaviour
  * from the prior hand-written .cjs; only types are added.
@@ -7,7 +7,7 @@
  * Pure function. Callers pass tokensUsed + contextWindow; the
  * classifier returns the percent and one of three states. Recommendation
  * strings are NOT in this module — formatting is the renderer's job
- * (see `validate context` in gsd-tools.cjs). That separation lets the
+ * (see `validate context` in msd-tools.cjs). That separation lets the
  * copy change without touching this module's tests.
  *
  * Thresholds:

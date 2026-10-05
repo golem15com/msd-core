@@ -2,8 +2,8 @@
 
 /**
  * Failing-first property-based tests for src/mcp-catalog.cts (compiled to
- * gsd-core/bin/lib/mcp-catalog.cjs) — issue #3072 (epic #1671 Phase B),
- * `.gsd/phase/feat-3072-mcp-served-catalog/40-design.md`.
+ * msd-core/bin/lib/mcp-catalog.cjs) — issue #3072 (epic #1671 Phase B),
+ * `.msd/phase/feat-3072-mcp-served-catalog/40-design.md`.
  *
  * Covers 50-test-matrix.md rows 53-55:
  *   (a) every indexed uri round-trips through readResource
@@ -12,7 +12,7 @@
  *
  * Uses the shared `fast-check` global config (`tests/helpers/
  * fast-check-setup.cjs`: numRuns 200, seed 42, overridable via
- * `GSD_FC_SEED`) — same pattern as `tests/adr-parser.property.test.cjs`.
+ * `MSD_FC_SEED`) — same pattern as `tests/adr-parser.property.test.cjs`.
  * Fixtures are built over the SAME injected `readFile`/`readDir` seam used
  * throughout `tests/mcp-catalog.test.cjs` — never real filesystem
  * permission tricks.
@@ -22,7 +22,7 @@ const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fc = require('./helpers/fast-check-setup.cjs');
 
-const { buildCatalog, readResource, listResources, getPrompt } = require('../gsd-core/bin/lib/mcp-catalog.cjs');
+const { buildCatalog, readResource, listResources, getPrompt } = require('../msd-core/bin/lib/mcp-catalog.cjs');
 
 // ─── shared fixture: a small, fixed catalog over injected seams ────────────
 
@@ -71,10 +71,10 @@ function buildFixtureCatalog() {
   const files = {};
   for (let i = 0; i < FIXTURE_RESOURCE_COUNT; i++) {
     const segment = i % 2 === 0 ? 'workflows' : 'references';
-    files[`gsd-core/${segment}/entry-${i}.md`] = `# entry ${i}\n\nbody text for entry ${i}\n`;
+    files[`msd-core/${segment}/entry-${i}.md`] = `# entry ${i}\n\nbody text for entry ${i}\n`;
   }
   for (let i = 0; i < FIXTURE_PROMPT_COUNT; i++) {
-    files[`commands/gsd/cmd-${i}.md`] = `# cmd ${i}\n\nprompt body ${i}\n`;
+    files[`commands/msd/cmd-${i}.md`] = `# cmd ${i}\n\nprompt body ${i}\n`;
   }
   const fake = makeFakeFs('/fake-root-property', files);
   return buildCatalog({ root: fake.root, readFile: fake.readFile, readDir: fake.readDir });
@@ -124,7 +124,7 @@ describe('property: generated traversal strings never resolve (row 54)', () => {
 
     const traversalUri = fc
       .tuple(rootSegment, fc.array(traversalSegment, { minLength: 1, maxLength: 6 }), suffix)
-      .map(([root, segments, tail]) => `gsd://${root}/${segments.join('/')}${tail}.md`);
+      .map(([root, segments, tail]) => `msd://${root}/${segments.join('/')}${tail}.md`);
 
     fc.assert(
       fc.property(traversalUri, (uri) => {

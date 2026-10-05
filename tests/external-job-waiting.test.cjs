@@ -12,7 +12,7 @@ const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 // here we assert only the CORE contract that DEFINES and CONSUMES it.
 
 test('execute-plan invariant defines external_job_waiting as a legal deferred half-state', () => {
-  const w = read('gsd-core/workflows/execute-plan.md');
+  const w = read('msd-core/workflows/execute-plan.md');
   assert.match(w, /only legal half-state is mid-production-commits/, 'sync invariant (bug-3212) must be preserved');
   assert.match(w, /external_job_waiting/, 'must name the external_job_waiting half-state');
   assert.match(w, /\.planning\/async-jobs\//, 'must reference the async-job manifest path');
@@ -20,7 +20,7 @@ test('execute-plan invariant defines external_job_waiting as a legal deferred ha
 });
 
 test('safe_resume_gate checks async-job manifest before declaring an illegal partial', () => {
-  const w = read('gsd-core/workflows/execute-phase.md');
+  const w = read('msd-core/workflows/execute-phase.md');
   assert.match(w, /<step name="safe_resume_gate"/, 'safe_resume_gate step must exist');
   assert.match(w, /SUMMARY.md is missing/, 'existing illegal-partial branch preserved');
   assert.match(w, /async-jobs/, 'gate must reference async-job manifests');
@@ -30,7 +30,7 @@ test('safe_resume_gate checks async-job manifest before declaring an illegal par
 });
 
 test('resume-project reconciles outstanding async jobs as primary context', () => {
-  const w = read('gsd-core/workflows/resume-project.md');
+  const w = read('msd-core/workflows/resume-project.md');
   assert.match(w, /async-jobs/, 'resume must probe async-job manifests');
   assert.match(w, /external_job_waiting/, 'resume must recognise the half-state');
   assert.match(w, /completed-unverified/, 'resume must handle the completed-unverified state');
@@ -38,7 +38,7 @@ test('resume-project reconciles outstanding async jobs as primary context', () =
 });
 
 test('pause-work captures outstanding async jobs in the handoff', () => {
-  const w = read('gsd-core/workflows/pause-work.md');
+  const w = read('msd-core/workflows/pause-work.md');
   assert.match(w, /async/i, 'pause gather must mention async external jobs');
   assert.match(w, /async_jobs|async-jobs/, 'HANDOFF must record async job manifests');
 });
@@ -64,7 +64,7 @@ test('CONTEXT.md glossary defines the external_job_waiting domain term', () => {
 });
 
 test('execute-plan plan-selection excludes external_job_waiting plans', () => {
-  const w = read('gsd-core/workflows/execute-plan.md');
+  const w = read('msd-core/workflows/execute-plan.md');
   assert.match(w, /external_job_waiting/, 'execute-plan selection must name the half-state');
   assert.match(w, /async-jobs/, 'execute-plan selection must reference the manifest');
   assert.match(w, /skip|exclude/i, 'execute-plan must skip/exclude waiting plans from (re-)dispatch');

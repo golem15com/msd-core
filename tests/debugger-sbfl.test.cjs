@@ -19,8 +19,8 @@ try {
 }
 
 const ROOT = process.cwd();
-const AGENT = path.join(ROOT, 'agents/gsd-debugger.md');
-const REFERENCE = path.join(ROOT, 'gsd-core/references/debugger-sbfl.md');
+const AGENT = path.join(ROOT, 'agents/msd-debugger.md');
+const REFERENCE = path.join(ROOT, 'msd-core/references/debugger-sbfl.md');
 
 // In-test canonical Ochiai implementation — validates the formula the reference
 // documents. If the reference's formula drifts from real Ochiai, the contract
@@ -40,15 +40,15 @@ function rankByOchiai(elements, totalFailed) {
 
 describe('spectrum-based fault localization (#1959, epic #1957 Phase 1B)', () => {
   describe('reference extract exists and is wired into the agent', () => {
-    test('gsd-core/references/debugger-sbfl.md exists', () => {
+    test('msd-core/references/debugger-sbfl.md exists', () => {
       assert.ok(fs.existsSync(REFERENCE), 'debugger-sbfl.md reference must exist');
     });
 
-    test('gsd-debugger.md @-includes the SBFL reference', () => {
+    test('msd-debugger.md @-includes the SBFL reference', () => {
       const content = fs.readFileSync(AGENT, 'utf8');
       assert.ok(
-        content.includes('@~/.claude/gsd-core/references/debugger-sbfl.md'),
-        'gsd-debugger.md must @-include the SBFL reference'
+        content.includes('@~/.claude/msd-core/references/debugger-sbfl.md'),
+        'msd-debugger.md must @-include the SBFL reference'
       );
     });
   });

@@ -5,7 +5,7 @@
  * file-overlap wave partitioner (#3674), extracted from
  * `claude-orchestration.cts`'s `partitionStages` (#1143).
  *
- * Module: gsd-core/bin/lib/file-overlap-partitioner.cjs
+ * Module: msd-core/bin/lib/file-overlap-partitioner.cjs
  * Exported: partitionByFileOverlap(items: { id: string; files: string[] }[]) -> string[][]
  *
  * These tests pin the generic module's own contract, independent of any
@@ -21,7 +21,7 @@
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { partitionByFileOverlap } = require('../gsd-core/bin/lib/file-overlap-partitioner.cjs');
+const { partitionByFileOverlap } = require('../msd-core/bin/lib/file-overlap-partitioner.cjs');
 
 describe('partitionByFileOverlap', () => {
 

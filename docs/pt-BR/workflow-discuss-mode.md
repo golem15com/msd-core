@@ -1,6 +1,6 @@
 # Modo Discuss: Suposições vs Entrevista
 
-A fase de discuss do GSD Core oferece dois modos para coletar o contexto de implementação antes do início do planejamento. Entender quando usar cada um ajuda a passar da fase de perguntas para um `CONTEXT.md` confirmado com menos idas e vindas.
+A fase de discuss do MSD Core oferece dois modos para coletar o contexto de implementação antes do início do planejamento. Entender quando usar cada um ajuda a passar da fase de perguntas para um `CONTEXT.md` confirmado com menos idas e vindas.
 
 Para instruções passo a passo sobre como executar cada modo, consulte o [Como realizar discuss de uma fase](how-to/discuss-a-phase.md).
 
@@ -26,10 +26,10 @@ Um fluxo com foco no código-base. O Claude analisa profundamente o código-base
 
 ```bash
 # Habilitar o modo assumptions
-node gsd-tools.cjs config-set workflow.discuss_mode assumptions
+node msd-tools.cjs config-set workflow.discuss_mode assumptions
 
 # Voltar ao modo de entrevista
-node gsd-tools.cjs config-set workflow.discuss_mode discuss
+node msd-tools.cjs config-set workflow.discuss_mode discuss
 ```
 
 A configuração é por projeto (armazenada em `.planning/config.json`). Consulte o [esquema do CONTEXT.md](reference/context-md.md) para ver a estrutura completa do arquivo produzido por ambos os modos.
@@ -69,7 +69,7 @@ Os agentes downstream (researcher, planner, checker) consomem esse arquivo de fo
 
 ## Relacionados
 
-- [Realizar discuss de uma fase](how-to/discuss-a-phase.md) — passo a passo para executar `/gsd-discuss-phase` em qualquer modo.
+- [Realizar discuss de uma fase](how-to/discuss-a-phase.md) — passo a passo para executar `/msd-discuss-phase` em qualquer modo.
 - [Esquema do CONTEXT.md](reference/context-md.md) — referência completa dos campos do arquivo produzido por ambos os modos.
 - [O ciclo de fases](explanation/the-phase-loop.md) — como o discuss se encaixa no ciclo mais amplo de discuss → plan → execute → verify → ship.
-- [Índice de documentação](README.md) — sumário completo da documentação do GSD Core.
+- [Índice de documentação](README.md) — sumário completo da documentação do MSD Core.

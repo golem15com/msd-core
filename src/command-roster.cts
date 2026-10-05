@@ -3,17 +3,17 @@
 /**
  * Command Roster Module
  *
- * Read-only helper for discovering canonical commands/gsd command stems and
- * applying the shared GSD slash-command namespace transform.
+ * Read-only helper for discovering canonical commands/msd command stems and
+ * applying the shared MSD slash-command namespace transform.
  */
 
 import path from 'node:path';
 import fs from 'node:fs';
-// #2874 (ADR-58 cleanup phase): readGsdCommandNames is reached from
+// #2874 (ADR-58 cleanup phase): readMsdCommandNames is reached from
 // installRuntimeArtifacts's call tree (skillsKind's stage() closure reads it
 // for cross-referencing), but COMMANDS_DIR (below) is resolved by walking up
-// from THIS MODULE'S OWN compiled __dirname to locate the GSD PACKAGE'S OWN
-// commands/gsd/ source tree — not anything under the install destination.
+// from THIS MODULE'S OWN compiled __dirname to locate the MSD PACKAGE'S OWN
+// commands/msd/ source tree — not anything under the install destination.
 // This is the exact same "package's own source, not the destination" case
 // findInstallSourceRoot/findAgentsSourceRoot document in
 // runtime-artifact-layout.cts's Step 2 (see that comment and
@@ -42,12 +42,12 @@ const slashCommandTransformer = require('../../../scripts/fix-slash-commands.cjs
 };
 
 // Mirrors scripts/fix-slash-commands.cjs's own `COMMANDS_DIR` computation
-// (`path.join(__dirname, '..', 'commands', 'gsd')` from repo-root/scripts) —
+// (`path.join(__dirname, '..', 'commands', 'msd')` from repo-root/scripts) —
 // same target directory, resolved from this module's own compiled location
-// (repo-root/gsd-core/bin/lib) instead, so the walk-up depth differs.
-const COMMANDS_DIR = path.join(__dirname, '..', '..', '..', 'commands', 'gsd');
+// (repo-root/msd-core/bin/lib) instead, so the walk-up depth differs.
+const COMMANDS_DIR = path.join(__dirname, '..', '..', '..', 'commands', 'msd');
 
-function readGsdCommandNames(): string[] {
+function readMsdCommandNames(): string[] {
   try {
     return fs.readdirSync(COMMANDS_DIR)
       .filter((f: string) => f.endsWith('.md'))
@@ -61,7 +61,7 @@ function readGsdCommandNames(): string[] {
 }
 
 export = {
-  readGsdCommandNames,
+  readMsdCommandNames,
   transformContentToHyphen: slashCommandTransformer.transformContentToHyphen,
   transformContent: slashCommandTransformer.transformContent,
   buildPattern: slashCommandTransformer.buildPattern,

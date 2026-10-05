@@ -5,7 +5,7 @@ import path from 'node:path';
 import coreUtils = require('./core-utils.cjs');
 // eslint-disable-next-line @typescript-eslint/no-require-imports -- planning-workspace.cjs is an export= CommonJS module
 import planningWorkspace = require('./planning-workspace.cjs');
-import { formatGsdSlash, resolveRuntime } from './runtime-slash.cjs';
+import { formatMsdSlash, resolveRuntime } from './runtime-slash.cjs';
 
 const { pathExistsInternal, toPosixPath } = coreUtils;
 const { planningDir, planningRoot } = planningWorkspace;
@@ -203,7 +203,7 @@ function listCodebaseMapFiles(cwd: string): string[] {
   // #3964: project-scoped, agreeing with init's map-codebase surface and
   // verify.cts's codebase drift check — a flat-root read made
   // has_codebase_map/needs_codebase_map answer for the wrong project under
-  // GSD_PROJECT.
+  // MSD_PROJECT.
   const codebaseDir = path.join(planningDir(cwd), 'codebase');
   if (!fs.existsSync(codebaseDir)) return [];
   return REQUIRED_CODEBASE_MAP_FILES.filter((file) =>
@@ -321,12 +321,12 @@ function nextAction(params: {
 function buildHandoffCommands(cwd: string): OnboardHandoffCommands {
   const runtime = resolveRuntime(cwd);
   return {
-    ingest_docs: formatGsdSlash('ingest-docs', runtime) as string,
-    manager: formatGsdSlash('manager', runtime) as string,
-    map_codebase: formatGsdSlash('map-codebase', runtime) as string,
-    map_codebase_fast: formatGsdSlash('map-codebase --fast', runtime) as string,
-    new_project: formatGsdSlash('new-project', runtime) as string,
-    onboard: formatGsdSlash('onboard', runtime) as string,
+    ingest_docs: formatMsdSlash('ingest-docs', runtime) as string,
+    manager: formatMsdSlash('manager', runtime) as string,
+    map_codebase: formatMsdSlash('map-codebase', runtime) as string,
+    map_codebase_fast: formatMsdSlash('map-codebase --fast', runtime) as string,
+    new_project: formatMsdSlash('new-project', runtime) as string,
+    onboard: formatMsdSlash('onboard', runtime) as string,
   };
 }
 

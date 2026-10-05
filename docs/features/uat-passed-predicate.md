@@ -4,7 +4,7 @@ title: UAT-Passed Predicate
 group: v1.42.1 Features
 ---
 
-**CLI:** `node gsd-tools.cjs phase uat-passed <N> [--require-verification]`
+**CLI:** `node msd-tools.cjs phase uat-passed <N> [--require-verification]`
 
 **Purpose:** Provide a runtime-neutral, automatable predicate that evaluates HUMAN-UAT results for a phase and returns a structured pass/fail verdict with full diagnostic detail.
 

@@ -12,9 +12,9 @@
  *
  * Until #3762 only half 1 existed, so a PR could ship a surface, regenerate the
  * manifest, omit the roster row, and pass CI green — while `docs/INVENTORY.md:3`
- * called itself "Authoritative roster of every shipped GSD surface" and
+ * called itself "Authoritative roster of every shipped MSD surface" and
  * `docs/INVENTORY.md:681` promised "a new file without a matching row here will fail
- * CI". PR #3758 is the live instance: `gsd-core/references/planner-coupling.md`,
+ * CI". PR #3758 is the live instance: `msd-core/references/planner-coupling.md`,
  * manifest entry present, roster row absent, CI 30 success / 0 failing.
  *
  * The roster comparison itself lives in `tests/helpers/inventory-roster.cjs` — read
@@ -124,7 +124,7 @@ function emptySections(overrides = {}, opts) {
 }
 
 test('row 2 — the PR #3758 shape: a manifest reference with no roster row is reported', () => {
-  // gsd-core/references/planner-coupling.md shipped in PR #3758 with a manifest entry,
+  // msd-core/references/planner-coupling.md shipped in PR #3758 with a manifest entry,
   // all 19 tests/fixtures/install-tree/*.json updated, and no row in
   // §"Modular Planner Decomposition". That PR's CI was 30 success / 3 skipped / 0
   // failing. This row is the reason it would not be.
@@ -188,11 +188,11 @@ test('row 6 — a command row is matched on its Source link, not its display nam
   const text = emptySections({
     Commands:
       '| Command | Role | Source |\n|---|---|---|\n' +
-      '| `/gsd-workflow` | Phase pipeline router. | [commands/gsd/ns-workflow.md](../commands/gsd/ns-workflow.md) |',
+      '| `/msd-workflow` | Phase pipeline router. | [commands/msd/ns-workflow.md](../commands/msd/ns-workflow.md) |',
   });
 
   assert.deepStrictEqual(
-    findMissingRosterRows(text, { commands: ['/gsd-ns-workflow'] }).missingRows,
+    findMissingRosterRows(text, { commands: ['/msd-ns-workflow'] }).missingRows,
     [],
     'the six namespace routers deliberately render a name that is not their file stem',
   );
@@ -200,12 +200,12 @@ test('row 6 — a command row is matched on its Source link, not its display nam
 
 test('row 7 — a command row without a Source link is not a row', () => {
   const text = emptySections({
-    Commands: '| Command | Role | Source |\n|---|---|---|\n| `/gsd-quick` | Quick task. | (todo) |',
+    Commands: '| Command | Role | Source |\n|---|---|---|\n| `/msd-quick` | Quick task. | (todo) |',
   });
 
   assert.deepStrictEqual(
-    findMissingRosterRows(text, { commands: ['/gsd-quick'] }).missingRows,
-    ['commands//gsd-quick'],
+    findMissingRosterRows(text, { commands: ['/msd-quick'] }).missingRows,
+    ['commands//msd-quick'],
   );
 });
 
@@ -214,17 +214,17 @@ test('row 8 — an unbackticked agent cell is a row', () => {
   const text = emptySections({
     Agents:
       '| Agent | Role | Spawned by | Primary doc |\n|---|---|---|---|\n' +
-      '| gsd-planner | Creates executable phase plans. | `/gsd-plan-phase` | primary |',
+      '| msd-planner | Creates executable phase plans. | `/msd-plan-phase` | primary |',
   });
 
-  assert.deepStrictEqual(findMissingRosterRows(text, { agents: ['gsd-planner'] }).missingRows, []);
+  assert.deepStrictEqual(findMissingRosterRows(text, { agents: ['msd-planner'] }).missingRows, []);
 });
 
 test('row 9 — trailing HTML comments and extra columns are tolerated', () => {
   const text = emptySections({
     'CLI Modules':
       '| Module | Responsibility | Extra |\n|---|---|---|\n' +
-      '| `installer-migrations/003-rename.cjs` | Migration. | n/a |<!-- gsd-allow-legacy-name -->',
+      '| `installer-migrations/003-rename.cjs` | Migration. | n/a |<!-- msd-allow-legacy-name -->',
   });
 
   assert.deepStrictEqual(
@@ -236,11 +236,11 @@ test('row 9 — trailing HTML comments and extra columns are tolerated', () => {
 test('row 10 — CRLF line endings are tolerated', () => {
   const spec = {};
   for (const heading of Object.values(ROSTER_SECTIONS)) spec[heading] = '(no rows)';
-  spec.Hooks = '| Hook | Event | Purpose |\n|---|---|---|\n| `gsd-statusline.js` | `statusLine` | Statusline. |';
+  spec.Hooks = '| Hook | Event | Purpose |\n|---|---|---|\n| `msd-statusline.js` | `statusLine` | Statusline. |';
   const text = doc(spec, { crlf: true });
 
   assert.deepStrictEqual(
-    findMissingRosterRows(text, { hooks: ['gsd-statusline.js'] }).missingRows,
+    findMissingRosterRows(text, { hooks: ['msd-statusline.js'] }).missingRows,
     [],
     'a \\n-only split leaves a trailing \\r on every cell and reds every Windows checkout',
   );
@@ -349,9 +349,9 @@ test('row 10e — a file merely MENTIONED in a role cell is still not a row', ()
 });
 
 test('row 11 — a missing family section is reported as a section failure', () => {
-  const text = '# Fixture\n\n## Agents\n\n| Agent |\n|---|\n| gsd-planner |\n';
+  const text = '# Fixture\n\n## Agents\n\n| Agent |\n|---|\n| msd-planner |\n';
   const { missingSections, missingRows } = findMissingRosterRows(text, {
-    agents: ['gsd-planner'],
+    agents: ['msd-planner'],
     cli_modules: ['a.cjs', 'b.cjs', 'c.cjs'],
   });
 
@@ -429,17 +429,17 @@ test('property — a command is reported missing exactly when no Source link nam
         // mirroring the six real namespace routers: if the matcher ever falls back to
         // the rendered name, this property fails.
         const rows = linked
-          .map((s) => '| `/gsd-alias-' + s + '` | role | [src](../commands/gsd/' + s + '.md) |')
+          .map((s) => '| `/msd-alias-' + s + '` | role | [src](../commands/msd/' + s + '.md) |')
           .join('\n');
         const text = emptySections({ Commands: '| Command | Role | Source |\n|---|---|---|\n' + rows });
 
         const { missingRows } = findMissingRosterRows(text, {
-          commands: [...linked, ...absent].map((s) => '/gsd-' + s),
+          commands: [...linked, ...absent].map((s) => '/msd-' + s),
         });
 
         assert.deepStrictEqual(
           missingRows.slice().sort(),
-          absent.map((s) => 'commands//gsd-' + s).sort(),
+          absent.map((s) => 'commands//msd-' + s).sort(),
         );
       },
     ),

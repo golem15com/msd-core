@@ -11,7 +11,7 @@
  * (src/kimi_cli/tools/file/replace.py @ 4a550ef) — it carries no
  * `old_string`/`new_string` at all. So either key appearing in a Kimi payload is
  * ALWAYS model-supplied, and under `=== undefined` a model-supplied
- * `new_string: ""` SHADOWED the reconstruction. `gsd-prompt-guard.js` then read
+ * `new_string: ""` SHADOWED the reconstruction. `msd-prompt-guard.js` then read
  * `content = tool_input.content || tool_input.new_string || ''`, found `''`, and
  * exited at its `if (!content)` guard — so the injection advisory never fired
  * and the real `edit[].new` was never scanned.
@@ -32,14 +32,14 @@
 
 'use strict';
 
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { runHook: runHookSeam } = require('./helpers/process-seam.cjs');
 
-const HOOK_PATH = path.join(__dirname, '..', 'hooks', 'gsd-prompt-guard.js');
+const HOOK_PATH = path.join(__dirname, '..', 'hooks', 'msd-prompt-guard.js');
 
 function runHook(payload, timeoutMs = 5000) {
   const r = runHookSeam(HOOK_PATH, [], { input: JSON.stringify(payload), timeoutMs });

@@ -1,6 +1,6 @@
 /**
  * Secrets handling — masking convention for API keys and other
- * credentials managed via /gsd-settings-integrations (ADR-457 build-at-publish:
+ * credentials managed via /msd-settings-integrations (ADR-457 build-at-publish:
  * the hand-written bin/lib/secrets.cjs collapsed to a TypeScript source of
  * truth). Behaviour is preserved byte-for-behaviour from the prior hand-written
  * .cjs; only types are added.

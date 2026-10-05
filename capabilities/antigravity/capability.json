@@ -7,7 +7,7 @@
   "tier": "core",
   "requires": [],
   "engines": {
-    "gsd": ">=1.6.0"
+    "msd": ">=1.6.0"
   },
   "runtime": {
     "configHome": {
@@ -22,7 +22,7 @@
         "antigravity-ide",
         "antigravity-cli"
       ],
-      "probeExists": "gsd-core/VERSION"
+      "probeExists": "msd-core/VERSION"
     },
     "localConfigDir": ".agents",
     "configFormat": "settings-json",
@@ -31,7 +31,7 @@
         {
           "kind": "skills",
           "destSubpath": "skills",
-          "prefix": "gsd-",
+          "prefix": "msd-",
           "nesting": "flat",
           "recursive": false,
           "converter": "convertClaudeCommandToAntigravitySkill",
@@ -40,7 +40,7 @@
         {
           "kind": "agents",
           "destSubpath": "agents",
-          "prefix": "gsd-",
+          "prefix": "msd-",
           "nesting": "flat",
           "recursive": false,
           "converter": "convertClaudeAgentToAntigravityAgent",
@@ -51,7 +51,7 @@
         {
           "kind": "skills",
           "destSubpath": "skills",
-          "prefix": "gsd-",
+          "prefix": "msd-",
           "nesting": "flat",
           "recursive": false,
           "converter": "convertClaudeCommandToAntigravitySkill"
@@ -59,7 +59,7 @@
         {
           "kind": "agents",
           "destSubpath": "agents",
-          "prefix": "gsd-",
+          "prefix": "msd-",
           "nesting": "flat",
           "recursive": false,
           "converter": "convertClaudeAgentToAntigravityAgent"

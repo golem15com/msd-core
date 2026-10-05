@@ -22,8 +22,8 @@
  * handed, and here the root IS the escaped home.
  *
  * The live defect: an in-process caller that forgot to sandbox HOME installed —
- * and, via `_removeGsdEntries` / `_syncGsdDir`, PRUNED — inside the real
- * `~/.agents/skills`, deleting every `gsd-*` skill (observed 71 -> 0, a foreign
+ * and, via `_removeMsdEntries` / `_syncMsdDir`, PRUNED — inside the real
+ * `~/.agents/skills`, deleting every `msd-*` skill (observed 71 -> 0, a foreign
  * `cloudflare` skill surviving) while the suite still exited 0. It is silent
  * because the runtime's own config home is untouched, so the manifest keeps
  * reporting a healthy install.
@@ -51,7 +51,7 @@
  *      production installs are untouched. Precisely: an install spawned BENEATH a
  *      `node --test` process with an un-sandboxed HOME is refused — that is the
  *      point, and it is also why this is not stated as "never affects installs".
- *      `GSD_TEST_MODE` is NOT usable: several in-process test files — including
+ *      `MSD_TEST_MODE` is NOT usable: several in-process test files — including
  *      the one that caused #3712 — never set it, so gating on it would miss the
  *      exact case this guard exists for.
  *   2. `os.userInfo().homedir` reads the passwd entry and ignores `$HOME`, while
@@ -94,7 +94,7 @@ import path from 'node:path';
  * Set by tests/helpers.cjs `sandboxHome()` to the sandboxed home PATH. Only
  * consulted when the passwd entry is unreadable; see the module docblock.
  */
-const SANDBOX_MARKER = 'GSD_TEST_HOME_SANDBOX';
+const SANDBOX_MARKER = 'MSD_TEST_HOME_SANDBOX';
 
 /**
  * Are these two paths the same directory on disk?
@@ -167,12 +167,12 @@ type Deps = { os?: OsLike; env?: Record<string, string | undefined> };
  * run first and are rolled back on their own path — so it is not a partial
  * codex-skills install and must not trigger that rollback. `bin/install.js`'s
  * pre-config rollback
- * deletes and recreates every snapshotted `gsd-*` directory in the resolved
+ * deletes and recreates every snapshotted `msd-*` directory in the resolved
  * skills root, which for an un-sandboxed codex install IS the real
  * `~/.agents/skills`. Without this marker the guard's own refusal would provoke
  * the mutation it exists to prevent. Found by review, not by CI.
  */
-const REFUSAL_FLAG = 'gsdTestHomeGuardRefusal';
+const REFUSAL_FLAG = 'msdTestHomeGuardRefusal';
 
 /**
  * Static remediation line, shared by every refusal this module raises. Hoisted to
@@ -248,7 +248,7 @@ function assertTestHomeSandboxed(
         `${operation}("${runtime}") was called under a test runner with a destination inside ` +
         `your REAL home. The "${kind.kind}" kind declares a global home override, so it ` +
         `resolves from os.homedir() and NOT from the sandboxed configDir — this call would ` +
-        `write inside ${dest} (and install, uninstall and surface-apply also PRUNE GSD ` +
+        `write inside ${dest} (and install, uninstall and surface-apply also PRUNE MSD ` +
         `entries there).\nThe real home it was ` +
         `compared against is ${passwdHome} — if that is not your home, this ` +
         `refusal is the bug and not the call.\n${fix}`,
@@ -291,10 +291,10 @@ function assertTestHomeSandboxed(
   }
   throw refusal(
     `${operation}("${runtime}") was called under a test runner and this environment has no ` +
-    `identifiable passwd home, so GSD cannot establish where the real home is. The ` +
+    `identifiable passwd home, so MSD cannot establish where the real home is. The ` +
     `"${overriding[0]?.kind}" kind declares a global home override, which resolves from ` +
     `os.homedir() and would write inside whatever real home that is (and, for the pruning ` +
-    `writers, delete GSD entries there). Refusing rather than guessing.\n${fix}`,
+    `writers, delete MSD entries there). Refusing rather than guessing.\n${fix}`,
   );
 }
 

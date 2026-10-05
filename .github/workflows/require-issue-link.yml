@@ -80,14 +80,14 @@ jobs:
         run: |
           # The delimiter must be unguessable: every path in `files` is
           # attacker-controlled on a fork PR, and a file named after a fixed
-          # delimiter (e.g. a file literally named `GSD_EOF`) would terminate
+          # delimiter (e.g. a file literally named `MSD_EOF`) would terminate
           # the heredoc value early, truncating everything after it — this is
           # GitHub's own documented guidance for untrusted multiline output
           # (https://docs.github.com/actions/using-workflows/workflow-commands-for-github-actions#multiline-strings).
           # The length-vs-total check in the policy (fileListIsComplete) is
           # the second, independent layer: even if a delimiter collision slid
           # past this, a truncated or inflated list would still fail closed.
-          delim="GSD_EOF_$(openssl rand -hex 16)"
+          delim="MSD_EOF_$(openssl rand -hex 16)"
           files=$(gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json files --jq '.files[].path')
           {
             echo "files<<$delim"
@@ -147,7 +147,7 @@ jobs:
         with:
           # Uses GitHub API SDK — no shell string interpolation of untrusted input
           script: |
-            const marker = '<!-- gsd-require-issue-link -->';
+            const marker = '<!-- msd-require-issue-link -->';
             const repoUrl = `https://github.com/${context.repo.owner}/${context.repo.repo}`;
             const prNumber = context.payload.pull_request.number;
             // #3211: the verdict is a typed reason, so the guidance can name the

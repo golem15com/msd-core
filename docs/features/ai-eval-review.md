@@ -4,7 +4,7 @@ title: AI Eval Review
 group: v1.35.0 Features
 ---
 
-**Command:** `/gsd-eval-review [N]`
+**Command:** `/msd-eval-review [N]`
 
 **Purpose:** Retroactively audit an executed AI phase's evaluation coverage against the `AI-SPEC.md` plan. Identifies gaps between planned and implemented evaluation before the phase is closed.
 

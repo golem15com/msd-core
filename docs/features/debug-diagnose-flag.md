@@ -4,7 +4,7 @@ title: Debug `--diagnose` Flag
 group: v1.32 Features
 ---
 
-**Flag:** `/gsd-debug --diagnose`
+**Flag:** `/msd-debug --diagnose`
 
 **Purpose:** Diagnosis-only mode that investigates without attempting fixes.
 

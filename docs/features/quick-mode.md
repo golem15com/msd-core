@@ -4,9 +4,9 @@ title: Quick Mode
 group: Planning Features
 ---
 
-**Command:** `/gsd-quick [--full] [--discuss] [--research]`
+**Command:** `/msd-quick [--full] [--discuss] [--research]`
 
-**Purpose:** Ad-hoc task execution with GSD guarantees but a faster path.
+**Purpose:** Ad-hoc task execution with MSD guarantees but a faster path.
 
 **Requirements:**
 - REQ-QUICK-01: System MUST accept freeform task description

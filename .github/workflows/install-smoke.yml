@@ -1,8 +1,8 @@
 name: Install Smoke
 
 # Exercises the real install paths:
-#   tarball: `npm pack` → `npm install -g <tarball>` → assert gsd-tools on PATH
-#   unpacked: `npm install -g <dir>` (no pack) → assert gsd-tools on PATH + executable
+#   tarball: `npm pack` → `npm install -g <tarball>` → assert msd-tools on PATH
+#   unpacked: `npm install -g <dir>` (no pack) → assert msd-tools on PATH + executable
 #
 # The tarball path is the canonical ship path. The unpacked path reproduces the
 # mode-644 failure class (issue #2453): npm does NOT chmod bin targets when
@@ -20,8 +20,8 @@ on:
       - main
     paths:
       - 'bin/install.js'
-      - 'gsd-core/bin/gsd-tools.cjs'
-      - 'gsd-core/bin/**'
+      - 'msd-core/bin/msd-tools.cjs'
+      - 'msd-core/bin/**'
       - 'src/**'
       - 'tsconfig.build.json'
       - 'package.json'
@@ -179,35 +179,35 @@ jobs:
           TMPDIR_ROOT=$(mktemp -d)
           cd "$TMPDIR_ROOT"
           npm install -g "$WORKSPACE/$TARBALL"
-          command -v gsd-core
+          command -v msd-core
           # `--claude --local` is the non-interactive code path. Don't swallow
           # non-zero exit — if the installer fails, that IS the CI failure, and
           # its own error message is more useful than the downstream "shim
           # regression" assertion masking the real cause.
-          if ! gsd-core --claude --local; then
-            echo "::error::gsd-core --claude --local failed. See the install.js output above for the real error."
+          if ! msd-core --claude --local; then
+            echo "::error::msd-core --claude --local failed. See the install.js output above for the real error."
             exit 1
           fi
 
-      - name: Assert gsd-tools resolves on PATH
+      - name: Assert msd-tools resolves on PATH
         if: steps.skip.outputs.skip != 'true'
         run: |
           set -euo pipefail
-          if ! command -v gsd-tools >/dev/null 2>&1; then
-            echo "::error::gsd-tools is not on PATH after tarball install"
+          if ! command -v msd-tools >/dev/null 2>&1; then
+            echo "::error::msd-tools is not on PATH after tarball install"
             NPM_BIN="$(npm config get prefix)/bin"
             echo "npm global bin: $NPM_BIN"
-            ls -la "$NPM_BIN" | grep -i gsd || true
+            ls -la "$NPM_BIN" | grep -i msd || true
             exit 1
           fi
-          echo "✓ gsd-tools resolves at: $(command -v gsd-tools)"
+          echo "✓ msd-tools resolves at: $(command -v msd-tools)"
 
-      - name: Assert gsd-tools is executable
+      - name: Assert msd-tools is executable
         if: steps.skip.outputs.skip != 'true'
         run: |
           set -euo pipefail
-          gsd-tools --help
-          echo "✓ gsd-tools is executable"
+          msd-tools --help
+          echo "✓ msd-tools is executable"
 
       - name: Lifecycle smoke
         if: steps.skip.outputs.skip != 'true'
@@ -276,22 +276,22 @@ jobs:
           TMPDIR_ROOT=$(mktemp -d)
           cd "$TMPDIR_ROOT"
           npm install -g "$GITHUB_WORKSPACE"
-          command -v gsd-core
-          gsd-core --claude --local || true
+          command -v msd-core
+          msd-core --claude --local || true
 
-      - name: Assert gsd-tools resolves on PATH after unpacked install
+      - name: Assert msd-tools resolves on PATH after unpacked install
         run: |
           set -euo pipefail
-          if ! command -v gsd-tools >/dev/null 2>&1; then
-            echo "::error::gsd-tools is not on PATH after unpacked install"
+          if ! command -v msd-tools >/dev/null 2>&1; then
+            echo "::error::msd-tools is not on PATH after unpacked install"
             NPM_BIN="$(npm config get prefix)/bin"
-            for f in "$NPM_BIN"/*gsd* "$NPM_BIN"/*GSD*; do [ -e "$f" ] && ls -la "$f"; done || true
+            for f in "$NPM_BIN"/*msd* "$NPM_BIN"/*MSD*; do [ -e "$f" ] && ls -la "$f"; done || true
             exit 1
           fi
-          echo "✓ gsd-tools resolves at: $(command -v gsd-tools)"
+          echo "✓ msd-tools resolves at: $(command -v msd-tools)"
 
-      - name: Assert gsd-tools is executable after unpacked install
+      - name: Assert msd-tools is executable after unpacked install
         run: |
           set -euo pipefail
-          gsd-tools --help
-          echo "✓ gsd-tools is executable after unpacked install"
+          msd-tools --help
+          echo "✓ msd-tools is executable after unpacked install"

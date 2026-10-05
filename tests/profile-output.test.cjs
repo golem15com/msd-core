@@ -13,7 +13,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const {
-  runGsdTools,
+  runMsdTools,
   createTempProject,
   createTempGitProject,
   cleanup,
@@ -23,7 +23,7 @@ const {
 const {
   PROFILING_QUESTIONS,
   CLAUDE_INSTRUCTIONS,
-} = require('../gsd-core/bin/lib/profile-output.cjs');
+} = require('../msd-core/bin/lib/profile-output.cjs');
 
 // ─── PROFILING_QUESTIONS data ─────────────────────────────────────────────────
 
@@ -116,7 +116,7 @@ describe('write-profile command', () => {
     const analysisPath = path.join(tmpDir, 'analysis.json');
     fs.writeFileSync(analysisPath, JSON.stringify(analysis));
 
-    const result = runGsdTools(['write-profile', '--input', analysisPath, '--raw'], tmpDir, { HOME: tmpDir });
+    const result = runMsdTools(['write-profile', '--input', analysisPath, '--raw'], tmpDir, { HOME: tmpDir });
     assert.ok(result.success, `Failed: ${result.error}`);
     const out = JSON.parse(result.output);
     assert.ok(out.profile_path, 'should return profile_path');
@@ -132,15 +132,15 @@ describe('write-profile command', () => {
     const codexHome = path.join(tmpDir, 'codex-home');
     fs.writeFileSync(analysisPath, JSON.stringify(analysis));
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['write-profile', '--input', analysisPath, '--raw'],
       tmpDir,
-      { CODEX_HOME: codexHome, GSD_RUNTIME: 'codex' }
+      { CODEX_HOME: codexHome, MSD_RUNTIME: 'codex' }
     );
     assert.ok(result.success, `Failed: ${result.error}`);
     const out = JSON.parse(result.output);
     // Must land in the Codex home (so Codex advisor-mode finds it), NOT .claude.
-    assert.strictEqual(out.profile_path, path.join(codexHome, 'gsd-core', 'USER-PROFILE.md'));
+    assert.strictEqual(out.profile_path, path.join(codexHome, 'msd-core', 'USER-PROFILE.md'));
     assert.ok(!out.profile_path.includes(`${path.sep}.claude${path.sep}`),
       `codex profile must not be written under .claude; got ${out.profile_path}`);
     assert.ok(fs.existsSync(out.profile_path), 'runtime-aware profile should be written to disk');
@@ -155,21 +155,21 @@ describe('write-profile command', () => {
     fs.writeFileSync(analysisPath, JSON.stringify(analysis));
 
     // Clear ambient runtime vars so the test is hermetic regardless of the
-    // developer's shell (a stray GSD_RUNTIME/CLAUDE_CONFIG_DIR would redirect it).
-    const result = runGsdTools(['write-profile', '--input', analysisPath, '--raw'], tmpDir,
-      { HOME: tmpDir, GSD_RUNTIME: '', CLAUDE_CONFIG_DIR: '', CODEX_HOME: '' });
+    // developer's shell (a stray MSD_RUNTIME/CLAUDE_CONFIG_DIR would redirect it).
+    const result = runMsdTools(['write-profile', '--input', analysisPath, '--raw'], tmpDir,
+      { HOME: tmpDir, MSD_RUNTIME: '', CLAUDE_CONFIG_DIR: '', CODEX_HOME: '' });
     assert.ok(result.success, `Failed: ${result.error}`);
     const out = JSON.parse(result.output);
     // os.homedir() returns HOME verbatim, so assert on the suffix to stay
     // robust against macOS /var → /private/var symlink normalization.
     assert.ok(
-      out.profile_path.endsWith(path.join('.claude', 'gsd-core', 'USER-PROFILE.md')),
-      `claude profile must be under .claude/gsd-core; got ${out.profile_path}`
+      out.profile_path.endsWith(path.join('.claude', 'msd-core', 'USER-PROFILE.md')),
+      `claude profile must be under .claude/msd-core; got ${out.profile_path}`
     );
     assert.ok(fs.existsSync(out.profile_path), 'profile should be written to disk');
   });
 
-  test('#1114: config.runtime=codex (no GSD_RUNTIME) also resolves the Codex home', () => {
+  test('#1114: config.runtime=codex (no MSD_RUNTIME) also resolves the Codex home', () => {
     const analysis = {
       profile_version: '1.0',
       dimensions: { communication_style: { rating: 'terse-direct', confidence: 'HIGH' } },
@@ -179,15 +179,15 @@ describe('write-profile command', () => {
     fs.writeFileSync(analysisPath, JSON.stringify(analysis));
     fs.writeFileSync(path.join(tmpDir, '.planning', 'config.json'), JSON.stringify({ runtime: 'codex' }));
 
-    // No GSD_RUNTIME — the runtime must be read from config.runtime.
-    const result = runGsdTools(
+    // No MSD_RUNTIME — the runtime must be read from config.runtime.
+    const result = runMsdTools(
       ['write-profile', '--input', analysisPath, '--raw'],
       tmpDir,
-      { CODEX_HOME: codexHome, GSD_RUNTIME: '' }
+      { CODEX_HOME: codexHome, MSD_RUNTIME: '' }
     );
     assert.ok(result.success, `Failed: ${result.error}`);
     const out = JSON.parse(result.output);
-    assert.strictEqual(out.profile_path, path.join(codexHome, 'gsd-core', 'USER-PROFILE.md'));
+    assert.strictEqual(out.profile_path, path.join(codexHome, 'msd-core', 'USER-PROFILE.md'));
   });
 
   test('#2665: ambient CLAUDE_CONFIG_DIR cannot escape a HOME-only sandbox', () => {
@@ -209,7 +209,7 @@ describe('write-profile command', () => {
 
     const out = withIsolatedProcessState(() => {
       process.env.CLAUDE_CONFIG_DIR = ambientConfigDir;
-      const result = runGsdTools(
+      const result = runMsdTools(
         ['write-profile', '--input', analysisPath, '--raw'],
         tmpDir,
         { HOME: tmpDir }
@@ -235,7 +235,7 @@ describe('write-profile command', () => {
   });
 
   test('errors when --input is missing', () => {
-    const result = runGsdTools('write-profile --raw', tmpDir);
+    const result = runMsdTools('write-profile --raw', tmpDir);
     assert.ok(!result.success, 'should fail without --input');
     assert.ok(result.error.includes('--input'), 'should mention --input');
   });
@@ -260,7 +260,7 @@ describe('generate-claude-md command', () => {
 
   test('generates CLAUDE.md with --auto flag', () => {
     const outputPath = path.join(tmpDir, 'CLAUDE.md');
-    const result = runGsdTools(['generate-claude-md', '--output', outputPath, '--auto', '--raw'], tmpDir);
+    const result = runMsdTools(['generate-claude-md', '--output', outputPath, '--auto', '--raw'], tmpDir);
     assert.ok(result.success, `Failed: ${result.error}`);
 
     if (fs.existsSync(outputPath)) {
@@ -274,8 +274,8 @@ describe('generate-claude-md command', () => {
     const original = '# Custom CLAUDE.md\n\nUser content.\n';
     fs.writeFileSync(outputPath, original);
 
-    // No GSD markers in the file → the #1098 guard must leave it untouched.
-    const result = runGsdTools(['generate-claude-md', '--output', outputPath, '--auto'], tmpDir);
+    // No MSD markers in the file → the #1098 guard must leave it untouched.
+    const result = runMsdTools(['generate-claude-md', '--output', outputPath, '--auto'], tmpDir);
     assert.ok(result.success, `command should exit 0 even when skipping: ${result.error}`);
     assert.strictEqual(JSON.parse(result.output).action, 'skipped');
 
@@ -287,17 +287,17 @@ describe('generate-claude-md command', () => {
     const outputPath = path.join(tmpDir, 'CLAUDE.md');
     fs.writeFileSync(outputPath, '# Custom CLAUDE.md\n\nUser content.\n');
 
-    const result = runGsdTools(['generate-claude-md', '--output', outputPath, '--force'], tmpDir);
+    const result = runMsdTools(['generate-claude-md', '--output', outputPath, '--force'], tmpDir);
     assert.ok(result.success, `Failed: ${result.error}`);
     assert.strictEqual(JSON.parse(result.output).action, 'updated');
 
     const content = fs.readFileSync(outputPath, 'utf-8');
     assert.ok(content.includes('User content.'), '--force preserves existing content while adding sections');
-    assert.ok(content.includes('## GSD Workflow Enforcement'), '--force injects GSD sections');
+    assert.ok(content.includes('## MSD Workflow Enforcement'), '--force injects MSD sections');
   });
 
   test('skills fallback mentions the normalized project roots', () => {
-    const result = runGsdTools('generate-claude-md', tmpDir);
+    const result = runMsdTools('generate-claude-md', tmpDir);
     assert.ok(result.success, `Failed: ${result.error}`);
 
     // #1098: default Claude output is now .claude/CLAUDE.md
@@ -307,14 +307,14 @@ describe('generate-claude-md command', () => {
     assert.ok(content.includes('.cursor/skills/'));
     assert.ok(content.includes('.github/skills/'));
     assert.ok(content.includes('.codex/skills/'));
-    assert.ok(!content.includes('gsd-core/skills'));
+    assert.ok(!content.includes('msd-core/skills'));
   });
 
   test('codex runtime aliases default output to AGENTS.md', () => {
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['generate-claude-md', '--auto', '--raw'],
       tmpDir,
-      { GSD_RUNTIME: 'codex-cli' }
+      { MSD_RUNTIME: 'codex-cli' }
     );
     assert.ok(result.success, `Failed: ${result.error}`);
     assert.ok(fs.existsSync(path.join(tmpDir, 'AGENTS.md')), 'AGENTS.md should be generated for codex aliases');
@@ -335,7 +335,7 @@ describe('generate-dev-preferences command', () => {
   });
 
   test('errors when --analysis is missing', () => {
-    const result = runGsdTools('generate-dev-preferences --raw', tmpDir);
+    const result = runMsdTools('generate-dev-preferences --raw', tmpDir);
     assert.ok(!result.success, 'should fail without --analysis');
     assert.ok(result.error.includes('--analysis'), 'should mention --analysis');
   });
@@ -351,7 +351,7 @@ describe('generate-dev-preferences command', () => {
     const analysisPath = path.join(tmpDir, 'analysis.json');
     fs.writeFileSync(analysisPath, JSON.stringify(analysis));
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['generate-dev-preferences', '--analysis', analysisPath, '--raw'],
       tmpDir,
       { HOME: tmpDir }
@@ -372,17 +372,17 @@ describe('generate-dev-preferences command', () => {
     const codexHome = path.join(tmpDir, 'codex-home');
     fs.writeFileSync(analysisPath, JSON.stringify(analysis));
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['generate-dev-preferences', '--analysis', analysisPath, '--raw'],
       tmpDir,
       // #2088 (ADR-1239 upgrade 3): Codex skills resolve to $HOME/.agents/skills
       // (HOME-relative), so sandbox HOME to keep the dev-preferences write inside
       // the temp dir rather than the developer's real ~/.agents/skills.
-      { CODEX_HOME: codexHome, GSD_RUNTIME: 'codex', HOME: codexHome, USERPROFILE: codexHome }
+      { CODEX_HOME: codexHome, MSD_RUNTIME: 'codex', HOME: codexHome, USERPROFILE: codexHome }
     );
     assert.ok(result.success, `Failed: ${result.error}`);
     const out = JSON.parse(result.output);
-    assert.strictEqual(out.command_path, path.join(codexHome, '.agents', 'skills', 'gsd-dev-preferences', 'SKILL.md'));
+    assert.strictEqual(out.command_path, path.join(codexHome, '.agents', 'skills', 'msd-dev-preferences', 'SKILL.md'));
     assert.ok(fs.existsSync(out.command_path), 'runtime-aware output should be written');
   });
 
@@ -397,15 +397,15 @@ describe('generate-dev-preferences command', () => {
     const codexHome = path.join(tmpDir, 'codex-home');
     fs.writeFileSync(analysisPath, JSON.stringify(analysis));
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['generate-dev-preferences', '--analysis', analysisPath, '--raw'],
       tmpDir,
       // #2088: codex-app alias canonicalizes to codex → $HOME/.agents/skills.
-      { CODEX_HOME: codexHome, GSD_RUNTIME: 'codex-app', HOME: codexHome, USERPROFILE: codexHome }
+      { CODEX_HOME: codexHome, MSD_RUNTIME: 'codex-app', HOME: codexHome, USERPROFILE: codexHome }
     );
     assert.ok(result.success, `Failed: ${result.error}`);
     const out = JSON.parse(result.output);
-    assert.strictEqual(out.command_path, path.join(codexHome, '.agents', 'skills', 'gsd-dev-preferences', 'SKILL.md'));
+    assert.strictEqual(out.command_path, path.join(codexHome, '.agents', 'skills', 'msd-dev-preferences', 'SKILL.md'));
   });
 
   test('uses runtime-aware skills dir for cline by default (#782)', () => {
@@ -420,14 +420,14 @@ describe('generate-dev-preferences command', () => {
     const clineHome = path.join(tmpDir, 'cline-home');
     fs.writeFileSync(analysisPath, JSON.stringify(analysis));
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['generate-dev-preferences', '--analysis', analysisPath, '--raw'],
       tmpDir,
-      { CLINE_CONFIG_DIR: clineHome, GSD_RUNTIME: 'cline' }
+      { CLINE_CONFIG_DIR: clineHome, MSD_RUNTIME: 'cline' }
     );
     assert.ok(result.success, `cline skills output should succeed: ${result.error}`);
     const out = JSON.parse(result.output);
-    assert.strictEqual(out.command_path, path.join(clineHome, 'skills', 'gsd-dev-preferences', 'SKILL.md'));
+    assert.strictEqual(out.command_path, path.join(clineHome, 'skills', 'msd-dev-preferences', 'SKILL.md'));
   });
 });
 
@@ -457,13 +457,13 @@ const path = require('node:path');
 const os = require('node:os');
 const helpers = require('./helpers.cjs');
 
-const { cmdGenerateClaudeMd } = require('../gsd-core/bin/lib/profile-output.cjs');
+const { cmdGenerateClaudeMd } = require('../msd-core/bin/lib/profile-output.cjs');
 
 const _dirsToClean = [];
 after(() => { for (const d of _dirsToClean) helpers.cleanup(d); });
 
 function makeTempProject(files = {}) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-2415-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-2415-'));
   _dirsToClean.push(dir);
   fs.mkdirSync(path.join(dir, '.planning', 'codebase'), { recursive: true });
   for (const [rel, content] of Object.entries(files)) {
@@ -536,8 +536,8 @@ test('link mode falls back to embed for workflow section (no linkable source)', 
 
   const content = fs.readFileSync(path.join(dir, 'CLAUDE.md'), 'utf-8');
   // workflow section should still be inlined (it has no linkPath)
-  assert.ok(!content.includes('@GSD defaults'), 'workflow should not write @GSD defaults');
-  assert.ok(content.includes('GSD Workflow Enforcement'), 'workflow content should be embedded inline');
+  assert.ok(!content.includes('@MSD defaults'), 'workflow should not write @MSD defaults');
+  assert.ok(content.includes('MSD Workflow Enforcement'), 'workflow content should be embedded inline');
 });
 
 test('link mode falls back to embed when source file is missing (hasFallback)', () => {

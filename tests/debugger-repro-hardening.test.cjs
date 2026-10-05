@@ -10,21 +10,21 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = process.cwd();
-const AGENT = path.join(ROOT, 'agents/gsd-debugger.md');
-const REFERENCE = path.join(ROOT, 'gsd-core/references/debugger-repro-hardening.md');
-const DEBUG_TEMPLATE = path.join(ROOT, 'gsd-core/templates/DEBUG.md');
+const AGENT = path.join(ROOT, 'agents/msd-debugger.md');
+const REFERENCE = path.join(ROOT, 'msd-core/references/debugger-repro-hardening.md');
+const DEBUG_TEMPLATE = path.join(ROOT, 'msd-core/templates/DEBUG.md');
 
 describe('regression-test hardening — shrinking + oracle + boundaries (#1962, epic #1957 Phase 3A)', () => {
   describe('reference extract exists and is wired in', () => {
-    test('gsd-core/references/debugger-repro-hardening.md exists', () => {
+    test('msd-core/references/debugger-repro-hardening.md exists', () => {
       assert.ok(fs.existsSync(REFERENCE), 'debugger-repro-hardening.md reference must exist');
     });
 
-    test('gsd-debugger.md @-includes the repro-hardening reference', () => {
+    test('msd-debugger.md @-includes the repro-hardening reference', () => {
       const content = fs.readFileSync(AGENT, 'utf8');
       assert.ok(
-        content.includes('@~/.claude/gsd-core/references/debugger-repro-hardening.md'),
-        'gsd-debugger.md must @-include the repro-hardening reference (from Minimal Reproduction or Test-First Debugging)'
+        content.includes('@~/.claude/msd-core/references/debugger-repro-hardening.md'),
+        'msd-debugger.md must @-include the repro-hardening reference (from Minimal Reproduction or Test-First Debugging)'
       );
     });
   });

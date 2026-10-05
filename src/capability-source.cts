@@ -2,7 +2,7 @@
  * capability-source.cts — Capability source resolver (ADR-1244 Phase 3, Decision D3).
  *
  * One seam `resolveCapabilitySource(spec, opts)` with an adapter per source kind.
- * Each adapter: fetch → verify integrity/SHA → check engines.gsd → return a STAGED,
+ * Each adapter: fetch → verify integrity/SHA → check engines.msd → return a STAGED,
  * VALIDATED bundle.
  *
  * SECURITY CONTRACT:
@@ -10,7 +10,7 @@
  *   - All subprocesses routed through shell-command-projection.cjs seam (windowsHide,
  *     argv arrays, no shell string interpolation).
  *   - Integrity verified BEFORE extraction when provided.
- *   - engines.gsd pre-checked before staging.
+ *   - engines.msd pre-checked before staging.
  *   - Full validator suite run on manifest before finalizing.
  *   - Staging atomicity: stage under .staging/<id>-<pid>-<ts>/, renameSync on success,
  *     rmSync on any failure.
@@ -91,10 +91,10 @@ type TarExecFn = (program: string, args: string[], opts?: { cwd?: string; timeou
 
 /** Options accepted by resolveCapabilitySource. */
 interface ResolveOptions {
-  /** Running GSD version. Defaults to package.json version, fail-closed to '0.0.0'. */
+  /** Running MSD version. Defaults to package.json version, fail-closed to '0.0.0'. */
   hostVersion?: string;
-  /** Override the GSD home directory (where .gsd/capabilities/ lives). */
-  gsdHome?: string;
+  /** Override the MSD home directory (where .msd/capabilities/ lives). */
+  msdHome?: string;
   /** Expected integrity string (`sha512-<base64>`). When provided, integrity is verified
    *  before any bytes are committed to the final location. */
   integrity?: string;
@@ -106,7 +106,7 @@ interface ResolveOptions {
    */
   promote?: boolean;
   /**
-   * When true, SKIP the resolver's `engines.gsd` hard-throw during staging. The caller becomes
+   * When true, SKIP the resolver's `engines.msd` hard-throw during staging. The caller becomes
    * responsible for the engines gate. Used by capability-lifecycle so its own `checkEngines` can
    * gate the install AND surface a `compatVersions` downgrade hint (the resolver throw would
    * pre-empt that). Staging remains copy-only and is never promoted by the lifecycle when the
@@ -310,7 +310,7 @@ function realHttpsGet(url: string): Promise<HttpResponse> {
     }
     const req = _httpsGetImpl(
       url,
-      { headers: { 'User-Agent': 'gsd-core-capability-source/1.0' } },
+      { headers: { 'User-Agent': 'msd-core-capability-source/1.0' } },
       (res) => {
         // DOS-1: reject early if the server ADVERTISES a body over the cap — no bytes buffered.
         const contentLength = Number(res.headers?.['content-length']);
@@ -374,10 +374,10 @@ function _setCapabilitySourceHttpGet(fn: HttpGetFn | null): void {
 // ---------------------------------------------------------------------------
 
 /**
- * Resolve the running GSD version; fail-closed to '0.0.0'.
+ * Resolve the running MSD version; fail-closed to '0.0.0'.
  *
- * Prefer the authoritative `gsd-core/VERSION` the installer writes for EVERY runtime
- * (libDir = gsd-core/bin/lib/, so `../../VERSION` = gsd-core/VERSION), so installed
+ * Prefer the authoritative `msd-core/VERSION` the installer writes for EVERY runtime
+ * (libDir = msd-core/bin/lib/, so `../../VERSION` = msd-core/VERSION), so installed
  * layouts report the true version even when the walked-up `../../../package.json` is
  * absent or belongs to the user's own project (#1920). Fall back to the runtime-root
  * package.json (dev/source tree), then fail-closed. Mirrors resolveVersionFrom() (#1383).
@@ -387,7 +387,7 @@ function readHostVersion(libDir: string = __dirname): string {
   try {
     const v = fs.readFileSync(path.join(libDir, '..', '..', 'VERSION'), 'utf8').trim();
     if (SEMVER_PREFIX.test(v)) return v;
-  } catch { /* not an installed tree (no gsd-core/VERSION) */ }
+  } catch { /* not an installed tree (no msd-core/VERSION) */ }
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const pkg = require(path.join(libDir, '..', '..', '..', 'package.json')) as { version?: string };
@@ -748,20 +748,20 @@ function assertSafeTarMembers(execTar: TarExecFn, tgzPath: string): void {
 function stageValidated(opts: {
   sourceDir: string;
   id: string;
-  gsdHome: string;
+  msdHome: string;
   hostVersion: string;
   source: string;
   integrity: string | null;
   promote?: boolean;
   skipEnginesGate?: boolean;
 }): ResolveResult {
-  const { sourceDir, id, gsdHome, hostVersion, source, integrity } = opts;
+  const { sourceDir, id, msdHome, hostVersion, source, integrity } = opts;
   const promote = opts.promote !== false;
 
   // Safety: validate id before using it in a path.
   assertSafeId(id);
 
-  const capabilitiesRoot = path.join(gsdHome, '.gsd', 'capabilities');
+  const capabilitiesRoot = path.join(msdHome, '.msd', 'capabilities');
   const stagingRoot = path.join(capabilitiesRoot, '.staging');
   const stagingDir = path.join(stagingRoot, `${id}-${process.pid}-${Date.now()}`);
   const finalDir = path.join(capabilitiesRoot, id);
@@ -807,14 +807,14 @@ function stageValidated(opts: {
       `capability.json not found in staged directory: ${stagingDir}`,
     );
 
-    // engines.gsd pre-check — reject before staging finalizes (unless the caller owns the gate).
+    // engines.msd pre-check — reject before staging finalizes (unless the caller owns the gate).
     const engines = cap['engines'];
     if (!opts.skipEnginesGate && engines && typeof engines === 'object' && !Array.isArray(engines)) {
-      const gsdRange = (engines as Record<string, unknown>)['gsd'];
-      if (typeof gsdRange === 'string' && gsdRange) {
-        if (!semverMod.semverSatisfies(hostVersion, gsdRange)) {
+      const msdRange = (engines as Record<string, unknown>)['msd'];
+      if (typeof msdRange === 'string' && msdRange) {
+        if (!semverMod.semverSatisfies(hostVersion, msdRange)) {
           throw new Error(
-            `Capability requires engines.gsd "${gsdRange}" but running GSD is ${hostVersion}`
+            `Capability requires engines.msd "${msdRange}" but running MSD is ${hostVersion}`
           );
         }
       }
@@ -851,7 +851,7 @@ function stageValidated(opts: {
     const seedLoader = require('./capability-loader.cjs') as {
       crossValidationSeed: (
         cwd: string,
-        gsdHome: string,
+        msdHome: string,
         hostVersion: string,
         validator: ValidatorModule,
         semver: { semverSatisfies: (version: unknown, range: unknown) => boolean },
@@ -860,7 +860,7 @@ function stageValidated(opts: {
     /* eslint-enable @typescript-eslint/no-require-imports */
     const { capMap, centralKeys } = seedLoader.crossValidationSeed(
       process.cwd(),
-      gsdHome,
+      msdHome,
       hostVersion,
       capValidator,
       semverMod,
@@ -986,7 +986,7 @@ function parseSpec(spec: string): ParsedSpec {
 function resolveLocal(
   parsed: ParsedSpec,
   opts: ResolveOptions,
-  gsdHome: string,
+  msdHome: string,
   hostVersion: string
 ): ResolveResult {
   // #1460 CS-1: a local path is a directory tree, not a single downloadable artifact, so there is
@@ -1011,13 +1011,13 @@ function resolveLocal(
   const id = typeof cap['id'] === 'string' ? cap['id'] : '';
   if (!id) throw new Error('capability.json missing "id" field');
 
-  return stageValidated({ sourceDir: absPath, id, gsdHome, hostVersion, source: parsed.raw, integrity: null, promote: opts.promote, skipEnginesGate: opts.skipEnginesGate });
+  return stageValidated({ sourceDir: absPath, id, msdHome, hostVersion, source: parsed.raw, integrity: null, promote: opts.promote, skipEnginesGate: opts.skipEnginesGate });
 }
 
 function resolveGit(
   parsed: ParsedSpec,
   opts: ResolveOptions,
-  gsdHome: string,
+  msdHome: string,
   hostVersion: string
 ): ResolveResult {
   const execGit = opts.execOverrides?.git ?? shellSeam.execGit;
@@ -1030,7 +1030,7 @@ function resolveGit(
     throw new Error('integrity pinning is not supported for git sources; pin the commit with #sha:<commit>');
   }
 
-  const cloneDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-cap-git-'));
+  const cloneDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-cap-git-'));
   try {
     // Clone (copy only — no hooks execute on clone, no npm install).
     const cloneResult = execGit(['clone', '--depth', '1', '--', parsed.target, cloneDir], { timeout: 60_000 });
@@ -1060,7 +1060,7 @@ function resolveGit(
     const id = typeof cap['id'] === 'string' ? cap['id'] : '';
     if (!id) throw new Error('capability.json missing "id" field');
 
-    return stageValidated({ sourceDir: cloneDir, id, gsdHome, hostVersion, source: parsed.raw, integrity: null, promote: opts.promote, skipEnginesGate: opts.skipEnginesGate });
+    return stageValidated({ sourceDir: cloneDir, id, msdHome, hostVersion, source: parsed.raw, integrity: null, promote: opts.promote, skipEnginesGate: opts.skipEnginesGate });
   } finally {
     try { fs.rmSync(cloneDir, { recursive: true, force: true }); } catch { /* best-effort */ }
   }
@@ -1069,15 +1069,15 @@ function resolveGit(
 function resolveNpm(
   parsed: ParsedSpec,
   opts: ResolveOptions,
-  gsdHome: string,
+  msdHome: string,
   hostVersion: string
 ): ResolveResult {
   const execNpm = opts.execOverrides?.npm ?? shellSeam.execNpm;
   // tar override: injected for tests; default delegates to shell seam execTool.
   const execTar: TarExecFn = opts.execOverrides?.tar ?? shellSeam.execTool;
 
-  const tmpPackDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-cap-npm-pack-'));
-  const extractDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-cap-npm-ext-'));
+  const tmpPackDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-cap-npm-pack-'));
+  const extractDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-cap-npm-ext-'));
 
   try {
     // npm pack — creates a tarball. CRITICAL: `npm pack` runs prepack/prepare
@@ -1132,7 +1132,7 @@ function resolveNpm(
     const id = typeof cap['id'] === 'string' ? cap['id'] : '';
     if (!id) throw new Error('capability.json missing "id" field');
 
-    return stageValidated({ sourceDir, id, gsdHome, hostVersion, source: parsed.raw, integrity: computedIntegrity, promote: opts.promote, skipEnginesGate: opts.skipEnginesGate });
+    return stageValidated({ sourceDir, id, msdHome, hostVersion, source: parsed.raw, integrity: computedIntegrity, promote: opts.promote, skipEnginesGate: opts.skipEnginesGate });
   } finally {
     try { fs.rmSync(tmpPackDir, { recursive: true, force: true }); } catch { /* best-effort */ }
     try { fs.rmSync(extractDir, { recursive: true, force: true }); } catch { /* best-effort */ }
@@ -1142,7 +1142,7 @@ function resolveNpm(
 async function resolveTarball(
   parsed: ParsedSpec,
   opts: ResolveOptions,
-  gsdHome: string,
+  msdHome: string,
   hostVersion: string
 ): Promise<ResolveResult> {
   // tar override: injected for tests; default delegates to shell seam execTool.
@@ -1157,7 +1157,7 @@ async function resolveTarball(
     verifyIntegrity(resp.body, opts.integrity);
   }
 
-  const extractDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-cap-tar-'));
+  const extractDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-cap-tar-'));
   const tgzPath = path.join(extractDir, '_download.tgz');
 
   try {
@@ -1185,7 +1185,7 @@ async function resolveTarball(
     const id = typeof cap['id'] === 'string' ? cap['id'] : '';
     if (!id) throw new Error('capability.json missing "id" field');
 
-    return stageValidated({ sourceDir, id, gsdHome, hostVersion, source: parsed.raw, integrity: computedIntegrity, promote: opts.promote, skipEnginesGate: opts.skipEnginesGate });
+    return stageValidated({ sourceDir, id, msdHome, hostVersion, source: parsed.raw, integrity: computedIntegrity, promote: opts.promote, skipEnginesGate: opts.skipEnginesGate });
   } finally {
     try { fs.rmSync(extractDir, { recursive: true, force: true }); } catch { /* best-effort */ }
   }
@@ -1196,27 +1196,27 @@ async function resolveTarball(
 // ---------------------------------------------------------------------------
 
 /**
- * Resolve a capability spec, validate it, and stage it into the GSD capabilities dir.
+ * Resolve a capability spec, validate it, and stage it into the MSD capabilities dir.
  *
  * @param spec  - Source spec string. Kind auto-detected via parseSpec.
- * @param opts  - Optional overrides for hostVersion, gsdHome, integrity, exec/http seams.
+ * @param opts  - Optional overrides for hostVersion, msdHome, integrity, exec/http seams.
  * @returns     - Resolved bundle descriptor with stagedDir path.
  */
 async function resolveCapabilitySource(spec: string, opts: ResolveOptions = {}): Promise<ResolveResult> {
   const parsed = parseSpec(spec);
 
   const hostVersion = opts.hostVersion ?? readHostVersion();
-  const gsdHome = opts.gsdHome ?? process.env['GSD_HOME'] ?? os.homedir();
+  const msdHome = opts.msdHome ?? process.env['MSD_HOME'] ?? os.homedir();
 
   switch (parsed.kind) {
     case 'local':
-      return resolveLocal(parsed, opts, gsdHome, hostVersion);
+      return resolveLocal(parsed, opts, msdHome, hostVersion);
     case 'git':
-      return resolveGit(parsed, opts, gsdHome, hostVersion);
+      return resolveGit(parsed, opts, msdHome, hostVersion);
     case 'npm':
-      return resolveNpm(parsed, opts, gsdHome, hostVersion);
+      return resolveNpm(parsed, opts, msdHome, hostVersion);
     case 'tarball':
-      return resolveTarball(parsed, opts, gsdHome, hostVersion);
+      return resolveTarball(parsed, opts, msdHome, hostVersion);
     case 'registry':
       throw new Error(
         'registry source kind is not yet implemented (no first-party registry endpoint)'

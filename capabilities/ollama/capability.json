@@ -3,11 +3,11 @@
   "role": "reviewer",
   "version": "1.14.0",
   "title": "Ollama",
-  "description": "Ollama local model server — cross-AI /gsd:review reviewer lane only; not a GSD install target (no runtime body, no artifacts). OpenAI-compatible HTTP transport against a user-configured `review.ollama_host` (POST /v1/chat/completions); model discovered via GET /v1/models piped through jq.",
+  "description": "Ollama local model server — cross-AI /msd:review reviewer lane only; not a MSD install target (no runtime body, no artifacts). OpenAI-compatible HTTP transport against a user-configured `review.ollama_host` (POST /v1/chat/completions); model discovered via GET /v1/models piped through jq.",
   "tier": "full",
   "requires": [],
   "engines": {
-    "gsd": ">=1.8.0"
+    "msd": ">=1.8.0"
   },
   "reviewer": {
     "slug": "ollama",

@@ -1,4 +1,4 @@
-// Hand-authored type twin for gsd-core/bin/lib/vendor/js-yaml.cjs.
+// Hand-authored type twin for msd-core/bin/lib/vendor/js-yaml.cjs.
 //
 // js-yaml ships no type declarations of its own (`@types/js-yaml` is not
 // installed either), so unlike src/vendor/re2js.d.cts this file has no

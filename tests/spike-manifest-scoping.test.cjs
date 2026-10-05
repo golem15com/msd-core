@@ -17,10 +17,10 @@
 // QA-matrix note: none of CONTRIBUTING.md's CLI / parser / filesystem-write / security matrices
 // apply — this is a workflow-prompt template edit with no runtime code path, parser, or write
 // seam of its own (the `.planning/spikes/` tree is written by an LLM agent following the
-// workflow prose, not by GSD's own code). No numeric limit is introduced, so the limit-1/limit/
+// workflow prose, not by MSD's own code). No numeric limit is introduced, so the limit-1/limit/
 // limit+1 boundary-coverage rule and the fast-check property-test requirement do not apply
 // either — there is no parser, budget, or bijective contract in this change. See
-// `.gsd/bug/fix-1700-spike-manifest-idea-scoping/50-test-matrix.md` for the full row table.
+// `.msd/bug/fix-1700-spike-manifest-idea-scoping/50-test-matrix.md` for the full row table.
 
 'use strict';
 
@@ -29,8 +29,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const WORKFLOWS_DIR = path.join(__dirname, '..', 'gsd-core', 'workflows');
-const REFERENCES_DIR = path.join(__dirname, '..', 'gsd-core', 'references');
+const WORKFLOWS_DIR = path.join(__dirname, '..', 'msd-core', 'workflows');
+const REFERENCES_DIR = path.join(__dirname, '..', 'msd-core', 'references');
 
 const spikeMd = () => fs.readFileSync(path.join(WORKFLOWS_DIR, 'spike.md'), 'utf-8');
 const spikeWrapUpMd = () => fs.readFileSync(path.join(WORKFLOWS_DIR, 'spike-wrap-up.md'), 'utf-8');
@@ -179,11 +179,11 @@ describe('fix-1700: spike MANIFEST.md scopes Idea/Requirements per idea key', ()
     );
   });
 
-  test('artifact-types.md keeps the legacy /gsd:spike colon form untouched (out of scope, #2903)', () => {
+  test('artifact-types.md keeps the legacy /msd:spike colon form untouched (out of scope, #2903)', () => {
     const content = artifactTypesMd();
     assert.match(
       content,
-      /via \/gsd:spike/,
+      /via \/msd:spike/,
       'The colon-form command reference belongs to #2903 and must not be touched by this fix.'
     );
   });

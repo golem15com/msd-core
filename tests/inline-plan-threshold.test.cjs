@@ -1,7 +1,7 @@
 // allow-test-rule: source-text-is-the-product
 // execute-plan.md and planning-config.md are deployed workflow/reference files
 // whose text IS the product loaded by agents at runtime. The config-set tests
-// use runGsdTools and assert on success/failure (typed). Migration from
+// use runMsdTools and assert on success/failure (typed). Migration from
 // pending-migration-to-typed-ir per #455.
 
 /**
@@ -21,11 +21,11 @@ const { test, describe, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { runGsdTools, createTempProject, cleanup } = require('./helpers.cjs');
+const { runMsdTools, createTempProject, cleanup } = require('./helpers.cjs');
 
 const repoRoot = path.resolve(__dirname, '..');
-const executePlanPath = path.join(repoRoot, 'gsd-core', 'workflows', 'execute-plan.md');
-const planningConfigPath = path.join(repoRoot, 'gsd-core', 'references', 'planning-config.md');
+const executePlanPath = path.join(repoRoot, 'msd-core', 'workflows', 'execute-plan.md');
+const planningConfigPath = path.join(repoRoot, 'msd-core', 'references', 'planning-config.md');
 
 describe('inline_plan_threshold config key (#1979)', () => {
   let tmpDir;
@@ -39,12 +39,12 @@ describe('inline_plan_threshold config key (#1979)', () => {
   });
 
   test('config-set accepts workflow.inline_plan_threshold', () => {
-    const result = runGsdTools('config-set workflow.inline_plan_threshold 3', tmpDir);
+    const result = runMsdTools('config-set workflow.inline_plan_threshold 3', tmpDir);
     assert.ok(result.success, `config-set should accept workflow.inline_plan_threshold: ${result.error}`);
   });
 
   test('config-set accepts threshold=0 to disable inline routing', () => {
-    const result = runGsdTools('config-set workflow.inline_plan_threshold 0', tmpDir);
+    const result = runMsdTools('config-set workflow.inline_plan_threshold 0', tmpDir);
     assert.ok(result.success, `config-set should accept 0: ${result.error}`);
   });
 

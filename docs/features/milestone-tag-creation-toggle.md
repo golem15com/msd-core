@@ -4,7 +4,7 @@ title: Milestone Tag Creation Toggle
 group: v1.42.1 Features
 ---
 
-**Command:** `/gsd-complete-milestone`
+**Command:** `/msd-complete-milestone`
 
 **Config key:** `git.create_tag`
 

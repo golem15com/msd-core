@@ -8,7 +8,7 @@
 // `query audit-uat` milestone-filters the ACTIVE tree but deliberately adds
 // ARCHIVED trees unfiltered (each result stamped `archived_milestone`), while
 // `summary.total_items` spans both populations. Reading that summary as
-// current-milestone debt made every /gsd-progress run present six shipped
+// current-milestone debt made every /msd-progress run present six shipped
 // milestones' worth of still-open items as CURRENT debt (49 reported vs 13
 // real). The fix counts non-archived results only and gives archived debt its
 // own labeled line — segmented, never hidden (an item archived still-open is
@@ -21,7 +21,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const PROGRESS_MD = path.join(__dirname, '..', 'gsd-core', 'workflows', 'progress.md');
+const PROGRESS_MD = path.join(__dirname, '..', 'msd-core', 'workflows', 'progress.md');
 
 // progress.md is shipped workflow text — the bytes ARE what the runtime
 // loads, so a structural scan over it tests the deployed contract (same

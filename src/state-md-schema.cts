@@ -19,7 +19,7 @@
  * frozen/null-prototype-ness — so every existing consumer (the preservation
  * dispatch loop, `getFieldClassification`, `getPreserveWhenUnchangedFields`,
  * `bodyLabelFor`, and issue #3872's `declaredLeavesOf`) keeps working without
- * an edit. See `.gsd/phase/feat-3873-state-md-schema/40-design.md`.
+ * an edit. See `.msd/phase/feat-3873-state-md-schema/40-design.md`.
  *
  * LEAF MODULE, DELIBERATELY. This file imports from neither `state-transition.cts`
  * nor `state.cts` — both of those import THIS module, and either importing
@@ -32,10 +32,10 @@
  * `state-transition.cts`.
  *
  * ADR-457 build-at-publish: source in `src/state-md-schema.cts`, compiled to
- * `gsd-core/bin/lib/state-md-schema.cjs` (gitignored).
+ * `msd-core/bin/lib/state-md-schema.cjs` (gitignored).
  *
- * Design: .gsd/phase/feat-3873-state-md-schema/40-design.md
- * Test matrix: .gsd/phase/feat-3873-state-md-schema/50-test-matrix.md
+ * Design: .msd/phase/feat-3873-state-md-schema/40-design.md
+ * Test matrix: .msd/phase/feat-3873-state-md-schema/50-test-matrix.md
  */
 
 // ─── Closed vocabularies (moved from state-transition.cts, ADR-3408 Decision 1) ──
@@ -151,7 +151,7 @@ export const STATE_FIELD_SCHEMA: Readonly<Record<string, StateFieldSchema>> = Ob
     Object.create(null) as Record<string, StateFieldSchema>,
     {
       // Schema
-      gsd_state_version: {
+      msd_state_version: {
         type: 'string', cardinality: 'one', source: 'free', preservation: 'derive', emitted: 'always',
       } as StateFieldSchema,
 

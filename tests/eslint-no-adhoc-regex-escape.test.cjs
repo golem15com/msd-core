@@ -4,8 +4,8 @@
  * RuleTester unit tests for `local/no-adhoc-regex-escape`
  * (#3212 Phase 1, #3412).
  *
- * Design:       .gsd/phase/chore-3412-pattern-seam/40-design.md (Negative space)
- * Test matrix:  .gsd/phase/chore-3412-pattern-seam/50-test-matrix.md — section 5, rows 24-29
+ * Design:       .msd/phase/chore-3412-pattern-seam/40-design.md (Negative space)
+ * Test matrix:  .msd/phase/chore-3412-pattern-seam/50-test-matrix.md — section 5, rows 24-29
  * ADR:          docs/adr/3212-lexical-seam-consolidation.md §7
  *
  * TDD RED: `eslint-rules/no-adhoc-regex-escape.cjs` does not exist yet —
@@ -289,7 +289,7 @@ describe('no-adhoc-regex-escape rule', () => {
   });
 
   // ── #3951 Rung A: UNSAFE-NEW-REGEXP widened to MemberExpression ───────────
-  // Design: .gsd/phase/feat-3951-b6-b7-guard-ledger/40-design.md "Rung A".
+  // Design: .msd/phase/feat-3951-b6-b7-guard-ledger/40-design.md "Rung A".
   // The whole arm used to gate on `arg.type === 'Identifier'`, so a
   // MemberExpression argument (`obj['key']`, `cfg.pattern`) was never
   // examined — the reason this rule never fired on the #3477 ReDoS.
@@ -355,7 +355,7 @@ describe('no-adhoc-regex-escape rule', () => {
 
   test('#3951 valid: a _SOURCE constant reached through a required module namespace is NOT flagged', () => {
     // tests/continuation-grammar-parity.test.cjs:124,174,374's real shape —
-    // `const phaseId = require('../gsd-core/bin/lib/phase-id.cjs')`, then
+    // `const phaseId = require('../msd-core/bin/lib/phase-id.cjs')`, then
     // `new RegExp(phaseId.BRACKET_PHASE_TOKEN_SOURCE)`. Same provenance-exempt
     // class isReviewedPatternFragmentIdentifier already trusts for bare
     // identifiers, extended to a MemberExpression on a require()-derived
@@ -364,7 +364,7 @@ describe('no-adhoc-regex-escape rule', () => {
       valid: [
         {
           code: `
-            const phaseId = require('../gsd-core/bin/lib/phase-id.cjs');
+            const phaseId = require('../msd-core/bin/lib/phase-id.cjs');
             const re = new RegExp(phaseId.BRACKET_PHASE_TOKEN_SOURCE);
           `,
           filename: 'tests/continuation-grammar-parity.test.cjs',

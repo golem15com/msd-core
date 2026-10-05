@@ -5,7 +5,7 @@ current_plan: "01-01"
 total_plans_in_phase: "1"
 status: "In Progress"
 ---
-<!-- provenance: template-derived (gsd-core/templates/). NOT real-user-sourced. See #2371 — adequate for happy-path/sequence scenarios, NOT sufficient as a negative fixture asserting the engine correctly rejects input. -->
+<!-- provenance: template-derived (msd-core/templates/). NOT real-user-sourced. See #2371 — adequate for happy-path/sequence scenarios, NOT sufficient as a negative fixture asserting the engine correctly rejects input. -->
 
 # STATE
 

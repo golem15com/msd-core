@@ -21,14 +21,14 @@
  *   afterMCPExecution, afterFileEdit, preCompact, stop,
  *   beforeTabFileRead, afterTabFileEdit, workspaceOpen
  *
- * GSD registers for the 6 events in the portable floor + subagent lifecycle
+ * MSD registers for the 6 events in the portable floor + subagent lifecycle
  * (AC4a upgrade, #2089):
  *   sessionStart, postToolUse, preToolUse, stop, subagentStart, subagentStop
  */
 'use strict';
 
 /**
- * The full set of Cursor hook events GSD can register for.
+ * The full set of Cursor hook events MSD can register for.
  * Frozen closed vocabulary — adding an event requires updating both this set
  * and the event→script mapping below.
  */
@@ -47,24 +47,24 @@ export type CursorHookEvent = (typeof CURSOR_HOOK_EVENTS)[number];
  * Event → hook-script mapping. Each event maps to a standalone `.js` script
  * under `hooks/` that Cursor invokes via `hooks.json`.
  *
- * Convention: `gsd-cursor-<kebab-event>.js`. The script files are authored in
+ * Convention: `msd-cursor-<kebab-event>.js`. The script files are authored in
  * `hooks/` and copied to `<configDir>/hooks/` during install by
  * `runtime-hooks-surface.cts`.
  */
 export const CURSOR_EVENT_SCRIPT_MAP: Readonly<Record<string, string>> = Object.freeze({
-  sessionStart: 'gsd-cursor-session-start.js',
-  postToolUse: 'gsd-cursor-post-tool.js',
-  preToolUse: 'gsd-cursor-pre-tool.js',
-  stop: 'gsd-cursor-stop.js',
-  subagentStart: 'gsd-cursor-subagent-start.js',
-  subagentStop: 'gsd-cursor-subagent-stop.js',
+  sessionStart: 'msd-cursor-session-start.js',
+  postToolUse: 'msd-cursor-post-tool.js',
+  preToolUse: 'msd-cursor-pre-tool.js',
+  stop: 'msd-cursor-stop.js',
+  subagentStart: 'msd-cursor-subagent-start.js',
+  subagentStop: 'msd-cursor-subagent-stop.js',
 });
 
 /**
- * The GSD-managed marker written into each hooks.json entry so the
- * reconcile pass can distinguish GSD-owned entries from user-owned ones.
+ * The MSD-managed marker written into each hooks.json entry so the
+ * reconcile pass can distinguish MSD-owned entries from user-owned ones.
  */
-export const GSD_HOOK_MARKER = 'gsd-managed';
+export const MSD_HOOK_MARKER = 'msd-managed';
 
 /**
  * Resolve the managed hook events from a runtime descriptor's
@@ -105,7 +105,7 @@ export function resolveManagedHookEvents(
  * Pure: returns a deduplicated array of script filenames.
  *
  * @param events - the managed event names (validated by `resolveManagedHookEvents`)
- * @returns array of script filenames (e.g. `['gsd-cursor-session-start.js', ...]`)
+ * @returns array of script filenames (e.g. `['msd-cursor-session-start.js', ...]`)
  */
 export function resolveHookScripts(
   events: readonly string[],
@@ -124,7 +124,7 @@ export function resolveHookScripts(
 
 /**
  * Build the hooks.json managed-entry manifest for the given events.
- * Each entry is `{ type: 'command', command: <cmd>, [GSD_HOOK_MARKER]: true }`.
+ * Each entry is `{ type: 'command', command: <cmd>, [MSD_HOOK_MARKER]: true }`.
  *
  * The `command` string is built by the caller (it requires platform-specific
  * node-runner resolution from `runtime-hooks-surface.cts`). This function
@@ -147,7 +147,7 @@ export function buildHookBusEntries(
       entries[ev] = {
         type: 'command',
         command: cmd,
-        [GSD_HOOK_MARKER]: true,
+        [MSD_HOOK_MARKER]: true,
       };
     }
   }

@@ -5,7 +5,7 @@
  *
  * Behavioral tests for tests/helpers/git-fixture.cjs's `gitOrThrow`, driving
  * the real seam against real `git` in a temp fixture repo. Covers matrix
- * section E of .gsd/phase/chore-3143-no-unbounded-spawn-guard/50-test-matrix.md.
+ * section E of .msd/phase/chore-3143-no-unbounded-spawn-guard/50-test-matrix.md.
  *
  * E10 needs to observe the exact `timeoutMs` value `gitOrThrow` forwards to
  * the seam without any wall-clock measurement (both the documented default

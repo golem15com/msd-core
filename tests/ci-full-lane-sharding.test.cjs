@@ -39,7 +39,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const yaml = require('js-yaml');
-const { escapeRegex } = require('../gsd-core/bin/lib/pattern.cjs');
+const { escapeRegex } = require('../msd-core/bin/lib/pattern.cjs');
 
 const WORKFLOWS_DIR = path.join(__dirname, '..', '.github', 'workflows');
 
@@ -253,7 +253,7 @@ test('the full test lane is sharded and complete (#2952)', async (t) => {
 test('shard 1\'s aux-suite cost is reserved out of the unit-test packer (#4070)', async (t) => {
   const workflow = loadWorkflow('test.yml');
 
-  // Reserve value derivation (see .gsd/bug/fix-4070-shard1-aux-suite-budget/
+  // Reserve value derivation (see .msd/bug/fix-4070-shard1-aux-suite-budget/
   // 10-diagnosis.md "Rejected fixes" for the full computation): aux-suite
   // fixed cost measured at ~216-224s combined across two real runs (issue
   // #4070's cited evidence, runs 33278340189 and 33285384930); shard 1's
@@ -341,7 +341,7 @@ test('the merged coverage gate survives sharding (#2952)', async (t) => {
     assert.match(
       runs, /test:coverage:report/,
       'coverage-gate never runs the coverage report+gate script — the >=70% '
-      + 'lines / >=60% branches gate on gsd-core/bin/lib would be gone',
+      + 'lines / >=60% branches gate on msd-core/bin/lib would be gone',
     );
     assert.match(
       runs, /test:coverage:scripts-floor/,

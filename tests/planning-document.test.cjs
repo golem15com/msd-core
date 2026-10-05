@@ -1,6 +1,6 @@
 /**
  * PlanningDoc seam — parse -> mutate -> serialize (ADR-4910, epic #4906 Phase 1,
- * #4917). Covers every row of `.gsd/phase/feat-4917-planning-document-seam/50-test-matrix.md`.
+ * #4917). Covers every row of `.msd/phase/feat-4917-planning-document-seam/50-test-matrix.md`.
  *
  * All assertions are structural: either a typed Result/NodeRead/SerializeOutcome
  * shape, or a byte-range comparison computed from the node's OWN `Span` offsets
@@ -14,8 +14,8 @@ const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fc = require('fast-check');
 
-const MODULE_PATH = '../gsd-core/bin/lib/planning-document.cjs';
-const ARTIFACTS_PATH = '../gsd-core/bin/lib/artifacts.cjs';
+const MODULE_PATH = '../msd-core/bin/lib/planning-document.cjs';
+const ARTIFACTS_PATH = '../msd-core/bin/lib/artifacts.cjs';
 
 let mod;
 try {

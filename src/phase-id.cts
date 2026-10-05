@@ -159,12 +159,12 @@ const BRACKET_CANONICAL_NUMERIC_SOURCE = '(?:[1-9]\\d{2,}|\\d{2})';
 // in tests/continuation-grammar-parity.test.cjs, which fails if these two rules
 // drift for a reason nobody intended): the non-slug-adjacent positions stay
 // WIDER than #2232's cap. Bracket admits 3+-digit milestone/phase/sub-phase
-// (CANONICAL_NUMERIC_RE — `[GSD.100] 05` is a pinned regression), and unlike the
+// (CANONICAL_NUMERIC_RE — `[MSD.100] 05` is a pinned regression), and unlike the
 // M-NN continuations those positions are delimiter-disambiguated rather than
 // heuristically recognized, so there is no year collision to defend against.
 // Interpolating the cap verbatim at every position would only under-collect ids
 // that toDir itself emits: `PROJ.02-105-slug` (3-digit phase) would read as
-// `02`, and `[GSD.02] 05.100` (3-digit sub-phase) as `05`. Upstream draws this
+// `02`, and `[MSD.02] 05.100` (3-digit sub-phase) as `05`. Upstream draws this
 // same line for the same reason — core-utils/phase cap the paired PLAN component
 // while the leading phase component stays unbounded (phase numbers ≥100 are
 // legitimate). The trade-off this accepts is #2232's policy verbatim: a PLAN
@@ -196,7 +196,7 @@ const PHASE_HEADING_PREFIX_SRC = '(?:\\[[^\\]]{1,200}\\]\\s*(?:Phase\\s+)?|Phase
 // A bracket phase-ID prefix is `{CODE}.{MM}`. Before this, three spellings of
 // that shape lived in this file and disagreed: extractPhaseToken's bracket
 // branch (`\d+`, case-sensitive), bracketQualifiedKey (`\d+`, mixed-case), and
-// the dir prefix (`\d{2,}`). `GSD.2-05-feature` was simultaneously "not a phase
+// the dir prefix (`\d{2,}`). `MSD.2-05-feature` was simultaneously "not a phase
 // directory" and "phase 05", depending on which one a caller reached. They are
 // now one source.
 //
@@ -206,14 +206,14 @@ const PHASE_HEADING_PREFIX_SRC = '(?:\\[[^\\]]{1,200}\\]\\s*(?:Phase\\s+)?|Phase
 // padded `00` is the backlog sentinel's canonical identity and `\d{2}` already
 // covers it, so nothing needs the unpadded spelling. (An earlier revision of
 // this comment claimed the opposite; the constant below has always rejected it
-// — #2867 review, Minor 2.) `[GSD.2] 05:` is therefore NOT a bracket id —
+// — #2867 review, Minor 2.) `[MSD.2] 05:` is therefore NOT a bracket id —
 // which is the point: it is the shape that made the three spellings disagree.
 // Reconciled with BRACKET_CANONICAL_NUMERIC_SOURCE above — the width toDir
 // actually emits (pad2: 2 digits, or 3+ with no leading zero). The earlier
 // `(?:\d{2,}|0)` diverged from it in both directions: it admitted `002`, which
 // the emit validator rejects, and a bare `0` that pad2 never produces. Every
 // bracket-milestone recognizer now derives from this one constant — the section
-// recognizers previously spelled `0*N` or `\d+` and accepted `[GSD.2]`, which
+// recognizers previously spelled `0*N` or `\d+` and accepted `[MSD.2]`, which
 // SCOPED a milestone no phase heading could then resolve into, recreating the
 // on-disk-count fallback this PR exists to remove.
 //
@@ -236,7 +236,7 @@ const BRACKET_ID_SRC = `${BRACKET_PROJECT_CODE_SRC}\\.${BRACKET_MILESTONE_NUMERI
 //
 //   * PINNED, to one already-resolved milestone integer. This owns the pad2
 //     spelling rule as well as the grammar, so "canonical spelling only, not
-//     `0*N`" (the rule that keeps `[GSD.2]` from scoping a milestone no phase
+//     `0*N`" (the rule that keeps `[MSD.2]` from scoping a milestone no phase
 //     heading can resolve into) lives in ONE place instead of being restated
 //     beside every regex. `roadmap-parser`'s bracket-fallback selector and
 //     `state`'s `isMilestoneBounded` both consume this.
@@ -258,7 +258,7 @@ const BRACKET_MILESTONE_INTRO_CAPTURING_SRC =
 // helpers this file owns — isSentinelPhaseId, getMilestoneFromPhaseId,
 // bracketQualifiedKey — match `[A-Z]` case-SENSITIVELY. A lowercase bracket id
 // captured by a reader and handed straight to them silently fails every identity
-// test, which is how `### [gsd.999] 07:` leaked into phase counts as a real
+// test, which is how `### [msd.999] 07:` leaked into phase counts as a real
 // phase. Fold before any identity operation; never fold for display.
 function foldBracketId(bracketId: unknown): string {
   return String(bracketId).toUpperCase();
@@ -268,19 +268,19 @@ function foldBracketId(bracketId: unknown): string {
 // `BRACKET_ID_PREFIX_RE` is applied to an ALREADY-FOLDED string, so it needs no
 // `/i`; the other two see raw dir names and carry it.
 // The milestone field must END at the phase separator. Without the boundary the
-// width alternation matched a PREFIX of a malformed run — `GSD.002-01` matched
+// width alternation matched a PREFIX of a malformed run — `MSD.002-01` matched
 // its leading `00` and read as a sentinel.
 const BRACKET_ID_PREFIX_RE = new RegExp(`^${BRACKET_PROJECT_CODE_SRC}\\.(${BRACKET_MILESTONE_NUMERIC_SRC})(?=-|$)`);
 const BRACKET_DIR_PREFIX_SRC = `${BRACKET_ID_SRC}-`;
 // The trailing `(?=-|$)` is what makes the recognizer and the resolver agree on
-// REJECTED input, not just accepted input. Without it `GSD.02-12A-hotfix`
+// REJECTED input, not just accepted input. Without it `MSD.02-12A-hotfix`
 // resolves to token `12` here while the directory recognizer calls the name
 // malformed — so W005 reports it malformed in the same run that the
 // milestone-complete check treats it as a real phase directory.
 const BRACKET_DIR_TOKEN_RE = new RegExp(`^${BRACKET_DIR_PREFIX_SRC}(\\d+(?:\\.\\d+)?)(?=-|$)`, 'i');
 // Same width rule, same `(?=-|$)` boundary and same single-sub-phase shape as
-// BRACKET_DIR_TOKEN_RE. Without them a qualified query `GSD.02-12` matched the
-// directory `GSD.02-12A-hotfix` — which isPhaseDirName calls malformed — and
+// BRACKET_DIR_TOKEN_RE. Without them a qualified query `MSD.02-12` matched the
+// directory `MSD.02-12A-hotfix` — which isPhaseDirName calls malformed — and
 // phaseTokenMatches returns UNCONDITIONALLY on a qualified hit, so that
 // disagreement would have been final rather than a fall-through.
 const BRACKET_QUALIFIED_KEY_RE = new RegExp(
@@ -324,7 +324,7 @@ const PHASE_HEADING_BASELINE = Object.freeze({
  * `capturing` adds EXACTLY ONE group, at position 1, holding the bracket id —
  * `undefined` whenever a non-bracket alternative matched. Sites that filter
  * sentinels need it: READING-B puts the sentinel milestone in the bracket, so
- * testing the phase token alone is blind to `### [GSD.999] 01:`.
+ * testing the phase token alone is blind to `### [MSD.999] 01:`.
  *
  * Pure: takes the resolved convention, never reads config.
  */
@@ -341,7 +341,7 @@ function phaseHeadingPrefixSrcFor(
   // `[ \t]*` not `\s*`: `\s` spans newlines, so a bracket-terminated heading
   // followed by a blank line and a digit-leading prose line read as one phase.
   // BOTH bracket forms are admitted at both baselines, and both CAPTURE. The
-  // any-bracket base already matches `[GSD.999] Phase 07:` on its own — but
+  // any-bracket base already matches `[MSD.999] Phase 07:` on its own — but
   // through the base alternative, which captures nothing, so the reader saw
   // `bracketId === undefined`, fell back to the legacy leading-integer rule, and
   // counted a labeled icebox heading as a real phase while the label-less form
@@ -458,7 +458,7 @@ function getPhaseDirFromPhaseId(phaseId: unknown, phaseName: string | null | und
 // string-indistinguishable from the plan grammar's trailing tail and would
 // silently break the disk↔identity bijection on read-back).
 type PhaseId = {
-  project: string;     // 'GSD'
+  project: string;     // 'MSD'
   milestone: string;   // '02'  (zero-padded, from the bracket/dir prefix)
   phase: string;       // '05'  (zero-padded)
   subphase?: string;   // '03'  (optional)
@@ -485,8 +485,8 @@ function parsePhaseId(input: string): PhaseId {
     if (disp[4] !== undefined) id.subphase = pad2(disp[4]);
     if (disp[5] !== undefined) id.plan = pad2(disp[5]);
     // Canonicality by construction: re-render the parsed id and require
-    // byte-equality with the input. This rejects unpadded ('[GSD.5] 5'),
-    // over-padded ('[GSD.005] 05'), and multi-space-separated ('[GSD.02]  05')
+    // byte-equality with the input. This rejects unpadded ('[MSD.5] 5'),
+    // over-padded ('[MSD.005] 05'), and multi-space-separated ('[MSD.02]  05')
     // variants uniformly, without special-casing any one of them — the emit
     // path (renderPhaseId) is the single source of truth for "canonical".
     if (renderPhaseId(id) !== str) {
@@ -511,8 +511,8 @@ function parsePhaseId(input: string): PhaseId {
 
     // Canonicality by construction, mirroring the display branch: rebuild the
     // exact dir/token string this id would emit and require it match the
-    // input verbatim. Rejects unpadded milestone/phase ('GSD.2-5') and
-    // unpadded plan tails ('GSD.02-05-1') without special-casing either.
+    // input verbatim. Rejects unpadded milestone/phase ('MSD.2-5') and
+    // unpadded plan tails ('MSD.02-05-1') without special-casing either.
     const sub = id.subphase ? `.${id.subphase}` : '';
     const tailOut = tail === undefined ? '' : tailIsPlan ? `-${pad2(tail)}` : `-${tail}`;
     const canonical = `${id.project}.${id.milestone}-${id.phase}${sub}${tailOut}`;
@@ -622,7 +622,7 @@ function isSentinelPhaseId(phaseId: unknown, convention?: string): boolean {
   // existing reader gains a false positive; the bracket reading is opt-in.
   if (convention === 'bracket') {
     // #612 PR-2: fold before matching. Readers recognize headings under `/i`, so
-    // a lowercase `[gsd.999]` arrives verbatim; the case-sensitive class below
+    // a lowercase `[msd.999]` arrives verbatim; the case-sensitive class below
     // then failed to match and an icebox item counted as a real phase.
     const bracket = foldBracketId(s).match(BRACKET_ID_PREFIX_RE);
     if (bracket) return SENTINEL_RANGES.includes(parseInt(bracket[1], 10));
@@ -666,7 +666,7 @@ function isSentinelPhaseId(phaseId: unknown, convention?: string): boolean {
  * without the convention argument reads only the legacy leading int, while
  * `extractPhaseToken(dirName)` (convention-aware or not) strips the MILESTONE
  * and returns the bare phase token — bracket sentinel-ness lives in the
- * milestone portion (`GSD.999-07-icebox` is icebox because of the 999, not
+ * milestone portion (`MSD.999-07-icebox` is icebox because of the 999, not
  * the 07). This helper reads the milestone directly off the dir name.
  *
  * The bracket branch requires the FULL bracket dir shape — code prefix, dot,
@@ -989,7 +989,7 @@ function extractPhaseToken(dirName: string, convention?: string | null): string 
  * (`BRACKET_DIR_TOKEN_RE` — the one grammar owner, shared with
  * `extractPhaseToken`'s bracket branch), the dir's real phase token is
  * readable and membership is scoped through the identical candidate
- * comparison its legacy twin gets — so `GSD.02-02-two` reads exactly what
+ * comparison its legacy twin gets — so `MSD.02-02-two` reads exactly what
  * `02-two` reads, which is PR-2's core invariant. Convention-less calls,
  * bracket-MALFORMED names (1-digit milestone, letter-suffixed token — the
  * shapes W005 reports), and legacy-shaped dirs inside a bracket repo all
@@ -997,7 +997,7 @@ function extractPhaseToken(dirName: string, convention?: string | null): string 
  *
  * A filename carrying its own bracket-qualified stem is compared on the
  * qualified key — see the branch body. An M-NN-stem artifact name
- * (`02-01-VERIFICATION.md` in `GSD.02-01-one`) is excluded under the bracket
+ * (`02-01-VERIFICATION.md` in `MSD.02-01-one`) is excluded under the bracket
  * convention, deliberately: that is exactly what the legacy twin does with
  * the same file, twin-parity is this PR's contract, and migration-window
  * artifact renaming belongs to the migrator slice per ADR-612 — the trade is
@@ -1010,7 +1010,7 @@ function extractPhaseToken(dirName: string, convention?: string | null): string 
  * accepted in trade for never dropping the phase's own report. Note the
  * bracket family splits across BOTH fail-safes, not just one: a short
  * digit-bearing project code (`A1.02-…`) lands in `firstLetterPrefixed`,
- * but a 3+-letter code (`GSD.02-…`) derives ZERO token segments —
+ * but a 3+-letter code (`MSD.02-…`) derives ZERO token segments —
  * `PROJECT_CODE_PREFIX_CAPTURE_RE_I` strips `{CODE}-`, not `{CODE}.` — so
  * the zero-token fail-safe fires first. A fixer patching only the
  * `firstLetterPrefixed` branch covers neither; the convention gate above
@@ -1066,7 +1066,7 @@ function isPhaseArtifact(fileName: string, phaseDirName: string, convention?: st
       // without this it enters FIX 2's token-less containment and any bracket
       // dir admits it. Compared on the qualified key: the phase's own
       // qualified artifact stays included — the exact key, and the dotted
-      // sub-phase continuation (`GSD.02-05.1-…` is `GSD.02-05`'s own file,
+      // sub-phase continuation (`MSD.02-05.1-…` is `MSD.02-05`'s own file,
       // the same dash-OR-dot rule matchesPhaseTokenCandidates applies; a
       // dash-continuation never reaches this comparison, the phase group's
       // `(?=-|$)` boundary already stopped the key before it) — while a
@@ -1174,8 +1174,8 @@ function matchesPhaseTokenCandidates(fileName: string, rawCandidates: string[]):
  * must never turn a non-empty set into an empty one": if the filter removed
  * every file, return the unfiltered input). It was added to rescue a
  * directory whose basename merely PARSES phase-shaped —
- * `gsd-651-broad-grep-a1b2`, an `mkdtemp`-style fixture name that
- * `extractPhaseToken` reads as project code `gsd` + phase `651` (the capture
+ * `msd-651-broad-grep-a1b2`, an `mkdtemp`-style fixture name that
+ * `extractPhaseToken` reads as project code `msd` + phase `651` (the capture
  * regex is case-INSENSITIVE) — holding only `01-bg-VERIFICATION.md`, which
  * the filter then dropped, yielding an empty set indistinguishable from "no
  * report exists".
@@ -1430,7 +1430,7 @@ function phaseKeyFromToken(token: unknown): string {
  * `"PROJ-5-x"` → `"05"`, `"30.1-follow-up"` → `"30.1"`).
  *
  * #612: `convention` is forwarded to `extractPhaseToken`, which needs that signal
- * to read a bracket directory (`"GSD.02-05-delta"` → `"05"`) — a bracket dir is
+ * to read a bracket directory (`"MSD.02-05-delta"` → `"05"`) — a bracket dir is
  * string-indistinguishable from the legacy letter-prefixed-decimal family, so the
  * extractor refuses to guess. Optional and defaulted-absent, so every pre-#612
  * call site resolves byte-identically to prior behaviour. Without it a bracket dir
@@ -1586,7 +1586,7 @@ const BRANCH_TEMPLATE_EDGE_SEP_RE = /^[-_./]+|[-_./]+$/g;
  * `cmdInitExecutePhase` (src/init.cts) so the two call sites cannot diverge
  * on how an undeliverable `phaseSlug` degrades (they previously each
  * independently substituted the literal word `phase`, producing a
- * non-identifying branch name like `gsd/phase-08-phase` that contradicts an
+ * non-identifying branch name like `msd/phase-08-phase` that contradicts an
  * honestly-reported `phase_slug: null`).
  *
  * `{project}` is deliberately NOT handled here — init.cts substitutes it
@@ -1601,7 +1601,7 @@ const BRANCH_TEMPLATE_EDGE_SEP_RE = /^[-_./]+|[-_./]+$/g;
  * know, where a placeholder reads as a real (but wrong) name. The result is
  * always a syntactically plausible git-ref fragment: no leading, trailing, or
  * doubled separator, for both the shipped default template
- * (`gsd/phase-{phase}-{slug}`) and a differently-shaped custom one (this
+ * (`msd/phase-{phase}-{slug}`) and a differently-shaped custom one (this
  * field is user-configurable per docs/CONFIGURATION.md).
  */
 function renderPhaseBranchName(template: string, phaseNumber: unknown, phaseSlug: unknown): string | null {

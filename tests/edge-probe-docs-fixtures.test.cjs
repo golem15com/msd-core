@@ -1,26 +1,26 @@
 // allow-test-rule: source-text-is-the-product
 // the rendered reference/SPEC/ADR vocab surfaces are the runtime contract; this pins their bijection to the code (docs-parity)
-// Asserts the portable reference doc (gsd-core/references/edge-probe.md) keeps its
+// Asserts the portable reference doc (msd-core/references/edge-probe.md) keeps its
 // worked-example JSON blocks in sync with the source-of-truth fixture files under
-// gsd-core/references/edge-probe-fixtures/. The fixtures are the canonical data; the
+// msd-core/references/edge-probe-fixtures/. The fixtures are the canonical data; the
 // doc embeds copies. Per the CONTRIBUTING.md exception matrix this is `docs-parity`: a
 // reference doc must mirror source-defined data and there is no runtime enumeration API.
 // The comparison is PARSED JSON (deepEqual of JSON.parse on both sides), never a raw-text
 // substring match — so a reformat that preserves the data does not fail, and any semantic
 // drift between doc and fixture does.
 'use strict';
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { scanFencedBlocks } = require('../gsd-core/bin/lib/markdown-sectionizer.cjs');
+const { scanFencedBlocks } = require('../msd-core/bin/lib/markdown-sectionizer.cjs');
 
-const docPath = path.join(__dirname, '..', 'gsd-core', 'references', 'edge-probe.md');
-const fixturesRoot = path.join(__dirname, '..', 'gsd-core', 'references', 'edge-probe-fixtures');
+const docPath = path.join(__dirname, '..', 'msd-core', 'references', 'edge-probe.md');
+const fixturesRoot = path.join(__dirname, '..', 'msd-core', 'references', 'edge-probe-fixtures');
 const adrPath = path.join(__dirname, '..', 'docs', 'adr', '550-spec-phase-probe-contract.md');
-const specTemplatePath = path.join(__dirname, '..', 'gsd-core', 'templates', 'spec.md');
+const specTemplatePath = path.join(__dirname, '..', 'msd-core', 'templates', 'spec.md');
 
 // Extract fenced blocks tagged ```json edge-probe:<dir>/<file> from the doc, keyed by ref.
 // The \n? before the closing fence allows blocks whose closing fence has no preceding newline

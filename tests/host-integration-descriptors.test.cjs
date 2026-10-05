@@ -10,7 +10,7 @@
  * sentinels fail-closed in negotiation (safe documented default, never propagate).
  */
 
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -21,13 +21,13 @@ const {
   negotiateHostCapabilities,
   profileOf,
   shouldFlattenDispatch,
-} = require(path.join(__dirname, '../gsd-core/bin/lib/host-integration.cjs'));
+} = require(path.join(__dirname, '../msd-core/bin/lib/host-integration.cjs'));
 
-const registry = require(path.join(__dirname, '../gsd-core/bin/lib/capability-registry.cjs'));
+const registry = require(path.join(__dirname, '../msd-core/bin/lib/capability-registry.cjs'));
 
 const {
   validateCapability,
-} = require(path.join(__dirname, '../gsd-core/bin/lib/capability-validator.cjs'));
+} = require(path.join(__dirname, '../msd-core/bin/lib/capability-validator.cjs'));
 
 // Folded from tests/fix-2598-opencode-background-dispatch.test.cjs and
 // tests/fix-2603-kimi-code-host-matrix.test.cjs (#3333, test-hygiene backlog).
@@ -557,7 +557,7 @@ describe('#2603: the host-integration matrix documents kimi-code', () => {
       );
     }
 
-    // `builtInSubagents` is a GSD-side list, not a negotiated axis — the matrix
+    // `builtInSubagents` is a MSD-side list, not a negotiated axis — the matrix
     // documents it in prose, not as its own row.
     const dispatchAxes = Object.keys(axes.dispatch).filter((k) => k !== 'builtInSubagents');
     for (const axis of dispatchAxes) {
@@ -632,9 +632,9 @@ describe('#2603: axis values inherited from the Python kimi descriptor are corre
     assert.equal(kimiCodeAxes().dispatch.maxDepth, 'undocumented');
   });
 
-  test('namedDispatch stays false — GSD installs no agent files for this host', () => {
+  test('namedDispatch stays false — MSD installs no agent files for this host', () => {
     // Guard against a well-meaning "the docs say custom agents exist" edit: flipping
-    // this makes resolveDispatchType return `gsd-planner` unchanged, which kimi-code
+    // this makes resolveDispatchType return `msd-planner` unchanged, which kimi-code
     // cannot dispatch (docs/migration/kimi-to-kimi-code.md).
     assert.equal(kimiCodeAxes().dispatch.namedDispatch, false);
   });

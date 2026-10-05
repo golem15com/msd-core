@@ -1,5 +1,5 @@
 'use strict';
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 /**
  * Canary-version-leak lint (DEFECT.CANARY-VERSION-LEAK, CONTEXT.md).
@@ -80,7 +80,7 @@ describe('canary-version-leak lint: the live repo package.json is clean', () => 
 
 describe('canary-version-leak lint: main() end-to-end wiring', () => {
   function writeFixtureRoot(version) {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-canary-lint-e2e-'));
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-canary-lint-e2e-'));
     fs.writeFileSync(path.join(tmpDir, 'package.json'), JSON.stringify({ name: 'fixture', version }), 'utf8');
     return tmpDir;
   }

@@ -7,7 +7,7 @@
   "tier": "full",
   "requires": [],
   "engines": {
-    "gsd": ">=1.6.0"
+    "msd": ">=1.6.0"
   },
   "runtimeCompat": {
     "supported": [
@@ -20,7 +20,7 @@
     "mempalace-capture"
   ],
   "agents": [
-    "gsd-mempalace-curator"
+    "msd-mempalace-curator"
   ],
   "hooks": [],
   "config": {
@@ -37,7 +37,7 @@
         "replace"
       ],
       "default": "augment",
-      "description": "How MemPalace relates to GSD native memory during recall/capture. 'augment' (default): the palace is an additive layer alongside .planning/graphs/ — native memory stays authoritative. 'kg_backend': knowledge-graph queries resolve against the palace's temporal KG as the primary source, with .planning/graphs/ as fallback. 'replace': recall resolves through the palace as the source of truth, native memory as fallback. Every mode stays onError:skip and default-resilient — an unreachable palace degrades to native memory, and GSD keeps writing .planning/graphs/ so no memory is lost. Cross-mode migration of existing .planning/graphs/ into the palace is a separate, not-yet-implemented concern."
+      "description": "How MemPalace relates to MSD native memory during recall/capture. 'augment' (default): the palace is an additive layer alongside .planning/graphs/ — native memory stays authoritative. 'kg_backend': knowledge-graph queries resolve against the palace's temporal KG as the primary source, with .planning/graphs/ as fallback. 'replace': recall resolves through the palace as the source of truth, native memory as fallback. Every mode stays onError:skip and default-resilient — an unreachable palace degrades to native memory, and MSD keeps writing .planning/graphs/ so no memory is lost. Cross-mode migration of existing .planning/graphs/ into the palace is a separate, not-yet-implemented concern."
     },
     "mempalace.wing": {
       "type": "string",
@@ -134,7 +134,7 @@
     {
       "point": "ship:post",
       "ref": {
-        "agent": "gsd-mempalace-curator"
+        "agent": "msd-mempalace-curator"
       },
       "produces": [],
       "consumes": [

@@ -14,7 +14,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 const {
   convertClaudeToOpencodeFrontmatter,
   convertClaudeToKiloFrontmatter,
@@ -28,16 +28,16 @@ const {
 const {
   convertClaudeCommandToOpencodeSkill,
   convertClaudeCommandToKiloSkill,
-} = require('../gsd-core/bin/lib/install-engine.cjs');
+} = require('../msd-core/bin/lib/install-engine.cjs');
 
-// Sample Claude agent frontmatter (matches actual GSD agent format)
+// Sample Claude agent frontmatter (matches actual MSD agent format)
 const SAMPLE_AGENT = `---
-name: gsd-executor
-description: Executes GSD plans with atomic commits
+name: msd-executor
+description: Executes MSD plans with atomic commits
 tools: Read, Write, Edit, Bash, Grep, Glob
 color: yellow
 skills:
-  - gsd-executor-workflow
+  - msd-executor-workflow
 # hooks:
 #   PostToolUse:
 #     - matcher: "Write|Edit"
@@ -47,12 +47,12 @@ skills:
 ---
 
 <role>
-You are a GSD plan executor.
+You are a MSD plan executor.
 </role>`;
 
 // Sample Claude command frontmatter (for comparison — commands work differently)
 const SAMPLE_COMMAND = `---
-name: gsd-execute-phase
+name: msd-execute-phase
 description: Execute all plans in a phase
 allowed-tools:
   - Read
@@ -77,7 +77,7 @@ const flatRuntimeSuites = [
 
 describe('#4482: OpenCode conversion strips Copilot-only runtime notes', () => {
   const convert = (body) => liveConversion.convertClaudeToOpencodeFrontmatter(
-    ['---', 'name: gsd-test', 'description: test', '---', body].join('\n'),
+    ['---', 'name: msd-test', 'description: test', '---', body].join('\n'),
   );
 
   test('removes a Copilot-only note without leaving an empty wrapper', () => {
@@ -132,7 +132,7 @@ describe('#4482: OpenCode conversion strips Copilot-only runtime notes', () => {
     const { cleanup } = require('./helpers.cjs');
     const { configDir, root } = runMinimalInstall({ runtime: 'opencode', scope: 'global' });
     t.after(() => cleanup(root));
-    const installed = fs.readFileSync(path.join(configDir, 'gsd-core', 'workflows', 'mvp-phase.md'), 'utf8');
+    const installed = fs.readFileSync(path.join(configDir, 'msd-core', 'workflows', 'mvp-phase.md'), 'utf8');
     assert.ok(!installed.includes('vscode_askquestions'));
     assert.ok(installed.includes('TEXT_MODE fallback'));
     assert.ok(installed.includes('<runtime_note>'));
@@ -144,7 +144,7 @@ for (const { label, convert, configDir } of flatRuntimeSuites) {
     test('keeps name: field for agents', () => {
       const result = convert(SAMPLE_AGENT, { isAgent: true });
       const frontmatter = result.split('---')[1];
-      assert.ok(frontmatter.includes('name: gsd-executor'), 'name: should be preserved for agents');
+      assert.ok(frontmatter.includes('name: msd-executor'), 'name: should be preserved for agents');
     });
 
     test('does not add model: inherit', () => {
@@ -182,7 +182,7 @@ for (const { label, convert, configDir } of flatRuntimeSuites) {
       const result = convert(SAMPLE_AGENT, { isAgent: true });
       const frontmatter = result.split('---')[1];
       assert.ok(!frontmatter.includes('skills:'), 'skills: should be stripped');
-      assert.ok(!frontmatter.includes('gsd-executor-workflow'), 'skill entries should be stripped');
+      assert.ok(!frontmatter.includes('msd-executor-workflow'), 'skill entries should be stripped');
     });
 
     test('strips color: field', () => {
@@ -201,13 +201,13 @@ for (const { label, convert, configDir } of flatRuntimeSuites) {
     test('keeps description: field', () => {
       const result = convert(SAMPLE_AGENT, { isAgent: true });
       const frontmatter = result.split('---')[1];
-      assert.ok(frontmatter.includes('description: Executes GSD plans'), 'description should be kept');
+      assert.ok(frontmatter.includes('description: Executes MSD plans'), 'description should be kept');
     });
 
     test('preserves body content', () => {
       const result = convert(SAMPLE_AGENT, { isAgent: true });
       assert.ok(result.includes('<role>'), 'body should be preserved');
-      assert.ok(result.includes('You are a GSD plan executor.'), 'body content should be intact');
+      assert.ok(result.includes('You are a MSD plan executor.'), 'body content should be intact');
     });
 
     test('applies body text replacements', () => {
@@ -220,7 +220,7 @@ tools: Read
 Read ~/.claude/agent-memory/ for context.
 Use $HOME/.claude/skills/ for reference.
 Check .claude/skills/ and .claude/agents/ locally.
-Use ./.claude/hooks/gsd-statusline.js during local testing.
+Use ./.claude/hooks/msd-statusline.js during local testing.
 Fallback skills live in .agents/skills/.`;
 
       const result = convert(agentWithClaudePaths, { isAgent: true });
@@ -306,7 +306,7 @@ Fallback skills live in .agents/skills/.`;
 // defined TWICE — once in bin/install.js (the function bound at the top of this
 // file, used by bin/install.js's own legacy install path) and once in
 // src/runtime-artifact-conversion.cts, compiled to
-// gsd-core/bin/lib/runtime-artifact-conversion.cjs (used by
+// msd-core/bin/lib/runtime-artifact-conversion.cjs (used by
 // src/install-engine.cts's newer TS install path, see install-engine.cts ~L871).
 // Both copies are LIVE — neither re-exports the other — so #2093's modelOverride
 // edit had to be applied twice by hand. Source-text identity can't be asserted
@@ -318,7 +318,7 @@ Fallback skills live in .agents/skills/.`;
 // ─────────────────────────────────────────────────────────────────────────────
 describe('convertClaudeToKiloFrontmatter output parity: bin/install.js vs runtime-artifact-conversion.cjs (#2093)', () => {
   const { convertClaudeToKiloFrontmatter: convertViaConversionModule } =
-    require('../gsd-core/bin/lib/runtime-artifact-conversion.cjs');
+    require('../msd-core/bin/lib/runtime-artifact-conversion.cjs');
 
   test('identical output for an agent with a model override', () => {
     const viaInstall = convertClaudeToKiloFrontmatter(SAMPLE_AGENT, { isAgent: true, modelOverride: 'anthropic/claude-sonnet-5' });
@@ -341,7 +341,7 @@ describe('convertClaudeToKiloFrontmatter output parity: bin/install.js vs runtim
 
 describe('convertClaudeToOpencodeFrontmatter output parity: bin/install.js vs runtime-artifact-conversion.cjs (#4482)', () => {
   const { convertClaudeToOpencodeFrontmatter: convertViaConversionModule } =
-    require('../gsd-core/bin/lib/runtime-artifact-conversion.cjs');
+    require('../msd-core/bin/lib/runtime-artifact-conversion.cjs');
   const input = `${SAMPLE_COMMAND}\n\n<runtime_note>\n**Copilot (VS Code):** Use vscode_askquestions.\n</runtime_note>`;
 
   test('published and module converters filter runtime notes identically', () => {
@@ -357,7 +357,7 @@ describe('convertClaudeToOpencodeFrontmatter output parity: bin/install.js vs ru
 // defined TWICE — once in bin/install.js (dead for the live skills-install
 // path; kept for this file's own module-level export/test surface) and once in
 // src/runtime-artifact-conversion.cts, compiled to
-// gsd-core/bin/lib/runtime-artifact-conversion.cjs (used by
+// msd-core/bin/lib/runtime-artifact-conversion.cjs (used by
 // src/install-engine.cts's skills-install path via SKILLS_CONVERTER_REGISTRY,
 // see install-engine.cts ~L754). Both copies are LIVE call surfaces — neither
 // re-exports the other — so #2094's `stage:` emission had to be applied to
@@ -371,25 +371,25 @@ describe('convertClaudeToOpencodeFrontmatter output parity: bin/install.js vs ru
 // ─────────────────────────────────────────────────────────────────────────────
 describe('convertClaudeCommandToTraeSkill output parity: bin/install.js vs runtime-artifact-conversion.cjs (#2094)', () => {
   const { convertClaudeCommandToTraeSkill: convertViaConversionModule } =
-    require('../gsd-core/bin/lib/runtime-artifact-conversion.cjs');
+    require('../msd-core/bin/lib/runtime-artifact-conversion.cjs');
 
   test('identical output for a representative command, including the #2094 stage: field', () => {
-    const viaInstall = convertClaudeCommandToTraeSkill(SAMPLE_COMMAND, 'gsd-execute-phase');
-    const viaModule = convertViaConversionModule(SAMPLE_COMMAND, 'gsd-execute-phase');
+    const viaInstall = convertClaudeCommandToTraeSkill(SAMPLE_COMMAND, 'msd-execute-phase');
+    const viaModule = convertViaConversionModule(SAMPLE_COMMAND, 'msd-execute-phase');
     assert.equal(viaInstall, viaModule, 'bin/install.js and runtime-artifact-conversion.cjs must emit identical command output');
     assert.match(viaInstall, /\nstage: workflow\n/, 'both copies must emit the #2094 stage: field');
   });
 
   test('identical output when the source has no description (falls back to generic description)', () => {
     const noDescriptionCommand = `---
-name: gsd-noop
+name: msd-noop
 allowed-tools:
   - Read
 ---
 
 Do nothing.`;
-    const viaInstall = convertClaudeCommandToTraeSkill(noDescriptionCommand, 'gsd-noop');
-    const viaModule = convertViaConversionModule(noDescriptionCommand, 'gsd-noop');
+    const viaInstall = convertClaudeCommandToTraeSkill(noDescriptionCommand, 'msd-noop');
+    const viaModule = convertViaConversionModule(noDescriptionCommand, 'msd-noop');
     assert.equal(viaInstall, viaModule, 'bin/install.js and runtime-artifact-conversion.cjs must emit identical output when description is absent');
   });
 });
@@ -399,7 +399,7 @@ Do nothing.`;
 // and buildKimiAgentArtifacts are each defined TWICE — once in bin/install.js
 // (dead for the live install path; kept for this file's own module-level
 // export/test surface) and once in src/runtime-artifact-conversion.cts,
-// compiled to gsd-core/bin/lib/runtime-artifact-conversion.cjs (used by
+// compiled to msd-core/bin/lib/runtime-artifact-conversion.cjs (used by
 // src/install-engine.cts's skills-install path via SKILLS_CONVERTER_REGISTRY
 // for skills, and by src/runtime-artifact-layout.cts's kimiAgentsKind for
 // agent YAML — see runtime-artifact-layout.cts ~L268/L289). Both copies are
@@ -416,24 +416,24 @@ describe('convertClaudeCommandToKimiSkill / buildKimiAgentArtifacts output parit
   const {
     convertClaudeCommandToKimiSkill: convertViaConversionModule,
     buildKimiAgentArtifacts: buildViaConversionModule,
-  } = require('../gsd-core/bin/lib/runtime-artifact-conversion.cjs');
+  } = require('../msd-core/bin/lib/runtime-artifact-conversion.cjs');
 
   test('identical skill output for a representative command', () => {
-    const viaInstall = convertClaudeCommandToKimiSkill(SAMPLE_COMMAND, 'gsd-execute-phase');
-    const viaModule = convertViaConversionModule(SAMPLE_COMMAND, 'gsd-execute-phase');
+    const viaInstall = convertClaudeCommandToKimiSkill(SAMPLE_COMMAND, 'msd-execute-phase');
+    const viaModule = convertViaConversionModule(SAMPLE_COMMAND, 'msd-execute-phase');
     assert.equal(viaInstall, viaModule, 'bin/install.js and runtime-artifact-conversion.cjs must emit identical Kimi skill output');
   });
 
   test('identical skill output when the source has no description (falls back to generic description)', () => {
     const noDescriptionCommand = `---
-name: gsd-noop
+name: msd-noop
 allowed-tools:
   - Read
 ---
 
 Do nothing.`;
-    const viaInstall = convertClaudeCommandToKimiSkill(noDescriptionCommand, 'gsd-noop');
-    const viaModule = convertViaConversionModule(noDescriptionCommand, 'gsd-noop');
+    const viaInstall = convertClaudeCommandToKimiSkill(noDescriptionCommand, 'msd-noop');
+    const viaModule = convertViaConversionModule(noDescriptionCommand, 'msd-noop');
     assert.equal(viaInstall, viaModule, 'bin/install.js and runtime-artifact-conversion.cjs must emit identical output when description is absent');
   });
 
@@ -464,13 +464,13 @@ describe('#1394 regression: excludes Skill/SlashCommand from Antigravity frontma
   // validation (tools.N: Invalid tool name) and aborts the entire agent load.
 
   // Antigravity reuses convertAntigravityToolName (it runs on the Gemini backend),
-  // so the exclusion intentionally applies there too. Antigravity surfaces GSD
+  // so the exclusion intentionally applies there too. Antigravity surfaces MSD
   // skills through the skill surface (SKILL.md), not the agent tools: allowlist,
   // so dropping the invalid 'skill' tool name does not remove skill access —
   // this locks that cross-runtime behavior (criterion 4).
   test('Antigravity conversion also excludes Skill/SlashCommand (shared Gemini backend)', () => {
     const input = `---
-name: gsd-planner
+name: msd-planner
 description: Creates executable phase plans.
 tools: Read, Write, Bash, Skill, WebFetch, SlashCommand
 ---
@@ -543,21 +543,21 @@ describe('neutralizeAgentReferences', () => {
 // ─── OpenCode-family skill converters (SKILL.md) — #784 ──────────────────────
 
 const SKILL_SAMPLE_COMMAND = `---
-description: Show available GSD commands and usage guide
+description: Show available MSD commands and usage guide
 argument-hint: "[topic]"
 allowed-tools:
   - Read
   - Bash
 ---
 
-Run \`/gsd:help\` to see the guide. AskUserQuestion when unsure.
+Run \`/msd:help\` to see the guide. AskUserQuestion when unsure.
 `;
 
 const SKILL_BETA_COMMAND = `---
 description: "[BETA] Offload plan phase to the cloud and import back."
 ---
 
-Body for /gsd:ultraplan-phase.
+Body for /msd:ultraplan-phase.
 `;
 
 describe('convertClaudeCommandToOpencodeSkill / convertClaudeCommandToKiloSkill (#784)', () => {
@@ -569,39 +569,39 @@ describe('convertClaudeCommandToOpencodeSkill / convertClaudeCommandToKiloSkill 
   for (const { label, convert } of cases) {
     describe(`${label} skill conversion`, () => {
       test('emits SKILL.md frontmatter with name matching the skill dir', () => {
-        const out = convert(SKILL_SAMPLE_COMMAND, 'gsd-help');
+        const out = convert(SKILL_SAMPLE_COMMAND, 'msd-help');
         assert.ok(out.startsWith('---\n'), 'opens with frontmatter');
-        assert.match(out, /^name: gsd-help$/m, 'name equals the skill name');
+        assert.match(out, /^name: msd-help$/m, 'name equals the skill name');
       });
 
       test('preserves the description from the source command', () => {
-        const out = convert(SKILL_SAMPLE_COMMAND, 'gsd-help');
-        assert.match(out, /^description: "Show available GSD commands and usage guide"$/m);
+        const out = convert(SKILL_SAMPLE_COMMAND, 'msd-help');
+        assert.match(out, /^description: "Show available MSD commands and usage guide"$/m);
       });
 
       test('drops the command tools/permission block (skills inherit perms)', () => {
-        const out = convert(SKILL_SAMPLE_COMMAND, 'gsd-help');
+        const out = convert(SKILL_SAMPLE_COMMAND, 'msd-help');
         const fmEnd = out.indexOf('\n---', 4);
         const fm = out.slice(0, fmEnd);
         assert.ok(!/tools:/.test(fm), 'no tools block in skill frontmatter');
         assert.ok(!/permission:/.test(fm), 'no permission block in skill frontmatter');
       });
 
-      test('rewrites /gsd: colon refs to hyphen form in the body', () => {
-        const out = convert(SKILL_SAMPLE_COMMAND, 'gsd-help');
-        assert.ok(!/\/gsd:/.test(out), 'no /gsd: colon refs remain');
-        assert.match(out, /\/gsd-help/, 'colon ref rewritten to hyphen form');
+      test('rewrites /msd: colon refs to hyphen form in the body', () => {
+        const out = convert(SKILL_SAMPLE_COMMAND, 'msd-help');
+        assert.ok(!/\/msd:/.test(out), 'no /msd: colon refs remain');
+        assert.match(out, /\/msd-help/, 'colon ref rewritten to hyphen form');
       });
 
       test('quotes descriptions with leading YAML flow indicators ([BETA])', () => {
-        const out = convert(SKILL_BETA_COMMAND, 'gsd-ultraplan-phase');
+        const out = convert(SKILL_BETA_COMMAND, 'msd-ultraplan-phase');
         assert.match(out, /^description: "\[BETA\] /m, 'leading [BETA] safely quoted');
       });
 
       test('falls back to a synthetic description when none present', () => {
-        const out = convert('Body only, no frontmatter.', 'gsd-mystery');
-        assert.match(out, /^name: gsd-mystery$/m);
-        assert.match(out, /^description: "Run GSD workflow gsd-mystery\."$/m);
+        const out = convert('Body only, no frontmatter.', 'msd-mystery');
+        assert.match(out, /^name: msd-mystery$/m);
+        assert.match(out, /^description: "Run MSD workflow msd-mystery\."$/m);
       });
     });
   }
@@ -643,11 +643,11 @@ const ROOT = path.join(__dirname, '..');
 
 const {
   resolveRuntimeArtifactLayoutFromRegistry,
-} = require(path.join(ROOT, 'gsd-core', 'bin', 'lib', 'runtime-artifact-layout.cjs'));
+} = require(path.join(ROOT, 'msd-core', 'bin', 'lib', 'runtime-artifact-layout.cjs'));
 
 const {
   cleanupStagedSkills,
-} = require(path.join(ROOT, 'gsd-core', 'bin', 'lib', 'install-profiles.cjs'));
+} = require(path.join(ROOT, 'msd-core', 'bin', 'lib', 'install-profiles.cjs'));
 
 const { cleanup } = require('./helpers.cjs');
 
@@ -660,36 +660,36 @@ const { cleanup } = require('./helpers.cjs');
  * Cursor/Windsurf/Augment/Trae/Codebuddy/Cline conversion strips color field.
  */
 const CLAUDE_AGENT_SOURCE = `---
-name: gsd-planner
-description: A GSD planning agent.
+name: msd-planner
+description: A MSD planning agent.
 tools: Bash, Read, Write
 color: blue
 ---
 
-# GSD Planner
+# MSD Planner
 
-This agent plans GSD phases using ~/.claude/skills.
+This agent plans MSD phases using ~/.claude/skills.
 `;
 
 /**
- * Create a temp agents directory with a .gsd-source marker pointing back to it
+ * Create a temp agents directory with a .msd-source marker pointing back to it
  * (so findAgentsSourceRoot finds the fixture dir, not the real agents/ dir).
- * The .gsd-source convention expects the marker to point at a commands/gsd dir;
+ * The .msd-source convention expects the marker to point at a commands/msd dir;
  * agents/ is resolved as a sibling of commands/. So we set up:
  *   <tmproot>/
- *     commands/gsd/       (empty, satisfies the sibling check)
+ *     commands/msd/       (empty, satisfies the sibling check)
  *     agents/
- *       gsd-planner.md
- *     .gsd-source         <- points to <tmproot>/commands/gsd
+ *       msd-planner.md
+ *     .msd-source         <- points to <tmproot>/commands/msd
  */
 function makeFixtureRoot(agentFiles) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-1173-root-'));
-  const commandsDir = path.join(root, 'commands', 'gsd');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-1173-root-'));
+  const commandsDir = path.join(root, 'commands', 'msd');
   const agentsDir = path.join(root, 'agents');
   fs.mkdirSync(commandsDir, { recursive: true });
   fs.mkdirSync(agentsDir, { recursive: true });
-  // .gsd-source marker must point to commands/gsd so that agentsSourceRoot resolves to agents/
-  fs.writeFileSync(path.join(root, '.gsd-source'), commandsDir + '\n', 'utf8');
+  // .msd-source marker must point to commands/msd so that agentsSourceRoot resolves to agents/
+  fs.writeFileSync(path.join(root, '.msd-source'), commandsDir + '\n', 'utf8');
   for (const { name, content } of agentFiles) {
     fs.writeFileSync(path.join(agentsDir, name), content, 'utf8');
   }
@@ -706,7 +706,7 @@ function makeSyntheticRegistry(converterName) {
               {
                 kind: 'agents',
                 destSubpath: 'agents',
-                prefix: 'gsd-',
+                prefix: 'msd-',
                 nesting: 'flat',
                 recursive: false,
                 converter: converterName,
@@ -724,7 +724,7 @@ function makeSyntheticRegistry(converterName) {
 
 describe('feat-1173: stageAgentsForRuntimeWithConverter', () => {
   test('is exported from install-profiles', () => {
-    const installProfiles = require(path.join(ROOT, 'gsd-core', 'bin', 'lib', 'install-profiles.cjs'));
+    const installProfiles = require(path.join(ROOT, 'msd-core', 'bin', 'lib', 'install-profiles.cjs'));
     assert.strictEqual(
       typeof installProfiles.stageAgentsForRuntimeWithConverter,
       'function',
@@ -733,11 +733,11 @@ describe('feat-1173: stageAgentsForRuntimeWithConverter', () => {
   });
 
   test('applies converter to each staged agent file', (t) => {
-    const { stageAgentsForRuntimeWithConverter } = require(path.join(ROOT, 'gsd-core', 'bin', 'lib', 'install-profiles.cjs'));
+    const { stageAgentsForRuntimeWithConverter } = require(path.join(ROOT, 'msd-core', 'bin', 'lib', 'install-profiles.cjs'));
 
-    const agentsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-1173-agents-'));
-    fs.writeFileSync(path.join(agentsDir, 'gsd-planner.md'), CLAUDE_AGENT_SOURCE, 'utf8');
-    fs.writeFileSync(path.join(agentsDir, 'gsd-executor.md'), CLAUDE_AGENT_SOURCE.replace('gsd-planner', 'gsd-executor'), 'utf8');
+    const agentsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-1173-agents-'));
+    fs.writeFileSync(path.join(agentsDir, 'msd-planner.md'), CLAUDE_AGENT_SOURCE, 'utf8');
+    fs.writeFileSync(path.join(agentsDir, 'msd-executor.md'), CLAUDE_AGENT_SOURCE.replace('msd-planner', 'msd-executor'), 'utf8');
 
     t.after(() => {
       cleanup(agentsDir);
@@ -755,7 +755,7 @@ describe('feat-1173: stageAgentsForRuntimeWithConverter', () => {
 
     assert.strictEqual(calls.length, 2, 'converter called for each agent file');
     const stagedFiles = fs.readdirSync(stagedDir).sort();
-    assert.deepStrictEqual(stagedFiles, ['gsd-executor.md', 'gsd-planner.md']);
+    assert.deepStrictEqual(stagedFiles, ['msd-executor.md', 'msd-planner.md']);
 
     // Converter replaced ~/.claude/ with ~/.copilot/ in all staged files
     for (const file of stagedFiles) {
@@ -766,17 +766,17 @@ describe('feat-1173: stageAgentsForRuntimeWithConverter', () => {
   });
 
   test('non-existent srcAgentsDir returns srcAgentsDir unchanged', () => {
-    const { stageAgentsForRuntimeWithConverter } = require(path.join(ROOT, 'gsd-core', 'bin', 'lib', 'install-profiles.cjs'));
-    const ghost = path.join(os.tmpdir(), 'gsd-1173-no-exist-' + Date.now());
+    const { stageAgentsForRuntimeWithConverter } = require(path.join(ROOT, 'msd-core', 'bin', 'lib', 'install-profiles.cjs'));
+    const ghost = path.join(os.tmpdir(), 'msd-1173-no-exist-' + Date.now());
     const converter = (c) => c;
     const result = stageAgentsForRuntimeWithConverter(ghost, { name: 'full', skills: '*', agents: new Set() }, converter);
     assert.strictEqual(result, ghost, 'must return srcAgentsDir unchanged for non-existent dir');
   });
 
   test('only copies .md files (ignores non-.md)', (t) => {
-    const { stageAgentsForRuntimeWithConverter } = require(path.join(ROOT, 'gsd-core', 'bin', 'lib', 'install-profiles.cjs'));
-    const agentsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-1173-agents-'));
-    fs.writeFileSync(path.join(agentsDir, 'gsd-planner.md'), CLAUDE_AGENT_SOURCE, 'utf8');
+    const { stageAgentsForRuntimeWithConverter } = require(path.join(ROOT, 'msd-core', 'bin', 'lib', 'install-profiles.cjs'));
+    const agentsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-1173-agents-'));
+    fs.writeFileSync(path.join(agentsDir, 'msd-planner.md'), CLAUDE_AGENT_SOURCE, 'utf8');
     fs.writeFileSync(path.join(agentsDir, 'README.txt'), 'not an agent', 'utf8');
 
     t.after(() => {
@@ -788,7 +788,7 @@ describe('feat-1173: stageAgentsForRuntimeWithConverter', () => {
     const resolvedProfile = { name: 'full', skills: '*', agents: new Set() };
     const stagedDir = stageAgentsForRuntimeWithConverter(agentsDir, resolvedProfile, converter);
     const stagedFiles = fs.readdirSync(stagedDir);
-    assert.deepStrictEqual(stagedFiles, ['gsd-planner.md'], 'only .md files should be staged');
+    assert.deepStrictEqual(stagedFiles, ['msd-planner.md'], 'only .md files should be staged');
   });
 });
 
@@ -796,7 +796,7 @@ describe('feat-1173: stageAgentsForRuntimeWithConverter', () => {
 
 describe('feat-1173: dispatchKindEntry agents converter wiring', () => {
   test('agents kind with convertClaudeAgentToCopilotAgent converter applies copilot conversion', (t) => {
-    const fixtureRoot = makeFixtureRoot([{ name: 'gsd-planner.md', content: CLAUDE_AGENT_SOURCE }]);
+    const fixtureRoot = makeFixtureRoot([{ name: 'msd-planner.md', content: CLAUDE_AGENT_SOURCE }]);
     t.after(() => {
       cleanup(fixtureRoot);
       cleanupStagedSkills();
@@ -814,7 +814,7 @@ describe('feat-1173: dispatchKindEntry agents converter wiring', () => {
     const resolvedProfile = { name: 'full', skills: '*', agents: new Set() };
     const stagedDir = agentKind.stage(resolvedProfile);
 
-    const stagedFile = path.join(stagedDir, 'gsd-planner.md');
+    const stagedFile = path.join(stagedDir, 'msd-planner.md');
     assert.ok(fs.existsSync(stagedFile), `staged file must exist: ${stagedFile}`);
 
     const stagedContent = fs.readFileSync(stagedFile, 'utf8');
@@ -829,7 +829,7 @@ describe('feat-1173: dispatchKindEntry agents converter wiring', () => {
   });
 
   test('agents kind with convertClaudeAgentToCodexAgent converter applies codex conversion', (t) => {
-    const fixtureRoot = makeFixtureRoot([{ name: 'gsd-planner.md', content: CLAUDE_AGENT_SOURCE }]);
+    const fixtureRoot = makeFixtureRoot([{ name: 'msd-planner.md', content: CLAUDE_AGENT_SOURCE }]);
     t.after(() => {
       cleanup(fixtureRoot);
       cleanupStagedSkills();
@@ -844,7 +844,7 @@ describe('feat-1173: dispatchKindEntry agents converter wiring', () => {
     const resolvedProfile = { name: 'full', skills: '*', agents: new Set() };
     const stagedDir = agentKind.stage(resolvedProfile);
 
-    const stagedContent = fs.readFileSync(path.join(stagedDir, 'gsd-planner.md'), 'utf8');
+    const stagedContent = fs.readFileSync(path.join(stagedDir, 'msd-planner.md'), 'utf8');
 
     // Codex conversion adds <codex_agent_role> block
     assert.notStrictEqual(stagedContent, CLAUDE_AGENT_SOURCE, 'converter must have transformed the content');
@@ -855,7 +855,7 @@ describe('feat-1173: dispatchKindEntry agents converter wiring', () => {
   });
 
   test('agents kind with convertClaudeAgentToCursorAgent converter applies cursor conversion', (t) => {
-    const fixtureRoot = makeFixtureRoot([{ name: 'gsd-planner.md', content: CLAUDE_AGENT_SOURCE }]);
+    const fixtureRoot = makeFixtureRoot([{ name: 'msd-planner.md', content: CLAUDE_AGENT_SOURCE }]);
     t.after(() => {
       cleanup(fixtureRoot);
       cleanupStagedSkills();
@@ -870,7 +870,7 @@ describe('feat-1173: dispatchKindEntry agents converter wiring', () => {
     const resolvedProfile = { name: 'full', skills: '*', agents: new Set() };
     const stagedDir = agentKind.stage(resolvedProfile);
 
-    const stagedContent = fs.readFileSync(path.join(stagedDir, 'gsd-planner.md'), 'utf8');
+    const stagedContent = fs.readFileSync(path.join(stagedDir, 'msd-planner.md'), 'utf8');
 
     // Cursor conversion strips color field and rewrites ~/.claude/ paths
     assert.notStrictEqual(stagedContent, CLAUDE_AGENT_SOURCE, 'converter must have transformed the content');
@@ -881,7 +881,7 @@ describe('feat-1173: dispatchKindEntry agents converter wiring', () => {
   });
 
   test('agents kind with converter=null still raw-copies (backward compat for claude)', (t) => {
-    const fixtureRoot = makeFixtureRoot([{ name: 'gsd-planner.md', content: CLAUDE_AGENT_SOURCE }]);
+    const fixtureRoot = makeFixtureRoot([{ name: 'msd-planner.md', content: CLAUDE_AGENT_SOURCE }]);
     t.after(() => {
       cleanup(fixtureRoot);
       cleanupStagedSkills();
@@ -898,7 +898,7 @@ describe('feat-1173: dispatchKindEntry agents converter wiring', () => {
 
     // converter=null: stageAgentsForProfile with skills='*' returns srcAgentsDir unchanged
     // (no staging dir is created; the source dir IS the staged dir, a passthrough)
-    const stagedContent = fs.readFileSync(path.join(stagedDir, 'gsd-planner.md'), 'utf8');
+    const stagedContent = fs.readFileSync(path.join(stagedDir, 'msd-planner.md'), 'utf8');
     assert.strictEqual(stagedContent, CLAUDE_AGENT_SOURCE, 'converter=null must raw-copy the agent content');
   });
 
@@ -909,7 +909,7 @@ describe('feat-1173: dispatchKindEntry agents converter wiring', () => {
     // proves the thread is live via a synthetic descriptor — no real runtime
     // declares a converted agents kind yet (declarations deferred to the ADR-1235
     // §0 parity follow-up).
-    const fixtureRoot = makeFixtureRoot([{ name: 'gsd-planner.md', content: CLAUDE_AGENT_SOURCE }]);
+    const fixtureRoot = makeFixtureRoot([{ name: 'msd-planner.md', content: CLAUDE_AGENT_SOURCE }]);
     t.after(() => {
       cleanup(fixtureRoot);
       cleanupStagedSkills();
@@ -918,7 +918,7 @@ describe('feat-1173: dispatchKindEntry agents converter wiring', () => {
     const agentsEntry = {
       kind: 'agents',
       destSubpath: 'agents',
-      prefix: 'gsd-',
+      prefix: 'msd-',
       nesting: 'flat',
       recursive: false,
       converter: 'convertClaudeAgentToCopilotAgent',
@@ -932,7 +932,7 @@ describe('feat-1173: dispatchKindEntry agents converter wiring', () => {
       const layout = resolveRuntimeArtifactLayoutFromRegistry(registry, 'testruntime', fixtureRoot, scope);
       const agentKind = layout.kinds.find((k) => k.kind === 'agents');
       assert.ok(agentKind, `${scope} layout must include an agents kind`);
-      return fs.readFileSync(path.join(agentKind.stage(profile), 'gsd-planner.md'), 'utf8');
+      return fs.readFileSync(path.join(agentKind.stage(profile), 'msd-planner.md'), 'utf8');
     };
 
     const globalOut = stageFor('global');
@@ -949,7 +949,7 @@ describe('feat-1173: dispatchKindEntry agents converter wiring', () => {
 
 describe('feat-1173: real registry claude agents kind has converter=null (backward compat)', () => {
   test('claude local artifacts layout has agents entry with converter=null', () => {
-    const registry = require(path.join(ROOT, 'gsd-core', 'bin', 'lib', 'capability-registry.cjs'));
+    const registry = require(path.join(ROOT, 'msd-core', 'bin', 'lib', 'capability-registry.cjs'));
     const claudeDesc = registry.runtimes?.claude?.runtime?.artifactLayout?.local ?? [];
     const agentsEntry = claudeDesc.find((e) => e.kind === 'agents');
     assert.ok(agentsEntry, 'claude local artifactLayout must have an agents entry');
@@ -988,7 +988,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const fc = require('fast-check');
-const conversion = require('../gsd-core/bin/lib/runtime-artifact-conversion.cjs');
+const conversion = require('../msd-core/bin/lib/runtime-artifact-conversion.cjs');
 
 // ---------------------------------------------------------------------------
 // Unit tests: engine stamps codex-specific defaults into emitted workflows
@@ -996,7 +996,7 @@ const conversion = require('../gsd-core/bin/lib/runtime-artifact-conversion.cjs'
 
 test('codex emit stamps its own runtime default into the runtime-resolution line', () => {
   const line =
-    'RUNTIME=$(gsd_run query config-get runtime --default claude --raw 2>/dev/null || echo "claude")\n';
+    'RUNTIME=$(msd_run query config-get runtime --default claude --raw 2>/dev/null || echo "claude")\n';
   const out = conversion._applyRuntimeRewrites(line, 'codex', '$HOME/.codex/', true, undefined);
   assert.ok(
     out.includes('config-get runtime --default codex --raw'),
@@ -1021,7 +1021,7 @@ test('codex emit leaves workflow.use_worktrees at the true default — isolation
   // Claude Code's isolation="worktree" spawn parameter, so a Codex install that
   // resolved use_worktrees=true would have run unisolated while believing it was
   // isolated. #2584 removed that premise: Codex declares
-  // `dispatch.isolation: orchestrator-worktree`, meaning GSD creates the
+  // `dispatch.isolation: orchestrator-worktree`, meaning MSD creates the
   // worktree itself and spawns `codex exec --cd <worktree>` — supported, not
   // unsafe. Keeping the stamp would resolve USE_WORKTREES=false before
   // dispatch-isolation is consulted, re-deciding isolation by runtime name,
@@ -1029,7 +1029,7 @@ test('codex emit leaves workflow.use_worktrees at the true default — isolation
   // is now held by the isolation gate's fail-closed resolution, not by a
   // name-scoped install-time default.
   const line =
-    'USE_WORKTREES=$(gsd_run query config-get workflow.use_worktrees --raw 2>/dev/null || echo "true")\n';
+    'USE_WORKTREES=$(msd_run query config-get workflow.use_worktrees --raw 2>/dev/null || echo "true")\n';
   const out = conversion._applyRuntimeRewrites(line, 'codex', '$HOME/.codex/', true, undefined);
   assert.strictEqual(
     conversion._negotiatedDispatchIsolation('codex'),
@@ -1047,7 +1047,7 @@ test('claude runtime does NOT rewrite the runtime default — stamping is non-cl
   // #1521 generalizes stamping to ALL non-Claude runtimes. The negative case
   // (no stamping) is now the 'claude' runtime, not other non-Claude runtimes.
   const line =
-    'RUNTIME=$(gsd_run query config-get runtime --default claude --raw 2>/dev/null || echo "claude")\n';
+    'RUNTIME=$(msd_run query config-get runtime --default claude --raw 2>/dev/null || echo "claude")\n';
   const out = conversion._applyRuntimeRewrites(line, 'claude', '$HOME/.claude/', true, undefined);
   assert.ok(
     out.includes('--default claude --raw'),
@@ -1075,14 +1075,14 @@ test('regression: every edited workflow gets codex-stamped (source↔engine pari
   const TRUE_WT = 'config-get workflow.use_worktrees --raw 2>/dev/null || echo "true"';
   const FALSE_WT = 'config-get workflow.use_worktrees --default false --raw 2>/dev/null || echo "false"';
   for (const wf of WORKFLOWS) {
-    const src = fs.readFileSync(path.join(__dirname, '..', 'gsd-core', 'workflows', wf), 'utf8');
+    const src = fs.readFileSync(path.join(__dirname, '..', 'msd-core', 'workflows', wf), 'utf8');
     const out = conversion._applyRuntimeRewrites(src, 'codex', '$HOME/.codex/', true, undefined);
     // No un-stamped claude runtime line may survive codex emit on ANY surface.
     assert.ok(!out.includes(CLAUDE_RUNTIME), `${wf}: residual un-stamped runtime read — engine regex no longer matches source line (parity drift)`);
     // If the source HAS such a read, the codex form must be present.
     if (src.includes(CLAUDE_RUNTIME)) assert.ok(out.includes(CODEX_RUNTIME), `${wf}: runtime read not stamped to codex`);
     // #2652: codex declares orchestrator-worktree, so the use_worktrees read is
-    // left for `gsd_run query dispatch-isolation` to decide at run time — the
+    // left for `msd_run query dispatch-isolation` to decide at run time — the
     // install-time `--default false` stamp would pre-empt that negotiation.
     if (src.includes(TRUE_WT)) {
       assert.ok(out.includes(TRUE_WT), `${wf}: use_worktrees read was stamped away for a runtime that negotiates worktree isolation (#2652)`);
@@ -1100,7 +1100,7 @@ test('property: runtime stamping applies for ALL non-claude runtimes; only claud
   // Use the canonical list from the conversion module to avoid hand-rolled array drift.
   const { NON_CLAUDE_RUNTIMES } = conversion;
   const RUNTIMES = ['claude', ...NON_CLAUDE_RUNTIMES];
-  const line = 'RUNTIME=$(gsd_run query config-get runtime --default claude --raw 2>/dev/null || echo "claude")\n';
+  const line = 'RUNTIME=$(msd_run query config-get runtime --default claude --raw 2>/dev/null || echo "claude")\n';
   fc.assert(fc.property(fc.constantFrom(...RUNTIMES), (rt) => {
     const out = conversion._applyRuntimeRewrites(line, rt, `$HOME/.${rt}/`, true, undefined);
     return rt === 'claude'
@@ -1112,8 +1112,8 @@ test('property: runtime stamping applies for ALL non-claude runtimes; only claud
 test('property: codex stamping is idempotent on resolution lines (#1515)', () => {
   fc.assert(fc.property(fc.constantFrom('runtime', 'use_worktrees'), (which) => {
     const line = which === 'runtime'
-      ? 'RUNTIME=$(gsd_run query config-get runtime --default claude --raw 2>/dev/null || echo "claude")\n'
-      : 'USE_WORKTREES=$(gsd_run query config-get workflow.use_worktrees --raw 2>/dev/null || echo "true")\n';
+      ? 'RUNTIME=$(msd_run query config-get runtime --default claude --raw 2>/dev/null || echo "claude")\n'
+      : 'USE_WORKTREES=$(msd_run query config-get workflow.use_worktrees --raw 2>/dev/null || echo "true")\n';
     const once = conversion._applyRuntimeRewrites(line, 'codex', '$HOME/.codex/', true, undefined);
     const twice = conversion._applyRuntimeRewrites(once, 'codex', '$HOME/.codex/', true, undefined);
     return once === twice;
@@ -1136,7 +1136,7 @@ test('property: codex stamping is idempotent on resolution lines (#1515)', () =>
  * where its negotiated dispatch.isolation is `none`.
  *
  * #1519 (Codex-only fix) was generalized here to ALL non-Claude runtimes on the
- * premise that GSD's worktree isolation was Claude Code's isolation="worktree"
+ * premise that MSD's worktree isolation was Claude Code's isolation="worktree"
  * spawn parameter, which no other runtime honored. #2584 replaced that premise
  * with the negotiated `dispatch.isolation` capability, and #2652 scoped the
  * use_worktrees stamp to match: a host declaring harness-worktree or
@@ -1152,7 +1152,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const fc = require('fast-check');
-const conversion = require('../gsd-core/bin/lib/runtime-artifact-conversion.cjs');
+const conversion = require('../msd-core/bin/lib/runtime-artifact-conversion.cjs');
 
 // #1521: use the canonical list from the conversion module rather than a hand-rolled
 // local array that can drift from the real runtime set.
@@ -1179,7 +1179,7 @@ test('parity: every non-Claude runtime stamps its own runtime default, and use_w
     const isolation = conversion._negotiatedDispatchIsolation(rt);
     for (const wf of WORKFLOWS) {
       const src = fs.readFileSync(
-        path.join(__dirname, '..', 'gsd-core', 'workflows', wf),
+        path.join(__dirname, '..', 'msd-core', 'workflows', wf),
         'utf8',
       );
       const out = conversion._applyRuntimeRewrites(src, rt, `$HOME/.${rt}/`, true, undefined);
@@ -1235,7 +1235,7 @@ test('parity: every non-Claude runtime stamps its own runtime default, and use_w
 
 test('regression #2652: _stampNonClaudeRuntimeDefaults leaves use_worktrees alone for every runtime that negotiates a worktree isolation', () => {
   const line =
-    'USE_WORKTREES=$(gsd_run query config-get workflow.use_worktrees --raw 2>/dev/null || echo "true")\n';
+    'USE_WORKTREES=$(msd_run query config-get workflow.use_worktrees --raw 2>/dev/null || echo "true")\n';
 
   // The set is derived from the registry, not hand-listed, so a newly declared
   // worktree host is covered the moment it lands — the same reason
@@ -1288,7 +1288,7 @@ test('regression #2652: _negotiatedDispatchIsolation fails closed on an undeclar
 
   // A registry-known host whose declared value is the `undocumented` sentinel
   // (or absent) is out of vocabulary and must degrade the same way.
-  const registry = require('../gsd-core/bin/lib/capability-registry.cjs');
+  const registry = require('../msd-core/bin/lib/capability-registry.cjs');
   const undocumented = NON_CLAUDE.filter((rt) => {
     const declared = registry?.runtimes?.[rt]?.runtime?.hostIntegration?.dispatch?.isolation;
     return declared === 'undocumented' || declared == null;
@@ -1303,7 +1303,7 @@ test('regression #2652: _negotiatedDispatchIsolation fails closed on an undeclar
 // #2652 review round-5/6 Major 1 — PARITY with the runtime resolver.
 //
 // `_negotiatedDispatchIsolation` (install time, this module) and
-// `routeDispatchIsolation` (dispatch time, gsd-core/bin/gsd-tools.cjs) are two
+// `routeDispatchIsolation` (dispatch time, msd-core/bin/msd-tools.cjs) are two
 // implementations of ONE rule: what isolation may this host negotiate. They
 // read the same inputs — the capability registry and `resolveOrchestratorExec`
 // — but duplicate the DECISION on top of them, on two surfaces (the install
@@ -1319,8 +1319,8 @@ test('regression #2652: _negotiatedDispatchIsolation fails closed on an undeclar
 // ---------------------------------------------------------------------------
 
 test('regression #2652: _negotiatedDispatchIsolation agrees with the routeDispatchIsolation CLI for every registered runtime', () => {
-  const { runGsdTools, createTempProject, cleanup: cleanupDir } = require('./helpers.cjs');
-  const registry = require('../gsd-core/bin/lib/capability-registry.cjs');
+  const { runMsdTools, createTempProject, cleanup: cleanupDir } = require('./helpers.cjs');
+  const registry = require('../msd-core/bin/lib/capability-registry.cjs');
   const RUNTIME_IDS = Object.keys(registry.runtimes).sort();
 
   // Install time cannot know the worktree a future dispatch will target, so
@@ -1338,17 +1338,17 @@ test('regression #2652: _negotiatedDispatchIsolation agrees with the routeDispat
   //                         stamps `use_worktrees=false` while the workflow gate
   //                         still reports `orchestrator-worktree` — the #2652 split
   //                         brain, in the one shape the target-bound leg cannot see.
-  const PROBE_TARGET = '/gsd-orchestrator-worktree-probe';
+  const PROBE_TARGET = '/msd-orchestrator-worktree-probe';
 
-  const dir = createTempProject('gsd-2652-parity-');
+  const dir = createTempProject('msd-2652-parity-');
   try {
     const disagreements = [];
     const seen = new Set();
     for (const rt of RUNTIME_IDS) {
-      const res = runGsdTools(
+      const res = runMsdTools(
         ['query', 'dispatch-isolation', '--json', '--cwd-target', PROBE_TARGET],
         dir,
-        { GSD_RUNTIME: rt, HOME: dir },
+        { MSD_RUNTIME: rt, HOME: dir },
       );
       assert.equal(res.success, true, `${rt}: dispatch-isolation query failed: ${res.error}`);
       const parsed = JSON.parse(res.output);
@@ -1361,10 +1361,10 @@ test('regression #2652: _negotiatedDispatchIsolation agrees with the routeDispat
         `${rt}: the CLI resolved runtime "${parsed.runtime}" instead — parity would be measured against the wrong host`,
       );
 
-      const gateRes = runGsdTools(
+      const gateRes = runMsdTools(
         ['query', 'dispatch-isolation', '--raw'],
         dir,
-        { GSD_RUNTIME: rt, HOME: dir },
+        { MSD_RUNTIME: rt, HOME: dir },
       );
       assert.equal(gateRes.success, true, `${rt}: no-target dispatch-isolation query failed: ${gateRes.error}`);
       const gateIsolation = gateRes.output.trim();
@@ -1413,7 +1413,7 @@ test('regression #2652: _negotiatedDispatchIsolation agrees with the routeDispat
 
 test('claude runtime leaves runtime default and use_worktrees=true unchanged (#1521)', () => {
   const src = fs.readFileSync(
-    path.join(__dirname, '..', 'gsd-core', 'workflows', 'execute-phase.md'),
+    path.join(__dirname, '..', 'msd-core', 'workflows', 'execute-phase.md'),
     'utf8',
   );
   const out = conversion._applyRuntimeRewrites(src, 'claude', '$HOME/.claude/', true, undefined);
@@ -1439,7 +1439,7 @@ test('claude runtime leaves runtime default and use_worktrees=true unchanged (#1
 
 test('property: _stampNonClaudeRuntimeDefaults stamps each non-claude runtime and leaves claude unchanged (#1521)', () => {
   const line =
-    'RUNTIME=$(gsd_run query config-get runtime --default claude --raw 2>/dev/null || echo "claude")\n';
+    'RUNTIME=$(msd_run query config-get runtime --default claude --raw 2>/dev/null || echo "claude")\n';
   fc.assert(
     fc.property(fc.constantFrom(...NON_CLAUDE, 'claude'), (rt) => {
       const out = conversion._applyRuntimeRewrites(line, rt, `$HOME/.${rt}/`, true, undefined);
@@ -1463,8 +1463,8 @@ test('property: _stampNonClaudeRuntimeDefaults is idempotent (#1521)', () => {
       (rt, which) => {
         const line =
           which === 'runtime'
-            ? 'RUNTIME=$(gsd_run query config-get runtime --default claude --raw 2>/dev/null || echo "claude")\n'
-            : 'USE_WORKTREES=$(gsd_run query config-get workflow.use_worktrees --raw 2>/dev/null || echo "true")\n';
+            ? 'RUNTIME=$(msd_run query config-get runtime --default claude --raw 2>/dev/null || echo "claude")\n'
+            : 'USE_WORKTREES=$(msd_run query config-get workflow.use_worktrees --raw 2>/dev/null || echo "true")\n';
         const once = conversion._applyRuntimeRewrites(line, rt, `$HOME/.${rt}/`, true, undefined);
         const twice = conversion._applyRuntimeRewrites(once, rt, `$HOME/.${rt}/`, true, undefined);
         return once === twice;
@@ -1500,7 +1500,7 @@ test('execute-phase.md, quick.md, and diagnose-issues.md guards are generalized 
   const GUARD_WORKFLOWS = ['quick.md', 'diagnose-issues.md', 'execute-phase.md'];
   for (const wf of GUARD_WORKFLOWS) {
     const src = fs.readFileSync(
-      path.join(__dirname, '..', 'gsd-core', 'workflows', wf),
+      path.join(__dirname, '..', 'msd-core', 'workflows', wf),
       'utf8',
     );
     assert.ok(
@@ -1516,18 +1516,18 @@ test('execute-phase.md, quick.md, and diagnose-issues.md guards are generalized 
   // The two migrated sites must actually negotiate, not merely drop the guard.
   for (const wf of ['quick.md', 'diagnose-issues.md']) {
     const src = fs.readFileSync(
-      path.join(__dirname, '..', 'gsd-core', 'workflows', wf),
+      path.join(__dirname, '..', 'msd-core', 'workflows', wf),
       'utf8',
     );
     assert.ok(
       src.includes('query dispatch-isolation'),
-      `${wf}: must resolve ISOLATION via \`gsd_run query dispatch-isolation\` (#2652)`,
+      `${wf}: must resolve ISOLATION via \`msd_run query dispatch-isolation\` (#2652)`,
     );
   }
 
   // execute-phase.md: the guard must be capability-keyed, with NO runtime name.
   const executePhase = fs.readFileSync(
-    path.join(__dirname, '..', 'gsd-core', 'workflows', 'execute-phase.md'),
+    path.join(__dirname, '..', 'msd-core', 'workflows', 'execute-phase.md'),
     'utf8',
   );
   assert.ok(
@@ -1552,11 +1552,11 @@ test('manager.md and autonomous.md gate run_in_background on FLATTEN=false, not 
   // Reads the raw shipped manager.md/autonomous.md workflow prose directly —
   // the deployed orchestration dispatch gating text IS the runtime contract.
   const manager = fs.readFileSync(
-    path.join(__dirname, '..', 'gsd-core', 'workflows', 'manager.md'),
+    path.join(__dirname, '..', 'msd-core', 'workflows', 'manager.md'),
     'utf8',
   );
   const autonomous = fs.readFileSync(
-    path.join(__dirname, '..', 'gsd-core', 'workflows', 'autonomous.md'),
+    path.join(__dirname, '..', 'msd-core', 'workflows', 'autonomous.md'),
     'utf8',
   );
 
@@ -1591,11 +1591,11 @@ test('manager.md and autonomous.md no longer contain old "not claude" background
   // Reads the raw shipped manager.md/autonomous.md workflow prose directly —
   // the deployed orchestration dispatch gating text IS the runtime contract.
   const manager = fs.readFileSync(
-    path.join(__dirname, '..', 'gsd-core', 'workflows', 'manager.md'),
+    path.join(__dirname, '..', 'msd-core', 'workflows', 'manager.md'),
     'utf8',
   );
   const autonomous = fs.readFileSync(
-    path.join(__dirname, '..', 'gsd-core', 'workflows', 'autonomous.md'),
+    path.join(__dirname, '..', 'msd-core', 'workflows', 'autonomous.md'),
     'utf8',
   );
 
@@ -1622,7 +1622,7 @@ test('manager.md and autonomous.md no longer contain old "not claude" background
 {
   const fs = require('node:fs');
   const path = require('node:path');
-  const conversion = require('../gsd-core/bin/lib/runtime-artifact-conversion.cjs');
+  const conversion = require('../msd-core/bin/lib/runtime-artifact-conversion.cjs');
   const { NON_CLAUDE_RUNTIMES } = conversion;
 
   const RUNTIME_BRANCH_WORKFLOWS = ['settings.md', 'health.md'];
@@ -1640,11 +1640,11 @@ test('manager.md and autonomous.md no longer contain old "not claude" background
   // actually learned, the same shape the execution-side isolation gate uses.
   // Pinned as two invariants rather than one long literal so that reformatting
   // the block does not fail the test while a semantic regression still does.
-  const ISOLATION_LINE = '_INSPECTED_RAW=$(gsd_run query inspect-dispatch-isolation --raw 2>/dev/null)';
+  const ISOLATION_LINE = '_INSPECTED_RAW=$(msd_run query inspect-dispatch-isolation --raw 2>/dev/null)';
   const ISOLATION_RESOLVED_FLAG = 'INSPECTED_RESOLVED';
   const ISOLATION_COLLAPSING_FALLBACK = /inspect-dispatch-isolation --raw 2>\/dev\/null \|\| echo/;
   const readWorkflow = (wf) =>
-    fs.readFileSync(path.join(__dirname, '..', 'gsd-core', 'workflows', wf), 'utf8');
+    fs.readFileSync(path.join(__dirname, '..', 'msd-core', 'workflows', wf), 'utf8');
 
   // Behavioral W025 coverage (#2486 Major 2) executes the shipped block, so it
   // needs a subprocess and a CRLF-safe read. `readFileNormalized` normalizes at
@@ -1658,7 +1658,7 @@ test('manager.md and autonomous.md no longer contain old "not claude" background
   // script, so the harness is written to a file rather than passed as `-c`.
   const { runHook } = require('./helpers/process-seam.cjs');
   const { readFileNormalized, createTempDir, cleanup: cleanupDir } = require('./helpers.cjs');
-  const { scanFencedBlocks } = require('../gsd-core/bin/lib/markdown-sectionizer.cjs');
+  const { scanFencedBlocks } = require('../msd-core/bin/lib/markdown-sectionizer.cjs');
   // Skipped on Windows, where there is no bash. Checked by platform rather than
   // by shelling out to `which`, which is itself non-portable.
   const NO_BASH = process.platform === 'win32';
@@ -1748,10 +1748,10 @@ test('manager.md and autonomous.md no longer contain old "not claude" background
         );
         // #2486 round 4 (B1): the RECORDING resolver is dispatch-only. On
         // current next, `query dispatch-isolation` persists its decision to
-        // .gsd/dispatch-isolation-sentinel.json as an unconditional #3045 side
+        // .msd/dispatch-isolation-sentinel.json as an unconditional #3045 side
         // effect, and the isolation guard hooks hard-fail dispatches that
         // disagree with the recorded sentinel. An inspection surface calling it
-        // would let /gsd:health or /gsd:settings hard-block executor dispatch
+        // would let /msd:health or /msd:settings hard-block executor dispatch
         // for the sentinel's lifetime — across sessions, since the sentinel
         // root resolves linked worktrees to the main checkout.
         assert.ok(
@@ -1785,7 +1785,7 @@ test('manager.md and autonomous.md no longer contain old "not claude" background
         // pre-selection rule would go dead on that runtime.
         const settingsOut = conversion._applyRuntimeRewrites(readWorkflow('settings.md'), rt, `$HOME/.${rt}/`, true, undefined);
         assert.ok(
-          settingsOut.includes('USE_WORKTREES_CURRENT=$(gsd_run query config-get workflow.use_worktrees --raw 2>/dev/null)'),
+          settingsOut.includes('USE_WORKTREES_CURRENT=$(msd_run query config-get workflow.use_worktrees --raw 2>/dev/null)'),
           `${rt}/settings.md: the bare tri-state worktrees read must survive per-runtime stamping byte-identical`,
         );
       }
@@ -1812,11 +1812,11 @@ test('manager.md and autonomous.md no longer contain old "not claude" background
       // "pre-select Leave unchanged only when absent" rule dead there. The bare
       // read signals absence as empty output and matches no stamp pattern.
       assert.ok(
-        src.includes('USE_WORKTREES_CURRENT=$(gsd_run query config-get workflow.use_worktrees --raw 2>/dev/null)'),
+        src.includes('USE_WORKTREES_CURRENT=$(msd_run query config-get workflow.use_worktrees --raw 2>/dev/null)'),
         'settings.md: current worktrees value must use the bare tri-state read (empty = absent)',
       );
       assert.ok(
-        !src.includes(`USE_WORKTREES_CURRENT=$(gsd_run query ${TRUE_WT_LINE})`),
+        !src.includes(`USE_WORKTREES_CURRENT=$(msd_run query ${TRUE_WT_LINE})`),
         'settings.md: the stampable fallback read collapses absent into false on non-Claude emits',
       );
       assert.ok(
@@ -1869,7 +1869,7 @@ test('manager.md and autonomous.md no longer contain old "not claude" background
       // on a stamped emit, wrong on the un-stamped source/Claude emit. Pin the
       // stamp-independent shape settings.md already uses.
       assert.ok(
-        src.includes('USE_WORKTREES=$(gsd_run query config-get workflow.use_worktrees --raw 2>/dev/null)'),
+        src.includes('USE_WORKTREES=$(msd_run query config-get workflow.use_worktrees --raw 2>/dev/null)'),
         'health.md: the W025 worktrees read must be bare — a --default/|| fallback collapses key-absent into explicit-true (#2486 Major 1)',
       );
       assert.ok(
@@ -1886,19 +1886,19 @@ test('manager.md and autonomous.md no longer contain old "not claude" background
     // the SHIPPED block so the predicate is proven by behavior — Major 1 would
     // have been caught by any one of these cases.
     test('W025 fires only on an explicit non-false key under isolation=none (behavioral, #2486 Major 2)', { skip: NO_BASH }, (t) => {
-      const scratch = createTempDir('gsd-w025-');
+      const scratch = createTempDir('msd-w025-');
       t.after(() => cleanupDir(scratch));
       const src = readFileNormalized(
-        path.join(__dirname, '..', 'gsd-core', 'workflows', 'health.md'),
+        path.join(__dirname, '..', 'msd-core', 'workflows', 'health.md'),
       );
       const block = bashBlockContaining(src, 'W025:');
       assert.ok(block, 'health.md: no ```bash block containing the W025 diagnostic');
 
-      /** Run the shipped block with `gsd_run` stubbed to the given answers. */
+      /** Run the shipped block with `msd_run` stubbed to the given answers. */
       const fire = (isolation, worktreesOut) => {
         const harness = [
           'set -u',
-          'gsd_run() {',
+          'msd_run() {',
           '  case "$*" in',
           `    *inspect-dispatch-isolation*) printf '%s' ${JSON.stringify(isolation)} ;;`,
           // Faithful to the real CLI: `config-get` EXITS NON-ZERO for an absent
@@ -1957,10 +1957,10 @@ test('manager.md and autonomous.md no longer contain old "not claude" background
     // to stop reporting a failed query as a capability verdict. This test
     // drives the shipped block twice and fails on the mutation.
     test('W025 distinguishes a declared none from an unresolvable query (behavioral, #2486 Major 3)', { skip: NO_BASH }, (t) => {
-      const scratch = createTempDir('gsd-w025-provenance-');
+      const scratch = createTempDir('msd-w025-provenance-');
       t.after(() => cleanupDir(scratch));
       const src = readFileNormalized(
-        path.join(__dirname, '..', 'gsd-core', 'workflows', 'health.md'),
+        path.join(__dirname, '..', 'msd-core', 'workflows', 'health.md'),
       );
       const block = bashBlockContaining(src, 'W025:');
       assert.ok(block, 'health.md: no ```bash block containing the W025 diagnostic');
@@ -1971,7 +1971,7 @@ test('manager.md and autonomous.md no longer contain old "not claude" background
       const runBlock = (resolves) => {
         const harness = [
           'set -u',
-          'gsd_run() {',
+          'msd_run() {',
           '  case "$*" in',
           resolves
             ? "    *inspect-dispatch-isolation*) printf 'none' ;;"
@@ -2038,7 +2038,7 @@ test('manager.md and autonomous.md no longer contain old "not claude" background
       );
       // Both branches must still route the user to the same repair.
       for (const [name, out] of [['resolved', resolved], ['unresolved', unresolved]]) {
-        assert.match(out, /(?:\/gsd[:-]settings|\$gsd-settings)\b/, `${name}: W025 must name the repair command`);
+        assert.match(out, /(?:\/msd[:-]settings|\$msd-settings)\b/, `${name}: W025 must name the repair command`);
       }
     });
 
@@ -2053,7 +2053,7 @@ test('manager.md and autonomous.md no longer contain old "not claude" background
       // the stale isolation-check naming this guard exists for, so it narrows
       // to the literal config key (`use_worktrees`) the isolation warning is
       // actually about — the real W020 row's text never mentions that key.
-      for (const rel of ['gsd-core/workflows/health.md', 'docs/CONFIGURATION.md', 'gsd-core/references/planning-config.md']) {
+      for (const rel of ['msd-core/workflows/health.md', 'docs/CONFIGURATION.md', 'msd-core/references/planning-config.md']) {
         const text = fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
         assert.ok(text.includes('W025'), `${rel}: must document the worktrees warning as W025`);
         assert.ok(
@@ -2123,7 +2123,7 @@ test('manager.md and autonomous.md no longer contain old "not claude" background
  */
 'use strict';
 
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -2132,7 +2132,7 @@ const fs = require('node:fs');
 
 const REPO_ROOT = path.join(__dirname, '..');
 const pkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf-8'));
-const installPath = path.resolve(REPO_ROOT, pkg.bin['gsd-core']);
+const installPath = path.resolve(REPO_ROOT, pkg.bin['msd-core']);
 const install = require(installPath);
 
 // Build a minimal Claude command source whose description starts with the
@@ -2140,11 +2140,11 @@ const install = require(installPath);
 // any naive single-quoting to also escape correctly — the canonical
 // safe form is `JSON.stringify(...)` (used by yamlQuote).
 const REPORTER_DESCRIPTION =
-  "[BETA] Offload plan phase to Claude Code's ultraplan cloud — drafts remotely while terminal stays free, review in browser with inline comments, import back via /gsd-import. Claude Code only.";
+  "[BETA] Offload plan phase to Claude Code's ultraplan cloud — drafts remotely while terminal stays free, review in browser with inline comments, import back via /msd-import. Claude Code only.";
 
 // Use unquoted description in the source frontmatter — that's exactly the
-// shape that ships in commands/gsd/*.md when authors paste a description
-// without quoting it (see commands/gsd/ultraplan-phase.md). The bug is
+// shape that ships in commands/msd/*.md when authors paste a description
+// without quoting it (see commands/msd/ultraplan-phase.md). The bug is
 // triggered when the converter re-emits this same value to the destination
 // runtime without quoting. `extractFrontmatterField` strips a single outer
 // quote pair but does not unescape internal characters, so quoting the
@@ -2152,7 +2152,7 @@ const REPORTER_DESCRIPTION =
 function buildClaudeCommand(description) {
   return [
     '---',
-    'name: gsd:ultraplan-phase',
+    'name: msd:ultraplan-phase',
     `description: ${description}`,
     'argument-hint: "[phase-number]"',
     'allowed-tools:',
@@ -2168,7 +2168,7 @@ function buildClaudeCommand(description) {
 function buildClaudeAgent(description) {
   return [
     '---',
-    'name: gsd-extract-learnings',
+    'name: msd-extract-learnings',
     `description: ${description}`,
     'tools: Read, Bash',
     '---',
@@ -2237,10 +2237,10 @@ function assertDescriptionRoundTrips(emitted, expected, label) {
 }
 
 const COMMAND_CONVERTERS = [
-  { label: 'convertClaudeCommandToCopilotSkill', fn: (src) => install.convertClaudeCommandToCopilotSkill(src, 'gsd-ultraplan-phase') },
-  { label: 'convertClaudeCommandToAntigravitySkill', fn: (src) => install.convertClaudeCommandToAntigravitySkill(src, 'gsd-ultraplan-phase') },
-  { label: 'convertClaudeCommandToTraeSkill', fn: (src) => install.convertClaudeCommandToTraeSkill(src, 'gsd-ultraplan-phase') },
-  { label: 'convertClaudeCommandToCodebuddySkill', fn: (src) => install.convertClaudeCommandToCodebuddySkill(src, 'gsd-ultraplan-phase') },
+  { label: 'convertClaudeCommandToCopilotSkill', fn: (src) => install.convertClaudeCommandToCopilotSkill(src, 'msd-ultraplan-phase') },
+  { label: 'convertClaudeCommandToAntigravitySkill', fn: (src) => install.convertClaudeCommandToAntigravitySkill(src, 'msd-ultraplan-phase') },
+  { label: 'convertClaudeCommandToTraeSkill', fn: (src) => install.convertClaudeCommandToTraeSkill(src, 'msd-ultraplan-phase') },
+  { label: 'convertClaudeCommandToCodebuddySkill', fn: (src) => install.convertClaudeCommandToCodebuddySkill(src, 'msd-ultraplan-phase') },
 ];
 
 const AGENT_CONVERTERS = [
@@ -2306,15 +2306,15 @@ describe('bug-2876: skill+agent converters emit YAML-quoted description', () => 
 // bin/install.js has its own copy of these converters, but no `isAgent: true`
 // call site: its agents install path runs through the compiled bin/lib module,
 // not through its own copy. The live copy in src/runtime-artifact-conversion.cts
-// (compiled to gsd-core/bin/lib/runtime-artifact-conversion.cjs) is therefore
+// (compiled to msd-core/bin/lib/runtime-artifact-conversion.cjs) is therefore
 // the one the bake actually uses, and the one under test here.
-const liveConversion = require('../gsd-core/bin/lib/runtime-artifact-conversion.cjs');
+const liveConversion = require('../msd-core/bin/lib/runtime-artifact-conversion.cjs');
 
 const OPENCODE_CONVERTERS = [['src (live bake)', liveConversion.convertClaudeToOpencodeFrontmatter]];
 const KILO_CONVERTERS = [['src (live bake)', liveConversion.convertClaudeToKiloFrontmatter]];
 
 describe('#3706: OpenCode agent variant (resolved effort)', () => {
-  const AGENT = ['---', 'name: gsd-executor', 'description: x', 'model: sonnet', '---', '', 'Body.'].join('\n');
+  const AGENT = ['---', 'name: msd-executor', 'description: x', 'model: sonnet', '---', '', 'Body.'].join('\n');
   const hasKey = (out, key) => new RegExp(`^${key}:`, 'm').test(out);
 
   for (const [label, convert] of OPENCODE_CONVERTERS) {
@@ -2369,12 +2369,12 @@ describe('#3706: OpenCode agent variant (resolved effort)', () => {
 // ─── #3706: config-supplied values cannot inject frontmatter keys ────────────
 //
 // `model:` and now `variant:` both interpolate values read from
-// .planning/config.json / ~/.gsd/defaults.json. Raw interpolation let a value
+// .planning/config.json / ~/.msd/defaults.json. Raw interpolation let a value
 // containing a newline inject additional TOP-LEVEL keys — proven by execution
 // during the #3705 security review. The sink predates #3706; this change adds a
 // SECOND write to it, so it is closed here rather than doubled.
 describe('#3706: frontmatter values are escaped, not interpolated raw', () => {
-  const AGENT = ['---', 'name: gsd-executor', 'description: x', '---', '', 'Body.'].join('\n');
+  const AGENT = ['---', 'name: msd-executor', 'description: x', '---', '', 'Body.'].join('\n');
 
   for (const [label, convert] of OPENCODE_CONVERTERS) {
     test(`[${label}] a newline-bearing model value cannot add top-level keys`, () => {
@@ -2407,7 +2407,7 @@ describe('#3706: frontmatter values are escaped, not interpolated raw', () => {
 // this back as the exact string that went in". Each row below is wrong when
 // emitted bare; the last is the control that keeps real installs unchanged.
 describe('#3706: YAML-ambiguous scalars are quoted, not emitted bare', () => {
-  const AGENT = ['---', 'name: gsd-executor', 'description: x', '---', '', 'Body.'].join('\n');
+  const AGENT = ['---', 'name: msd-executor', 'description: x', '---', '', 'Body.'].join('\n');
 
   const QUOTED = [
     // A PARSE ERROR bare, not merely ambiguous: '@' is a YAML reserved
@@ -2461,8 +2461,8 @@ describe('#3706: YAML-ambiguous scalars are quoted, not emitted bare', () => {
 // write because nothing resolved or passed one. A converter-only suite goes green
 // while the value still never arrives, so the resolve→render chain is pinned here.
 describe('#3706: install-time effort resolves and renders for OpenCode', () => {
-  const effortResolver = require('../gsd-core/bin/lib/install-effort-resolver.cjs');
-  const catalog = require('../gsd-core/bin/lib/model-catalog.cjs');
+  const effortResolver = require('../msd-core/bin/lib/install-effort-resolver.cjs');
+  const catalog = require('../msd-core/bin/lib/model-catalog.cjs');
 
   // Exactly the composition the layout performs per agent.
   const thread = (effortCfg, agentName) => {
@@ -2474,12 +2474,12 @@ describe('#3706: install-time effort resolves and renders for OpenCode', () => {
     // The gate. resolveInstallTimeEffort ALWAYS returns a level ('high' from the
     // catalog default) even for a null config, so gating on its return value
     // would stamp `variant:` into every existing OpenCode install.
-    assert.equal(effortResolver.resolveInstallTimeEffort(null, 'gsd-executor'), 'high');
-    assert.equal(thread(null, 'gsd-executor'), null);
+    assert.equal(effortResolver.resolveInstallTimeEffort(null, 'msd-executor'), 'high');
+    assert.equal(thread(null, 'msd-executor'), null);
   });
 
   test('a configured agent override reaches the emitted value', () => {
-    assert.equal(thread({ agent_overrides: { 'gsd-executor': 'xhigh' } }, 'gsd-executor'), 'xhigh');
+    assert.equal(thread({ agent_overrides: { 'msd-executor': 'xhigh' } }, 'msd-executor'), 'xhigh');
   });
 
   test('a configured default reaches an agent with no catalog tier', () => {
@@ -2494,11 +2494,11 @@ describe('#3706: install-time effort resolves and renders for OpenCode', () => {
     // resolver returns it verbatim — the declared render seam is what drops it.
     // Writing `variant: inherit` would name a variant that cannot resolve.
     for (const cfg of [
-      { agent_overrides: { 'gsd-executor': 'inherit' } },
+      { agent_overrides: { 'msd-executor': 'inherit' } },
       { routing_tier_defaults: { light: 'inherit', standard: 'inherit', heavy: 'inherit' } },
     ]) {
-      assert.equal(effortResolver.resolveInstallTimeEffort(cfg, 'gsd-executor'), 'inherit');
-      assert.equal(thread(cfg, 'gsd-executor'), null, `should omit for ${JSON.stringify(cfg)}`);
+      assert.equal(effortResolver.resolveInstallTimeEffort(cfg, 'msd-executor'), 'inherit');
+      assert.equal(thread(cfg, 'msd-executor'), null, `should omit for ${JSON.stringify(cfg)}`);
     }
   });
 
@@ -2508,8 +2508,8 @@ describe('#3706: install-time effort resolves and renders for OpenCode', () => {
     // tier ladder (#3531) answers before effort.default is ever consulted, so
     // `default: 'inherit'` leaves a tiered agent at its tier value. Pinned
     // because a test written against `default` alone would assert nothing.
-    assert.equal(effortResolver.resolveInstallTimeEffort({ default: 'inherit' }, 'gsd-executor'), 'high');
-    assert.equal(thread({ default: 'inherit' }, 'gsd-executor'), 'high');
+    assert.equal(effortResolver.resolveInstallTimeEffort({ default: 'inherit' }, 'msd-executor'), 'high');
+    assert.equal(thread({ default: 'inherit' }, 'msd-executor'), 'high');
   });
 
   test('a level OpenCode does not accept is dropped, not emitted', () => {
@@ -2575,25 +2575,25 @@ describe('#3706: the layout seam actually threads the variant', () => {
   const os = require('node:os');
   const path = require('node:path');
   const { cleanup } = require('./helpers.cjs');
-  const { resolveRuntimeArtifactLayout } = require('../gsd-core/bin/lib/runtime-artifact-layout.cjs');
+  const { resolveRuntimeArtifactLayout } = require('../msd-core/bin/lib/runtime-artifact-layout.cjs');
 
-  // Fixture layout mirrors the .gsd-source marker convention
-  // (findAgentsSourceRoot): the marker at <configDir>/.gsd-source points to
-  // <configDir>/commands/gsd, and agents/ is resolved as its sibling.
+  // Fixture layout mirrors the .msd-source marker convention
+  // (findAgentsSourceRoot): the marker at <configDir>/.msd-source points to
+  // <configDir>/commands/msd, and agents/ is resolved as its sibling.
   function makeConfigDirFixture(agentContent) {
-    const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-3706-seam-configdir-'));
-    const commandsDir = path.join(configDir, 'commands', 'gsd');
+    const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-3706-seam-configdir-'));
+    const commandsDir = path.join(configDir, 'commands', 'msd');
     const agentsDir = path.join(configDir, 'agents');
     fs.mkdirSync(commandsDir, { recursive: true });
     fs.mkdirSync(agentsDir, { recursive: true });
-    fs.writeFileSync(path.join(configDir, '.gsd-source'), commandsDir + '\n', 'utf8');
-    fs.writeFileSync(path.join(commandsDir, 'gsd-help.md'), '# complete marker provider\n', 'utf8');
-    fs.writeFileSync(path.join(agentsDir, 'gsd-executor.md'), agentContent, 'utf8');
+    fs.writeFileSync(path.join(configDir, '.msd-source'), commandsDir + '\n', 'utf8');
+    fs.writeFileSync(path.join(commandsDir, 'msd-help.md'), '# complete marker provider\n', 'utf8');
+    fs.writeFileSync(path.join(agentsDir, 'msd-executor.md'), agentContent, 'utf8');
     return configDir;
   }
 
   function makeProjectRootWithEffort(effort) {
-    const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-3706-seam-project-'));
+    const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-3706-seam-project-'));
     fs.mkdirSync(path.join(projectRoot, '.planning'), { recursive: true });
     fs.writeFileSync(
       path.join(projectRoot, '.planning', 'config.json'),
@@ -2603,12 +2603,12 @@ describe('#3706: the layout seam actually threads the variant', () => {
     return projectRoot;
   }
 
-  // resolveInstallTimeEffort also merges ~/.gsd/defaults.json (os.homedir()),
+  // resolveInstallTimeEffort also merges ~/.msd/defaults.json (os.homedir()),
   // so HOME/USERPROFILE are pinned to an empty temp dir for the duration of
   // each stage() call to keep the assertion hermetic against the real
   // developer machine's home directory.
   function stageWithFakeHome(agentKind, resolvedProfile, agentCtx) {
-    const fakeHome = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-3706-seam-home-'));
+    const fakeHome = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-3706-seam-home-'));
     const realHome = process.env.HOME;
     const realUserProfile = process.env.USERPROFILE;
     process.env.HOME = fakeHome;
@@ -2629,12 +2629,12 @@ describe('#3706: the layout seam actually threads the variant', () => {
     }
   }
 
-  const AGENT_SOURCE = ['---', 'name: gsd-executor', 'description: x', '---', '', 'Body.'].join('\n');
+  const AGENT_SOURCE = ['---', 'name: msd-executor', 'description: x', '---', '', 'Body.'].join('\n');
   const resolvedProfile = { name: 'full', skills: '*', agents: new Set() };
 
   test('a configured effort reaches the real OpenCode agents kind staging output', () => {
     const configDir = makeConfigDirFixture(AGENT_SOURCE);
-    const projectRoot = makeProjectRootWithEffort({ agent_overrides: { 'gsd-executor': 'xhigh' } });
+    const projectRoot = makeProjectRootWithEffort({ agent_overrides: { 'msd-executor': 'xhigh' } });
     try {
       const layout = resolveRuntimeArtifactLayout('opencode', configDir, 'global');
       const agentKind = layout.kinds.find((k) => k.kind === 'agents');
@@ -2642,7 +2642,7 @@ describe('#3706: the layout seam actually threads the variant', () => {
 
       const agentCtx = { runtime: 'opencode', pathPrefix: '', attribution: null, targetDir: projectRoot };
       const stagedDir = stageWithFakeHome(agentKind, resolvedProfile, agentCtx);
-      const stagedContent = fs.readFileSync(path.join(stagedDir, 'gsd-executor.md'), 'utf8');
+      const stagedContent = fs.readFileSync(path.join(stagedDir, 'msd-executor.md'), 'utf8');
       assert.match(stagedContent, /^variant: xhigh$/m, `expected variant: xhigh in staged output:\n${stagedContent}`);
     } finally {
       cleanup(configDir);
@@ -2652,14 +2652,14 @@ describe('#3706: the layout seam actually threads the variant', () => {
 
   test('no effort config at all reaches the real staging output with no variant key', () => {
     const configDir = makeConfigDirFixture(AGENT_SOURCE);
-    const noConfigRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-3706-seam-noconfig-'));
+    const noConfigRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-3706-seam-noconfig-'));
     try {
       const layout = resolveRuntimeArtifactLayout('opencode', configDir, 'global');
       const agentKind = layout.kinds.find((k) => k.kind === 'agents');
 
       const agentCtx = { runtime: 'opencode', pathPrefix: '', attribution: null, targetDir: noConfigRoot };
       const stagedDir = stageWithFakeHome(agentKind, resolvedProfile, agentCtx);
-      const stagedContent = fs.readFileSync(path.join(stagedDir, 'gsd-executor.md'), 'utf8');
+      const stagedContent = fs.readFileSync(path.join(stagedDir, 'msd-executor.md'), 'utf8');
       assert.doesNotMatch(stagedContent, /^variant:/m, `expected no variant key in staged output:\n${stagedContent}`);
     } finally {
       cleanup(configDir);

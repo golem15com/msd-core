@@ -1,6 +1,6 @@
-# OMP (Oh My Pi) as a first-class runtime in gsd-core
+# OMP (Oh My Pi) as a first-class runtime in msd-core
 
-gsd-core does not add `omp` (Oh My Pi) as a first-class runtime: no
+msd-core does not add `omp` (Oh My Pi) as a first-class runtime: no
 `capabilities/omp/capability.json`, no `omp` entry in the runtime registry, no
 `omp` alias canonicalization, and no installer runtime selection for it.
 
@@ -9,7 +9,7 @@ the proposals that have asked for it.
 
 ## Why this is out of scope
 
-- **GSD is not expanding its supported-runtime set.** The long-term direction is
+- **MSD is not expanding its supported-runtime set.** The long-term direction is
   to *reduce* the number of supported runtimes, not grow it, absent funded
   development. Each first-class runtime is a permanent maintenance obligation
   across the registry, installer, artifact conversion, agent discovery, model
@@ -18,14 +18,14 @@ the proposals that have asked for it.
   not control.
 - **Host integration is the supported direction, and it is already available.**
   The Embeddable Orchestration System (ADR-1239) exists precisely so a host can
-  embed GSD and declare its own capabilities, instead of GSD resolving the host
+  embed MSD and declare its own capabilities, instead of MSD resolving the host
   from an in-tree registry. An out-of-tree host plugin needs no runtime
-  descriptor. `GSD_AGENTS_DIR` is a documented Priority-1 override honored for
+  descriptor. `MSD_AGENTS_DIR` is a documented Priority-1 override honored for
   *any* runtime name (`src/agent-install-check.cts`, `getAgentsDir`), so a plugin
   can own its filesystem layout without core knowing the runtime exists.
 - **The ask as filed also carried a defect.** #3037 proposed canonicalizing
   `pi`, `oh-my-pi` and `pi-coding-agent` to `omp`. OMP is a *fork* of pi
-  (pi.dev), and gsd-core already ships a distinct `pi` runtime
+  (pi.dev), and msd-core already ships a distinct `pi` runtime
   ([`capabilities/pi/capability.json`](../capabilities/pi/capability.json), home
   `~/.pi/agent`, tier 2). That alias list would relocate an existing shipped
   runtime's config home rather than add a new one. This is recorded so a future
@@ -38,7 +38,7 @@ This entry denies **in-tree, first-class runtime registration for OMP**. It does
 not deny, and should never be cited against:
 
 - **Shipping an out-of-tree host plugin for OMP, or for any other host.** This
-  is welcome and supported. `gsd-omp` is already listed in
+  is welcome and supported. `msd-omp` is already listed in
   [`docs/registries/eos.json`](../docs/registries/eos.json) and remains listed;
   registry inclusion is explicitly non-endorsement and is unaffected by this
   decision.

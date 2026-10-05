@@ -18,7 +18,7 @@ const { GIT_TIMEOUT_MS } = require('./helpers/timeouts.cjs');
 
 // Lazy-loaded so tests can fail clearly when the export doesn't exist yet.
 function getPruneOrphanedWorktrees() {
-  const { pruneOrphanedWorktrees } = require('../gsd-core/bin/lib/worktree-safety.cjs');
+  const { pruneOrphanedWorktrees } = require('../msd-core/bin/lib/worktree-safety.cjs');
   return pruneOrphanedWorktrees;
 }
 

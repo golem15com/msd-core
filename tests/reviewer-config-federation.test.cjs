@@ -23,13 +23,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 const fc = require('fast-check');
 
-const { createTempProject, createTempDir, cleanup, runGsdTools } = require('./helpers.cjs');
-const configSchema = require('../gsd-core/bin/lib/config-schema.cjs');
-const capValidator = require('../gsd-core/bin/lib/capability-validator.cjs');
-const registry = require('../gsd-core/bin/lib/capability-registry.cjs');
+const { createTempProject, createTempDir, cleanup, runMsdTools } = require('./helpers.cjs');
+const configSchema = require('../msd-core/bin/lib/config-schema.cjs');
+const capValidator = require('../msd-core/bin/lib/capability-validator.cjs');
+const registry = require('../msd-core/bin/lib/capability-registry.cjs');
 const gen = require('../scripts/gen-capability-registry.cjs');
-const configLoader = require('../gsd-core/bin/lib/config-loader.cjs');
-const { REVIEWER_LANES } = require('../gsd-core/bin/lib/review-lane-descriptor.cjs');
+const configLoader = require('../msd-core/bin/lib/config-loader.cjs');
+const { REVIEWER_LANES } = require('../msd-core/bin/lib/review-lane-descriptor.cjs');
 
 /** Keys that moved to a lane capability, with the lane that must own each. */
 const FEDERATED = {
@@ -155,13 +155,13 @@ describe('reviewer config federation — end-to-end through the CLI (#2797)', ()
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
 
-    const set = runGsdTools('config-set review.models.ollama llama3', tmpDir);
+    const set = runMsdTools('config-set review.models.ollama llama3', tmpDir);
     assert.ok(set.success, `config-set must accept the federated key: ${set.error || ''}`);
 
     const cfg = JSON.parse(fs.readFileSync(path.join(tmpDir, '.planning', 'config.json'), 'utf-8'));
     assert.equal(cfg.review?.models?.ollama, 'llama3', 'value must be persisted');
 
-    const get = runGsdTools('query config-get review.models.ollama --raw', tmpDir);
+    const get = runMsdTools('query config-get review.models.ollama --raw', tmpDir);
     assert.ok(get.success, 'config-get must resolve the federated key');
   });
 
@@ -169,7 +169,7 @@ describe('reviewer config federation — end-to-end through the CLI (#2797)', ()
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
 
-    const set = runGsdTools('config-set review.ollama_host http://127.0.0.1:9999', tmpDir);
+    const set = runMsdTools('config-set review.ollama_host http://127.0.0.1:9999', tmpDir);
     assert.ok(set.success, `config-set must accept the federated host key: ${set.error || ''}`);
 
     const cfg = JSON.parse(fs.readFileSync(path.join(tmpDir, '.planning', 'config.json'), 'utf-8'));
@@ -180,7 +180,7 @@ describe('reviewer config federation — end-to-end through the CLI (#2797)', ()
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
 
-    const set = runGsdTools('config-set review.max_prompt_tokens 8000', tmpDir);
+    const set = runMsdTools('config-set review.max_prompt_tokens 8000', tmpDir);
     assert.ok(set.success, `the global budget must stay settable: ${set.error || ''}`);
 
     const cfg = JSON.parse(fs.readFileSync(path.join(tmpDir, '.planning', 'config.json'), 'utf-8'));
@@ -204,7 +204,7 @@ describe('reviewer config federation — end-to-end through the CLI (#2797)', ()
     };
     fs.writeFileSync(cfgPath, JSON.stringify(pre, null, 2));
 
-    const get = runGsdTools('query config-get review.models.ollama --raw', tmpDir);
+    const get = runMsdTools('query config-get review.models.ollama --raw', tmpDir);
     assert.ok(get.success, 'a pre-existing federated value must still resolve');
 
     const after = JSON.parse(fs.readFileSync(cfgPath, 'utf-8'));
@@ -220,7 +220,7 @@ describe('reviewer config federation — end-to-end through the CLI (#2797)', ()
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
 
-    const get = runGsdTools(
+    const get = runMsdTools(
       'query config-get review.max_prompt_tokens_per_reviewer.ollama --raw', tmpDir,
     );
     assert.strictEqual((get.output || '').trim(), '-1',
@@ -234,10 +234,10 @@ describe('reviewer config federation — end-to-end through the CLI (#2797)', ()
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
 
-    const set = runGsdTools('config-set review.max_prompt_tokens_per_reviewer.ollama 0', tmpDir);
+    const set = runMsdTools('config-set review.max_prompt_tokens_per_reviewer.ollama 0', tmpDir);
     assert.ok(set.success, `config-set must accept an explicit 0: ${set.error || ''}`);
 
-    const get = runGsdTools(
+    const get = runMsdTools(
       'query config-get review.max_prompt_tokens_per_reviewer.ollama --raw', tmpDir,
     );
     assert.strictEqual((get.output || '').trim(), '0',
@@ -248,8 +248,8 @@ describe('reviewer config federation — end-to-end through the CLI (#2797)', ()
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
 
-    runGsdTools('config-set review.max_prompt_tokens_per_reviewer.ollama 6000', tmpDir);
-    const get = runGsdTools(
+    runMsdTools('config-set review.max_prompt_tokens_per_reviewer.ollama 6000', tmpDir);
+    const get = runMsdTools(
       'query config-get review.max_prompt_tokens_per_reviewer.ollama --raw', tmpDir,
     );
     assert.strictEqual((get.output || '').trim(), '6000');
@@ -259,7 +259,7 @@ describe('reviewer config federation — end-to-end through the CLI (#2797)', ()
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
 
-    const set = runGsdTools('config-set review.models.__not_a_lane__ x', tmpDir);
+    const set = runMsdTools('config-set review.models.__not_a_lane__ x', tmpDir);
     assert.equal(set.success, false, 'an unknown lane key must be rejected, not silently accepted');
   });
 });
@@ -356,7 +356,7 @@ describe('exclusivity gate sees dynamic patterns (#2797)', () => {
     // federated slice ships green. `loadCentralConfigKeys` reads the same file
     // and throws on the same failure class — the two must not disagree about
     // what a broken manifest means.
-    const dir = createTempDir('gsd-2797-badmanifest-');
+    const dir = createTempDir('msd-2797-badmanifest-');
     t.after(() => cleanup(dir));
 
     const bad = path.join(dir, 'broken.json');
@@ -372,7 +372,7 @@ describe('exclusivity gate sees dynamic patterns (#2797)', () => {
   test('an unreadable manifest path throws rather than returning no patterns', (t) => {
     // A directory where a file is expected yields EISDIR, not ENOENT — the
     // "absent" carve-out must not swallow it.
-    const dir = createTempDir('gsd-2797-dirmanifest-');
+    const dir = createTempDir('msd-2797-dirmanifest-');
     t.after(() => cleanup(dir));
 
     assert.throws(
@@ -385,18 +385,18 @@ describe('exclusivity gate sees dynamic patterns (#2797)', () => {
 // ────────────────────────────────────────────────────────────────────────
 // #3691 — no prompt cap reaches any CLI reviewer lane.
 //
-// Two independent defects, per .gsd/bug/fix-3691-reviewer-prompt-budget/10-diagnosis.md:
+// Two independent defects, per .msd/bug/fix-3691-reviewer-prompt-budget/10-diagnosis.md:
 // (1) every `transport: spawn` lane (claude, coderabbit, antigravity, cursor, gemini,
 //     codex, kimi-code, opencode, qwen) declares `promptBudgetKey: null`, so
-//     `budgetFor` (gsd-core/bin/gsd-tools.cjs) returns null for them unconditionally;
+//     `budgetFor` (msd-core/bin/msd-tools.cjs) returns null for them unconditionally;
 // (2) `review.max_prompt_tokens` is documented and in validKeys but
 //     `config-defaults.manifest.json` has no `review` section, so the resolved
 //     config surface never materializes the key at all — `budgetFor`'s global
 //     fallback is dead code.
 //
 // `budgetFor` is an unexported closure inside `routeReviewLane`
-// (gsd-core/bin/gsd-tools.cjs:1373-1380, confirmed via `module.exports` at
-// gsd-tools.cjs:4410 — it is not there), so there is no in-process seam to call
+// (msd-core/bin/msd-tools.cjs:1373-1380, confirmed via `module.exports` at
+// msd-tools.cjs:4410 — it is not there), so there is no in-process seam to call
 // directly; every row below drives the real `review-lane plan` CLI end-to-end,
 // same idiom as the federation suite above.
 // ────────────────────────────────────────────────────────────────────────
@@ -409,7 +409,7 @@ describe('reviewer prompt budget — #3691 (CLI lanes cannot receive a cap)', ()
   /** Run `review-lane plan --selected <slugs>` and return the parsed plan array. */
   function planLanes(tmpDir, slugs) {
     const runDir = path.join(tmpDir, 'run');
-    const r = runGsdTools(
+    const r = runMsdTools(
       ['review-lane', 'plan', '--selected', slugs.join(','), '--run-dir', runDir, '--repo-root', tmpDir],
       tmpDir,
     );
@@ -534,13 +534,13 @@ describe('reviewer prompt budget — #3691 (CLI lanes cannot receive a cap)', ()
     // error; extending the family to nine more lanes must not loosen that.
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
-    const set = runGsdTools('config-set review.max_prompt_tokens_per_reviewer.not_a_lane 5', tmpDir);
+    const set = runMsdTools('config-set review.max_prompt_tokens_per_reviewer.not_a_lane 5', tmpDir);
     assert.equal(set.success, false, 'an unknown lane slug must still be rejected, not silently accepted');
   });
 
   // ─── property: the budget-resolution contract ──────────────────────────
   //
-  // `budgetFor`'s contract (gsd-core/bin/gsd-tools.cjs:1361-1380): the resolved
+  // `budgetFor`'s contract (msd-core/bin/msd-tools.cjs:1361-1380): the resolved
   // budget is the per-lane value when it is a finite number other than -1;
   // otherwise the global when finite; otherwise null.
   //
@@ -581,7 +581,7 @@ describe('reviewer prompt budget — #3691 (CLI lanes cannot receive a cap)', ()
         try {
           fs.writeFileSync(path.join(tmpDir, '.planning', 'config.json'), JSON.stringify({ review }, null, 2));
           const runDir = path.join(tmpDir, 'run');
-          const r = runGsdTools(
+          const r = runMsdTools(
             ['review-lane', 'plan', '--selected', 'codex', '--run-dir', runDir, '--repo-root', tmpDir],
             tmpDir,
           );
@@ -596,7 +596,7 @@ describe('reviewer prompt budget — #3691 (CLI lanes cannot receive a cap)', ()
           cleanup(tmpDir);
         }
       }),
-      // Bounded low: each run spawns a real gsd-tools child process (plus its own
+      // Bounded low: each run spawns a real msd-tools child process (plus its own
       // nested `query resolve-execution` spawn), so this is deliberately far
       // below the suite's usual 200-run property budget — see the file header
       // note on why the CLI is nonetheless the right seam.

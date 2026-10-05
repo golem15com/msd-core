@@ -1,6 +1,6 @@
 # How to enable UI interaction capture
 
-Let `/gsd-ui-review`'s auditor capture what a page looks like *after* an interaction — a hover
+Let `/msd-ui-review`'s auditor capture what a page looks like *after* an interaction — a hover
 state, a focus ring, an open menu, a filled form's validation state — instead of only the first
 paint, without configuring an MCP server or widening the agent's tool surface.
 
@@ -34,17 +34,17 @@ paint, without configuring an MCP server or widening the agent's tool surface.
 ## Step 1 — Turn the key on
 
 ```bash
-gsd-tools query config-set workflow.ui_interaction_capture true
+msd-tools query config-set workflow.ui_interaction_capture true
 ```
 
 Verify it took:
 
 ```bash
-gsd-tools query config-get workflow.ui_interaction_capture
+msd-tools query config-get workflow.ui_interaction_capture
 # → true
 ```
 
-`/gsd-ui-review` reads the key and passes `interaction_capture: true` in the auditor's
+`/msd-ui-review` reads the key and passes `interaction_capture: true` in the auditor's
 `<config>` block — the auditor itself never reads config.
 
 ---
@@ -52,7 +52,7 @@ gsd-tools query config-get workflow.ui_interaction_capture
 ## Step 2 — Run a review and read the report
 
 ```bash
-/gsd-ui-review 3
+/msd-ui-review 3
 ```
 
 The audit's static captures land where they always did. With the key on and a Chrome
@@ -88,7 +88,7 @@ Experience Design pillar says when its findings are code-derived.
   the three viewport shots; it has `--wait-for-selector`, `--device`, `--color-scheme` and
   cross-engine `-b firefox|webkit`, none of which the CLI driver offers. Firefox and WebKit needs
   stay on Playwright.
-- **It does not touch `gsd-dom-verifier` or `workflow.live_dom_uat`.** That capability drives a
+- **It does not touch `msd-dom-verifier` or `workflow.live_dom_uat`.** That capability drives a
   browser MCP server at execute time; this one drives a CLI from Bash at review time. They are
   independent keys.
 - **It does not share the `chrome-devtools-mcp` browser profile.** The auditor starts the daemon
@@ -105,7 +105,7 @@ Experience Design pillar says when its findings are code-derived.
 ## Turning it back off
 
 ```bash
-gsd-tools query config-set workflow.ui_interaction_capture false
+msd-tools query config-set workflow.ui_interaction_capture false
 ```
 
 The next review runs the Playwright-only path and reports `**Interaction captures:** off`.

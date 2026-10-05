@@ -9,7 +9,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { createStateIO } = require('../gsd-core/bin/lib/state-io.cjs');
+const { createStateIO } = require('../msd-core/bin/lib/state-io.cjs');
 const { createTempDir, cleanup } = require('./helpers.cjs');
 
 test('filesystem stateIO: read/write delegate to fs (today behavior)', () => {

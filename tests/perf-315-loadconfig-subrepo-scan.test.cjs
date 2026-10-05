@@ -28,11 +28,11 @@ const os = require('node:os');
 const { cleanup } = require('./helpers.cjs');
 
 // Import loadConfig directly (sync, no CLI subprocess needed)
-const { loadConfig } = require('../gsd-core/bin/lib/config-loader.cjs');
+const { loadConfig } = require('../msd-core/bin/lib/config-loader.cjs');
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
 
-function createProjectWithSubRepo(prefix = 'gsd-315-test-') {
+function createProjectWithSubRepo(prefix = 'msd-315-test-') {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
 
   // Create a child dir that looks like a subrepo

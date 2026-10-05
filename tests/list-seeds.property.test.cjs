@@ -3,7 +3,7 @@
 /**
  * Property-based tests for the seed-identity derivation behind `list-seeds` (#441).
  *
- * Module: gsd-core/bin/lib/commands.cjs
+ * Module: msd-core/bin/lib/commands.cjs
  * Exported (pure): deriveSeedIdentity(stem, rawFmId) -> { seed_id, slug }
  *
  * The `SEED-NNN-<slug>.md` filename + frontmatter `id:` -> `{ seed_id, slug }`
@@ -21,7 +21,7 @@ const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fc = require('./helpers/fast-check-setup.cjs');
 
-const { deriveSeedIdentity } = require('../gsd-core/bin/lib/commands.cjs');
+const { deriveSeedIdentity } = require('../msd-core/bin/lib/commands.cjs');
 
 // SEED number: 1+ digits, no leading-zero constraint (filenames are zero-padded
 // but the parser is agnostic — \d+ matches either way).

@@ -1,5 +1,5 @@
 'use strict';
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 /**
  * reviewer-lane-declarations.test.cjs — behavioral tests for ADR-2782 Phase 5a
@@ -7,7 +7,7 @@ process.env.GSD_TEST_MODE = '1';
  * manifest data.
  *
  * Implements every row carrying a Test name in
- * `.gsd/phase/chore-2798-declare-reviewer-lanes/50-test-matrix.md` (sections
+ * `.msd/phase/chore-2798-declare-reviewer-lanes/50-test-matrix.md` (sections
  * A-E). See that phase's `40-design.md` for the behavior table the matrix
  * derives from. Test names are copied verbatim from the matrix.
  *
@@ -15,7 +15,7 @@ process.env.GSD_TEST_MODE = '1';
  * `runtime.hostBehaviors.reviewerCli` derived legacy alias. Rows that asserted
  * the alias still contributed a slug are inverted here rather than deleted, so
  * the file keeps a guard against reintroduction. See
- * `.gsd/phase/chore-2801-remove-reviewercli-alias/50-test-matrix.md` rows
+ * `.msd/phase/chore-2801-remove-reviewercli-alias/50-test-matrix.md` rows
  * B1 and C1-C10, P1.
  *
  * THE SINGLE MOST IMPORTANT PROPERTY (matrix "Red-before-green"): the roster is
@@ -63,16 +63,16 @@ const {
 const {
   KEBAB_RE,
   KNOWN_REVIEWER_FIELDS,
-} = require('../gsd-core/bin/lib/capability-validator.cjs');
+} = require('../msd-core/bin/lib/capability-validator.cjs');
 
 const {
   REVIEWER_LANES,
   checkReviewerLaneParity,
-} = require('../gsd-core/bin/lib/review-lane-descriptor.cjs');
+} = require('../msd-core/bin/lib/review-lane-descriptor.cjs');
 
 // Kept as a whole-module reference (rather than only destructuring) so C5 can
 // assert on the module's OWN export surface, not just the names we happen to use.
-const reviewerSelectionModule = require('../gsd-core/bin/lib/review-reviewer-selection.cjs');
+const reviewerSelectionModule = require('../msd-core/bin/lib/review-reviewer-selection.cjs');
 const {
   KNOWN_REVIEWER_SLUGS,
   deriveReviewerSlugs,
@@ -81,7 +81,7 @@ const {
 
 // Generated registry (ADR-894) — `.capabilities` is keyed by capability id;
 // each value is the whole manifest object, exactly as loaded from disk.
-const capabilityRegistry = require('../gsd-core/bin/lib/capability-registry.cjs');
+const capabilityRegistry = require('../msd-core/bin/lib/capability-registry.cjs');
 
 const ROOT = path.join(__dirname, '..');
 
@@ -526,7 +526,7 @@ describe('C. Roster derivation — src/review-reviewer-selection.cts', () => {
 describe('D. Cross-phase invariants that must not regress', () => {
   test('phase1ParityAssertionStillHolds', () => {
     const workflowText = fs
-      .readFileSync(path.join(ROOT, 'gsd-core', 'workflows', 'review.md'), 'utf-8')
+      .readFileSync(path.join(ROOT, 'msd-core', 'workflows', 'review.md'), 'utf-8')
       .replace(/\r\n/g, '\n');
     const registry = [...SHIPPED.capMap.values()]
       .map((c) => c && c.reviewer && c.reviewer.slug)

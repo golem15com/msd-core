@@ -4,9 +4,9 @@
  * quick-batch.property.test.cjs — Property-based tests for quick-batch core
  * primitives (#3675, epic #3344, ADR-1239 "Quick-batch binding").
  *
- * Module: gsd-core/bin/lib/quick-batch.cjs (compiled from src/quick-batch.cts)
+ * Module: msd-core/bin/lib/quick-batch.cjs (compiled from src/quick-batch.cts)
  *
- * Test matrix rows covered (`.gsd/phase/feat-3675-quick-batch-core-primitives/50-test-matrix.md`):
+ * Test matrix rows covered (`.msd/phase/feat-3675-quick-batch-core-primitives/50-test-matrix.md`):
  *   parser — parseTaskList round-trips any valid bulleted task list (CLAUDE.md
  *            "Property-Based Testing: Parsers... must include at least one
  *            fast-check property test")
@@ -35,7 +35,7 @@ const {
   resumeBatch,
   completeQuickItem,
   updateBatchItems,
-} = require('../gsd-core/bin/lib/quick-batch.cjs');
+} = require('../msd-core/bin/lib/quick-batch.cjs');
 const { makeFakeClock } = require('./helpers/clock.cjs');
 const { cleanup } = require('./helpers.cjs');
 

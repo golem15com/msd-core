@@ -4,7 +4,7 @@ title: Statistics Dashboard
 group: Utility Features
 ---
 
-**Command:** `/gsd-stats`
+**Command:** `/msd-stats`
 
 **Purpose:** Display project metrics — phases, plans, requirements, git history, and timeline.
 

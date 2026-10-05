@@ -2,7 +2,7 @@
  * Active Workstream Pointer Store Module
  *
  * Owns active workstream source precedence, session identity, and pointer IO:
- * CLI --ws > GSD_WORKSTREAM env > stored active workstream pointer.
+ * CLI --ws > MSD_WORKSTREAM env > stored active workstream pointer.
  *
  * ADR-457 build-at-publish: the hand-written bin/lib/active-workstream-store.cjs
  * collapsed to a TypeScript source of truth. Behaviour is preserved
@@ -17,7 +17,7 @@ import { probeTty, platformWriteSync, platformReadSync, platformEnsureDir } from
 import { isValidActiveWorkstreamName } from './workstream-name-policy.cjs';
 
 const WORKSTREAM_SESSION_ENV_KEYS: ReadonlyArray<string> = [
-  'GSD_SESSION_KEY',
+  'MSD_SESSION_KEY',
   'CODEX_THREAD_ID',
   'CLAUDE_SESSION_ID',
   // #3557 — Claude Code (≥ 2.1.132) exports its session id to Bash-tool
@@ -95,7 +95,7 @@ function getWorkstreamSessionKey(): string | null {
   // (core-utils.cts), the canonical slug formula — deliberately, not a
   // consolidation gap. The text slugified here is never caller-supplied: it
   // is always one of the fixed ASCII WORKSTREAM_SESSION_ENV_KEYS identifier
-  // names above (e.g. "GSD_SESSION_KEY"), which already agree with the
+  // names above (e.g. "MSD_SESSION_KEY"), which already agree with the
   // canonical's output byte-for-byte on this restricted input domain (no
   // unicode, no length anywhere near the 60-char truncation boundary) — so
   // delegating would add a require() edge for zero behavioral change.
@@ -130,7 +130,7 @@ function getSessionScopedWorkstreamFile(cwd: string, fixedSessionKey?: string | 
     .digest('hex')
     .slice(0, 16);
 
-  const dirPath = path.join(os.tmpdir(), 'gsd-workstream-sessions', projectId);
+  const dirPath = path.join(os.tmpdir(), 'msd-workstream-sessions', projectId);
   return {
     sessionKey,
     dirPath,
@@ -466,8 +466,8 @@ function resolveActiveWorkstream(
   if (parsed.value) {
     ws = parsed.value;
     source = parsed.source ?? 'cli';
-  } else if (env && typeof env['GSD_WORKSTREAM'] === 'string' && env['GSD_WORKSTREAM'].trim()) {
-    ws = env['GSD_WORKSTREAM'].trim();
+  } else if (env && typeof env['MSD_WORKSTREAM'] === 'string' && env['MSD_WORKSTREAM'].trim()) {
+    ws = env['MSD_WORKSTREAM'].trim();
     source = 'env';
   } else {
     ws = getStored(cwd) || null;
@@ -490,7 +490,7 @@ function applyResolvedWorkstreamEnv(
   env: NodeJS.ProcessEnv = process.env
 ): void {
   if (!resolution || !resolution.ws) return;
-  env['GSD_WORKSTREAM'] = resolution.ws;
+  env['MSD_WORKSTREAM'] = resolution.ws;
 }
 
 export = {

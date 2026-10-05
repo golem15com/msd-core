@@ -23,7 +23,7 @@
  *
  * ## What this scans
  *
- * Every fenced ```bash / ```sh code block in `gsd-core/workflows/*.md`,
+ * Every fenced ```bash / ```sh code block in `msd-core/workflows/*.md`,
  * `agents/*.md`, and `commands/**\/*.md`. Within each block, flags a
  * `grep "^key:"` / `grep '^key:'` invocation that:
  *   - is NOT preceded (earlier in the SAME block) by a frontmatter-scoping
@@ -50,7 +50,7 @@ const path = require('path');
 const { ExitError, runMain } = require('./lib/cli-exit.cjs');
 
 const ROOT = path.join(__dirname, '..');
-const DEFAULT_ROOTS = ['gsd-core/workflows', 'agents', 'commands'];
+const DEFAULT_ROOTS = ['msd-core/workflows', 'agents', 'commands'];
 
 const FENCE_RE = /^```(bash|sh)\s*$/;
 const FENCE_END_RE = /^```\s*$/;
@@ -213,7 +213,7 @@ function scan(roots = DEFAULT_ROOTS) {
 }
 
 function main() {
-  const rootsEnv = process.env.GSD_LINT_FRONTMATTER_SCALAR_ROOTS;
+  const rootsEnv = process.env.MSD_LINT_FRONTMATTER_SCALAR_ROOTS;
   const roots = rootsEnv ? rootsEnv.split(path.delimiter).filter(Boolean) : DEFAULT_ROOTS;
   const offenders = scan(roots);
   if (offenders.length > 0) {

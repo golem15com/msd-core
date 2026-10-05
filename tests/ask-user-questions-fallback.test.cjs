@@ -25,7 +25,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
-const WORKFLOWS_DIR = path.join(ROOT, 'gsd-core', 'workflows');
+const WORKFLOWS_DIR = path.join(ROOT, 'msd-core', 'workflows');
 
 /**
  * Return true if the file content contains a TEXT_MODE / text_mode fallback
@@ -81,7 +81,7 @@ describe('AskUserQuestion text-mode fallback (#2012)', () => {
         '  number.',
         '',
         'Workflows missing the fallback:',
-        ...violations.map(v => '  gsd-core/workflows/' + v),
+        ...violations.map(v => '  msd-core/workflows/' + v),
       ].join('\n')
     );
   });
@@ -105,7 +105,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const ROOT = path.join(__dirname, '..', 'gsd-core', 'workflows');
+const ROOT = path.join(__dirname, '..', 'msd-core', 'workflows');
 const ASK_USER_QUESTION_OPTION_CAP = 4;
 
 function walkMarkdownFiles(dir, out = []) {
@@ -206,7 +206,7 @@ describe('bug #17: AskUserQuestion options arrays respect runtime cap', () => {
 {
   const { describe: __autoDescribe, test: __autoTest } = require('node:test');
   __autoDescribe('artifact-exists prompts resolve under --auto (#4776)', () => {
-    const WF = path.join(__dirname, '..', 'gsd-core', 'workflows');
+    const WF = path.join(__dirname, '..', 'msd-core', 'workflows');
 
     /**
      * The decision points this issue covers. Each names the heading (or, for

@@ -5,16 +5,16 @@
  * directions (#2872, ADR-2866 Phase 3, suite `unit` + suite `install`).
  *
  * Seams:
- *   - gsd-core/bin/lib/installer-migrations.cjs -> readInstallManifest (read path)
+ *   - msd-core/bin/lib/installer-migrations.cjs -> readInstallManifest (read path)
  *   - bin/install.js -> writeManifest(configDir, runtime, { mode, scope }) (write path)
  *
  * Covers rows R1-R21 (read path, section 2) and W1-W9 (write path, section 1)
- * of `.gsd/phase/feat-2872-manifest-scope-runtime/50-test-matrix.md`. The
+ * of `.msd/phase/feat-2872-manifest-scope-runtime/50-test-matrix.md`. The
  * resolver (S1-S21) and the stem bijection (B1-B8) belong to a different test
  * file entirely and are deliberately NOT covered here.
  *
  * Both the writer and the reader are asserted in this ONE file, side by side,
- * because they share a single on-disk format (`gsd-file-manifest.json`):
+ * because they share a single on-disk format (`msd-file-manifest.json`):
  * `writeManifest` produces it, `readInstallManifest` consumes it, and there
  * is no independent schema authority arbitrating between them other than
  * this test file. Splitting the two across files would let a writer/reader
@@ -53,10 +53,10 @@ const crypto = require('node:crypto');
 
 const { createTempDir, cleanup } = require('./helpers.cjs');
 
-const { MANIFEST_SCHEMA_VERSION, readInstallManifest } = require('../gsd-core/bin/lib/installer-migrations.cjs');
+const { MANIFEST_SCHEMA_VERSION, readInstallManifest } = require('../msd-core/bin/lib/installer-migrations.cjs');
 const { writeManifest } = require('../bin/install.js');
 
-const MANIFEST_NAME = 'gsd-file-manifest.json';
+const MANIFEST_NAME = 'msd-file-manifest.json';
 
 function writeRawManifest(dir, content) {
   fs.writeFileSync(path.join(dir, MANIFEST_NAME), content, 'utf8');
@@ -78,7 +78,7 @@ describe('readInstallManifest — manifest schema (#2872 R1-R21)', () => {
   let dir;
 
   beforeEach(() => {
-    dir = createTempDir('gsd-manifest-schema-');
+    dir = createTempDir('msd-manifest-schema-');
   });
 
   afterEach(() => {
@@ -108,7 +108,7 @@ describe('readInstallManifest — manifest schema (#2872 R1-R21)', () => {
       version: '1.49.0',
       timestamp: '2026-05-10T00:00:00.000Z',
       mode: 'full',
-      files: { 'gsd-core/hooks/dist/gsd-check-update.js': 'deadbeef' },
+      files: { 'msd-core/hooks/dist/msd-check-update.js': 'deadbeef' },
     };
     writeJsonManifest(dir, v1);
 
@@ -135,7 +135,7 @@ describe('readInstallManifest — manifest schema (#2872 R1-R21)', () => {
       mode: 'full',
       runtime: 'claude',
       scope: 'local',
-      files: { 'agents/gsd-planner.md': 'abc123' },
+      files: { 'agents/msd-planner.md': 'abc123' },
     });
 
     const result = readInstallManifest(dir);
@@ -193,8 +193,8 @@ describe('readInstallManifest — manifest schema (#2872 R1-R21)', () => {
   // R6 (paired assertion) — an explicit manifestVersion:1 is indistinguishable
   // from one with the key entirely absent.
   test('R6: an explicit manifestVersion 1 matches an implicit one', (t) => {
-    const explicitDir = createTempDir('gsd-manifest-schema-explicit-');
-    const implicitDir = createTempDir('gsd-manifest-schema-implicit-');
+    const explicitDir = createTempDir('msd-manifest-schema-explicit-');
+    const implicitDir = createTempDir('msd-manifest-schema-implicit-');
     t.after(() => cleanup(explicitDir));
     t.after(() => cleanup(implicitDir));
     const base = { version: '1.50.0', timestamp: '2026-05-11T00:00:00.000Z', mode: 'full', files: {} };
@@ -352,8 +352,8 @@ describe('readInstallManifest — manifest schema (#2872 R1-R21)', () => {
 
   // R19 — CRLF line endings inside the JSON text must not change the parse.
   test('R19: CRLF line endings do not change the parse', (t) => {
-    const lfDir = createTempDir('gsd-manifest-schema-lf-');
-    const crlfDir = createTempDir('gsd-manifest-schema-crlf-');
+    const lfDir = createTempDir('msd-manifest-schema-lf-');
+    const crlfDir = createTempDir('msd-manifest-schema-crlf-');
     t.after(() => cleanup(lfDir));
     t.after(() => cleanup(crlfDir));
     const lfJson = [
@@ -364,7 +364,7 @@ describe('readInstallManifest — manifest schema (#2872 R1-R21)', () => {
       '  "mode": "full",',
       '  "runtime": "claude",',
       '  "scope": "local",',
-      '  "files": { "agents/gsd-planner.md": "abc123" }',
+      '  "files": { "agents/msd-planner.md": "abc123" }',
       '}',
       '',
     ].join('\n');
@@ -409,9 +409,9 @@ describe('readInstallManifest — manifest schema (#2872 R1-R21)', () => {
   // the pre-#2872 reader produced for that input.
   test('R21 (independence): existing callers see an unchanged files map', () => {
     const files = {
-      'gsd-core/hooks/dist/gsd-check-update.js': 'aaa111',
-      'agents/gsd-planner.md': 'bbb222',
-      'skills/gsd-plan-phase/SKILL.md': 'ccc333',
+      'msd-core/hooks/dist/msd-check-update.js': 'aaa111',
+      'agents/msd-planner.md': 'bbb222',
+      'skills/msd-plan-phase/SKILL.md': 'ccc333',
     };
     writeJsonManifest(dir, {
       version: '1.49.0',
@@ -540,7 +540,7 @@ describe('writeManifest — scope + runtime recording (#2872 W1-W9)', () => {
   let dir;
 
   beforeEach(() => {
-    dir = createTempDir('gsd-write-manifest-');
+    dir = createTempDir('msd-write-manifest-');
   });
 
   afterEach(() => {
@@ -578,10 +578,10 @@ describe('writeManifest — scope + runtime recording (#2872 W1-W9)', () => {
   // W4 — an install over a pre-existing v1 manifest rebuilds it whole, as v2,
   // with `files` still reflecting what's actually on disk (not wiped).
   test('an install over a v1 manifest rewrites it as v2', () => {
-    const gsdCoreDir = path.join(dir, 'gsd-core');
-    fs.mkdirSync(gsdCoreDir, { recursive: true });
+    const msdCoreDir = path.join(dir, 'msd-core');
+    fs.mkdirSync(msdCoreDir, { recursive: true });
     const trackedContent = 'console.log("hook");\n';
-    fs.writeFileSync(path.join(gsdCoreDir, 'gsd-check-update.js'), trackedContent);
+    fs.writeFileSync(path.join(msdCoreDir, 'msd-check-update.js'), trackedContent);
     fs.writeFileSync(
       path.join(dir, MANIFEST_NAME),
       JSON.stringify({
@@ -600,7 +600,7 @@ describe('writeManifest — scope + runtime recording (#2872 W1-W9)', () => {
     assert.strictEqual(manifest.scope, 'global');
     // `files` reflects what's actually on disk now, not the stale v1 entry.
     assert.strictEqual(
-      manifest.files['gsd-core/gsd-check-update.js'],
+      manifest.files['msd-core/msd-check-update.js'],
       sha256(trackedContent),
     );
     assert.strictEqual(manifest.files['some/stale/path.md'], undefined);
@@ -674,7 +674,7 @@ describe('writeManifest — scope + runtime recording (#2872 W1-W9)', () => {
 
   // W10 (parity) — the divergence guard this repo requires when two surfaces
   // share a constant: `writeManifest` (bin/install.js) and
-  // `readInstallManifest` (gsd-core/bin/lib/installer-migrations.cjs) must
+  // `readInstallManifest` (msd-core/bin/lib/installer-migrations.cjs) must
   // agree on the manifest schema version via the SAME owned constant, never
   // two independent literals that can drift apart (the "generative fix
   // divergence" class). This fails if either side is changed alone.

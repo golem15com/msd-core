@@ -3,19 +3,19 @@
  *
  * A minimal stdio JSON-RPC 2.0 server exposing two of the six interface points
  * so any MCP-consuming host (Claude/Codex/OpenCode/VS Code/Gemini/Cursor/Cline/
- * Hermes) can drive GSD with NO bespoke plugin:
+ * Hermes) can drive MSD with NO bespoke plugin:
  *
- *   - point 1 (command): tool `gsd_invoke_command` → `dispatchGsdCommand`
+ *   - point 1 (command): tool `msd_invoke_command` → `dispatchMsdCommand`
  *     (src/shell-command-projection.cts), a bounded subprocess-shim to
- *     gsd-tools.cjs. #2102 Stage 2: `commandRoutingHub.createHub()` called
+ *     msd-tools.cjs. #2102 Stage 2: `commandRoutingHub.createHub()` called
  *     with no args here always hit `if(!_cjsRegistry) return
  *     makeUnknownCommand()` — every dispatch was UnknownCommand. No
- *     fully-populated hub factory exists anywhere in gsd-core (every
+ *     fully-populated hub factory exists anywhere in msd-core (every
  *     createHub() caller builds a single-family hub for its own narrow
  *     purpose), so the fix routes through the SAME shared dispatch helper
- *     the pi extension uses (pi/gsd.cjs), mirroring the SUBPROCESS-REUSE
+ *     the pi extension uses (pi/msd.cjs), mirroring the SUBPROCESS-REUSE
  *     precedent already established for the OpenCode/Kilo hook bridge.
- *   - point 5 (state IO): tools `gsd_read_state` / `gsd_write_state` → the
+ *   - point 5 (state IO): tools `msd_read_state` / `msd_write_state` → the
  *     Phase 3 `stateIO` seam (src/state-io.cts, filesystem default).
  *
  * No new runtime dependency — the JSON-RPC stdio loop is hand-rolled (the repo
@@ -32,7 +32,7 @@
 import stateIo = require('./state-io.cjs');
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 import shellCommandProjection = require('./shell-command-projection.cjs');
-const { dispatchGsdCommand } = shellCommandProjection;
+const { dispatchMsdCommand } = shellCommandProjection;
 import fs from 'node:fs';
 import path from 'node:path';
 import {
@@ -45,12 +45,12 @@ import {
 } from './mcp-catalog.cjs';
 
 export const PROTOCOL_VERSION = '2024-11-05';
-export const SERVER_NAME = 'gsd-core';
+export const SERVER_NAME = 'msd-core';
 
 // #3072: resolve SERVER_VERSION from package.json (source tree) or the
-// installed gsd-core/VERSION marker, WITHOUT a top-level `require(...)` —
+// installed msd-core/VERSION marker, WITHOUT a top-level `require(...)` —
 // mirrors the established, already-precedented resolver in
-// `runtime-artifact-conversion.cts`'s `gsdVersion()` (#1383): a top-level
+// `runtime-artifact-conversion.cts`'s `msdVersion()` (#1383): a top-level
 // require would throw on any runtime whose root has no package.json/VERSION,
 // and `scripts/sync-manifest-versions.cjs` is not a fit here — its
 // `VERSIONED_MANIFESTS` list stamps a `version` FIELD into hand-authored JSON
@@ -70,7 +70,7 @@ function resolveServerVersion(): string {
     const v = fs.readFileSync(path.join(__dirname, '..', '..', 'VERSION'), 'utf8').trim();
     if (SEMVER_PREFIX.test(v)) version = v;
   } catch {
-    /* not an installed tree (no gsd-core/VERSION) */
+    /* not an installed tree (no msd-core/VERSION) */
   }
   if (version === '0.0.0') {
     try {
@@ -114,8 +114,8 @@ export interface JsonRpcRequest {
 
 const TOOLS = [
   {
-    name: 'gsd_invoke_command',
-    description: 'Invoke a GSD command via the command-routing hub (interface point 1).',
+    name: 'msd_invoke_command',
+    description: 'Invoke a MSD command via the command-routing hub (interface point 1).',
     inputSchema: {
       type: 'object',
       properties: {
@@ -127,7 +127,7 @@ const TOOLS = [
     },
   },
   {
-    name: 'gsd_read_state',
+    name: 'msd_read_state',
     description: 'Read a .planning state file (interface point 5).',
     inputSchema: {
       type: 'object',
@@ -136,7 +136,7 @@ const TOOLS = [
     },
   },
   {
-    name: 'gsd_write_state',
+    name: 'msd_write_state',
     description: 'Write a .planning state file (interface point 5).',
     inputSchema: {
       type: 'object',
@@ -198,28 +198,28 @@ function callTool(name: string, args: unknown, ctx: McpContext): { content: Arra
   const a = (args && typeof args === 'object' ? args : {}) as Record<string, unknown>;
   const cwd = asString(ctx.cwd) || process.cwd();
   try {
-    if (name === 'gsd_invoke_command') {
+    if (name === 'msd_invoke_command') {
       const family = asString(a.family);
       const subcommand = asString(a.subcommand);
       if (!family || !subcommand) {
-        return { isError: true, content: [{ type: 'text', text: 'gsd_invoke_command requires string "family" and "subcommand".' }] };
+        return { isError: true, content: [{ type: 'text', text: 'msd_invoke_command requires string "family" and "subcommand".' }] };
       }
-      const res = dispatchGsdCommand({ family, subcommand, args: Array.isArray(a.args) ? (a.args as string[]) : [], cwd });
+      const res = dispatchMsdCommand({ family, subcommand, args: Array.isArray(a.args) ? (a.args as string[]) : [], cwd });
       if (!res.ok) {
         return { isError: true, content: [{ type: 'text', text: res.stderr || res.stdout || `dispatch failed (exit ${res.code})` }] };
       }
       return { content: [{ type: 'text', text: res.stdout }] };
     }
-    if (name === 'gsd_read_state') {
+    if (name === 'msd_read_state') {
       const p = asString(a.path);
-      if (!p) return { isError: true, content: [{ type: 'text', text: 'gsd_read_state requires string "path".' }] };
+      if (!p) return { isError: true, content: [{ type: 'text', text: 'msd_read_state requires string "path".' }] };
       const io = stateIo.createStateIO({ io: 'filesystem' });
       return { content: [{ type: 'text', text: io.read(p) }] };
     }
-    if (name === 'gsd_write_state') {
+    if (name === 'msd_write_state') {
       const p = asString(a.path);
       const content = asString(a.content);
-      if (!p || content === null) return { isError: true, content: [{ type: 'text', text: 'gsd_write_state requires string "path" and "content".' }] };
+      if (!p || content === null) return { isError: true, content: [{ type: 'text', text: 'msd_write_state requires string "path" and "content".' }] };
       const io = stateIo.createStateIO({ io: 'filesystem' });
       io.write(p, content);
       return { content: [{ type: 'text', text: JSON.stringify({ ok: true, path: p }) }] };

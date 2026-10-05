@@ -70,7 +70,7 @@
  * checklist-declared phase id regardless of checked state (confirmed by
  * direct read: its `buildRoadmapPhaseVariants` call includes BOTH `[x]` and
  * `[ ]` checklist entries). Omitting the exclusion here would regress a
- * COMMON case: `gsd-core/templates/roadmap.md`'s "Initial Roadmap" shape
+ * COMMON case: `msd-core/templates/roadmap.md`'s "Initial Roadmap" shape
  * declares every phase as an unchecked `- [ ] **Phase N: [Name]**` checklist
  * item before any phase directory exists, so a freshly created ROADMAP.md
  * would immediately spam one W006 per phase. `snapshot.roadmapPhaseCheckboxes`
@@ -88,11 +88,11 @@
  * is the conservative direction (a possible false W006, not a suppressed
  * true one).
  *
- * Design: .gsd/phase/refactor-3309-health-diagnostic-rule-table/40-design.md
+ * Design: .msd/phase/refactor-3309-health-diagnostic-rule-table/40-design.md
  *
  * ADR-457 build-at-publish: source in
  * src/health-diagnostic-rules/roadmap-disk-consistency.cts, compiled to
- * gsd-core/bin/lib/health-diagnostic-rules/roadmap-disk-consistency.cjs
+ * msd-core/bin/lib/health-diagnostic-rules/roadmap-disk-consistency.cjs
  * (gitignored).
  */
 
@@ -161,7 +161,7 @@ function dirsForPhase(dirs: string[], phaseId: string, convention: string | null
   return dirs.filter((d) => {
     // #612: the same convention the primary matcher above got. This fallback
     // compares a DIRECTORY-derived token against phase-id variants, so left
-    // convention-less it reads `GSD.02-05-slug` with the legacy grammar and can
+    // convention-less it reads `MSD.02-05-slug` with the legacy grammar and can
     // never agree with a bracket phase id — the fallback would then be dead on
     // precisely the convention it is reached for.
     const token = extractPhaseToken(d, convention).toUpperCase();
@@ -221,13 +221,13 @@ function checkW006(snapshot: PlanningSnapshot): Diagnostic[] {
     //
     //   #612  `roadmapSentinelPhaseTokens` — bracket sentinels. Under the
     //         bracket convention the sentinel-ness lives in the MILESTONE, not
-    //         the token: the heading `### [GSD.999] 07:` yields phase id `07`,
+    //         the token: the heading `### [MSD.999] 07:` yields phase id `07`,
     //         so a bare-token test cannot see it. The snapshot's
     //         `buildRoadmapPhaseVariants` call carries the bracket id alongside
     //         and reports the token here. Empty unless the bracket convention
     //         is active, so no legacy repo's reading changes.
     //   #3225 `isSentinelPhaseId` — the legacy/bare leading-int rule (999.x/0.x),
-    //         which sees `### Phase 999:` and is blind to `[GSD.999] 07`.
+    //         which sees `### Phase 999:` and is blind to `[MSD.999] 07`.
     //
     // Upstream's call is kept one-arg verbatim: every `phaseId` here is a bare
     // token, never a `{CODE}.{MM}`-qualified id, so a convention argument could
@@ -289,12 +289,12 @@ function checkW007(snapshot: PlanningSnapshot): Diagnostic[] {
     // #612: `collectDiskPhaseEntries` keyed that map through the
     // convention-aware extractor, so the token this message names must be
     // derived the same way — otherwise a bracket repo's unclaimed
-    // `GSD.02-05-slug` is reported as phase `GSD.02` rather than `05`.
+    // `MSD.02-05-slug` is reported as phase `MSD.02` rather than `05`.
     const token = extractPhaseToken(dirName, convention);
     // #3225: a sentinel dir on disk (999-interim, 0-drafts) is defined as
     // never-on-roadmap; it must not trigger W007. #3639: judged on the DIR
     // NAME via the dir-aware recognizer — the extracted token is
-    // milestone-stripped, so a bracket sentinel (GSD.999-07-icebox) was
+    // milestone-stripped, so a bracket sentinel (MSD.999-07-icebox) was
     // invisible to the id predicate and false-fired as an orphan.
     if (isSentinelPhaseDir(dirName)) continue;
     if (claimedDirs.has(dirName)) continue;

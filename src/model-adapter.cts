@@ -4,13 +4,13 @@
  * Two model-layer adapters selected by the negotiated `modelMode` axis
  * (host-integration.cts):
  *
- *   - `passive` — GSD can only inject prompts / a per-agent `model` field (the
+ *   - `passive` — MSD can only inject prompts / a per-agent `model` field (the
  *     CLI runtimes: claude/gemini/codex/opencode/cursor/…). Formalizes today's
  *     tier routing from src/model-resolver.cts: `resolveModel` delegates
  *     straight to `resolveModelForTier`, so passive reproduces current behavior
  *     byte-for-behavior.
  *   - `active` — the host exposes a provider `sendRequest` (VS Code `vscode.lm`,
- *     pi providers). GSD calls the model through the host. Ships here as a SEAM:
+ *     pi providers). MSD calls the model through the host. Ships here as a SEAM:
  *     a host-supplied `sendRequest` slot, fail-closed until a real consumer
  *     binds it (Phase 5 / #1682).
  *

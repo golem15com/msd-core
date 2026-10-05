@@ -3,7 +3,7 @@
 /**
  * Behavioral tests for write-set.cjs
  *
- * Module: gsd-core/bin/lib/write-set.cjs
+ * Module: msd-core/bin/lib/write-set.cjs
  * Exports: writeSetComplete (Result<T> is a pure type re-exported at compile
  * time only — nothing to assert on it at runtime beyond markdown-table.cjs's
  * own re-export continuing to work, covered by tests/markdown-table.test.cjs).
@@ -19,7 +19,7 @@ const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const fc = require('./helpers/fast-check-setup.cjs');
 
-const { writeSetComplete } = require('../gsd-core/bin/lib/write-set.cjs');
+const { writeSetComplete } = require('../msd-core/bin/lib/write-set.cjs');
 
 describe('writeSetComplete', () => {
   test('every surface applied → true', () => {

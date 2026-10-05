@@ -2,7 +2,7 @@
 
 /**
  * Property-based tests for src/context-predicates.cts (compiled to
- * gsd-core/bin/lib/context-predicates.cjs).
+ * msd-core/bin/lib/context-predicates.cjs).
  *
  * Document-shaped generators (CONTRIBUTING.md "Fixture provenance #2371"):
  * these generators build arbitrary markdown documents out of prose lines,
@@ -21,7 +21,7 @@ const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fc = require('./helpers/fast-check-setup.cjs');
 
-const { parsePredicates, selectPredicates, buildIndex } = require('../gsd-core/bin/lib/context-predicates.cjs');
+const { parsePredicates, selectPredicates, buildIndex } = require('../msd-core/bin/lib/context-predicates.cjs');
 
 // ─── Document-shaped generators ────────────────────────────────────────────
 

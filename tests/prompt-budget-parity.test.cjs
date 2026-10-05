@@ -20,7 +20,7 @@
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { applyBudget, estimateTokens } = require('../gsd-core/bin/lib/prompt-budget.cjs');
+const { applyBudget, estimateTokens } = require('../msd-core/bin/lib/prompt-budget.cjs');
 const corpus = require('./fixtures/prompt-budget-parity/corpus.json');
 
 describe('prompt-budget parity vs pre-refactor corpus', () => {

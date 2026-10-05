@@ -8,9 +8,9 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 
-const { runGsdTools, createTempProject, cleanup } = require('./helpers.cjs');
+const { runMsdTools, createTempProject, cleanup } = require('./helpers.cjs');
 
-const WORKFLOW = path.join(__dirname, '..', 'gsd-core', 'workflows', 'execute-phase.md');
+const WORKFLOW = path.join(__dirname, '..', 'msd-core', 'workflows', 'execute-phase.md');
 
 function parseGateContract(content) {
   const lines = content.split(/\r?\n/);
@@ -103,7 +103,7 @@ describe('execute-phase MVP+TDD — resolution chain integration', () => {
       path.join(tmpDir, '.planning', 'ROADMAP.md'),
       `# Roadmap\n\n## v1.0.0\n\n### Phase 1: User Auth\n**Goal:** As a user, I want to log in, so that I can access.\n**Mode:** mvp\n`
     );
-    const result = runGsdTools('roadmap get-phase 1 --pick mode', tmpDir);
+    const result = runMsdTools('roadmap get-phase 1 --pick mode', tmpDir);
     assert.ok(result.success, `roadmap get-phase should succeed, stderr: ${result.error || '(none)'}`);
     assert.strictEqual(result.output.trim(), 'mvp');
   });
@@ -113,13 +113,13 @@ describe('execute-phase MVP+TDD — resolution chain integration', () => {
       path.join(tmpDir, '.planning', 'ROADMAP.md'),
       `# Roadmap\n\n## v1.0.0\n\n### Phase 1: User Auth\n**Goal:** Users can log in.\n`
     );
-    const result = runGsdTools('roadmap get-phase 1 --pick mode', tmpDir);
+    const result = runMsdTools('roadmap get-phase 1 --pick mode', tmpDir);
     assert.ok(result.success, `roadmap get-phase should succeed, stderr: ${result.error || '(none)'}`);
     assert.ok(result.output.trim() === '' || result.output.trim() === 'null');
   });
 
   test('config-get workflow.mvp_mode default is unset in fresh project', () => {
-    const result = runGsdTools('config-get workflow.mvp_mode', tmpDir);
+    const result = runMsdTools('config-get workflow.mvp_mode', tmpDir);
     if (result.success) {
       assert.notStrictEqual(result.output.trim(), 'true');
     }
@@ -129,7 +129,7 @@ describe('execute-phase MVP+TDD — resolution chain integration', () => {
 // ─── #4011: the gate semantics reference loads on TDD_MODE alone ─────────────
 
 describe('execute-mvp-tdd.md — load condition decoupled from MVP (#4011)', () => {
-  const REF = path.join(__dirname, '..', 'gsd-core', 'references', 'execute-mvp-tdd.md');
+  const REF = path.join(__dirname, '..', 'msd-core', 'references', 'execute-mvp-tdd.md');
   const content = fs.readFileSync(REF, 'utf-8');
 
   test('reference no longer requires MVP_MODE to load', () => {

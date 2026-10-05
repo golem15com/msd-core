@@ -4,7 +4,7 @@ title: UI Review
 group: Core Features
 ---
 
-**Command:** `/gsd-ui-review [N]`
+**Command:** `/msd-ui-review [N]`
 
 **Purpose:** Retroactive 6-pillar visual audit of implemented frontend code. Works standalone on any project.
 

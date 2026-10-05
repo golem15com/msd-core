@@ -105,7 +105,7 @@
  * pre-scan of the raw lines.
  *
  * ADR-457 build-at-publish: compiled by tsc to
- * gsd-core/bin/lib/context-predicates.cjs (gitignored).
+ * msd-core/bin/lib/context-predicates.cjs (gitignored).
  */
 
 /** A single parsed predicate fact from CONTEXT.md. */

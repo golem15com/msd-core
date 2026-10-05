@@ -4,7 +4,7 @@ title: Debug System
 group: Utility Features
 ---
 
-**Command:** `/gsd-debug [description]`
+**Command:** `/msd-debug [description]`
 
 **Purpose:** Systematic debugging with persistent state across context resets.
 

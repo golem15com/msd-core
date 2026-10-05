@@ -3,22 +3,22 @@
 /**
  * CommonJS module-type marker — single source of truth (#2544).
  *
- * GSD stages its own hook scripts and native plugin adapters as `.js` files.
+ * MSD stages its own hook scripts and native plugin adapters as `.js` files.
  * Node resolves a `.js` file's module type by walking up for the nearest
  * `package.json`, so an ambient `"type": "module"` above the install location
- * makes every one of those scripts fail with `require is not defined`. GSD
+ * makes every one of those scripts fail with `require is not defined`. MSD
  * pins them to CommonJS by writing a minimal `{"type":"commonjs"}` marker.
  *
  * Two rules govern that marker, and this module exists so both are enforced in
  * exactly one place:
  *
- * 1. **Write only where GSD owns the contents.** The marker belongs in the
- *    directories GSD fills with its own `.js` files (`hooks/`, and the
+ * 1. **Write only where MSD owns the contents.** The marker belongs in the
+ *    directories MSD fills with its own `.js` files (`hooks/`, and the
  *    `nativePlugin.dir` for the runtimes that declare one) — never at the
  *    runtime's shared config root, which on OpenCode and Kilo is documented,
  *    user-writable territory for declaring local-plugin npm dependencies.
  *
- * 2. **Never overwrite a file GSD did not write.** Before #2544 the install
+ * 2. **Never overwrite a file MSD did not write.** Before #2544 the install
  *    path wrote the marker unconditionally while the uninstall path already
  *    compared content before unlinking. That asymmetry is the defect: the
  *    discipline existed in the codebase, it was simply not applied on the
@@ -26,7 +26,7 @@
  *    `ensureCommonJsMarker` and `removeCommonJsMarker`, so install and
  *    uninstall cannot drift apart again.
  *
- * Ownership is decided by exact content match against the marker GSD itself
+ * Ownership is decided by exact content match against the marker MSD itself
  * writes — the same test the uninstall path has always used.
  */
 
@@ -39,19 +39,19 @@ import path from 'node:path';
 import installFsAdapter = require('./install-fs-adapter.cjs');
 const { installFs } = installFsAdapter;
 
-/** The exact marker content GSD writes (and the only content it will remove). */
+/** The exact marker content MSD writes (and the only content it will remove). */
 export const COMMONJS_MARKER = '{"type":"commonjs"}';
 
 /** File bytes written to disk — the marker plus a trailing newline. */
 export const COMMONJS_MARKER_CONTENT = `${COMMONJS_MARKER}\n`;
 
 /**
- * `absent`     — no package.json here; GSD may create one.
- * `gsd-owned`  — content is exactly GSD's marker; GSD may rewrite or remove it.
- * `foreign`    — anything else, including a present-but-unreadable file. GSD
+ * `absent`     — no package.json here; MSD may create one.
+ * `msd-owned`  — content is exactly MSD's marker; MSD may rewrite or remove it.
+ * `foreign`    — anything else, including a present-but-unreadable file. MSD
  *                must leave it strictly alone.
  */
-export type MarkerOwnership = 'absent' | 'gsd-owned' | 'foreign';
+export type MarkerOwnership = 'absent' | 'msd-owned' | 'foreign';
 
 /**
  * Outcome of an `ensureCommonJsMarker` call, for caller-side reporting.
@@ -82,25 +82,25 @@ export function classifyMarker(dir: string): MarkerOwnership {
   try {
     // lstat, not existsSync: existsSync follows symlinks and reports `false`
     // for a DANGLING one, which would classify the path `absent` and let the
-    // write below follow the link and land outside the directory GSD owns.
+    // write below follow the link and land outside the directory MSD owns.
     stat = installFs().lstatSync(markerPath);
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code === 'ENOENT') return 'absent';
     return 'foreign';
   }
   // Anything that is not a regular file (symlink, directory, socket) is not
-  // something GSD wrote, so it is never ours to overwrite or remove.
+  // something MSD wrote, so it is never ours to overwrite or remove.
   if (!stat.isFile()) return 'foreign';
   try {
     const content = installFs().readFileSync(markerPath, 'utf8');
-    return content.trim() === COMMONJS_MARKER ? 'gsd-owned' : 'foreign';
+    return content.trim() === COMMONJS_MARKER ? 'msd-owned' : 'foreign';
   } catch {
     return 'foreign';
   }
 }
 
 /**
- * Write the CommonJS marker into `dir`, unless a file GSD does not own is
+ * Write the CommonJS marker into `dir`, unless a file MSD does not own is
  * already there.
  *
  * Creates `dir` when needed. Returns what happened so the caller can report
@@ -119,7 +119,7 @@ export function classifyMarker(dir: string): MarkerOwnership {
 export function ensureCommonJsMarker(dir: string): MarkerWriteOutcome {
   const ownership = classifyMarker(dir);
   if (ownership === 'foreign') return 'preserved-foreign';
-  if (ownership === 'gsd-owned') return 'unchanged';
+  if (ownership === 'msd-owned') return 'unchanged';
   try {
     installFs().mkdirSync(dir, { recursive: true });
     // Exclusive create closes the gap between classifying and writing: if
@@ -135,10 +135,10 @@ export function ensureCommonJsMarker(dir: string): MarkerWriteOutcome {
 
 /**
  * Remove the CommonJS marker from `dir` — only when the content is exactly
- * the marker GSD writes. Returns true when a file was removed.
+ * the marker MSD writes. Returns true when a file was removed.
  */
 export function removeCommonJsMarker(dir: string): boolean {
-  if (classifyMarker(dir) !== 'gsd-owned') return false;
+  if (classifyMarker(dir) !== 'msd-owned') return false;
   try {
     installFs().unlinkSync(markerPathFor(dir));
     return true;

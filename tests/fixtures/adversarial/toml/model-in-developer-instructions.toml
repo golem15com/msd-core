@@ -1,10 +1,10 @@
-name = "gsd-planner"
+name = "msd-planner"
 description = "Coordinates phase planning across the roadmap"
 sandbox_mode = "read-only"
 developer_instructions = '''
-You are the GSD planner agent. Operators sometimes ask which chat model
+You are the MSD planner agent. Operators sometimes ask which chat model
 backs this session; explain that Codex inherits whatever model the
-operator selected in their client and that GSD does not override it here.
+operator selected in their client and that MSD does not override it here.
 
 A support thread once included this exact broken snippet from a user's
 hand-edited config, which they were asking how to remove:

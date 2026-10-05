@@ -22,7 +22,7 @@
  * The generated artifact is plain JSON (docs/CONTEXT-INDEX.json), mirroring
  * docs/INVENTORY-MANIFEST.json's precedent: a committed, generated,
  * `--check`-guarded JSON manifest that is NOT runtime code. It previously
- * lived at gsd-core/bin/lib/context-index.cjs — a shipped runtime module is
+ * lived at msd-core/bin/lib/context-index.cjs — a shipped runtime module is
  * the wrong place for ~120 KB of arbitrary CONTEXT.md prose: it tripped both
  * tests/cline-install.test.cjs's leaked-`.claude`-path guard and
  * tests/package-name-single-source.test.cjs's hardcoded-package-name guard,
@@ -30,7 +30,7 @@
  * artifact to docs/ (never scanned as runtime code) fixes both without
  * weakening either guard.
  *
- * Depends on the COMPILED gsd-core/bin/lib/context-predicates.cjs
+ * Depends on the COMPILED msd-core/bin/lib/context-predicates.cjs
  * (src/context-predicates.cts, built by `npm run build:lib`). This is safe
  * for CI: `.github/workflows/test.yml` runs `build:lib` before `lint:ci`.
  *
@@ -46,10 +46,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const { ExitError, runMain } = require('./lib/cli-exit.cjs');
-const { normalizeEol } = require('../gsd-core/bin/lib/text-lines.cjs');
+const { normalizeEol } = require('../msd-core/bin/lib/text-lines.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
-const CONTEXT_PREDICATES_LIB_PATH = path.join(ROOT, 'gsd-core', 'bin', 'lib', 'context-predicates.cjs');
+const CONTEXT_PREDICATES_LIB_PATH = path.join(ROOT, 'msd-core', 'bin', 'lib', 'context-predicates.cjs');
 const CONTEXT_PATH = path.join(ROOT, 'CONTEXT.md');
 const INDEX_PATH = path.join(ROOT, 'docs', 'CONTEXT-INDEX.json');
 
@@ -134,7 +134,7 @@ function buildFreshIndex(contextPath = CONTEXT_PATH) {
  * (docs/CONTEXT-INDEX.json). Plain JSON — not a CommonJS module — because
  * this is a generated data manifest (mirroring docs/INVENTORY-MANIFEST.json),
  * not runtime code: it must never be `require()`-able from a shipped
- * gsd-core/bin/lib/*.cjs module, which is exactly the mistake that leaked
+ * msd-core/bin/lib/*.cjs module, which is exactly the mistake that leaked
  * ~120 KB of CONTEXT.md prose (including `.claude/hooks/...` path literals
  * and hardcoded package-name strings) into runtime-code content scanning.
  *

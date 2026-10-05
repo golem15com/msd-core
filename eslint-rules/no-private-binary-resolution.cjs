@@ -8,7 +8,7 @@ const { PATHEXT_VAR_NAME, countWindowsExecutableExtensions } = require('./lib/po
  *
  * Epic #3411's actual thesis: four private Windows-binary-resolution
  * implementations existed (execNpm's shell:true, execTool's absence of any
- * handling, gsd-tools.cjs's private scan, and fallow-runner.cts's own
+ * handling, msd-tools.cjs's private scan, and fallow-runner.cts's own
  * candidate array). All four are gone; this rule stops a fifth from
  * accreting by flagging the two unambiguous "I am re-implementing Windows
  * binary resolution" shapes outside the platform seam
@@ -37,7 +37,7 @@ const { PATHEXT_VAR_NAME, countWindowsExecutableExtensions } = require('./lib/po
  * filename itself, is NOT exempt (case I9 pins this distinction) — a
  * substring exemption would be the obvious wrong implementation here.
  *
- * See .gsd/phase/chore-3619-no-bare-binary-spawn/40-design.md for the full
+ * See .msd/phase/chore-3619-no-bare-binary-spawn/40-design.md for the full
  * behavior table and rejected alternatives.
  */
 

@@ -3,15 +3,15 @@
 // runtime loads — testing text content tests the deployed contract.
 
 /**
- * GSD Tools Tests - Hermes Agent Skills Migration
+ * MSD Tools Tests - Hermes Agent Skills Migration
  *
- * Tests for installing GSD for Hermes Agent using the standard
- * skills/gsd-xxx/SKILL.md format (same open standard as Claude Code 2.1.88+).
+ * Tests for installing MSD for Hermes Agent using the standard
+ * skills/msd-xxx/SKILL.md format (same open standard as Claude Code 2.1.88+).
  *
  * Uses node:test and node:assert (NOT Jest).
  */
 
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 const { test, describe, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
@@ -24,7 +24,7 @@ const {
   convertClaudeToHermesMarkdown,
   projectNamedDispatchToStructuralDelegate,
   _hostIntegrationDispatch,
-  _resolveAvailableGsdRoles,
+  _resolveAvailableMsdRoles,
   HERMES_DISPATCH_TOOL_CONFIG,
   maskStringLiterals,
   findDispatchCallSpans,
@@ -33,11 +33,11 @@ const {
   uninstall,
 } = require('../bin/install.js');
 
-const { installRuntimeArtifacts } = require('../gsd-core/bin/lib/install-engine.cjs');
+const { installRuntimeArtifacts } = require('../msd-core/bin/lib/install-engine.cjs');
 const {
   applyClaudeCodeBrandSwap,
   convertClaudeToWindsurfMarkdown,
-} = require('../gsd-core/bin/lib/runtime-artifact-conversion.cjs');
+} = require('../msd-core/bin/lib/runtime-artifact-conversion.cjs');
 const { parseFrontmatter, cleanup } = require('./helpers.cjs');
 const { nestedSkillPath } = require('./helpers/nested-layout.cjs');
 const pkg = require('../package.json');
@@ -45,7 +45,7 @@ const pkg = require('../package.json');
 const {
   loadSkillsManifest,
   resolveProfile,
-} = require('../gsd-core/bin/lib/install-profiles.cjs');
+} = require('../msd-core/bin/lib/install-profiles.cjs');
 
 const manifest = loadSkillsManifest();
 const resolvedProfileFull = resolveProfile({ modes: [], manifest });
@@ -54,17 +54,17 @@ const resolvedProfileFull = resolveProfile({ modes: [], manifest });
 const HERMES_DISPATCH = _hostIntegrationDispatch('hermes');
 
 // Representative fixture prose mirroring the real shape found in
-// gsd-core/workflows/plan-phase.md — the "Agent tool IS available" contract
+// msd-core/workflows/plan-phase.md — the "Agent tool IS available" contract
 // assertion followed by a literal, multi-arg Agent(...) dispatch call whose
 // subagent_type resolves to a real shipped role.
 const FIXTURE_ASSERTION_AND_CALL = [
   'The Agent tool IS available in a top-level Hermes Agent session. Always spawn',
-  'gsd-phase-researcher, gsd-planner, and gsd-plan-checker as separate Agent() calls.',
+  'msd-phase-researcher, msd-planner, and msd-plan-checker as separate Agent() calls.',
   '',
   '```',
   'Agent(',
   '  prompt=filled_research_hook_fragment,',
-  '  subagent_type="gsd-planner",',
+  '  subagent_type="msd-planner",',
   '  model="{researcher_model}",',
   '  description="Research Phase {phase}"',
   ')',
@@ -76,7 +76,7 @@ const FIXTURE_ASSERTION_AND_CALL = [
 
 function hermesToolConfig(overrides = {}) {
   return Object.assign({}, HERMES_DISPATCH_TOOL_CONFIG, {
-    availableRoles: _resolveAvailableGsdRoles(),
+    availableRoles: _resolveAvailableMsdRoles(),
     runtime: 'hermes',
   }, overrides);
 }
@@ -87,7 +87,7 @@ describe('Hermes Agent: convertClaudeCommandToClaudeSkill', () => {
   test('preserves allowed-tools multiline YAML list', () => {
     const input = [
       '---',
-      'name: gsd:next',
+      'name: msd:next',
       'description: Advance to the next step',
       'allowed-tools:',
       '  - Read',
@@ -98,7 +98,7 @@ describe('Hermes Agent: convertClaudeCommandToClaudeSkill', () => {
       'Body content here.',
     ].join('\n');
 
-    const result = convertClaudeCommandToClaudeSkill(input, 'gsd-next');
+    const result = convertClaudeCommandToClaudeSkill(input, 'msd-next');
     assert.ok(result.includes('allowed-tools:'), 'allowed-tools field is present');
     assert.ok(result.includes('Read'), 'Read tool preserved');
     assert.ok(result.includes('Bash'), 'Bash tool preserved');
@@ -108,7 +108,7 @@ describe('Hermes Agent: convertClaudeCommandToClaudeSkill', () => {
   test('preserves argument-hint', () => {
     const input = [
       '---',
-      'name: gsd:debug',
+      'name: msd:debug',
       'description: Debug issues',
       'argument-hint: "[issue description]"',
       'allowed-tools:',
@@ -119,7 +119,7 @@ describe('Hermes Agent: convertClaudeCommandToClaudeSkill', () => {
       'Debug body.',
     ].join('\n');
 
-    const result = convertClaudeCommandToClaudeSkill(input, 'gsd-debug');
+    const result = convertClaudeCommandToClaudeSkill(input, 'msd-debug');
     assert.ok(result.includes('argument-hint:'), 'argument-hint field is present');
     assert.ok(
       result.includes('[issue description]'),
@@ -127,33 +127,33 @@ describe('Hermes Agent: convertClaudeCommandToClaudeSkill', () => {
     );
   });
 
-  test('emits hyphen-form name (gsd-<cmd>) from hyphen-form dir (#2808)', () => {
+  test('emits hyphen-form name (msd-<cmd>) from hyphen-form dir (#2808)', () => {
     const input = [
       '---',
-      'name: gsd:next',
+      'name: msd:next',
       'description: Advance workflow',
       '---',
       '',
       'Body.',
     ].join('\n');
 
-    // Directory name is gsd-next (hyphen, Windows-safe), frontmatter name is
-    // gsd-next (hyphen, #2808 — canonical invocation form for Claude Code autocomplete).
-    const result = convertClaudeCommandToClaudeSkill(input, 'gsd-next');
-    assert.ok(result.includes('name: gsd-next'), 'frontmatter name uses hyphen form (#2808)');
+    // Directory name is msd-next (hyphen, Windows-safe), frontmatter name is
+    // msd-next (hyphen, #2808 — canonical invocation form for Claude Code autocomplete).
+    const result = convertClaudeCommandToClaudeSkill(input, 'msd-next');
+    assert.ok(result.includes('name: msd-next'), 'frontmatter name uses hyphen form (#2808)');
   });
 
   test('preserves body content unchanged', () => {
     const body = '\n<objective>\nDo the thing.\n</objective>\n\n<process>\nStep 1.\nStep 2.\n</process>\n';
     const input = [
       '---',
-      'name: gsd:test',
+      'name: msd:test',
       'description: Test command',
       '---',
       body,
     ].join('');
 
-    const result = convertClaudeCommandToClaudeSkill(input, 'gsd-test');
+    const result = convertClaudeCommandToClaudeSkill(input, 'msd-test');
     assert.ok(result.includes('<objective>'), 'objective tag preserved');
     assert.ok(result.includes('Do the thing.'), 'body text preserved');
     assert.ok(result.includes('<process>'), 'process tag preserved');
@@ -162,14 +162,14 @@ describe('Hermes Agent: convertClaudeCommandToClaudeSkill', () => {
   test('produces valid SKILL.md frontmatter starting with ---', () => {
     const input = [
       '---',
-      'name: gsd:plan',
+      'name: msd:plan',
       'description: Plan a phase',
       '---',
       '',
       'Plan body.',
     ].join('\n');
 
-    const result = convertClaudeCommandToClaudeSkill(input, 'gsd-plan');
+    const result = convertClaudeCommandToClaudeSkill(input, 'msd-plan');
     assert.ok(result.startsWith('---\n'), 'frontmatter starts with ---');
     assert.ok(result.includes('\n---\n'), 'frontmatter closes with ---');
   });
@@ -181,7 +181,7 @@ describe('Hermes Agent: installRuntimeArtifacts', () => {
   let tmpDir;
 
   beforeEach(() => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-hermes-test-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-hermes-test-'));
     // Hermes consumes commands and agents from one source provider. Keep the
     // compatibility-marker fixture complete even when an assertion exercises
     // only its command-to-skill output.
@@ -194,13 +194,13 @@ describe('Hermes Agent: installRuntimeArtifacts', () => {
     cleanup(tmpDir);
   });
 
-  test('creates skills/gsd/gsd-quick/SKILL.md directory structure (Hermes prefixed layout, #947)', () => {
+  test('creates skills/msd/msd-quick/SKILL.md directory structure (Hermes prefixed layout, #947)', () => {
     // Create source command files
-    const srcDir = path.join(tmpDir, 'src', 'commands', 'gsd');
+    const srcDir = path.join(tmpDir, 'src', 'commands', 'msd');
     fs.mkdirSync(srcDir, { recursive: true });
     fs.writeFileSync(path.join(srcDir, 'quick.md'), [
       '---',
-      'name: gsd:quick',
+      'name: msd:quick',
       'description: Execute a quick task',
       'allowed-tools:',
       '  - Read',
@@ -213,19 +213,19 @@ describe('Hermes Agent: installRuntimeArtifacts', () => {
     const configDir = path.join(tmpDir, 'dest');
     fs.mkdirSync(configDir, { recursive: true });
     // Redirect findInstallSourceRoot to the test's custom srcDir
-    fs.writeFileSync(path.join(configDir, '.gsd-source'), srcDir);
+    fs.writeFileSync(path.join(configDir, '.msd-source'), srcDir);
 
     installRuntimeArtifacts('hermes', configDir, 'global', resolvedProfileFull);
 
-    // Hermes layout: skills/gsd/gsd-<stem>/SKILL.md (#947 — canonical gsd- prefix restored)
-    const skillPath = path.join(configDir, 'skills', 'gsd', 'gsd-quick', 'SKILL.md');
-    assert.ok(fs.existsSync(skillPath), 'skills/gsd/gsd-quick/SKILL.md exists');
+    // Hermes layout: skills/msd/msd-<stem>/SKILL.md (#947 — canonical msd- prefix restored)
+    const skillPath = path.join(configDir, 'skills', 'msd', 'msd-quick', 'SKILL.md');
+    assert.ok(fs.existsSync(skillPath), 'skills/msd/msd-quick/SKILL.md exists');
 
     // Verify content (structural — parse frontmatter, don't substring-grep)
-    // Hermes prefix='gsd-': skillName passed to converter = 'gsd-quick'
+    // Hermes prefix='msd-': skillName passed to converter = 'msd-quick'
     const content = fs.readFileSync(skillPath, 'utf8');
     const fm = parseFrontmatter(content);
-    assert.strictEqual(fm.name, 'gsd-quick', 'frontmatter name uses canonical gsd- prefix (#947)');
+    assert.strictEqual(fm.name, 'msd-quick', 'frontmatter name uses canonical msd- prefix (#947)');
     assert.ok(fm.description && fm.description.length > 0, 'description present and non-empty');
     assert.strictEqual(fm.version, pkg.version,
       `Hermes SKILL.md must declare version (got ${JSON.stringify(fm.version)})`);
@@ -235,59 +235,59 @@ describe('Hermes Agent: installRuntimeArtifacts', () => {
   });
 
   test('replaces ~/.claude/ paths via applyRuntimeContentRewritesInPlace', () => {
-    const srcDir = path.join(tmpDir, 'src', 'commands', 'gsd');
+    const srcDir = path.join(tmpDir, 'src', 'commands', 'msd');
     fs.mkdirSync(srcDir, { recursive: true });
     fs.writeFileSync(path.join(srcDir, 'next.md'), [
       '---',
-      'name: gsd:next',
+      'name: msd:next',
       'description: Next step',
       '---',
       '',
-      'Reference: @~/.claude/gsd-core/workflows/next.md',
+      'Reference: @~/.claude/msd-core/workflows/next.md',
     ].join('\n'));
 
     const configDir = path.join(tmpDir, 'dest');
     fs.mkdirSync(configDir, { recursive: true });
-    fs.writeFileSync(path.join(configDir, '.gsd-source'), srcDir);
+    fs.writeFileSync(path.join(configDir, '.msd-source'), srcDir);
 
     installRuntimeArtifacts('hermes', configDir, 'global', resolvedProfileFull);
 
-    // Hermes layout: skills/gsd/gsd-<stem>/SKILL.md (#947 — canonical gsd- prefix)
-    const content = fs.readFileSync(path.join(configDir, 'skills', 'gsd', 'gsd-next', 'SKILL.md'), 'utf8');
+    // Hermes layout: skills/msd/msd-<stem>/SKILL.md (#947 — canonical msd- prefix)
+    const content = fs.readFileSync(path.join(configDir, 'skills', 'msd', 'msd-next', 'SKILL.md'), 'utf8');
     assert.ok(!content.includes('~/.claude/'), 'old claude tilde-path removed');
     assert.ok(!content.includes('$HOME/.claude/'), 'old claude $HOME-path not present');
   });
 
   test('replaces $HOME/.claude/ paths via applyRuntimeContentRewritesInPlace', () => {
-    const srcDir = path.join(tmpDir, 'src', 'commands', 'gsd');
+    const srcDir = path.join(tmpDir, 'src', 'commands', 'msd');
     fs.mkdirSync(srcDir, { recursive: true });
     fs.writeFileSync(path.join(srcDir, 'plan.md'), [
       '---',
-      'name: gsd:plan',
+      'name: msd:plan',
       'description: Plan phase',
       '---',
       '',
-      'Reference: $HOME/.claude/gsd-core/workflows/plan.md',
+      'Reference: $HOME/.claude/msd-core/workflows/plan.md',
     ].join('\n'));
 
     const configDir = path.join(tmpDir, 'dest');
     fs.mkdirSync(configDir, { recursive: true });
-    fs.writeFileSync(path.join(configDir, '.gsd-source'), srcDir);
+    fs.writeFileSync(path.join(configDir, '.msd-source'), srcDir);
 
     installRuntimeArtifacts('hermes', configDir, 'global', resolvedProfileFull);
 
-    // Hermes layout: skills/gsd/gsd-<stem>/SKILL.md (#947 — canonical gsd- prefix)
-    const content = fs.readFileSync(path.join(configDir, 'skills', 'gsd', 'gsd-plan', 'SKILL.md'), 'utf8');
+    // Hermes layout: skills/msd/msd-<stem>/SKILL.md (#947 — canonical msd- prefix)
+    const content = fs.readFileSync(path.join(configDir, 'skills', 'msd', 'msd-plan', 'SKILL.md'), 'utf8');
     assert.ok(!content.includes('$HOME/.claude/'), 'old claude $HOME-path removed');
     assert.ok(!content.includes('~/.claude/'), 'old claude tilde-path not present');
   });
 
-  test('removes stale gsd- skills before installing new ones', () => {
-    const srcDir = path.join(tmpDir, 'src', 'commands', 'gsd');
+  test('removes stale msd- skills before installing new ones', () => {
+    const srcDir = path.join(tmpDir, 'src', 'commands', 'msd');
     fs.mkdirSync(srcDir, { recursive: true });
     fs.writeFileSync(path.join(srcDir, 'quick.md'), [
       '---',
-      'name: gsd:quick',
+      'name: msd:quick',
       'description: Quick task',
       '---',
       '',
@@ -296,29 +296,29 @@ describe('Hermes Agent: installRuntimeArtifacts', () => {
 
     const configDir = path.join(tmpDir, 'dest');
     fs.mkdirSync(configDir, { recursive: true });
-    fs.writeFileSync(path.join(configDir, '.gsd-source'), srcDir);
+    fs.writeFileSync(path.join(configDir, '.msd-source'), srcDir);
 
-    // Pre-create a stale flat skill (skills/gsd-old-skill) — legacy Hermes layout
-    const staleFlatSkillDir = path.join(configDir, 'skills', 'gsd-old-skill');
+    // Pre-create a stale flat skill (skills/msd-old-skill) — legacy Hermes layout
+    const staleFlatSkillDir = path.join(configDir, 'skills', 'msd-old-skill');
     fs.mkdirSync(staleFlatSkillDir, { recursive: true });
     fs.writeFileSync(path.join(staleFlatSkillDir, 'SKILL.md'), 'old');
 
     installRuntimeArtifacts('hermes', configDir, 'global', resolvedProfileFull);
 
-    // _runLegacyInstallMigrations removes skills/gsd-* flat dirs for hermes
-    assert.ok(!fs.existsSync(staleFlatSkillDir), 'stale flat gsd- skill removed');
-    // New Hermes layout: skills/gsd/gsd-<stem>/SKILL.md (#947 — canonical gsd- prefix)
-    assert.ok(fs.existsSync(path.join(configDir, 'skills', 'gsd', 'gsd-quick', 'SKILL.md')), 'new skill installed at skills/gsd/gsd-quick/SKILL.md');
+    // _runLegacyInstallMigrations removes skills/msd-* flat dirs for hermes
+    assert.ok(!fs.existsSync(staleFlatSkillDir), 'stale flat msd- skill removed');
+    // New Hermes layout: skills/msd/msd-<stem>/SKILL.md (#947 — canonical msd- prefix)
+    assert.ok(fs.existsSync(path.join(configDir, 'skills', 'msd', 'msd-quick', 'SKILL.md')), 'new skill installed at skills/msd/msd-quick/SKILL.md');
   });
 
   test('preserves agent field in frontmatter', () => {
-    const srcDir = path.join(tmpDir, 'src', 'commands', 'gsd');
+    const srcDir = path.join(tmpDir, 'src', 'commands', 'msd');
     fs.mkdirSync(srcDir, { recursive: true });
     fs.writeFileSync(path.join(srcDir, 'execute.md'), [
       '---',
-      'name: gsd:execute',
+      'name: msd:execute',
       'description: Execute phase',
-      'agent: gsd-executor',
+      'agent: msd-executor',
       'allowed-tools:',
       '  - Read',
       '  - Bash',
@@ -330,14 +330,14 @@ describe('Hermes Agent: installRuntimeArtifacts', () => {
 
     const configDir = path.join(tmpDir, 'dest');
     fs.mkdirSync(configDir, { recursive: true });
-    fs.writeFileSync(path.join(configDir, '.gsd-source'), srcDir);
+    fs.writeFileSync(path.join(configDir, '.msd-source'), srcDir);
 
     installRuntimeArtifacts('hermes', configDir, 'global', resolvedProfileFull);
 
-    // Hermes layout: skills/gsd/gsd-<stem>/SKILL.md (#947 — canonical gsd- prefix)
-    const content = fs.readFileSync(path.join(configDir, 'skills', 'gsd', 'gsd-execute', 'SKILL.md'), 'utf8');
+    // Hermes layout: skills/msd/msd-<stem>/SKILL.md (#947 — canonical msd- prefix)
+    const content = fs.readFileSync(path.join(configDir, 'skills', 'msd', 'msd-execute', 'SKILL.md'), 'utf8');
     const fm = parseFrontmatter(content);
-    assert.strictEqual(fm.agent, 'gsd-executor', 'agent field preserved');
+    assert.strictEqual(fm.agent, 'msd-executor', 'agent field preserved');
   });
 });
 
@@ -347,10 +347,10 @@ describe('Hermes Agent: SKILL.md format validation', () => {
   test('SKILL.md frontmatter parses with required Hermes fields', () => {
     const input = [
       '---',
-      'name: gsd:review',
+      'name: msd:review',
       'description: Code review with quality checks',
       'argument-hint: "[PR number or branch]"',
-      'agent: gsd-code-reviewer',
+      'agent: msd-code-reviewer',
       'allowed-tools:',
       '  - Read',
       '  - Grep',
@@ -361,13 +361,13 @@ describe('Hermes Agent: SKILL.md format validation', () => {
     ].join('\n');
 
     // Pass runtime='hermes' so the version field is injected per Hermes spec.
-    const result = convertClaudeCommandToClaudeSkill(input, 'gsd-review', 'hermes');
+    const result = convertClaudeCommandToClaudeSkill(input, 'msd-review', 'hermes');
     const fm = parseFrontmatter(result);
 
-    assert.strictEqual(fm.name, 'gsd-review', 'name uses hyphen form');
+    assert.strictEqual(fm.name, 'msd-review', 'name uses hyphen form');
     assert.ok(fm.description && fm.description.length > 0, 'description non-empty');
     assert.strictEqual(fm.version, pkg.version, 'version matches package.json');
-    assert.strictEqual(fm.agent, 'gsd-code-reviewer', 'agent preserved');
+    assert.strictEqual(fm.agent, 'msd-code-reviewer', 'agent preserved');
     assert.strictEqual(fm['argument-hint'], '[PR number or branch]', 'argument-hint preserved and unquoted');
     assert.ok(/^allowed-tools:\s*\r?\n(?:\s+-\s+\S+\r?\n?)+/m.test(result),
       'allowed-tools rendered as YAML block list');
@@ -376,48 +376,48 @@ describe('Hermes Agent: SKILL.md format validation', () => {
   test('omits version field when runtime is not hermes (parity with non-Hermes skill consumers)', () => {
     const input = [
       '---',
-      'name: gsd:plan',
+      'name: msd:plan',
       'description: Plan a phase',
       '---',
       '',
       'Body.',
     ].join('\n');
 
-    const result = convertClaudeCommandToClaudeSkill(input, 'gsd-plan');
+    const result = convertClaudeCommandToClaudeSkill(input, 'msd-plan');
     const fm = parseFrontmatter(result);
     assert.strictEqual(fm.version, undefined, 'no version key for non-hermes skills');
-    assert.strictEqual(fm.name, 'gsd-plan');
+    assert.strictEqual(fm.name, 'msd-plan');
   });
 });
 
 // ─── #1383 regression: version lookup must not require a runtime-root package.json ──
-// The extracted conversion module sits in the gsd-tools loader chain, so its old
-// top-level `require('../../../package.json')` crashed EVERY gsd-tools command on
+// The extracted conversion module sits in the msd-tools loader chain, so its old
+// top-level `require('../../../package.json')` crashed EVERY msd-tools command on
 // Codex — whose runtime root has no package.json — with
 // `Cannot find module '../../../package.json'`. The Hermes `version:` field (the
 // require's only consumer) must instead be sourced from the installed
-// gsd-core/VERSION, lazily and defensively, so the module loads everywhere and
+// msd-core/VERSION, lazily and defensively, so the module loads everywhere and
 // the emitted version is a real semver, never `undefined`.
-describe('#1383 regression: gsd-tools version lookup without a runtime-root package.json', () => {
-  // Require the EXTRACTED module that the gsd-tools chain loads (not install.js's
+describe('#1383 regression: msd-tools version lookup without a runtime-root package.json', () => {
+  // Require the EXTRACTED module that the msd-tools chain loads (not install.js's
   // in-process copy), to assert the crash path itself is gone.
-  const conversion = require('../gsd-core/bin/lib/runtime-artifact-conversion.cjs');
+  const conversion = require('../msd-core/bin/lib/runtime-artifact-conversion.cjs');
 
   let tmp;
-  beforeEach(() => { tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-1383-')); });
+  beforeEach(() => { tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-1383-')); });
   afterEach(() => { cleanup(tmp); });
 
-  // Build a fake install layout <tmp>/gsd-core/bin/lib and return that libDir.
-  // `version` writes <tmp>/gsd-core/VERSION; `rootPkg` writes <tmp>/package.json.
+  // Build a fake install layout <tmp>/msd-core/bin/lib and return that libDir.
+  // `version` writes <tmp>/msd-core/VERSION; `rootPkg` writes <tmp>/package.json.
   function layout({ version, rootPkg } = {}) {
-    const libDir = path.join(tmp, 'gsd-core', 'bin', 'lib');
+    const libDir = path.join(tmp, 'msd-core', 'bin', 'lib');
     fs.mkdirSync(libDir, { recursive: true });
-    if (version !== undefined) fs.writeFileSync(path.join(tmp, 'gsd-core', 'VERSION'), version);
+    if (version !== undefined) fs.writeFileSync(path.join(tmp, 'msd-core', 'VERSION'), version);
     if (rootPkg !== undefined) fs.writeFileSync(path.join(tmp, 'package.json'), JSON.stringify(rootPkg));
     return libDir;
   }
 
-  test('reads gsd-core/VERSION when the runtime root has no package.json (Codex layout)', () => {
+  test('reads msd-core/VERSION when the runtime root has no package.json (Codex layout)', () => {
     const libDir = layout({ version: '9.9.9\n' }); // deliberately NO root package.json
     assert.ok(!fs.existsSync(path.join(tmp, 'package.json')),
       'precondition: Codex layout has no runtime-root package.json');
@@ -452,7 +452,7 @@ describe('#1383 regression: gsd-tools version lookup without a runtime-root pack
 // Folded from tests/fix-2284-hermes-agent-delegate-task-projection.test.cjs
 // (test-hygiene consolidation, issue #3333). The Hermes installer previously
 // only brand-swapped "Claude Code" → "Hermes Agent" in shipped
-// `gsd-core/workflows/*.md`, leaving a false "The Agent tool IS available"
+// `msd-core/workflows/*.md`, leaving a false "The Agent tool IS available"
 // assertion and literal `Agent(...)` call syntax installed verbatim — Hermes
 // exposes `delegate_task`, not `Agent`.
 //
@@ -469,7 +469,7 @@ describe('#1383 regression: gsd-tools version lookup without a runtime-root pack
 //      (convertClaudeCommandToClaudeSkill) still works unregressed; spot-
 //      checks import.md, ingest-docs.md, and code-review-fix.md specifically
 //      (the object-literal and single-line-compact sites).
-//   3. Fail-closed role resolution — a referenced gsd-* role prompt missing
+//   3. Fail-closed role resolution — a referenced msd-* role prompt missing
 //      from the shipped agents/ directory aborts install with an explicit
 //      error, in EVERY call-argument shape, both at the converter level and
 //      through the real install path (deterministic fs.readdirSync
@@ -501,8 +501,8 @@ describe('#2284 convertClaudeToHermesMarkdown / projectNamedDispatchToStructural
   test('emits a delegate_task-shaped dispatch call with the resolved role reference', () => {
     const out = convertClaudeToHermesMarkdown(FIXTURE_ASSERTION_AND_CALL, { runtime: 'hermes' });
     assert.ok(/delegate_task\(/.test(out), 'delegate_task( call syntax present');
-    assert.ok(/gsd_role="gsd-planner"/.test(out), 'gsd_role carries the resolved role identifier');
-    assert.ok(/gsd_role_prompt=/.test(out), 'gsd_role_prompt carries the loaded-content instruction');
+    assert.ok(/msd_role="msd-planner"/.test(out), 'msd_role carries the resolved role identifier');
+    assert.ok(/msd_role_prompt=/.test(out), 'msd_role_prompt carries the loaded-content instruction');
     assert.ok(/role="leaf"/.test(out), 'structural role pinned to Hermes\'s non-orchestrating leaf value');
   });
 
@@ -532,14 +532,14 @@ describe('#2284 convertClaudeToHermesMarkdown / projectNamedDispatchToStructural
   });
 
   test('run_in_background= maps onto Hermes\'s native background= (dispatch.background: true)', () => {
-    const fixture = 'Agent(\n  prompt=x,\n  subagent_type="gsd-executor",\n  run_in_background=true,\n  description="d"\n)';
+    const fixture = 'Agent(\n  prompt=x,\n  subagent_type="msd-executor",\n  run_in_background=true,\n  description="d"\n)';
     const out = convertClaudeToHermesMarkdown(fixture, { runtime: 'hermes' });
     assert.ok(/\bbackground=true\b/.test(out), 'background=true present');
     assert.ok(!/run_in_background=/.test(out), 'Claude-native run_in_background= param name gone');
   });
 
   test('genuinely branches on dispatch.background: false — strips (never renames) the background flag', () => {
-    const fixture = 'Agent(\n  prompt=x,\n  subagent_type="gsd-executor",\n  run_in_background=true,\n  description="d"\n)';
+    const fixture = 'Agent(\n  prompt=x,\n  subagent_type="msd-executor",\n  run_in_background=true,\n  description="d"\n)';
     const out = projectNamedDispatchToStructuralDelegate(
       fixture,
       Object.assign({}, HERMES_DISPATCH, { background: false }),
@@ -550,7 +550,7 @@ describe('#2284 convertClaudeToHermesMarkdown / projectNamedDispatchToStructural
   });
 
   test('genuinely branches on dispatch.namedDispatch: true — passes named dispatch through unprojected', () => {
-    const fixture = 'Agent(\n  prompt=x,\n  subagent_type="gsd-executor",\n  description="d"\n)';
+    const fixture = 'Agent(\n  prompt=x,\n  subagent_type="msd-executor",\n  description="d"\n)';
     const out = projectNamedDispatchToStructuralDelegate(
       fixture,
       Object.assign({}, HERMES_DISPATCH, { namedDispatch: true }),
@@ -558,13 +558,13 @@ describe('#2284 convertClaudeToHermesMarkdown / projectNamedDispatchToStructural
     );
     // No role-prompt-embedding machinery should be injected when the target
     // primitive can resolve named agents itself.
-    assert.ok(!/gsd_role_prompt=/.test(out), 'no prompt-content-embedding injected when namedDispatch is true');
+    assert.ok(!/msd_role_prompt=/.test(out), 'no prompt-content-embedding injected when namedDispatch is true');
     assert.ok(!/FAIL CLOSED/.test(out), 'no fail-closed role-resolution injected when namedDispatch is true');
     assert.ok(/delegate_task\(/.test(out), 'call syntax still renamed to the target tool name');
   });
 
   test('genuinely branches on subagentToolkit/maxDepth — omits the depth/toolkit caveat when the target can orchestrate', () => {
-    const fixture = 'Agent(\n  prompt=x,\n  subagent_type="gsd-executor",\n  description="d"\n)';
+    const fixture = 'Agent(\n  prompt=x,\n  subagent_type="msd-executor",\n  description="d"\n)';
     const restrictedOut = projectNamedDispatchToStructuralDelegate(
       fixture, HERMES_DISPATCH, hermesToolConfig(),
     );
@@ -579,7 +579,7 @@ describe('#2284 convertClaudeToHermesMarkdown / projectNamedDispatchToStructural
   });
 
   test('preserves body content and prose the projection does not target', () => {
-    const fixture = 'Some unrelated prose.\n\nAgent(\n  prompt=x,\n  subagent_type="gsd-verifier",\n  description="d"\n)\n\nMore unrelated prose.';
+    const fixture = 'Some unrelated prose.\n\nAgent(\n  prompt=x,\n  subagent_type="msd-verifier",\n  description="d"\n)\n\nMore unrelated prose.';
     const out = convertClaudeToHermesMarkdown(fixture, { runtime: 'hermes' });
     assert.ok(out.includes('Some unrelated prose.'));
     assert.ok(out.includes('More unrelated prose.'));
@@ -590,24 +590,24 @@ describe('#2284 convertClaudeToHermesMarkdown / projectNamedDispatchToStructural
 
 describe('#2284 all three real corpus Agent(...) call-argument shapes', () => {
   // (a) multi-line, one key= per line — plan-phase.md/execute-phase.md/etc.
-  const MULTI_LINE = 'Agent(\n  prompt=x,\n  subagent_type="gsd-planner",\n  model="{researcher_model}",\n  description="d"\n)';
+  const MULTI_LINE = 'Agent(\n  prompt=x,\n  subagent_type="msd-planner",\n  model="{researcher_model}",\n  description="d"\n)';
   // (b) single-line object-literal (colon syntax) — import.md/ingest-docs.md.
-  const OBJECT_LITERAL = 'Agent({\n  subagent_type: "gsd-plan-checker",\n  prompt: "Validate the plan."\n})';
+  const OBJECT_LITERAL = 'Agent({\n  subagent_type: "msd-plan-checker",\n  prompt: "Validate the plan."\n})';
   // (c) single-line compact — code-review-fix.md/code-review.md/ship.md/etc.
-  const SINGLE_LINE_COMPACT = 'Agent(subagent_type="gsd-code-fixer", model="{FIXER_MODEL}", prompt="Fix the findings.")';
+  const SINGLE_LINE_COMPACT = 'Agent(subagent_type="msd-code-fixer", model="{FIXER_MODEL}", prompt="Fix the findings.")';
 
   const forms = [
-    ['multi-line one-key-per-line', MULTI_LINE, 'gsd-planner'],
-    ['single-line object-literal', OBJECT_LITERAL, 'gsd-plan-checker'],
-    ['single-line compact', SINGLE_LINE_COMPACT, 'gsd-code-fixer'],
+    ['multi-line one-key-per-line', MULTI_LINE, 'msd-planner'],
+    ['single-line object-literal', OBJECT_LITERAL, 'msd-plan-checker'],
+    ['single-line compact', SINGLE_LINE_COMPACT, 'msd-code-fixer'],
   ];
 
   for (const [label, fixture, role] of forms) {
-    test(`${label}: projects to delegate_task with gsd_role_prompt + role="leaf"`, () => {
+    test(`${label}: projects to delegate_task with msd_role_prompt + role="leaf"`, () => {
       const out = convertClaudeToHermesMarkdown(fixture, { runtime: 'hermes' });
       assert.ok(/delegate_task\(/.test(out), `${label}: delegate_task( present`);
-      assert.ok(out.includes(`gsd_role="${role}"`), `${label}: gsd_role carries "${role}"`);
-      assert.ok(/gsd_role_prompt=/.test(out), `${label}: gsd_role_prompt injected`);
+      assert.ok(out.includes(`msd_role="${role}"`), `${label}: msd_role carries "${role}"`);
+      assert.ok(/msd_role_prompt=/.test(out), `${label}: msd_role_prompt injected`);
       assert.ok(/role="leaf"/.test(out), `${label}: structural role="leaf" injected`);
       assert.ok(/FAIL CLOSED/.test(out), `${label}: fail-closed wording present`);
     });
@@ -624,10 +624,10 @@ describe('#2284 all three real corpus Agent(...) call-argument shapes', () => {
     });
 
     test(`${label}: a bogus role triggers the fail-closed throw`, () => {
-      const bogusFixture = fixture.replace(role, 'gsd-totally-fake-role-2284');
+      const bogusFixture = fixture.replace(role, 'msd-totally-fake-role-2284');
       assert.throws(
         () => convertClaudeToHermesMarkdown(bogusFixture, { runtime: 'hermes' }),
-        /gsd-totally-fake-role-2284/,
+        /msd-totally-fake-role-2284/,
         `${label}: expected an explicit fail-closed error naming the bogus role`,
       );
     });
@@ -648,7 +648,7 @@ describe('#2284 all three real corpus Agent(...) call-argument shapes', () => {
     // code-review-fix.md's real shape: `Agent(subagent_type="x", model="y", prompt="` opens a
     // MULTI-LINE prompt body (no escaping) that closes many lines later with `")`.
     const fixture = [
-      'Agent(subagent_type="gsd-code-fixer", model="{FIXER_MODEL}", prompt="',
+      'Agent(subagent_type="msd-code-fixer", model="{FIXER_MODEL}", prompt="',
       '<files_to_read>',
       '${REVIEW_PATH}',
       '</files_to_read>',
@@ -659,24 +659,24 @@ describe('#2284 all three real corpus Agent(...) call-argument shapes', () => {
     const out = convertClaudeToHermesMarkdown(fixture, { runtime: 'hermes' });
     assert.ok(!/\bAgent\(/.test(out), 'no literal Agent( survives a multi-line-body compact-head call');
     assert.ok(/delegate_task\(/.test(out));
-    assert.ok(out.includes('gsd_role="gsd-code-fixer"'));
+    assert.ok(out.includes('msd_role="msd-code-fixer"'));
     assert.ok(!/\bmodel\s*[=:]/.test(maskStringLiterals(out)), 'model stripped even though the prompt body spans many lines');
     assert.ok(out.includes('<files_to_read>'), 'multi-line prompt BODY content is preserved verbatim');
     assert.ok(out.includes('${REVIEW_PATH}'), 'interpolation placeholders inside the prompt body are untouched');
   });
 
   test('disconnected prose mention (not part of any real Agent(...) call, e.g. map-codebase.md-style) is still renamed and validated', () => {
-    const fixture = 'Use Agent tool with `subagent_type="gsd-codebase-mapper"` for parallel execution.';
+    const fixture = 'Use Agent tool with `subagent_type="msd-codebase-mapper"` for parallel execution.';
     const out = convertClaudeToHermesMarkdown(fixture, { runtime: 'hermes' });
-    assert.ok(out.includes('gsd_role="gsd-codebase-mapper"'), 'prose mention renamed to gsd_role=');
+    assert.ok(out.includes('msd_role="msd-codebase-mapper"'), 'prose mention renamed to msd_role=');
     assert.ok(!/\bsubagent_type\s*[=:]/.test(out));
   });
 
-  test('a documentation TEMPLATE placeholder role (curly-brace interpolation, e.g. universal-anti-patterns.md\'s subagent_type: "gsd-{agent}") is renamed but NOT fail-closed validated', () => {
-    const fixture = 'ALWAYS use `subagent_type: "gsd-{agent}"` (e.g., `gsd-phase-researcher`, `gsd-executor`).';
+  test('a documentation TEMPLATE placeholder role (curly-brace interpolation, e.g. universal-anti-patterns.md\'s subagent_type: "msd-{agent}") is renamed but NOT fail-closed validated', () => {
+    const fixture = 'ALWAYS use `subagent_type: "msd-{agent}"` (e.g., `msd-phase-researcher`, `msd-executor`).';
     assert.doesNotThrow(() => convertClaudeToHermesMarkdown(fixture, { runtime: 'hermes' }));
     const out = convertClaudeToHermesMarkdown(fixture, { runtime: 'hermes' });
-    assert.ok(out.includes('gsd_role: "gsd-{agent}"'), 'template placeholder renamed, value preserved verbatim');
+    assert.ok(out.includes('msd_role: "msd-{agent}"'), 'template placeholder renamed, value preserved verbatim');
   });
 
   test('run_in_background: true (colon-prose form, e.g. execute-phase.md) maps onto background: true, same as the = form', () => {
@@ -689,7 +689,7 @@ describe('#2284 all three real corpus Agent(...) call-argument shapes', () => {
   test('a call site preceded by explanatory comments describing the now-removed model= conditional strips both the arg AND the dead comments (Finding 5)', () => {
     const fixture = [
       'Agent(',
-      '  subagent_type="gsd-executor",',
+      '  subagent_type="msd-executor",',
       '  description="Execute plan",',
       '  # Only include model= when executor_model is an explicit model name.',
       '  # When executor_model is "inherit", omit this parameter entirely so',
@@ -715,11 +715,11 @@ describe('#2284 post-projection guard — fails loud on any unanticipated residu
 
   test('throws when a residual subagent_type token survives (any syntax)', () => {
     assert.throws(
-      () => _assertProjectionComplete('delegate_task(subagent_type="gsd-planner")', toolConfig),
+      () => _assertProjectionComplete('delegate_task(subagent_type="msd-planner")', toolConfig),
       /residual subagent_type/i,
     );
     assert.throws(
-      () => _assertProjectionComplete('delegate_task(subagent_type: "gsd-planner")', toolConfig),
+      () => _assertProjectionComplete('delegate_task(subagent_type: "msd-planner")', toolConfig),
       /residual subagent_type/i,
     );
   });
@@ -736,13 +736,13 @@ describe('#2284 post-projection guard — fails loud on any unanticipated residu
 
   test('throws when a model= argument leaks inside a delegate_task(...) call', () => {
     assert.throws(
-      () => _assertProjectionComplete('delegate_task(gsd_role="gsd-planner", model="{m}")', toolConfig),
+      () => _assertProjectionComplete('delegate_task(msd_role="msd-planner", model="{m}")', toolConfig),
       /leaked model=/i,
     );
   });
 
   test('does NOT throw on a clean, fully-projected document', () => {
-    const clean = 'delegate_task(gsd_role="gsd-planner", gsd_role_prompt=<resolve...>, role="leaf", prompt="x")';
+    const clean = 'delegate_task(msd_role="msd-planner", msd_role_prompt=<resolve...>, role="leaf", prompt="x")';
     assert.doesNotThrow(() => _assertProjectionComplete(clean, toolConfig));
   });
 
@@ -755,7 +755,7 @@ describe('#2284 post-projection guard — fails loud on any unanticipated residu
   test('findDispatchCallSpans correctly balances parens across a quoted prompt body containing its own parens', () => {
     // Mirrors discuss-phase-assumptions.md's real shape: parenthetical prose
     // ("(e.g., ...)") embedded inside a triple-quoted prompt body.
-    const fixture = 'Agent(subagent_type="gsd-verifier", prompt="""\nAnalyze (e.g., "Technical Approach") the codebase.\n(3-5 areas, calibrated by tier)\n""")';
+    const fixture = 'Agent(subagent_type="msd-verifier", prompt="""\nAnalyze (e.g., "Technical Approach") the codebase.\n(3-5 areas, calibrated by tier)\n""")';
     const spans = findDispatchCallSpans(fixture, 'Agent');
     assert.strictEqual(spans.length, 1, 'exactly one call span found despite embedded parens');
     assert.strictEqual(spans[0].end, fixture.length, 'span correctly extends to the TRUE closing paren, not a premature one inside the string');
@@ -771,7 +771,7 @@ describe('#2284 real disposable-HOME --hermes --global install', () => {
   let savedHermesHome;
 
   beforeEach(() => {
-    tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-2284-hermes-home-'));
+    tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-2284-hermes-home-'));
     savedHome = process.env.HOME;
     savedUserProfile = process.env.USERPROFILE;
     savedHermesHome = process.env.HERMES_HOME;
@@ -796,7 +796,7 @@ describe('#2284 real disposable-HOME --hermes --global install', () => {
     const result = install(true, 'hermes');
     assert.strictEqual(result.runtime, 'hermes');
 
-    const planPhasePath = path.join(result.configDir, 'gsd-core', 'workflows', 'plan-phase.md');
+    const planPhasePath = path.join(result.configDir, 'msd-core', 'workflows', 'plan-phase.md');
     assert.ok(fs.existsSync(planPhasePath), `expected installed workflow at ${planPhasePath}`);
     const content = fs.readFileSync(planPhasePath, 'utf8');
 
@@ -807,7 +807,7 @@ describe('#2284 real disposable-HOME --hermes --global install', () => {
 
   test('spot-check a second workflow (execute-phase.md) — same guarantees hold', () => {
     const result = install(true, 'hermes');
-    const executePhasePath = path.join(result.configDir, 'gsd-core', 'workflows', 'execute-phase.md');
+    const executePhasePath = path.join(result.configDir, 'msd-core', 'workflows', 'execute-phase.md');
     assert.ok(fs.existsSync(executePhasePath));
     const content = fs.readFileSync(executePhasePath, 'utf8');
 
@@ -817,42 +817,42 @@ describe('#2284 real disposable-HOME --hermes --global install', () => {
 
   test('spot-check import.md (object-literal Agent({...}) form) in the installed tree', () => {
     const result = install(true, 'hermes');
-    const importPath = path.join(result.configDir, 'gsd-core', 'workflows', 'import.md');
+    const importPath = path.join(result.configDir, 'msd-core', 'workflows', 'import.md');
     assert.ok(fs.existsSync(importPath));
     const content = fs.readFileSync(importPath, 'utf8');
     assert.ok(!/\bAgent\(/.test(content), 'no literal Agent( in installed import.md');
     assert.ok(!/\bsubagent_type\s*[=:]/.test(content), 'no residual subagent_type in installed import.md');
-    assert.ok(content.includes('gsd_role="gsd-plan-checker"'), 'gsd_role carries the resolved role');
-    assert.ok(/gsd_role_prompt=/.test(content), 'role-prompt-resolution injected');
+    assert.ok(content.includes('msd_role="msd-plan-checker"'), 'msd_role carries the resolved role');
+    assert.ok(/msd_role_prompt=/.test(content), 'role-prompt-resolution injected');
   });
 
   test('spot-check ingest-docs.md (object-literal Agent({...}) form, two call sites) in the installed tree', () => {
     const result = install(true, 'hermes');
-    const ingestPath = path.join(result.configDir, 'gsd-core', 'workflows', 'ingest-docs.md');
+    const ingestPath = path.join(result.configDir, 'msd-core', 'workflows', 'ingest-docs.md');
     assert.ok(fs.existsSync(ingestPath));
     const content = fs.readFileSync(ingestPath, 'utf8');
     assert.ok(!/\bAgent\(/.test(content), 'no literal Agent( in installed ingest-docs.md');
     assert.ok(!/\bsubagent_type\s*[=:]/.test(content), 'no residual subagent_type in installed ingest-docs.md');
-    assert.ok(content.includes('gsd_role="gsd-doc-synthesizer"'), 'first call site role resolved');
-    assert.ok(content.includes('gsd_role="gsd-roadmapper"'), 'second call site role resolved');
+    assert.ok(content.includes('msd_role="msd-doc-synthesizer"'), 'first call site role resolved');
+    assert.ok(content.includes('msd_role="msd-roadmapper"'), 'second call site role resolved');
   });
 
   test('spot-check code-review-fix.md (single-line-compact Agent(subagent_type=..., model=..., prompt="multi-line body) form) in the installed tree', () => {
     const result = install(true, 'hermes');
-    const crfPath = path.join(result.configDir, 'gsd-core', 'workflows', 'code-review-fix.md');
+    const crfPath = path.join(result.configDir, 'msd-core', 'workflows', 'code-review-fix.md');
     assert.ok(fs.existsSync(crfPath));
     const content = fs.readFileSync(crfPath, 'utf8');
     assert.ok(!/\bAgent\(/.test(content), 'no literal Agent( in installed code-review-fix.md');
     assert.ok(!/\bsubagent_type\s*[=:]/.test(content), 'no residual subagent_type in installed code-review-fix.md');
     const mask = maskStringLiterals(content);
     assert.ok(!/\bmodel\s*[=:]/.test(mask), 'no leaked model= inside any real call in installed code-review-fix.md');
-    assert.ok(content.includes('gsd_role="gsd-code-fixer"'), 'gsd-code-fixer role resolved');
-    assert.ok(content.includes('gsd_role="gsd-code-reviewer"'), 'gsd-code-reviewer role resolved (2nd/3rd call sites)');
+    assert.ok(content.includes('msd_role="msd-code-fixer"'), 'msd-code-fixer role resolved');
+    assert.ok(content.includes('msd_role="msd-code-reviewer"'), 'msd-code-reviewer role resolved (2nd/3rd call sites)');
   });
 
   test('EVERY installed workflow file is free of literal Agent( call syntax', () => {
     const result = install(true, 'hermes');
-    const workflowsDir = path.join(result.configDir, 'gsd-core', 'workflows');
+    const workflowsDir = path.join(result.configDir, 'msd-core', 'workflows');
     assert.ok(fs.existsSync(workflowsDir));
     const files = fs.readdirSync(workflowsDir).filter((f) => f.endsWith('.md'));
     assert.ok(files.length > 10, 'sanity: a real corpus of workflow files was installed');
@@ -862,33 +862,33 @@ describe('#2284 real disposable-HOME --hermes --global install', () => {
     }
   });
 
-  test('commands/gsd/*.md → Hermes-skill path (convertClaudeCommandToClaudeSkill) still works, unregressed', () => {
+  test('commands/msd/*.md → Hermes-skill path (convertClaudeCommandToClaudeSkill) still works, unregressed', () => {
     const result = install(true, 'hermes');
-    const categoryDir = path.join(result.configDir, 'skills', 'gsd');
-    assert.ok(fs.existsSync(categoryDir), 'skills/gsd category dir installed');
+    const categoryDir = path.join(result.configDir, 'skills', 'msd');
+    assert.ok(fs.existsSync(categoryDir), 'skills/msd category dir installed');
 
-    const helpSkillPath = nestedSkillPath(categoryDir, 'gsd-', 'help');
+    const helpSkillPath = nestedSkillPath(categoryDir, 'msd-', 'help');
     assert.ok(fs.existsSync(helpSkillPath), `expected nested skill at ${helpSkillPath}`);
     const skillContent = fs.readFileSync(helpSkillPath, 'utf8');
     assert.ok(/^---/.test(skillContent), 'skill file has YAML frontmatter');
-    assert.ok(/name:\s*gsd-help/.test(skillContent), 'skill frontmatter name is the canonical gsd-help');
+    assert.ok(/name:\s*msd-help/.test(skillContent), 'skill frontmatter name is the canonical msd-help');
   });
 });
 
 // ─── 3. Fail-closed role resolution ──────────────────────────────────────────
 
 describe('#2284 fail-closed role resolution', () => {
-  test('converter throws when a literal gsd_role reference has no matching shipped role', () => {
-    const fixture = 'Agent(\n  prompt=x,\n  subagent_type="gsd-totally-fake-role-2284",\n  description="d"\n)';
+  test('converter throws when a literal msd_role reference has no matching shipped role', () => {
+    const fixture = 'Agent(\n  prompt=x,\n  subagent_type="msd-totally-fake-role-2284",\n  description="d"\n)';
     assert.throws(
       () => convertClaudeToHermesMarkdown(fixture, { runtime: 'hermes' }),
-      /gsd-totally-fake-role-2284/,
+      /msd-totally-fake-role-2284/,
       'expected an explicit error naming the unresolvable role',
     );
   });
 
   test('converter throws (never silently installs) when the agents/ directory cannot be resolved at all', () => {
-    const fixture = 'Agent(\n  prompt=x,\n  subagent_type="gsd-planner",\n  description="d"\n)';
+    const fixture = 'Agent(\n  prompt=x,\n  subagent_type="msd-planner",\n  description="d"\n)';
     assert.throws(
       () => projectNamedDispatchToStructuralDelegate(fixture, HERMES_DISPATCH, hermesToolConfig({ availableRoles: null })),
       /could not resolve/i,
@@ -896,7 +896,7 @@ describe('#2284 fail-closed role resolution', () => {
   });
 
   test('a literal reference to a role that DOES exist never throws', () => {
-    const fixture = 'Agent(\n  prompt=x,\n  subagent_type="gsd-verifier",\n  description="d"\n)';
+    const fixture = 'Agent(\n  prompt=x,\n  subagent_type="msd-verifier",\n  description="d"\n)';
     assert.doesNotThrow(() => convertClaudeToHermesMarkdown(fixture, { runtime: 'hermes' }));
   });
 
@@ -916,7 +916,7 @@ describe('#2284 fail-closed role resolution', () => {
     let injectedAgentsDir;
 
     beforeEach(() => {
-      tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-2284-hermes-failclosed-'));
+      tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-2284-hermes-failclosed-'));
       savedHome = process.env.HOME;
       savedUserProfile = process.env.USERPROFILE;
       savedHermesHome = process.env.HERMES_HOME;
@@ -964,13 +964,13 @@ describe('#2284 fail-closed role resolution', () => {
 // file). A markdown workflow mixes prose, ```bash fences full of their own
 // double-quoted strings, and shell quoting — there is no single document-wide
 // quote grammar. In the real corpus, a `"`-heavy bash block upstream of
-// gsd-core/workflows/code-review.md's real
-// `Agent(subagent_type="gsd-code-reviewer", model="{REVIEWER_MODEL}", ...)`
+// msd-core/workflows/code-review.md's real
+// `Agent(subagent_type="msd-code-reviewer", model="{REVIEWER_MODEL}", ...)`
 // call (~line 488) desynced that cumulative state, making the span detector
 // blind to the call. It shipped completely unnormalized except for the
-// catch-all's `subagent_type=`→`gsd_role=` rename: a Frankenstein
-// `Agent(gsd_role="gsd-code-reviewer", model="{REVIEWER_MODEL}", ...)` — head
-// still literal `Agent(`, `model=` leaked, no `gsd_role_prompt`/`role="leaf"`
+// catch-all's `subagent_type=`→`msd_role=` rename: a Frankenstein
+// `Agent(msd_role="msd-code-reviewer", model="{REVIEWER_MODEL}", ...)` — head
+// still literal `Agent(`, `model=` leaked, no `msd_role_prompt`/`role="leaf"`
 // injected. A per-file/spot-check test suite did not exercise this file's
 // exact shape and missed it; THIS is the real regression protection —
 // hash-only goldens cannot catch a semantic defect like this.
@@ -986,7 +986,7 @@ describe('#2284 corpus-wide invariant — every shipped workflow/reference/templ
     return out;
   }
 
-  const CORPUS_ROOT = path.join(__dirname, '..', 'gsd-core');
+  const CORPUS_ROOT = path.join(__dirname, '..', 'msd-core');
   const CORPUS_FILES = ['workflows', 'references', 'templates', 'contexts']
     .flatMap((sub) => walkMarkdown(path.join(CORPUS_ROOT, sub)));
 
@@ -1019,22 +1019,22 @@ describe('#2284 corpus-wide invariant — every shipped workflow/reference/templ
     assert.ok(totalDelegateTaskCalls > 50, `sanity: expected a substantial number of real delegate_task( calls emitted, got ${totalDelegateTaskCalls}`);
   });
 
-  test('code-review.md specifically: the real Agent(subagent_type="gsd-code-reviewer", model=..., prompt=...) call (~line 488) projects cleanly despite an upstream `"`-heavy bash fence', () => {
+  test('code-review.md specifically: the real Agent(subagent_type="msd-code-reviewer", model=..., prompt=...) call (~line 488) projects cleanly despite an upstream `"`-heavy bash fence', () => {
     const file = path.join(CORPUS_ROOT, 'workflows', 'code-review.md');
     const content = fs.readFileSync(file, 'utf8');
     const out = convertClaudeToHermesMarkdown(content, { runtime: 'hermes' });
 
     assert.ok(!/\bAgent\(/.test(out), 'no literal Agent( survives in code-review.md');
     assert.ok(!/\bsubagent_type\s*[=:]/.test(out), 'no residual subagent_type in code-review.md');
-    assert.ok(out.includes('gsd_role="gsd-code-reviewer"'), 'the real call\'s role is resolved, not just the catch-all rename');
+    assert.ok(out.includes('msd_role="msd-code-reviewer"'), 'the real call\'s role is resolved, not just the catch-all rename');
 
-    const callStart = out.indexOf('delegate_task(gsd_role="gsd-code-reviewer"');
+    const callStart = out.indexOf('delegate_task(msd_role="msd-code-reviewer"');
     assert.ok(callStart !== -1, 'the real call head IS delegate_task( — not a bare catch-all-renamed Agent( survivor');
     const callSpans = findDispatchCallSpans(out, 'delegate_task');
     const realCallSpan = callSpans.find((s) => s.start === callStart);
     assert.ok(realCallSpan, 'the real call is detected as a complete, well-formed delegate_task(...) span');
     const rawCall = out.slice(realCallSpan.start, realCallSpan.end);
-    assert.ok(/gsd_role_prompt=/.test(rawCall), 'gsd_role_prompt injected into the real call');
+    assert.ok(/msd_role_prompt=/.test(rawCall), 'msd_role_prompt injected into the real call');
     assert.ok(/role="leaf"/.test(rawCall), 'role="leaf" injected into the real call');
     assert.ok(!/\bmodel\s*[=:]/.test(rawCall), 'no model= leaked inside the real call');
   });
@@ -1060,7 +1060,7 @@ describe('#2284 bash-fence quote-imbalance before a real call (round-2 root caus
     'Spawn the reviewer:',
     '',
     '```',
-    'Agent(subagent_type="gsd-code-reviewer", model="{REVIEWER_MODEL}", prompt="',
+    'Agent(subagent_type="msd-code-reviewer", model="{REVIEWER_MODEL}", prompt="',
     '<files_to_read>',
     '${FILES_TO_READ}',
     '</files_to_read>',
@@ -1072,15 +1072,15 @@ describe('#2284 bash-fence quote-imbalance before a real call (round-2 root caus
   test('findDispatchCallSpans finds the real call despite the upstream quote-heavy bash fence', () => {
     const spans = findDispatchCallSpans(FIXTURE, 'Agent');
     assert.strictEqual(spans.length, 1, 'exactly one Agent(...) call span found');
-    assert.ok(FIXTURE.slice(spans[0].start, spans[0].end).startsWith('Agent(subagent_type="gsd-code-reviewer"'));
+    assert.ok(FIXTURE.slice(spans[0].start, spans[0].end).startsWith('Agent(subagent_type="msd-code-reviewer"'));
   });
 
   test('the fixture projects fully and correctly (delegate_task head, role injected, no model leak, no residual Agent()', () => {
     const out = convertClaudeToHermesMarkdown(FIXTURE, { runtime: 'hermes' });
     assert.ok(!/\bAgent\(/.test(out), 'no literal Agent( survives');
     assert.ok(!/\bsubagent_type\s*[=:]/.test(out), 'no residual subagent_type');
-    assert.ok(out.includes('delegate_task(gsd_role="gsd-code-reviewer"'), 'real call head IS delegate_task(, role resolved inline at the head — not a bare catch-all rename');
-    assert.ok(/gsd_role_prompt=/.test(out), 'role-prompt-resolution injected');
+    assert.ok(out.includes('delegate_task(msd_role="msd-code-reviewer"'), 'real call head IS delegate_task(, role resolved inline at the head — not a bare catch-all rename');
+    assert.ok(/msd_role_prompt=/.test(out), 'role-prompt-resolution injected');
     assert.ok(/role="leaf"/.test(out), 'structural role injected');
     const mask = maskStringLiterals(out);
     assert.ok(!/\bmodel\s*[=:]/.test(mask), 'no model= leaked');
@@ -1088,9 +1088,9 @@ describe('#2284 bash-fence quote-imbalance before a real call (round-2 root caus
 
   test('the independent post-projection guard catches the deliberately-broken (un-normalized) output this exact fixture used to produce', () => {
     // The round-1/round-2 Frankenstein output: catch-all renamed
-    // subagent_type=→gsd_role= but the head stayed literal Agent( and
+    // subagent_type=→msd_role= but the head stayed literal Agent( and
     // model= leaked through, because the call was never detected as a span.
-    const frankenstein = 'Agent(gsd_role="gsd-code-reviewer", model="{REVIEWER_MODEL}", prompt="Review and report.")';
+    const frankenstein = 'Agent(msd_role="msd-code-reviewer", model="{REVIEWER_MODEL}", prompt="Review and report.")';
     const toolConfig = hermesToolConfig();
     assert.throws(
       () => _assertProjectionComplete(frankenstein, toolConfig),
@@ -1104,7 +1104,7 @@ describe('#2284 bash-fence quote-imbalance before a real call (round-2 root caus
 //
 // The projection renamed `Agent(`→`delegate_task(` but originally left
 // adjacent bare-word "Agent" references in the SAME sentence/paragraph
-// un-normalized (gsd-core/workflows/plan-review-convergence.md ~lines 108,
+// un-normalized (msd-core/workflows/plan-review-convergence.md ~lines 108,
 // 347, 355), producing self-contradictory installed Hermes text (e.g.
 // "...delegate_task(...)... the convergence orchestrator runs at depth 0
 // with Agent available..."). Fixed via two narrowly-scoped exact-phrase
@@ -1112,7 +1112,7 @@ describe('#2284 bash-fence quote-imbalance before a real call (round-2 root caus
 // legitimate `Agent`-adjacent prose elsewhere — role names, "Agent Brief",
 // agent-file references).
 describe('#2284 plan-review-convergence.md dispatch-adjacent terminology consistency (LOW finding a)', () => {
-  const FILE = path.join(__dirname, '..', 'gsd-core', 'workflows', 'plan-review-convergence.md');
+  const FILE = path.join(__dirname, '..', 'msd-core', 'workflows', 'plan-review-convergence.md');
   const CONTENT = fs.readFileSync(FILE, 'utf8');
   const OUT = convertClaudeToHermesMarkdown(CONTENT, { runtime: 'hermes' });
 
@@ -1140,7 +1140,7 @@ describe('#2284 plan-review-convergence.md dispatch-adjacent terminology consist
     // "Review via Agent → Skill(...)" (success_criteria) has no Agent(...)
     // call in the same bullet — the projection never touched it, so it must
     // not be renamed either.
-    assert.ok(OUT.includes('Review via Agent → Skill("gsd-review")'), 'unrelated bare "Agent" prose left intact — no broad bare-word rename');
+    assert.ok(OUT.includes('Review via Agent → Skill("msd-review")'), 'unrelated bare "Agent" prose left intact — no broad bare-word rename');
     // "Hermes Agent" is the runtime's own brand name (from brandingRewrites),
     // never the dispatch primitive — must never be touched by this fix.
     assert.ok(OUT.includes('the one level of nesting that works on Hermes Agent'), 'runtime brand name "Hermes Agent" untouched by the dispatch-terminology fix');
@@ -1153,7 +1153,7 @@ describe('#2284 plan-review-convergence.md dispatch-adjacent terminology consist
 // that brands workflow content: cursor/windsurf/trae/cline/codebuddy
 // hardcoded, qwen/hermes descriptor-driven) rewrote "Claude Code" even
 // inside `<runtime_compatibility>` comparison tables
-// (gsd-core/workflows/{plan-phase,execute-phase}.md), where "Claude Code" is
+// (msd-core/workflows/{plan-phase,execute-phase}.md), where "Claude Code" is
 // a COMPARED-RUNTIME LABEL, not a host self-reference — mislabeling the
 // comparison. Cross-cutting: reproduces on every branding runtime, not just
 // Hermes. Fixed via `applyClaudeCodeBrandSwap`, a protected-region
@@ -1249,8 +1249,8 @@ describe('#2284(b) branding protected-region — <runtime_compatibility> compari
     assert.ok(!block.includes('Cursor'), 'inside occurrence is never swapped');
   });
 
-  describe('real corpus: gsd-core/workflows/execute-phase.md <runtime_compatibility> table', () => {
-    const FILE = path.join(__dirname, '..', 'gsd-core', 'workflows', 'execute-phase.md');
+  describe('real corpus: msd-core/workflows/execute-phase.md <runtime_compatibility> table', () => {
+    const FILE = path.join(__dirname, '..', 'msd-core', 'workflows', 'execute-phase.md');
     const CONTENT = fs.readFileSync(FILE, 'utf8');
 
     test('sanity: the source file has a <runtime_compatibility> block containing "Claude Code:" as a compared-runtime label', () => {

@@ -209,7 +209,7 @@ jobs:
     env:
       # #2665 round 4: every job that runs the suite wires the strict guard
       # (job-level env, where the live-config-guard derivation reads it).
-      GSD_STRICT_LIVE_CONFIG_GUARD: '1'
+      MSD_STRICT_LIVE_CONFIG_GUARD: '1'
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
         with:
@@ -266,14 +266,14 @@ jobs:
     # headroom factor over its own measured cost.
     timeout-minutes: 32
     env:
-      GSD_PLUGIN_ROOT: .ci-gsd-plugin-root-disabled
+      MSD_PLUGIN_ROOT: .ci-msd-plugin-root-disabled
       # #2665 / #4641: this job's matrix is ubuntu-only as of #4641 (the
       # `scope: windows` rows moved to test-conformance, see the timeout
       # comment above), so the live-config leak guard is strict unconditionally
       # here. The Windows report-only carve-out (PRE-EXISTING USERPROFILE leaks,
       # ~190 test sites sandbox HOME alone) now lives solely on jobs.test-conformance
       # — promote it there once that sweep lands (see live-config-guard.cjs SEVERITY).
-      GSD_STRICT_LIVE_CONFIG_GUARD: '1'
+      MSD_STRICT_LIVE_CONFIG_GUARD: '1'
       # #2854: pin the emitted gate's baseline to the SAME commit the tree was merged
       # with. "Rebase check" merges `pull_request.base.sha` (pinned by #2472 so all 12
       # matrix jobs agree on one tree), but `resolveBase()` otherwise falls through to
@@ -282,8 +282,8 @@ jobs:
       # baseline at a newer commit — so the correctly-keyed cache was rejected as
       # "stale" and the run hard-failed on diffs that touched nothing related.
       # This must stay equal to CI_REBASE_BASE_SHA; a test asserts that parity.
-      GSD_EMITTED_BASE: ${{ github.event.pull_request.base.sha }}
-      # #4196: pin the npm-audit baseline the SAME way GSD_EMITTED_BASE pins
+      MSD_EMITTED_BASE: ${{ github.event.pull_request.base.sha }}
+      # #4196: pin the npm-audit baseline the SAME way MSD_EMITTED_BASE pins
       # its own baseline (see the comment above) -- origin/next is live under
       # fetch-depth: 0 and can advance mid-run; base.sha is fixed for the life
       # of the run. For a push event, github.event.before is git's own record
@@ -409,7 +409,7 @@ jobs:
       #
       # #2854: the restore lands on resolveBaseline()'s DEFAULT_CACHE_PATH, so it is
       # found without being announced. There used to be a step that published this
-      # path to GSD_EMITTED_BASELINE — an OPERATOR PIN, where any rejection is a hard
+      # path to MSD_EMITTED_BASELINE — an OPERATOR PIN, where any rejection is a hard
       # stop rather than a fall-through. That converted every recoverable condition
       # (stale, malformed, wrong schema version) into a fatal CI failure on diffs that
       # touched nothing related. Restoring to the default path and saying nothing lets
@@ -418,7 +418,7 @@ jobs:
         if: github.event_name == 'pull_request'
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830  # v4.3.0
         with:
-          path: .gsd-cache/emitted-baseline.json
+          path: .msd-cache/emitted-baseline.json
           key: emitted-baseline-${{ github.event.pull_request.base.sha }}
 
       - name: Prepare scoped test list
@@ -457,7 +457,7 @@ jobs:
           # `scope: targeted` lane runs no aux suite on its own, so this
           # must stay empty there. tests/ci-full-lane-sharding.test.cjs pins both
           # halves of this contract. Reserve-value derivation:
-          # .gsd/bug/fix-4070-shard1-aux-suite-budget/10-diagnosis.md.
+          # .msd/bug/fix-4070-shard1-aux-suite-budget/10-diagnosis.md.
           RUN_TESTS_SHARD_RESERVE: ${{ matrix.scope == 'full' && '1:77' || '' }}
         run: npm run test:coverage:unit:raw -- --shard ${{ matrix.shard }}
 
@@ -509,14 +509,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      GSD_PLUGIN_ROOT: .ci-gsd-plugin-root-disabled
+      MSD_PLUGIN_ROOT: .ci-msd-plugin-root-disabled
       # #2665: ubuntu-only lane — strict unconditionally (see the `test` job note).
-      GSD_STRICT_LIVE_CONFIG_GUARD: '1'
+      MSD_STRICT_LIVE_CONFIG_GUARD: '1'
       # #2854: same pin as the other rebase-merged lanes. This lane runs a targeted
       # list that can include the emitted gate, and the invariant is easier to keep
       # with no exceptions: if a job merges a pinned base, the gate uses that base.
-      GSD_EMITTED_BASE: ${{ github.event.pull_request.base.sha }}
-      # #4196: pin the npm-audit baseline the SAME way GSD_EMITTED_BASE pins
+      MSD_EMITTED_BASE: ${{ github.event.pull_request.base.sha }}
+      # #4196: pin the npm-audit baseline the SAME way MSD_EMITTED_BASE pins
       # its own baseline (see the comment above) -- origin/next is live under
       # fetch-depth: 0 and can advance mid-run; base.sha is fixed for the life
       # of the run. For a push event, github.event.before is git's own record
@@ -601,9 +601,9 @@ jobs:
     # should comfortably undercut this ceiling.
     timeout-minutes: 45
     env:
-      GSD_PLUGIN_ROOT: .ci-gsd-plugin-root-disabled
-      GSD_STRICT_LIVE_CONFIG_GUARD: ${{ matrix.os != 'windows-latest' && '1' || '' }}
-      GSD_EMITTED_BASE: ${{ github.event.pull_request.base.sha }}
+      MSD_PLUGIN_ROOT: .ci-msd-plugin-root-disabled
+      MSD_STRICT_LIVE_CONFIG_GUARD: ${{ matrix.os != 'windows-latest' && '1' || '' }}
+      MSD_EMITTED_BASE: ${{ github.event.pull_request.base.sha }}
       AUDIT_BASELINE_REF: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || (github.event_name == 'push' && github.event.before) || (github.event_name == 'merge_group' && github.event.merge_group.base_sha) || '' }}
     strategy:
       fail-fast: false
@@ -672,7 +672,7 @@ jobs:
         if: github.event_name == 'pull_request'
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830  # v4.3.0
         with:
-          path: .gsd-cache/emitted-baseline.json
+          path: .msd-cache/emitted-baseline.json
           key: emitted-baseline-${{ github.event.pull_request.base.sha }}
 
       # #4591: the generated conformance-tier list is a .cjs module (so
@@ -752,7 +752,7 @@ jobs:
       # with headroom to spare on the 16GB ubuntu-latest runner. This is a
       # memory bound only — it does not change what is measured or the
       # thresholds below.
-      - name: Report merged coverage + gate gsd-core/bin/lib (≥70% lines, ≥60% branches)
+      - name: Report merged coverage + gate msd-core/bin/lib (≥70% lines, ≥60% branches)
         env:
           NODE_OPTIONS: --max-old-space-size=8192
         run: npm run test:coverage:report
@@ -782,7 +782,7 @@ jobs:
   # #2966: turns a loop QA-walk "smell" into a decision — see
   # scripts/qa-smell-ratchet.cjs's own header for the full design invariant.
   # Gated the same way as `test`/`coverage-gate` (product_changed only): the
-  # scenarios drive the real gsd-tools binary end-to-end, so there is nothing
+  # scenarios drive the real msd-tools binary end-to-end, so there is nothing
   # to walk on a docs-only change.
   qa-loop-walk:
     name: QA loop walk (smell ratchet)
@@ -791,11 +791,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      GSD_PLUGIN_ROOT: .ci-gsd-plugin-root-disabled
+      MSD_PLUGIN_ROOT: .ci-msd-plugin-root-disabled
       # `npm run test:qa` is `run-tests.cjs --suite qa`, so this lane runs the
       # live-config guard like every other suite lane. ubuntu-only, so strict
       # unconditionally — the Windows carve-out does not apply here.
-      GSD_STRICT_LIVE_CONFIG_GUARD: '1'
+      MSD_STRICT_LIVE_CONFIG_GUARD: '1'
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
         with:
@@ -821,7 +821,7 @@ jobs:
       - name: Dependency integrity gate
         run: node scripts/check-npm-integrity.cjs
 
-      - name: Build runtime lib (required by the QA walk's gsd-tools invocations)
+      - name: Build runtime lib (required by the QA walk's msd-tools invocations)
         run: npm run build:lib
 
       - name: Run QA loop-walk scenarios
@@ -988,10 +988,10 @@ jobs:
         run: npm ci
 
       - name: Build emitted-baseline artifact
-        run: node scripts/gen-emitted-baseline.cjs --out .gsd-cache/emitted-baseline.json
+        run: node scripts/gen-emitted-baseline.cjs --out .msd-cache/emitted-baseline.json
 
       - name: Publish baseline cache (keyed on this sha)
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830  # v4.3.0
         with:
-          path: .gsd-cache/emitted-baseline.json
+          path: .msd-cache/emitted-baseline.json
           key: emitted-baseline-${{ github.sha }}

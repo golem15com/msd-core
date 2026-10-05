@@ -136,8 +136,8 @@ and measured-`updated[]` already catch them.
 ## Scan surface (declared — ADR-3180 Decision 4(d))
 
 Every **authored** surface that can express the derivation, never the emitted output: `src/**/*.cts`, plus
-the prompt layer `gsd-core/workflows`, `commands`, `agents`, `skills` (which shell out to `state patch` and
-post-process). `gsd-core/bin/**` is emitted from `src/` — scanning it double-reports every `src/` finding and
+the prompt layer `msd-core/workflows`, `commands`, `agents`, `skills` (which shell out to `state patch` and
+post-process). `msd-core/bin/**` is emitted from `src/` — scanning it double-reports every `src/` finding and
 inflates the "N found by the guard" census, so it is **excluded**.
 
 ## Guard roster

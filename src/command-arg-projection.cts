@@ -5,7 +5,7 @@
  *
  * ADR-3473 §8.4 ("failure is a value"): `parseNamedArgs` is now strict and
  * returns a `Result` instead of silently accepting unrecognized or stray
- * positional tokens. See .gsd/phase/feat-3884-failure-is-a-value/40-design.md
+ * positional tokens. See .msd/phase/feat-3884-failure-is-a-value/40-design.md
  * for the full behavior table (A1-A18) and negative-space section (N1-N8).
  *
  * Shared helpers for command-family adapters to project argv tokens into
@@ -33,10 +33,10 @@ export interface NamedArgSpec {
   /**
    * Optional-value flags (added for `--wave`, ADR-3473 Bucket-A correction —
    * `--wave` was misclassified as Bucket C and is in fact a documented,
-   * shipped, user-facing form: commands/gsd/execute-phase.md:4,48 and
-   * gsd-core/workflows/execute-phase.md:84 extract the value from
+   * shipped, user-facing form: commands/msd/execute-phase.md:4,48 and
+   * msd-core/workflows/execute-phase.md:84 extract the value from
    * `$ARGUMENTS` and forward it to the workflow, not to this CLI seam).
-   * #2932 (commands/gsd/execute-phase.md:53) records the flag's semantics as
+   * #2932 (commands/msd/execute-phase.md:53) records the flag's semantics as
    * token-PRESENCE: `--wave N` is active only if the literal `--wave` token
    * is present. This CLI layer therefore only needs to know the flag was
    * *seen* — the value belongs to the workflow, not to `data`.
@@ -79,7 +79,7 @@ function isPlainObject(v: unknown): v is Record<string, unknown> {
 }
 
 /**
- * ADR-3473 Decision 2: both ends of this seam are gsd-core's own source, so a
+ * ADR-3473 Decision 2: both ends of this seam are msd-core's own source, so a
  * malformed spec (a stale call site still using the legacy
  * `parseNamedArgs(args, valueFlags, booleanFlags)` shape, or a missing spec
  * entirely) is an internal invariant violation, not user input — it throws

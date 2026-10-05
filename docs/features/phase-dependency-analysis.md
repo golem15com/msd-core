@@ -4,9 +4,9 @@ title: Phase Dependency Analysis
 group: v1.32 Features
 ---
 
-**Command:** `/gsd-manager --analyze-deps`
+**Command:** `/msd-manager --analyze-deps`
 
-**Purpose:** Detect phase dependencies and suggest `Depends on` entries for ROADMAP.md before running `/gsd-manager`.
+**Purpose:** Detect phase dependencies and suggest `Depends on` entries for ROADMAP.md before running `/msd-manager`.
 
 **Requirements:**
 - REQ-DEP-01: System MUST detect file overlap between phases

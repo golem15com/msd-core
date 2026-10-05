@@ -30,14 +30,14 @@
  *      `shrunk` (full array), `floored`, `underPressure`, `isolatePrefix`,
  *      or `hardFailReason`, all of which this gate must assert on).
  *
- * Module under test: gsd-core/bin/lib/context-composer.cjs
+ * Module under test: msd-core/bin/lib/context-composer.cjs
  */
 
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { composeWithinBudget } = require('../gsd-core/bin/lib/context-composer.cjs');
-const { buildBudgetFragments, PLAN_FLOOR_CHARS } = require('../gsd-core/bin/lib/prompt-budget.cjs');
+const { composeWithinBudget } = require('../msd-core/bin/lib/context-composer.cjs');
+const { buildBudgetFragments, PLAN_FLOOR_CHARS } = require('../msd-core/bin/lib/prompt-budget.cjs');
 
 // Same estimator prompt-budget.cts uses (estimateTokens: chars/4, rounded up).
 const measure = (text) => (text ? Math.ceil(text.length / 4) : 0);

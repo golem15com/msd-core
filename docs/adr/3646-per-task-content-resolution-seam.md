@@ -8,11 +8,11 @@
 | **Phase-0 sub-issue** | [#3969](https://github.com/open-gsd/gsd-core/issues/3969) |
 | **Implementation phase** | [#3970](https://github.com/open-gsd/gsd-core/issues/3970) |
 | **Related** | [#3554](https://github.com/open-gsd/gsd-core/issues/3554) (generic `ship:pre` gate/step dispatch — same class of gap, independent) · [#3647](https://github.com/open-gsd/gsd-core/issues/3647) (lifecycle-dispatch steps intermittently skipped) · [#3606](https://github.com/open-gsd/gsd-core/issues/3606) (validator checks hook existence, not dispatch — CLOSED) |
-| **Reference** | [`loop-hook-dispatch.md`](../../gsd-core/references/loop-hook-dispatch.md), [`autonomous-ui-design-contract.md`](../../gsd-core/references/autonomous-ui-design-contract.md) |
+| **Reference** | [`loop-hook-dispatch.md`](../../msd-core/references/loop-hook-dispatch.md), [`autonomous-ui-design-contract.md`](../../msd-core/references/autonomous-ui-design-contract.md) |
 
 ## Context
 
-`gsd-core/workflows/execute-plan.md`'s `<step name="execute">` reads every task's instructions
+`msd-core/workflows/execute-plan.md`'s `<step name="execute">` reads every task's instructions
 (`<read_first>`, `<action>`, `<verify>`, `<acceptance_criteria>`, `<done>`, etc.) directly out of
 the `PLAN.md` task block. There is no seam for a capability to resolve that content from an
 external issue tracker (beads, Linear, Jira, GitHub Issues, …) by an id carried in the task block
@@ -24,8 +24,8 @@ ADR exists to resolve before any implementation lands.
 
 ### The existing extension-point system
 
-`gsd-core/references/loop-hook-dispatch.md` defines the dispatch contract consumed by
-`gsd_run loop render-hooks <point>`. Twelve points exist today, all phase- or wave-scoped:
+`msd-core/references/loop-hook-dispatch.md` defines the dispatch contract consumed by
+`msd_run loop render-hooks <point>`. Twelve points exist today, all phase- or wave-scoped:
 `discuss:pre`, `discuss:post`, `plan:pre`, `plan:post`, `execute:pre`, `execute:wave:pre`,
 `execute:wave:post`, `execute:post`, `verify:pre`, `verify:post`, `ship:pre`, `ship:post`. A
 search for `task:pre` / `task:post` / `execute:task` across the tree returns nothing — the finest
@@ -97,7 +97,7 @@ whether #3647 is ever fixed.
 instruction:
 
 ```bash
-gsd_run task resolve-content --plan "<PLAN.md path>" --task-id "<task id>" --raw
+msd_run task resolve-content --plan "<PLAN.md path>" --task-id "<task id>" --raw
 ```
 
 Contract:
@@ -110,7 +110,7 @@ Contract:
   found, malformed response) → the command **exits non-zero**. `execute-plan.md`'s `execute` step
   treats any non-zero exit from `task resolve-content` as a hard halt for that task: surface the
   id, the tracker, and the raw error, and stop. This is enforced by the same mechanism every other
-  `gsd_run` subcommand's failure is enforced by (`src/cli-exit.cts`'s `runMain` / `ExitError`
+  `msd_run` subcommand's failure is enforced by (`src/cli-exit.cts`'s `runMain` / `ExitError`
   seam — see [ADR-3889](3889-process-exit-contract.md)) — a real process exit code the calling
   loop cannot fail to observe the way it can fail to execute a prose instruction.
 - **A capability registers a resolver and resolution succeeds with non-empty content** → exits `0`
@@ -131,11 +131,11 @@ project") is implementation detail for #3970, constrained by Decision 3.
 
 ### 3. Registration and validation
 
-`execute:task` is declared in `gsd-core/references/loop-hook-dispatch.md` in the same change that
+`execute:task` is declared in `msd-core/references/loop-hook-dispatch.md` in the same change that
 implements it (#3970), as a new section documenting the `kind: "resolver"` shape (Decision 4) and
-the `gsd_run task resolve-content` contract above — not as a new entry in the existing
+the `msd_run task resolve-content` contract above — not as a new entry in the existing
 `contribution`/`step`/`gate` dispatch-rules list, since it is dispatched differently (a required
-subprocess call with a binding exit code, not a best-effort prose step). `gsd-core/bin/lib/
+subprocess call with a binding exit code, not a best-effort prose step). `msd-core/bin/lib/
 capability-validator.cjs` is extended in the same change to recognize a manifest declaring a
 task-content resolver, so a capability that declares one but never wires the corresponding command
 fails validation at install time rather than failing silently at first use — closing, for this new
@@ -143,7 +143,7 @@ point, the exact class of gap #3606 closed for the existing twelve.
 
 ### 4. Autonomous-mode behavior
 
-`gsd-core/references/autonomous-ui-design-contract.md:34` records that `activeHooks` entries with
+`msd-core/references/autonomous-ui-design-contract.md:34` records that `activeHooks` entries with
 `kind == "gate"` are silently ignored on the autonomous path, because autonomous mode is always
 pipeline mode and has no blocking-gate UI to route through. `execute:task` is **not** a `gate` —
 it is the new `kind: "resolver"` — so that silent-ignore rule does not apply to it and does not
@@ -189,12 +189,12 @@ is honored by omission, not by an added branch.
   #3970, not the doc-only exemption this ADR itself qualifies for.
 - The `beads`/`bd` local patch referenced in #3646 becomes portable: its three branches (halt on
   fetch failure, non-empty description supersedes PLAN.md, empty description falls back) map
-  directly onto the three `gsd_run task resolve-content` outcomes above, so #3970 can validate the
+  directly onto the three `msd_run task resolve-content` outcomes above, so #3970 can validate the
   new seam against that existing, already-proven-in-production patch.
 
 ## Open questions for #3970
 
 - Exact resolver-registration surface in the capability manifest schema (a new `contributions`
   entry shape, most likely — concrete design left to the implementation phase).
-- Whether `gsd_run task resolve-content` needs a `--dry-run`/preview mode for `gsd-plan-checker`
+- Whether `msd_run task resolve-content` needs a `--dry-run`/preview mode for `msd-plan-checker`
   to validate resolver reachability before execution starts, rather than only at first task.

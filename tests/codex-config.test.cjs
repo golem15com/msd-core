@@ -1,12 +1,12 @@
 /**
- * GSD Tools Tests - codex-config.cjs
+ * MSD Tools Tests - codex-config.cjs
  *
  * Tests for Codex adapter header, agent conversion, config.toml generation/merge,
  * per-agent .toml generation, and uninstall cleanup.
  */
 
 // Enable test exports from install.js (skips main CLI logic)
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 const { test, describe, before, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
@@ -17,15 +17,15 @@ const { runNode } = require('./helpers/process-seam.cjs');
 const { throwIfFailed } = require('./helpers/git-fixture.cjs');
 const { cleanup } = require('./helpers.cjs');
 const fc = require('fast-check');
-const { CLAUDE_AGENT_ALIASES } = require('../gsd-core/bin/lib/model-resolver.cjs');
-const { escapeRegex } = require('../gsd-core/bin/lib/pattern.cjs');
+const { CLAUDE_AGENT_ALIASES } = require('../msd-core/bin/lib/model-resolver.cjs');
+const { escapeRegex } = require('../msd-core/bin/lib/pattern.cjs');
 // #3241 — the intended new home for CLAUDE_AGENT_ALIASES + isAnthropicFlavoredModel
-// (see .gsd/phase/feat-3241-codex-omit-model-by-default/40-design.md "The seam
+// (see .msd/phase/feat-3241-codex-omit-model-by-default/40-design.md "The seam
 // decision"). Neither export exists on model-catalog.cjs yet; requiring the
 // module does not throw (it just has no such keys today), but calling
 // isAnthropicFlavoredModel does — see the new describe block below.
-const modelCatalog = require('../gsd-core/bin/lib/model-catalog.cjs');
-const modelResolver = require('../gsd-core/bin/lib/model-resolver.cjs');
+const modelCatalog = require('../msd-core/bin/lib/model-catalog.cjs');
+const modelResolver = require('../msd-core/bin/lib/model-resolver.cjs');
 
 // #2153 follow-up: ensure hooks/dist/ exists before any install integration
 // test runs. The Codex install path copies hook files from hooks/dist/, which
@@ -58,15 +58,15 @@ const {
   _resetCodexWarningDedupeForTests,
   cleanupCodexSkillMetadataSidecars: _cleanupCodexSkillMetadataSidecars,
   generateCodexConfigBlock,
-  stripGsdFromCodexConfig,
+  stripMsdFromCodexConfig,
   migrateCodexHooksMapFormat,
   mergeCodexConfig,
   install,
-  GSD_CODEX_MARKER,
+  MSD_CODEX_MARKER,
   deriveCodexSandboxMode,
   // #3897 rung 3 (ADR-3473 §8.3, option 2 — HALT.md): anticipated new export
   // holding the 17 explicit read-only pins for roles whose tool contract would
-  // otherwise derive workspace-write (16 measured by HALT.md + gsd-nyquist-auditor,
+  // otherwise derive workspace-write (16 measured by HALT.md + msd-nyquist-auditor,
   // surfaced by the list-form parse fix). Does not exist on the current tree —
   // destructuring a non-existent key is `undefined`, not a throw, so requiring
   // this module still succeeds; every test below that touches it fails on its
@@ -78,15 +78,15 @@ const {
   CODEX_EXTENDED_HOOK_EVENTS: _CODEX_EXTENDED_HOOK_EVENTS,
 } = require('../bin/install.js');
 
-const { resolveNodeRunner: _resolveNodeRunner } = require('../gsd-core/bin/lib/runtime-hooks-surface.cjs');
-const { resolveInstallPlan } = require('../gsd-core/bin/lib/runtime-config-adapter-registry.cjs');
+const { resolveNodeRunner: _resolveNodeRunner } = require('../msd-core/bin/lib/runtime-hooks-surface.cjs');
+const { resolveInstallPlan } = require('../msd-core/bin/lib/runtime-config-adapter-registry.cjs');
 // #3897 fixup: deriveCodexSandboxMode's 2nd param is now the already-resolved
 // `tools:` frontmatter VALUE, not raw agent content (codex-agent-toml.cjs no
 // longer parses frontmatter at all — no third copy of that extraction).
 const {
   extractFrontmatterAndBody,
   extractFrontmatterField,
-} = require('../gsd-core/bin/lib/runtime-artifact-conversion.cjs');
+} = require('../msd-core/bin/lib/runtime-artifact-conversion.cjs');
 // #3897 list-form parse fix: the ONE shared `tools:`-value reader both
 // sandbox-feeding production paths (`bin/install.js`'s `generateCodexAgentToml`
 // and `agent-install-check.cts`'s `checkCodexSandboxPosture`) now route
@@ -95,7 +95,7 @@ const {
 // so the test's own measurement of "what does this role's tool contract
 // declare" cannot silently disagree with production (the exact generative-
 // fix-divergence shape this fix closes).
-const { extractToolsValue } = require('../gsd-core/bin/lib/codex-agent-toml.cjs');
+const { extractToolsValue } = require('../msd-core/bin/lib/codex-agent-toml.cjs');
 
 function _runCodexInstall(codexHome, cwd = path.join(__dirname, '..')) {
   const previousCodeHome = process.env.CODEX_HOME;
@@ -174,18 +174,18 @@ function assertUsesOnlyEol(content, eol) {
   assert.ok(!content.includes('\r\n'), 'does not contain CRLF line endings');
 }
 
-function assertNoCodexBareGsdToolsInvocation(content, label) {
+function assertNoCodexBareMsdToolsInvocation(content, label) {
   const patterns = [
-    /(^|\r?\n)[ \t]*gsd-tools\s/,
-    /\$\(\s*gsd-tools\s/,
-    /`\s*gsd-tools\s/,
-    /(?:&&|\|\||[;|])\s*gsd-tools\s/,
+    /(^|\r?\n)[ \t]*msd-tools\s/,
+    /\$\(\s*msd-tools\s/,
+    /`\s*msd-tools\s/,
+    /(?:&&|\|\||[;|])\s*msd-tools\s/,
   ];
   for (const pattern of patterns) {
     assert.doesNotMatch(
       content,
       pattern,
-      `${label} must not contain a command-position bare gsd-tools invocation`,
+      `${label} must not contain a command-position bare msd-tools invocation`,
     );
   }
 }
@@ -195,7 +195,7 @@ function assertNoCodexBareGsdToolsInvocation(content, label) {
 
 describe('getCodexSkillAdapterHeader', () => {
   test('contains all three sections', () => {
-    const result = getCodexSkillAdapterHeader('gsd-execute-phase');
+    const result = getCodexSkillAdapterHeader('msd-execute-phase');
     assert.ok(result.includes('<codex_skill_adapter>'), 'has opening tag');
     assert.ok(result.includes('</codex_skill_adapter>'), 'has closing tag');
     assert.ok(result.includes('## A. Skill Invocation'), 'has section A');
@@ -204,13 +204,13 @@ describe('getCodexSkillAdapterHeader', () => {
   });
 
   test('includes correct invocation syntax', () => {
-    const result = getCodexSkillAdapterHeader('gsd-plan-phase');
-    assert.ok(result.includes('`$gsd-plan-phase`'), 'has $skillName invocation');
-    assert.ok(result.includes('{{GSD_ARGS}}'), 'has GSD_ARGS variable');
+    const result = getCodexSkillAdapterHeader('msd-plan-phase');
+    assert.ok(result.includes('`$msd-plan-phase`'), 'has $skillName invocation');
+    assert.ok(result.includes('{{MSD_ARGS}}'), 'has MSD_ARGS variable');
   });
 
   test('section B maps AskUserQuestion parameters', () => {
-    const result = getCodexSkillAdapterHeader('gsd-discuss-phase');
+    const result = getCodexSkillAdapterHeader('msd-discuss-phase');
     assert.ok(result.includes('request_user_input'), 'maps to request_user_input');
     assert.ok(result.includes('header'), 'maps header parameter');
     assert.ok(result.includes('question'), 'maps question parameter');
@@ -221,7 +221,7 @@ describe('getCodexSkillAdapterHeader', () => {
   });
 
   test('section C maps Task to spawn_agent', () => {
-    const result = getCodexSkillAdapterHeader('gsd-execute-phase');
+    const result = getCodexSkillAdapterHeader('msd-execute-phase');
     assert.ok(result.includes('spawn_agent'), 'maps to spawn_agent');
     assert.ok(result.includes('agent_type'), 'maps subagent_type to agent_type');
     // #4270: resolve-model exposes the portable field as `effort`; the Codex
@@ -255,22 +255,22 @@ describe('getCodexSkillAdapterHeader', () => {
 describe('convertClaudeAgentToCodexAgent', () => {
   test('adds codex_agent_role header and cleans frontmatter', () => {
     const input = `---
-name: gsd-executor
-description: Executes GSD plans with atomic commits
+name: msd-executor
+description: Executes MSD plans with atomic commits
 tools: Read, Write, Edit, Bash, Grep, Glob
 color: yellow
 ---
 
 <role>
-You are a GSD plan executor.
+You are a MSD plan executor.
 </role>`;
 
     const result = convertClaudeAgentToCodexAgent(input);
 
     // Frontmatter rebuilt with only name and description
     assert.ok(result.startsWith('---\n'), 'starts with frontmatter');
-    assert.ok(result.includes('"gsd-executor"'), 'has quoted name');
-    assert.ok(result.includes('"Executes GSD plans with atomic commits"'), 'has quoted description');
+    assert.ok(result.includes('"msd-executor"'), 'has quoted name');
+    assert.ok(result.includes('"Executes MSD plans with atomic commits"'), 'has quoted description');
     assert.ok(!result.includes('color: yellow'), 'drops color field');
     // Tools should be in <codex_agent_role> but NOT in frontmatter
     const fmEnd = result.indexOf('---', 4);
@@ -279,9 +279,9 @@ You are a GSD plan executor.
 
     // Has codex_agent_role block
     assert.ok(result.includes('<codex_agent_role>'), 'has role header');
-    assert.ok(result.includes('role: gsd-executor'), 'role matches agent name');
+    assert.ok(result.includes('role: msd-executor'), 'role matches agent name');
     assert.ok(result.includes('tools: Read, Write, Edit, Bash, Grep, Glob'), 'tools in role block');
-    assert.ok(result.includes('purpose: Executes GSD plans with atomic commits'), 'purpose from description');
+    assert.ok(result.includes('purpose: Executes MSD plans with atomic commits'), 'purpose from description');
     assert.ok(result.includes('</codex_agent_role>'), 'has closing tag');
 
     // Body preserved
@@ -290,16 +290,16 @@ You are a GSD plan executor.
 
   test('converts slash commands in body', () => {
     const input = `---
-name: gsd-test
+name: msd-test
 description: Test agent
 tools: Read
 ---
 
-Run /gsd:execute-phase to proceed.`;
+Run /msd:execute-phase to proceed.`;
 
     const result = convertClaudeAgentToCodexAgent(input);
-    assert.ok(result.includes('$gsd-execute-phase'), 'converts slash commands');
-    assert.ok(!result.includes('/gsd:execute-phase'), 'original slash command removed');
+    assert.ok(result.includes('$msd-execute-phase'), 'converts slash commands');
+    assert.ok(!result.includes('/msd:execute-phase'), 'original slash command removed');
   });
 
   test('handles content without frontmatter', () => {
@@ -310,157 +310,157 @@ Run /gsd:execute-phase to proceed.`;
 
   test('replaces .claude paths with .codex paths (#1430)', () => {
     const input = `---
-name: gsd-debugger
+name: msd-debugger
 description: Debugs issues
 tools: Read, Bash
 ---
 
-INIT=$(node "$HOME/.claude/gsd-core/bin/gsd-tools.cjs" state load)
-node "$HOME/.claude/gsd-core/bin/gsd-tools.cjs" commit "docs: resolve"`;
+INIT=$(node "$HOME/.claude/msd-core/bin/msd-tools.cjs" state load)
+node "$HOME/.claude/msd-core/bin/msd-tools.cjs" commit "docs: resolve"`;
 
     const result = convertClaudeAgentToCodexAgent(input);
-    assert.ok(result.includes('$HOME/.codex/gsd-core/bin/gsd-tools.cjs'), 'replaces $HOME/.claude/ with $HOME/.codex/');
+    assert.ok(result.includes('$HOME/.codex/msd-core/bin/msd-tools.cjs'), 'replaces $HOME/.claude/ with $HOME/.codex/');
     assert.ok(!result.includes('$HOME/.claude/'), 'no .claude paths remain');
   });
 
-  test('rewrites bare gsd-tools invocations to the Codex shim path', () => {
+  test('rewrites bare msd-tools invocations to the Codex shim path', () => {
     const input = `---
-name: gsd-planner
+name: msd-planner
 description: Plans phases
 tools: Read, Bash
 ---
 
-INIT=$(gsd-tools query init.plan-phase "\${PHASE}")
-gsd-tools query state.load 2>/dev/null
-if command -v gsd-tools >/dev/null 2>&1; then echo "path fallback"; fi
-Use \`gsd-tools query history-digest\` for history.`;
+INIT=$(msd-tools query init.plan-phase "\${PHASE}")
+msd-tools query state.load 2>/dev/null
+if command -v msd-tools >/dev/null 2>&1; then echo "path fallback"; fi
+Use \`msd-tools query history-digest\` for history.`;
 
     const result = convertClaudeAgentToCodexAgent(input);
     assert.ok(
-      result.includes('INIT=$(node "$HOME/.codex/gsd-core/bin/gsd-tools.cjs" query init.plan-phase'),
+      result.includes('INIT=$(node "$HOME/.codex/msd-core/bin/msd-tools.cjs" query init.plan-phase'),
       'rewrites command substitution',
     );
     assert.ok(
-      result.includes('node "$HOME/.codex/gsd-core/bin/gsd-tools.cjs" query state.load'),
+      result.includes('node "$HOME/.codex/msd-core/bin/msd-tools.cjs" query state.load'),
       'rewrites line-start command',
     );
     assert.ok(
-      result.includes('`node "$HOME/.codex/gsd-core/bin/gsd-tools.cjs" query history-digest`'),
+      result.includes('`node "$HOME/.codex/msd-core/bin/msd-tools.cjs" query history-digest`'),
       'rewrites inline command example',
     );
-    assert.ok(result.includes('command -v gsd-tools'), 'keeps PATH resolver probe intact');
-    assertNoCodexBareGsdToolsInvocation(result, 'converted Codex agent');
+    assert.ok(result.includes('command -v msd-tools'), 'keeps PATH resolver probe intact');
+    assertNoCodexBareMsdToolsInvocation(result, 'converted Codex agent');
   });
 });
 
 // ─── Codex command prefix conversion ────────────────────────────────────────────
 
 describe('Codex hyphen-style command prefix conversion', () => {
-  test('converts /gsd-command in workflow output to $gsd-command', () => {
+  test('converts /msd-command in workflow output to $msd-command', () => {
     const input = `---
-name: gsd-test
+name: msd-test
 description: Test
 tools: Read
 ---
 
-/gsd-discuss-phase 1 — gather context
-/gsd-plan-phase 2 — create plan
-/gsd-execute-phase 3 — run it`;
+/msd-discuss-phase 1 — gather context
+/msd-plan-phase 2 — create plan
+/msd-execute-phase 3 — run it`;
 
-    const result = convertClaudeCommandToCodexSkill(input, 'gsd-test');
-    assert.ok(result.includes('$gsd-discuss-phase'), 'converts /gsd-discuss-phase');
-    assert.ok(result.includes('$gsd-plan-phase'), 'converts /gsd-plan-phase');
-    assert.ok(result.includes('$gsd-execute-phase'), 'converts /gsd-execute-phase');
-    assert.ok(!result.includes('/gsd-discuss-phase'), 'no /gsd-discuss-phase remains');
+    const result = convertClaudeCommandToCodexSkill(input, 'msd-test');
+    assert.ok(result.includes('$msd-discuss-phase'), 'converts /msd-discuss-phase');
+    assert.ok(result.includes('$msd-plan-phase'), 'converts /msd-plan-phase');
+    assert.ok(result.includes('$msd-execute-phase'), 'converts /msd-execute-phase');
+    assert.ok(!result.includes('/msd-discuss-phase'), 'no /msd-discuss-phase remains');
   });
 
-  test('converts backtick-wrapped /gsd- commands', () => {
+  test('converts backtick-wrapped /msd- commands', () => {
     const input = `---
-name: gsd-test
+name: msd-test
 description: Test
 tools: Read
 ---
 
-Run \`/gsd-plan-phase 1\` to plan.`;
+Run \`/msd-plan-phase 1\` to plan.`;
 
-    const result = convertClaudeCommandToCodexSkill(input, 'gsd-test');
-    assert.ok(result.includes('$gsd-plan-phase'), 'converts backtick-wrapped command');
+    const result = convertClaudeCommandToCodexSkill(input, 'msd-test');
+    assert.ok(result.includes('$msd-plan-phase'), 'converts backtick-wrapped command');
   });
 
-  test('does not convert /gsd- in file paths', () => {
+  test('does not convert /msd- in file paths', () => {
     const input = `---
-name: gsd-test
+name: msd-test
 description: Test
 tools: Read
 ---
 
-node "$HOME/.claude/gsd-core/bin/gsd-tools.cjs" init`;
+node "$HOME/.claude/msd-core/bin/msd-tools.cjs" init`;
 
-    const result = convertClaudeCommandToCodexSkill(input, 'gsd-test');
-    assert.ok(result.includes('gsd-tools.cjs'), 'gsd-tools.cjs preserved in path');
-    assert.ok(!result.includes('$gsd-tools'), 'no $gsd-tools in file path');
+    const result = convertClaudeCommandToCodexSkill(input, 'msd-test');
+    assert.ok(result.includes('msd-tools.cjs'), 'msd-tools.cjs preserved in path');
+    assert.ok(!result.includes('$msd-tools'), 'no $msd-tools in file path');
   });
 
-  test('rewrites bare gsd-tools commands in generated Codex skills', () => {
+  test('rewrites bare msd-tools commands in generated Codex skills', () => {
     const input = `---
-name: gsd:quick
+name: msd:quick
 description: Quick task
 ---
 
 \`\`\`bash
-gsd-tools query frontmatter.get .planning/quick/example/SUMMARY.md status
-INIT=$(gsd-tools query init.quick)
-if command -v gsd-tools >/dev/null 2>&1; then echo ok; fi
+msd-tools query frontmatter.get .planning/quick/example/SUMMARY.md status
+INIT=$(msd-tools query init.quick)
+if command -v msd-tools >/dev/null 2>&1; then echo ok; fi
 \`\`\`
 
-Status fields read via \`gsd-tools query frontmatter.get\`.`;
+Status fields read via \`msd-tools query frontmatter.get\`.`;
 
-    const result = convertClaudeCommandToCodexSkill(input, 'gsd-quick');
+    const result = convertClaudeCommandToCodexSkill(input, 'msd-quick');
     assert.ok(
-      result.includes('node "$HOME/.codex/gsd-core/bin/gsd-tools.cjs" query frontmatter.get'),
+      result.includes('node "$HOME/.codex/msd-core/bin/msd-tools.cjs" query frontmatter.get'),
       'rewrites line-start command in a shell block',
     );
     assert.ok(
-      result.includes('INIT=$(node "$HOME/.codex/gsd-core/bin/gsd-tools.cjs" query init.quick)'),
+      result.includes('INIT=$(node "$HOME/.codex/msd-core/bin/msd-tools.cjs" query init.quick)'),
       'rewrites command substitution in a shell block',
     );
     assert.ok(
-      result.includes('`node "$HOME/.codex/gsd-core/bin/gsd-tools.cjs" query frontmatter.get`'),
+      result.includes('`node "$HOME/.codex/msd-core/bin/msd-tools.cjs" query frontmatter.get`'),
       'rewrites inline command example',
     );
-    assert.ok(result.includes('command -v gsd-tools'), 'keeps resolver probe intact');
-    assertNoCodexBareGsdToolsInvocation(result, 'converted Codex skill');
+    assert.ok(result.includes('command -v msd-tools'), 'keeps resolver probe intact');
+    assertNoCodexBareMsdToolsInvocation(result, 'converted Codex skill');
   });
 
   test('removes /clear then: for Codex', () => {
     const input = `---
-name: gsd-test
+name: msd-test
 description: Test
 tools: Read
 ---
 
 \`/clear\` then:
 
-\`$gsd-plan-phase 1\``;
+\`$msd-plan-phase 1\``;
 
-    const result = convertClaudeCommandToCodexSkill(input, 'gsd-test');
+    const result = convertClaudeCommandToCodexSkill(input, 'msd-test');
     assert.ok(!result.includes('/clear'), 'no /clear remains');
-    assert.ok(result.includes('$gsd-plan-phase'), 'command preserved after /clear removal');
+    assert.ok(result.includes('$msd-plan-phase'), 'command preserved after /clear removal');
   });
 
   test('removes bare /clear then: for Codex', () => {
     const input = `---
-name: gsd-test
+name: msd-test
 description: Test
 tools: Read
 ---
 
 /clear then:
-/gsd-execute-phase 2`;
+/msd-execute-phase 2`;
 
-    const result = convertClaudeCommandToCodexSkill(input, 'gsd-test');
+    const result = convertClaudeCommandToCodexSkill(input, 'msd-test');
     assert.ok(!result.includes('/clear'), 'no /clear remains');
-    assert.ok(result.includes('$gsd-execute-phase'), 'command converted');
+    assert.ok(result.includes('$msd-execute-phase'), 'command converted');
   });
 });
 
@@ -468,7 +468,7 @@ tools: Read
 
 describe('generateCodexAgentToml', () => {
   const sampleAgent = `---
-name: gsd-executor
+name: msd-executor
 description: Executes plans
 tools: Read, Write, Edit
 color: yellow
@@ -477,40 +477,40 @@ color: yellow
 <role>You are an executor.</role>`;
 
   test('sets workspace-write for executor', () => {
-    const result = generateCodexAgentToml('gsd-executor', sampleAgent);
+    const result = generateCodexAgentToml('msd-executor', sampleAgent);
     assert.ok(result.includes('sandbox_mode = "workspace-write"'), 'has workspace-write');
   });
 
   test('sets read-only for plan-checker', () => {
     const checker = `---
-name: gsd-plan-checker
+name: msd-plan-checker
 description: Checks plans
 tools: Read, Grep, Glob
 ---
 
 <role>You check plans.</role>`;
-    const result = generateCodexAgentToml('gsd-plan-checker', checker);
+    const result = generateCodexAgentToml('msd-plan-checker', checker);
     assert.ok(result.includes('sandbox_mode = "read-only"'), 'has read-only');
   });
 
   test('includes developer_instructions from body', () => {
-    const result = generateCodexAgentToml('gsd-executor', sampleAgent);
+    const result = generateCodexAgentToml('msd-executor', sampleAgent);
     assert.ok(result.includes("developer_instructions = '''"), 'has literal triple-quoted instructions');
     assert.ok(result.includes('<role>You are an executor.</role>'), 'body content in instructions');
     assert.ok(result.includes("'''"), 'has closing literal triple quotes');
   });
 
   test('includes required name and description fields', () => {
-    const result = generateCodexAgentToml('gsd-executor', sampleAgent);
-    assert.ok(result.includes('name = "gsd-executor"'), 'has name');
+    const result = generateCodexAgentToml('msd-executor', sampleAgent);
+    assert.ok(result.includes('name = "msd-executor"'), 'has name');
     assert.ok(result.includes('description = "Executes plans"'), 'has description');
   });
 
   test('falls back to generated description when frontmatter is missing fields', () => {
     const minimalAgent = `<role>You are an unknown agent.</role>`;
-    const result = generateCodexAgentToml('gsd-unknown', minimalAgent);
-    assert.ok(result.includes('name = "gsd-unknown"'), 'falls back to agent name');
-    assert.ok(result.includes('description = "GSD agent gsd-unknown"'), 'falls back to synthetic description');
+    const result = generateCodexAgentToml('msd-unknown', minimalAgent);
+    assert.ok(result.includes('name = "msd-unknown"'), 'falls back to agent name');
+    assert.ok(result.includes('description = "MSD agent msd-unknown"'), 'falls back to synthetic description');
   });
 
   // #3897 CAUSE B fix: this used to assert the deleted name-based fallback
@@ -522,35 +522,35 @@ tools: Read, Grep, Glob
   // declares a writing tool (S6).
   test('unknown agent with no tools: frontmatter derives read-only (N8: absence is not a grant)', () => {
     const noToolsAgent = `---
-name: gsd-unknown
+name: msd-unknown
 description: An unknown agent with no declared tools
 ---
 
 <role>You are an unknown agent.</role>`;
-    const result = generateCodexAgentToml('gsd-unknown', noToolsAgent);
+    const result = generateCodexAgentToml('msd-unknown', noToolsAgent);
     assert.ok(result.includes('sandbox_mode = "read-only"'), 'no tools: frontmatter -> read-only');
   });
 
   test('unknown agent declaring Write/Edit derives workspace-write (S6: the tool contract, not the pin, decides)', () => {
-    const result = generateCodexAgentToml('gsd-unknown', sampleAgent);
+    const result = generateCodexAgentToml('msd-unknown', sampleAgent);
     assert.ok(result.includes('sandbox_mode = "workspace-write"'), 'declares Write/Edit -> workspace-write');
   });
 
   // ─── #2256: model_overrides support ───────────────────────────────────────
 
   test('emits model field when modelOverrides contains an entry for the agent (#2256)', () => {
-    const overrides = { 'gsd-executor': 'gpt-5.3-codex' };
-    const result = generateCodexAgentToml('gsd-executor', sampleAgent, overrides);
+    const overrides = { 'msd-executor': 'gpt-5.3-codex' };
+    const result = generateCodexAgentToml('msd-executor', sampleAgent, overrides);
     assert.ok(result.includes('model = "gpt-5.3-codex"'), 'model field must be present in TOML');
   });
 
   test('does not emit model field when modelOverrides is null (#2256)', () => {
-    const result = generateCodexAgentToml('gsd-executor', sampleAgent, null);
+    const result = generateCodexAgentToml('msd-executor', sampleAgent, null);
     assert.ok(!result.includes('model ='), 'model field must be absent when no override');
   });
 
   test('does not emit reasoning effort when Codex model is inherited (#838)', () => {
-    const result = generateCodexAgentToml('gsd-executor', sampleAgent, null);
+    const result = generateCodexAgentToml('msd-executor', sampleAgent, null);
     assert.ok(!result.includes('model ='), 'model field must be absent when Codex should inherit');
     assert.ok(
       !result.includes('model_reasoning_effort ='),
@@ -559,12 +559,12 @@ description: An unknown agent with no declared tools
   });
 
   test('emits reasoning effort when model override pins Codex model (#838)', () => {
-    const overrides = { 'gsd-executor': 'gpt-5.3-codex' };
-    const result = generateCodexAgentToml('gsd-executor', sampleAgent, overrides);
+    const overrides = { 'msd-executor': 'gpt-5.3-codex' };
+    const result = generateCodexAgentToml('msd-executor', sampleAgent, overrides);
     assert.ok(result.includes('model = "gpt-5.3-codex"'), 'model override must pin model');
     assert.ok(
       result.includes('model_reasoning_effort ='),
-      'reasoning effort is safe to emit when GSD also pins model'
+      'reasoning effort is safe to emit when MSD also pins model'
     );
   });
 
@@ -574,7 +574,7 @@ description: An unknown agent with no declared tools
     // pins a model at install time, and #838's model/effort coupling means
     // neither line survives.
     const runtimeResolver = { resolve: () => ({ model: 'gpt-5.5' }) };
-    const result = generateCodexAgentToml('gsd-executor', sampleAgent, null, runtimeResolver);
+    const result = generateCodexAgentToml('msd-executor', sampleAgent, null, runtimeResolver);
     assert.ok(!result.includes('model = "gpt-5.5"'), 'runtime resolver alone must not pin model (#3241)');
     assert.ok(
       !result.includes('model_reasoning_effort ='),
@@ -583,14 +583,14 @@ description: An unknown agent with no declared tools
   });
 
   test('does not emit model field when modelOverrides has no entry for this agent (#2256)', () => {
-    const overrides = { 'gsd-planner': 'gpt-5.4' };
-    const result = generateCodexAgentToml('gsd-executor', sampleAgent, overrides);
+    const overrides = { 'msd-planner': 'gpt-5.4' };
+    const result = generateCodexAgentToml('msd-executor', sampleAgent, overrides);
     assert.ok(!result.includes('model ='), 'model field must be absent for agents not in overrides');
   });
 
   test('model field appears before developer_instructions (#2256)', () => {
-    const overrides = { 'gsd-executor': 'gpt-5.3-codex' };
-    const result = generateCodexAgentToml('gsd-executor', sampleAgent, overrides);
+    const overrides = { 'msd-executor': 'gpt-5.3-codex' };
+    const result = generateCodexAgentToml('msd-executor', sampleAgent, overrides);
     const modelIdx = result.indexOf('model = "gpt-5.3-codex"');
     const instrIdx = result.indexOf("developer_instructions = '''");
     assert.ok(modelIdx !== -1, 'model field present');
@@ -600,24 +600,24 @@ description: An unknown agent with no declared tools
 
   // ─── #2310: never leak an Anthropic-flavored model into the Codex .toml ─────
 
-  test('omits a bare GSD tier alias in model_overrides (Codex passive/session-only) (#2310)', () => {
+  test('omits a bare MSD tier alias in model_overrides (Codex passive/session-only) (#2310)', () => {
     // ADR-1239: Codex is a passive/session-only model host. A tier alias cannot be
     // honored per-agent, so it is dropped and the agent inherits the session model (no 400).
     for (const alias of ['opus', 'sonnet', 'haiku', 'fable']) {
-      const result = generateCodexAgentToml('gsd-executor', sampleAgent, { 'gsd-executor': alias });
+      const result = generateCodexAgentToml('msd-executor', sampleAgent, { 'msd-executor': alias });
       assert.ok(!/^model = /m.test(result), `alias "${alias}" must be omitted (no model pinned)`);
     }
   });
 
   test('never emits a bare Anthropic tier alias as the Codex model (#2310)', () => {
     for (const alias of ['opus', 'sonnet', 'haiku', 'fable']) {
-      const result = generateCodexAgentToml('gsd-executor', sampleAgent, { 'gsd-executor': alias });
+      const result = generateCodexAgentToml('msd-executor', sampleAgent, { 'msd-executor': alias });
       assert.ok(!/^model = "(opus|sonnet|haiku|fable)"$/m.test(result), `must not emit model = "${alias}"`);
     }
   });
 
   test('drops a claude-* model_overrides id instead of leaking it into the Codex .toml (#2310)', () => {
-    const result = generateCodexAgentToml('gsd-executor', sampleAgent, { 'gsd-executor': 'claude-sonnet-5' });
+    const result = generateCodexAgentToml('msd-executor', sampleAgent, { 'msd-executor': 'claude-sonnet-5' });
     assert.ok(!result.includes('claude-'), 'a claude-* id must never appear as the Codex model');
     // No runtime resolver → nothing to fall through to → no model line at all.
     assert.ok(!result.includes('model ='), 'unmappable Anthropic override falls through to Codex default (no model pinned)');
@@ -628,7 +628,7 @@ description: An unknown agent with no declared tools
     // dropped alias/claude-* override now has nothing left to fall through to
     // — it is simply omitted, same as the claude id never leaking.
     const runtimeResolver = { runtime: 'codex', resolve: () => ({ model: 'gpt-5.6-terra' }) };
-    const result = generateCodexAgentToml('gsd-executor', sampleAgent, { 'gsd-executor': 'claude-opus-4-8' }, runtimeResolver);
+    const result = generateCodexAgentToml('msd-executor', sampleAgent, { 'msd-executor': 'claude-opus-4-8' }, runtimeResolver);
     assert.ok(!result.includes('model = "gpt-5.6-terra"'), 'resolver fallback no longer fires (#3241 D1)');
     assert.ok(!result.includes('claude-'), 'claude id must not leak even with a resolver present');
   });
@@ -637,13 +637,13 @@ description: An unknown agent with no declared tools
     // Simulate a defaults.json runtime that does not match the codex install target:
     // the resolver hands back a Claude id, which must still never reach the Codex .toml.
     const runtimeResolver = { runtime: 'claude', resolve: () => ({ model: 'claude-sonnet-5' }) };
-    const result = generateCodexAgentToml('gsd-executor', sampleAgent, null, runtimeResolver);
+    const result = generateCodexAgentToml('msd-executor', sampleAgent, null, runtimeResolver);
     assert.ok(!result.includes('claude-'), 'runtime-resolver Claude id must be gated out of the Codex .toml');
     assert.ok(!result.includes('model ='), 'no valid Codex model available → none pinned');
   });
 
   test('still emits a real Codex/OpenAI model_overrides id verbatim (#2310 preserves #2256)', () => {
-    const result = generateCodexAgentToml('gsd-executor', sampleAgent, { 'gsd-executor': 'gpt-5.6-sol' });
+    const result = generateCodexAgentToml('msd-executor', sampleAgent, { 'msd-executor': 'gpt-5.6-sol' });
     assert.ok(result.includes('model = "gpt-5.6-sol"'), 'a real gpt-* override must still pass through unchanged');
   });
 
@@ -651,13 +651,13 @@ description: An unknown agent with no declared tools
     // Catalog assigns anthropic/claude-* to opencode/hermes/kilo. A mixed-runtime config
     // (runtime: opencode) + Codex install resolves those; they must NOT reach the .toml.
     const runtimeResolver = { runtime: 'opencode', resolve: () => ({ model: 'anthropic/claude-opus-4-8' }) };
-    const result = generateCodexAgentToml('gsd-executor', sampleAgent, null, runtimeResolver);
+    const result = generateCodexAgentToml('msd-executor', sampleAgent, null, runtimeResolver);
     assert.ok(!/claude/i.test(result.split('\n').find((l) => /^model = /.test(l)) || ''), 'no claude-bearing model may be emitted');
     assert.ok(!/^model = /m.test(result), 'anthropic/claude-* is gated out → no model pinned');
   });
 
   test('omits a provider-namespaced anthropic/claude-* model_overrides pin (#2310 review)', () => {
-    const result = generateCodexAgentToml('gsd-executor', sampleAgent, { 'gsd-executor': 'anthropic/claude-sonnet-5' });
+    const result = generateCodexAgentToml('msd-executor', sampleAgent, { 'msd-executor': 'anthropic/claude-sonnet-5' });
     assert.ok(!result.includes('claude'), 'anthropic/claude-* must be omitted, never emitted');
     assert.ok(!/^model = /m.test(result), 'no model pinned');
   });
@@ -665,13 +665,13 @@ description: An unknown agent with no declared tools
   test('every canonical Claude tier alias is omitted (single-source guard, #2310 review)', () => {
     // Iterates the CANONICAL set so a future alias is covered automatically (no divergence).
     for (const alias of CLAUDE_AGENT_ALIASES) {
-      const result = generateCodexAgentToml('gsd-executor', sampleAgent, { 'gsd-executor': alias });
+      const result = generateCodexAgentToml('msd-executor', sampleAgent, { 'msd-executor': alias });
       assert.ok(!/^model = /m.test(result), `canonical alias "${alias}" must be omitted`);
     }
   });
 
   test('drops the fable alias (Claude Agent alias with no Codex mapping) (#2310)', () => {
-    const result = generateCodexAgentToml('gsd-executor', sampleAgent, { 'gsd-executor': 'fable' });
+    const result = generateCodexAgentToml('msd-executor', sampleAgent, { 'msd-executor': 'fable' });
     assert.ok(!result.includes('model = "fable"'), 'fable must never be emitted as the Codex model');
     assert.ok(!result.includes('model ='), 'fable has no Codex mapping → dropped, no model pinned');
   });
@@ -685,7 +685,7 @@ description: An unknown agent with no declared tools
       fc.string(),
     );
     fc.assert(fc.property(anthropicish, (v) => {
-      const result = generateCodexAgentToml('gsd-executor', sampleAgent, { 'gsd-executor': v });
+      const result = generateCodexAgentToml('msd-executor', sampleAgent, { 'msd-executor': v });
       const m = result.split('\n').find((l) => /^model = /.test(l));
       if (!m) return true; // no model pinned is always safe
       return !/claude/i.test(m) && !/^model = "(opus|sonnet|haiku|fable)"$/.test(m);
@@ -707,7 +707,7 @@ description: An unknown agent with no declared tools
     // tree: `model = "gpt-5.6-sol"` and `model_reasoning_effort = "high"`
     // are both present in `result` today.
     const runtimeResolver = { runtime: 'codex', resolve: () => ({ model: 'gpt-5.6-sol' }) };
-    const result = generateCodexAgentToml('gsd-executor', sampleAgent, null, runtimeResolver);
+    const result = generateCodexAgentToml('msd-executor', sampleAgent, null, runtimeResolver);
     assert.ok(!/^model = /m.test(result),
       'a resolver-only tier model must not be embedded by default (#3241)');
     assert.ok(!result.includes('model_reasoning_effort ='),
@@ -715,7 +715,7 @@ description: An unknown agent with no declared tools
   });
 
   test('resolver is null (inherit profile or no runtime configured) emits no model and no warning (#3241)', (t) => {
-    // Regression guard — PASSES today already: readGsdRuntimeProfileResolver
+    // Regression guard — PASSES today already: readMsdRuntimeProfileResolver
     // already returns null for both "no runtime" and model_profile:"inherit"
     // (bin/install.js:1632, :1635), and generateCodexAgentToml already omits
     // the model when runtimeResolver is null. Nothing in Phase 1 touches this
@@ -724,7 +724,7 @@ description: An unknown agent with no declared tools
     const stderrChunks = [];
     process.stderr.write = (chunk) => { stderrChunks.push(String(chunk)); return true; };
     t.after(() => { process.stderr.write = origWrite; });
-    const result = generateCodexAgentToml('gsd-executor', sampleAgent, null, null);
+    const result = generateCodexAgentToml('msd-executor', sampleAgent, null, null);
     assert.ok(!/^model = /m.test(result), 'no model when the resolver is null');
     assert.strictEqual(stderrChunks.join(''), '', 'inherit/no-runtime users must never be warned — nothing was lost');
   });
@@ -739,7 +739,7 @@ description: An unknown agent with no declared tools
     process.stderr.write = (chunk) => { stderrChunks.push(String(chunk)); return true; };
     t.after(() => { process.stderr.write = origWrite; });
     const runtimeResolver = { runtime: 'codex', resolve: () => null };
-    const result = generateCodexAgentToml('gsd-executor', sampleAgent, null, runtimeResolver);
+    const result = generateCodexAgentToml('msd-executor', sampleAgent, null, runtimeResolver);
     assert.ok(!/^model = /m.test(result), 'no model when resolve() yields nothing');
     assert.strictEqual(stderrChunks.join(''), '', 'a resolver that would not have pinned anything must never warn');
   });
@@ -762,8 +762,8 @@ description: An unknown agent with no declared tools
     const stderrChunks = [];
     process.stderr.write = (chunk) => { stderrChunks.push(String(chunk)); return true; };
     t.after(() => { process.stderr.write = origWrite; });
-    const emptyResult = generateCodexAgentToml('gsd-executor', sampleAgent, { 'gsd-executor': '' });
-    const whitespaceResult = generateCodexAgentToml('gsd-executor', sampleAgent, { 'gsd-executor': '   ' });
+    const emptyResult = generateCodexAgentToml('msd-executor', sampleAgent, { 'msd-executor': '' });
+    const whitespaceResult = generateCodexAgentToml('msd-executor', sampleAgent, { 'msd-executor': '   ' });
     assert.ok(!/^model = /m.test(emptyResult), 'empty-string override must not be pinned');
     assert.ok(!/^model = /m.test(whitespaceResult), 'whitespace-only override must not be pinned (#3241 fix)');
     assert.strictEqual(stderrChunks.join(''), '', 'empty-string/whitespace overrides must never warn');
@@ -780,7 +780,7 @@ description: An unknown agent with no declared tools
     const hostileValues = [42, {}, null, true, [], 0, NaN];
     for (const value of hostileValues) {
       assert.doesNotThrow(() => {
-        const result = generateCodexAgentToml('gsd-executor', sampleAgent, { 'gsd-executor': value });
+        const result = generateCodexAgentToml('msd-executor', sampleAgent, { 'msd-executor': value });
         assert.ok(!/^model = /m.test(result), `non-string override ${JSON.stringify(value)} must not be pinned`);
       }, `non-string override ${JSON.stringify(value)} must not throw`);
     }
@@ -805,13 +805,13 @@ description: An unknown agent with no declared tools
     // vacuous — flagged explicitly here rather than mis-classified.
     const runtimeResolver = { runtime: 'codex', resolve: () => ({ model: 'gpt-5.6-sol' }) };
     const lightAgent = `---
-name: gsd-plan-checker
+name: msd-plan-checker
 description: Checks plans quickly
 tools: Read, Grep
 ---
 
 <role>You check plans.</role>`;
-    const lightResult = generateCodexAgentToml('gsd-plan-checker', lightAgent, null, runtimeResolver);
+    const lightResult = generateCodexAgentToml('msd-plan-checker', lightAgent, null, runtimeResolver);
     assert.ok(lightResult.includes('service_tier = "flex"'), 'service_tier must not be coupled to whether a model is pinned');
     assert.ok(lightResult.includes('model_verbosity = "low"'), 'model_verbosity must not be coupled to whether a model is pinned');
 
@@ -819,7 +819,7 @@ tools: Read, Grep
     // neither field (duplicates the existing #774 coverage at L647-652
     // intentionally — 50-test-matrix.md row 18 folds this into row 17 as the
     // same independence guard, viewed from the opposite direction).
-    const standardResult = generateCodexAgentToml('gsd-executor', sampleAgent, null, null);
+    const standardResult = generateCodexAgentToml('msd-executor', sampleAgent, null, null);
     assert.ok(!standardResult.includes('service_tier'), 'standard-tier agent must not gain service_tier just because no model is pinned');
     assert.ok(!standardResult.includes('model_verbosity'), 'standard-tier agent must not gain model_verbosity just because no model is pinned');
   });
@@ -856,10 +856,10 @@ tools: Read, Grep
     // form covered too, since both routes hit the same gate.
     for (const model of ['anthropic/claude-opus-4-8', 'sonnet']) {
       const runtimeResolver = { runtime: 'opencode', resolve: () => ({ model }) };
-      const result = generateCodexAgentToml('gsd-executor', sampleAgent, null, runtimeResolver);
+      const result = generateCodexAgentToml('msd-executor', sampleAgent, null, runtimeResolver);
       assert.ok(!/^model = /m.test(result), `no model pinned for would-be resolver model "${model}"`);
     }
-    const noticeLines = getLines().filter((l) => l.startsWith('gsd: notice — '));
+    const noticeLines = getLines().filter((l) => l.startsWith('msd: notice — '));
     assert.strictEqual(noticeLines.length, 0,
       'no notice: the resolver model would never have survived the #2310 gate pre-Phase-1 either, so nothing was lost');
   });
@@ -868,9 +868,9 @@ tools: Read, Grep
     _resetCodexWarningDedupeForTests();
     const getLines = captureStderr(t);
     const runtimeResolver = { runtime: 'codex', resolve: () => ({ model: 'gpt-5.6-sol' }) };
-    const result = generateCodexAgentToml('gsd-executor', sampleAgent, null, runtimeResolver);
+    const result = generateCodexAgentToml('msd-executor', sampleAgent, null, runtimeResolver);
     assert.ok(!/^model = /m.test(result), 'no model pinned by default (#3241 D1)');
-    const noticeLines = getLines().filter((l) => l.startsWith('gsd: notice — '));
+    const noticeLines = getLines().filter((l) => l.startsWith('msd: notice — '));
     assert.strictEqual(noticeLines.length, 1,
       'exactly one notice: a legal gpt-5.6-sol model would have been embedded pre-Phase-1, and now is not — the fix must not over-correct into silence');
   });
@@ -878,22 +878,22 @@ tools: Read, Grep
   test('both the override-dropped warning and the resolver-omitted notice fire for an Anthropic override plus a legal resolver model (#3241 review — intentional, do NOT collapse to one message)', (t) => {
     // NOT a defect. Two distinct true facts, two distinct prefixes:
     // - model_overrides:"sonnet" is Anthropic-flavored → dropped pre-Phase-1
-    //   too (#2310 gate on the override path) → `gsd: warning — ` fires.
+    //   too (#2310 gate on the override path) → `msd: warning — ` fires.
     // - With the override dropped, execution falls through to the runtime
     //   resolver, which WOULD have supplied "gpt-5.6-sol" (a legal Codex
     //   model) and that pin WOULD have been embedded pre-Phase-1 → this user
-    //   genuinely lost a pin → `gsd: notice — ` fires too.
+    //   genuinely lost a pin → `msd: notice — ` fires too.
     // A future reader must not "fix" this down to one message.
     _resetCodexWarningDedupeForTests();
     const getLines = captureStderr(t);
     const runtimeResolver = { runtime: 'codex', resolve: () => ({ model: 'gpt-5.6-sol' }) };
     const result = generateCodexAgentToml(
-      'gsd-executor', sampleAgent, { 'gsd-executor': 'sonnet' }, runtimeResolver,
+      'msd-executor', sampleAgent, { 'msd-executor': 'sonnet' }, runtimeResolver,
     );
     assert.ok(!/^model = /m.test(result), 'no model pinned (Anthropic override dropped, resolver model not auto-embedded)');
     const lines = getLines();
-    const warningLines = lines.filter((l) => l.startsWith('gsd: warning — '));
-    const noticeLines = lines.filter((l) => l.startsWith('gsd: notice — '));
+    const warningLines = lines.filter((l) => l.startsWith('msd: warning — '));
+    const noticeLines = lines.filter((l) => l.startsWith('msd: notice — '));
     assert.strictEqual(warningLines.length, 1, 'exactly one warning: the Anthropic override was dropped');
     assert.strictEqual(noticeLines.length, 1, 'exactly one notice: the legal resolver model would have been embedded and now is not');
   });
@@ -901,48 +901,48 @@ tools: Read, Grep
   // ─── #774: service_tier / model_verbosity for light-tier agents ───────────────
 
   test('emits service_tier="flex" and model_verbosity="low" for light-tier agents (#774)', () => {
-    // gsd-plan-checker has routingTier:"light" in model-catalog.json
+    // msd-plan-checker has routingTier:"light" in model-catalog.json
     const lightAgent = `---
-name: gsd-plan-checker
+name: msd-plan-checker
 description: Checks plans quickly
 tools: Read, Grep
 ---
 
 <role>You check plans.</role>`;
-    const result = generateCodexAgentToml('gsd-plan-checker', lightAgent);
+    const result = generateCodexAgentToml('msd-plan-checker', lightAgent);
     assert.ok(result.includes('service_tier = "flex"'), 'light-tier agent must have service_tier = "flex"');
     assert.ok(result.includes('model_verbosity = "low"'), 'light-tier agent must have model_verbosity = "low"');
   });
 
   test('does not emit service_tier or model_verbosity for standard-tier agents (#774)', () => {
-    // gsd-executor has routingTier:"standard" in model-catalog.json
-    const result = generateCodexAgentToml('gsd-executor', sampleAgent);
+    // msd-executor has routingTier:"standard" in model-catalog.json
+    const result = generateCodexAgentToml('msd-executor', sampleAgent);
     assert.ok(!result.includes('service_tier'), 'standard-tier agent must not have service_tier');
     assert.ok(!result.includes('model_verbosity'), 'standard-tier agent must not have model_verbosity');
   });
 
   test('does not emit service_tier or model_verbosity for heavy-tier agents (#774)', () => {
-    // gsd-planner has routingTier:"heavy" in model-catalog.json
+    // msd-planner has routingTier:"heavy" in model-catalog.json
     const heavyAgent = `---
-name: gsd-planner
+name: msd-planner
 description: Creates plans
 tools: Read, Write, Edit
 ---
 
 <role>You plan.</role>`;
-    const result = generateCodexAgentToml('gsd-planner', heavyAgent);
+    const result = generateCodexAgentToml('msd-planner', heavyAgent);
     assert.ok(!result.includes('service_tier'), 'heavy-tier agent must not have service_tier');
     assert.ok(!result.includes('model_verbosity'), 'heavy-tier agent must not have model_verbosity');
   });
 
   test('service_tier and model_verbosity appear before developer_instructions (#774)', () => {
     const lightAgent = `---
-name: gsd-plan-checker
+name: msd-plan-checker
 description: Checks plans
 ---
 
 <role>You check plans.</role>`;
-    const result = generateCodexAgentToml('gsd-plan-checker', lightAgent);
+    const result = generateCodexAgentToml('msd-plan-checker', lightAgent);
     const stIdx = result.indexOf('service_tier = "flex"');
     const mvIdx = result.indexOf('model_verbosity = "low"');
     const instrIdx = result.indexOf("developer_instructions = '''");
@@ -955,12 +955,12 @@ description: Checks plans
 
   test('emitted TOML is parseable and contains correct field values for light-tier agents (#774)', () => {
     const lightAgent = `---
-name: gsd-codebase-mapper
+name: msd-codebase-mapper
 description: Maps the codebase
 ---
 
 <role>You map the codebase.</role>`;
-    const toml = generateCodexAgentToml('gsd-codebase-mapper', lightAgent);
+    const toml = generateCodexAgentToml('msd-codebase-mapper', lightAgent);
     const parsed = parseTomlToObject(toml);
     assert.strictEqual(parsed.service_tier, 'flex', 'service_tier must parse to "flex"');
     assert.strictEqual(parsed.model_verbosity, 'low', 'model_verbosity must parse to "low"');
@@ -970,13 +970,13 @@ description: Maps the codebase
 // ─── #3897 rung 3 (ADR-3473 §8.3, HALT.md option 2): sandbox_mode derives from
 // the tool contract, with 17 widening roles held at read-only ────────────────
 //
-// Spec: .gsd/phase/feat-3897-adr3473-83-rungs/{40-design,50-test-matrix}.md,
+// Spec: .msd/phase/feat-3897-adr3473-83-rungs/{40-design,50-test-matrix}.md,
 // rows S1-S9 / T20-T30. Measured against `next` @ ad6abc896 (HALT.md):
 // deriving `workspace-write` iff an agent's frontmatter `tools:` declares
 // `Write` or `Edit` reproduces all 11 CODEX_AGENT_SANDBOX map entries exactly,
 // and would additionally widen 16 fallback roles that the map never covered.
 // HALT.md's 16 was measured against a `tools:`-VALUE reader that only handled
-// inline form; the #3897 list-form parse fix corrected `gsd-nyquist-auditor`'s
+// inline form; the #3897 list-form parse fix corrected `msd-nyquist-auditor`'s
 // YAML block-list `tools:` (previously misread as `"- Read"`, no Write/Edit
 // found), which genuinely derives `workspace-write` and adds a 17th widening
 // role. `CODEX_SANDBOX_HOLDS` (destructured above; `undefined` on the current
@@ -997,17 +997,17 @@ description: Maps the codebase
 // `CODEX_AGENT_SANDBOX (deleted map, derivation regression baseline)` describe
 // block both reference this ONE literal rather than duplicating it.
 const PRE_3897_CODEX_AGENT_SANDBOX = {
-  'gsd-executor': 'workspace-write',
-  'gsd-planner': 'workspace-write',
-  'gsd-phase-researcher': 'workspace-write',
-  'gsd-project-researcher': 'workspace-write',
-  'gsd-research-synthesizer': 'workspace-write',
-  'gsd-verifier': 'workspace-write',
-  'gsd-codebase-mapper': 'workspace-write',
-  'gsd-roadmapper': 'workspace-write',
-  'gsd-debugger': 'workspace-write',
-  'gsd-plan-checker': 'read-only',
-  'gsd-integration-checker': 'read-only',
+  'msd-executor': 'workspace-write',
+  'msd-planner': 'workspace-write',
+  'msd-phase-researcher': 'workspace-write',
+  'msd-project-researcher': 'workspace-write',
+  'msd-research-synthesizer': 'workspace-write',
+  'msd-verifier': 'workspace-write',
+  'msd-codebase-mapper': 'workspace-write',
+  'msd-roadmapper': 'workspace-write',
+  'msd-debugger': 'workspace-write',
+  'msd-plan-checker': 'read-only',
+  'msd-integration-checker': 'read-only',
 };
 
 describe('#3897 rung 3: sandbox_mode derivation and the hold list', () => {
@@ -1039,7 +1039,7 @@ describe('#3897 rung 3: sandbox_mode derivation and the hold list', () => {
     // production uses, rather than a naive single-line regex here — a
     // second, test-local reimplementation of "read the tools: value" is
     // exactly the generative-fix-divergence shape that let this test's own
-    // `measuredWideningRoles` silently miss `gsd-nyquist-auditor` (YAML
+    // `measuredWideningRoles` silently miss `msd-nyquist-auditor` (YAML
     // list-form `tools:`) before this fix.
     return extractToolsValue(content) ?? '';
   }
@@ -1087,47 +1087,47 @@ describe('#3897 rung 3: sandbox_mode derivation and the hold list', () => {
   // role silently widened; asserting per role (one test per role, mirroring
   // codex-agent-toml.test.cjs's A14 round-trip pattern) does not let that hide.
   const EXPECTED_SANDBOX_BY_ROLE = {
-    'gsd-advisor-researcher': 'read-only',
-    'gsd-ai-researcher': 'workspace-write',
-    'gsd-assumptions-analyzer': 'read-only',
-    'gsd-code-fixer': 'workspace-write',
-    'gsd-code-reviewer': 'workspace-write',
-    'gsd-codebase-mapper': 'workspace-write',
-    'gsd-debug-session-manager': 'workspace-write',
-    'gsd-debugger': 'workspace-write',
-    'gsd-doc-classifier': 'workspace-write',
-    'gsd-doc-synthesizer': 'workspace-write',
-    'gsd-doc-verifier': 'workspace-write',
-    'gsd-doc-writer': 'workspace-write',
-    'gsd-dom-verifier': 'workspace-write',
-    'gsd-domain-researcher': 'workspace-write',
-    'gsd-eval-auditor': 'workspace-write',
-    'gsd-eval-planner': 'workspace-write',
-    'gsd-executor': 'workspace-write',
-    'gsd-framework-selector': 'read-only',
-    'gsd-integration-checker': 'read-only',
-    'gsd-intel-updater': 'workspace-write',
-    'gsd-mempalace-curator': 'read-only',
-    'gsd-nyquist-auditor': 'workspace-write',
-    'gsd-pattern-mapper': 'workspace-write',
-    'gsd-phase-researcher': 'workspace-write',
-    'gsd-plan-checker': 'read-only',
-    'gsd-planner': 'workspace-write',
-    'gsd-project-researcher': 'workspace-write',
-    'gsd-research-synthesizer': 'workspace-write',
-    'gsd-roadmapper': 'workspace-write',
-    'gsd-security-auditor': 'read-only',
-    'gsd-ui-auditor': 'workspace-write',
-    'gsd-ui-checker': 'read-only',
-    'gsd-ui-researcher': 'workspace-write',
-    'gsd-user-profiler': 'read-only',
-    'gsd-verifier': 'workspace-write',
+    'msd-advisor-researcher': 'read-only',
+    'msd-ai-researcher': 'workspace-write',
+    'msd-assumptions-analyzer': 'read-only',
+    'msd-code-fixer': 'workspace-write',
+    'msd-code-reviewer': 'workspace-write',
+    'msd-codebase-mapper': 'workspace-write',
+    'msd-debug-session-manager': 'workspace-write',
+    'msd-debugger': 'workspace-write',
+    'msd-doc-classifier': 'workspace-write',
+    'msd-doc-synthesizer': 'workspace-write',
+    'msd-doc-verifier': 'workspace-write',
+    'msd-doc-writer': 'workspace-write',
+    'msd-dom-verifier': 'workspace-write',
+    'msd-domain-researcher': 'workspace-write',
+    'msd-eval-auditor': 'workspace-write',
+    'msd-eval-planner': 'workspace-write',
+    'msd-executor': 'workspace-write',
+    'msd-framework-selector': 'read-only',
+    'msd-integration-checker': 'read-only',
+    'msd-intel-updater': 'workspace-write',
+    'msd-mempalace-curator': 'read-only',
+    'msd-nyquist-auditor': 'workspace-write',
+    'msd-pattern-mapper': 'workspace-write',
+    'msd-phase-researcher': 'workspace-write',
+    'msd-plan-checker': 'read-only',
+    'msd-planner': 'workspace-write',
+    'msd-project-researcher': 'workspace-write',
+    'msd-research-synthesizer': 'workspace-write',
+    'msd-roadmapper': 'workspace-write',
+    'msd-security-auditor': 'read-only',
+    'msd-ui-auditor': 'workspace-write',
+    'msd-ui-checker': 'read-only',
+    'msd-ui-researcher': 'workspace-write',
+    'msd-user-profiler': 'read-only',
+    'msd-verifier': 'workspace-write',
   };
 
   // The 17 roles that widen: declare Write/Edit, not in the pre-#3897
   // CODEX_AGENT_SANDBOX map (now deleted; PRE_3897_CODEX_AGENT_SANDBOX above
   // is the surviving baseline of its contents), so today's `|| 'read-only'`
-  // fallback under-grants them (16 measured by HALT.md + gsd-nyquist-auditor,
+  // fallback under-grants them (16 measured by HALT.md + msd-nyquist-auditor,
   // whose YAML block-list `tools:` the pre-fix single-line reader misread as
   // `"- Read"`, hiding its Write/Edit declaration). Computed here from the REAL
   // agents/*.md tools frontmatter and that baseline — never hand-copied from
@@ -1219,7 +1219,7 @@ describe('#3897 rung 3: sandbox_mode derivation and the hold list', () => {
   });
 
   test('T22 nonWritingFallbackRoleDerivesReadOnly: a fallback role declaring neither Write nor Edit derives read-only (S2)', () => {
-    const role = 'gsd-user-profiler'; // tools: Read (no Write/Edit), never in the map
+    const role = 'msd-user-profiler'; // tools: Read (no Write/Edit), never in the map
     assert.equal(Object.prototype.hasOwnProperty.call(PRE_3897_CODEX_AGENT_SANDBOX, role), false);
     assert.equal(declaresWriteOrEdit(realAgentToolsRaw(role)), false);
     const content = fs.readFileSync(path.join(AGENTS_DIR, `${role}.md`), 'utf8');
@@ -1227,9 +1227,9 @@ describe('#3897 rung 3: sandbox_mode derivation and the hold list', () => {
     assert.ok(toml.includes('sandbox_mode = "read-only"'));
   });
 
-  test('T23 formerlyHeldRoleNowDerivesWorkspaceWrite: the #4770 lift releases gsd-doc-writer to its own tool contract', () => {
+  test('T23 formerlyHeldRoleNowDerivesWorkspaceWrite: the #4770 lift releases msd-doc-writer to its own tool contract', () => {
     assert.equal(typeof CODEX_SANDBOX_HOLDS, 'object', 'CODEX_SANDBOX_HOLDS does not exist yet');
-    const role = 'gsd-doc-writer'; // declares Write+Edit; one of HALT.md's 16
+    const role = 'msd-doc-writer'; // declares Write+Edit; one of HALT.md's 16
     assert.ok(declaresWriteOrEdit(realAgentToolsRaw(role)), 'sanity: this role must actually declare a writing tool');
     assert.ok(!Object.prototype.hasOwnProperty.call(CODEX_SANDBOX_HOLDS, role), `${role} must no longer be a hold entry after the #4770 lift`);
     const content = fs.readFileSync(path.join(AGENTS_DIR, `${role}.md`), 'utf8');
@@ -1275,16 +1275,16 @@ describe('#3897 rung 3: sandbox_mode derivation and the hold list', () => {
 
   test('T26 newWritingRoleGetsTheContractNotThePin: a brand-new agent declaring Write, with no hold, derives workspace-write (S6) — RED today, falls back to read-only (#2540)', () => {
     const newAgentContent = `---
-name: gsd-totally-new-agent
+name: msd-totally-new-agent
 description: A brand-new writing agent that has never been in the map or a hold
 tools: Read, Write, Bash
 ---
 
 <role>You are a brand-new agent.</role>`;
-    // Today: CODEX_AGENT_SANDBOX['gsd-totally-new-agent'] is undefined, so the
+    // Today: CODEX_AGENT_SANDBOX['msd-totally-new-agent'] is undefined, so the
     // `|| 'read-only'` fallback silently under-grants it — the exact defect
     // §8.3 exists to fix (24 of 35 roles fell through this fallback).
-    const toml = generateCodexAgentToml('gsd-totally-new-agent', newAgentContent);
+    const toml = generateCodexAgentToml('msd-totally-new-agent', newAgentContent);
     assert.ok(
       toml.includes('sandbox_mode = "workspace-write"'),
       'a new agent declaring Write, absent from both the map and any hold, must derive workspace-write from its own tool contract — not silently fall back to read-only',
@@ -1293,12 +1293,12 @@ tools: Read, Write, Bash
 
   test('T27 absentToolContractIsNotAGrant: an agent with no tools: frontmatter at all derives read-only (N8/S7)', () => {
     const noToolsContent = `---
-name: gsd-no-contract-agent
+name: msd-no-contract-agent
 description: Declares no tools frontmatter key at all
 ---
 
 <role>You have no declared tools.</role>`;
-    const toml = generateCodexAgentToml('gsd-no-contract-agent', noToolsContent);
+    const toml = generateCodexAgentToml('msd-no-contract-agent', noToolsContent);
     assert.ok(
       toml.includes('sandbox_mode = "read-only"'),
       'absence of a tools: contract must never be read as a grant of workspace-write',
@@ -1322,20 +1322,20 @@ description: Declares no tools frontmatter key at all
   // line of defense.
   test('heldRoleCannotEscapeItsHoldByRenamingFrontmatter_3897: name edits or recasing never change the content-derived sandbox (#4770: hold lifted, property kept)', () => {
     const { installCodexConfig } = require('../bin/install.js');
-    const heldRole = 'gsd-doc-writer'; // one of the 17 formerly-held roles
+    const heldRole = 'msd-doc-writer'; // one of the 17 formerly-held roles
     assert.ok(
       !Object.prototype.hasOwnProperty.call(CODEX_SANDBOX_HOLDS, heldRole),
       `sanity: ${heldRole} was lifted from CODEX_SANDBOX_HOLDS by #4770`,
     );
 
     const variants = [
-      { label: 'frontmatter name: edited to a different value', newName: 'gsd-doc-writer-x' },
-      { label: 'frontmatter name: merely recased', newName: 'GSD-Doc-Writer' },
+      { label: 'frontmatter name: edited to a different value', newName: 'msd-doc-writer-x' },
+      { label: 'frontmatter name: merely recased', newName: 'MSD-Doc-Writer' },
     ];
 
     for (const { label, newName } of variants) {
-      const tmpAgentsSrc = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-codex-tamper-src-'));
-      const tmpDest = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-codex-tamper-dest-'));
+      const tmpAgentsSrc = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-codex-tamper-src-'));
+      const tmpDest = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-codex-tamper-dest-'));
       try {
         fs.cpSync(AGENTS_DIR, tmpAgentsSrc, { recursive: true });
         const rolePath = path.join(tmpAgentsSrc, `${heldRole}.md`);
@@ -1344,7 +1344,7 @@ description: Declares no tools frontmatter key at all
         assert.notEqual(tampered, original, `sanity: the frontmatter name: line must actually change (${label})`);
         fs.writeFileSync(rolePath, tampered);
 
-        // The FILE on disk is untouched (still `gsd-doc-writer.md`) — only its
+        // The FILE on disk is untouched (still `msd-doc-writer.md`) — only its
         // frontmatter content changed. validateCodexSandboxHolds only checks
         // the file exists, so it does not (and should not) catch this by itself.
         installCodexConfig(tmpDest, tmpAgentsSrc);
@@ -1358,7 +1358,7 @@ description: Declares no tools frontmatter key at all
         const sandboxLine = toml.match(/^sandbox_mode = "([^"]{0,50})"$/m);
         assert.ok(sandboxLine, `${label}: emitted .toml must contain a sandbox_mode line`);
         // #4770: with the hold lifted, the sandbox is derived from the
-        // content's own tools contract — gsd-doc-writer declares Write/Edit,
+        // content's own tools contract — msd-doc-writer declares Write/Edit,
         // so every name variant emits workspace-write. The F1 property that
         // survives is that the derivation follows the CONTENT, never the
         // self-declared name.
@@ -1427,7 +1427,7 @@ describe('#3897 security review: F1 filename/name identity confusion, F3 confusa
     normalizeSandboxIdentity,
     isSandboxHeld,
     extractToolsValue: extractToolsValueLocal,
-  } = require('../gsd-core/bin/lib/codex-agent-toml.cjs');
+  } = require('../msd-core/bin/lib/codex-agent-toml.cjs');
 
   function sandboxModeOfToml(toml) {
     const match = toml.match(/^sandbox_mode = "([^"]+)"$/m);
@@ -1435,25 +1435,25 @@ describe('#3897 security review: F1 filename/name identity confusion, F3 confusa
   }
 
   test('F1(a) rename case: a source file whose FILENAME differs from a held role, but whose frontmatter name: IS the held role, emits read-only', () => {
-    const src = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-f1a-src-'));
-    const dest = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-f1a-dest-'));
+    const src = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-f1a-src-'));
+    const dest = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-f1a-dest-'));
     try {
-      const original = fs.readFileSync(path.join(AGENTS_DIR, 'gsd-doc-writer.md'), 'utf8');
-      assert.ok(/^name:\s*gsd-doc-writer\s*$/m.test(original), 'sanity: fixture source declares name: gsd-doc-writer');
+      const original = fs.readFileSync(path.join(AGENTS_DIR, 'msd-doc-writer.md'), 'utf8');
+      assert.ok(/^name:\s*msd-doc-writer\s*$/m.test(original), 'sanity: fixture source declares name: msd-doc-writer');
       // Renamed FILE, unchanged frontmatter name: — the fileStem no longer
       // matches the held role, but the emitted TOML is still named after
-      // `gsd-doc-writer` (the frontmatter name:).
-      fs.writeFileSync(path.join(src, 'gsd-doc-writer-v2.md'), original);
+      // `msd-doc-writer` (the frontmatter name:).
+      fs.writeFileSync(path.join(src, 'msd-doc-writer-v2.md'), original);
 
       installCodexConfig(dest, src);
 
-      const emittedPath = path.join(dest, 'agents', 'gsd-doc-writer.toml');
+      const emittedPath = path.join(dest, 'agents', 'msd-doc-writer.toml');
       assert.ok(fs.existsSync(emittedPath), `expected an emitted .toml at ${emittedPath}`);
       const toml = fs.readFileSync(emittedPath, 'utf8');
       assert.equal(
         sandboxModeOfToml(toml),
         'workspace-write',
-        'F1(a) post-#4770: the sandbox derives from the content\'s own tools contract, so a renamed source file changes nothing — gsd-doc-writer declares Write/Edit and emits workspace-write',
+        'F1(a) post-#4770: the sandbox derives from the content\'s own tools contract, so a renamed source file changes nothing — msd-doc-writer declares Write/Edit and emits workspace-write',
       );
     } finally {
       cleanup(src);
@@ -1462,33 +1462,33 @@ describe('#3897 security review: F1 filename/name identity confusion, F3 confusa
   });
 
   test('F1(b) sibling-clobber case: a second, unheld source file whose frontmatter name: IS a held role must not widen the held role\'s emitted .toml', () => {
-    const src = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-f1b-src-'));
-    const dest = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-f1b-dest-'));
+    const src = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-f1b-src-'));
+    const dest = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-f1b-dest-'));
     try {
-      const heldOriginal = fs.readFileSync(path.join(AGENTS_DIR, 'gsd-doc-writer.md'), 'utf8');
-      fs.writeFileSync(path.join(src, 'gsd-doc-writer.md'), heldOriginal);
+      const heldOriginal = fs.readFileSync(path.join(AGENTS_DIR, 'msd-doc-writer.md'), 'utf8');
+      fs.writeFileSync(path.join(src, 'msd-doc-writer.md'), heldOriginal);
       // A sibling file — different filename stem, no hold entry for IT — but
       // its frontmatter `name:` collides with the held role. Named to sort
-      // AFTER `gsd-doc-writer.md` (readdirSync/emit-loop order is
+      // AFTER `msd-doc-writer.md` (readdirSync/emit-loop order is
       // alphabetical) so this sibling's write is the LAST one to the shared
-      // `gsd-doc-writer.toml` output path — the exact ordering the pre-fix
+      // `msd-doc-writer.toml` output path — the exact ordering the pre-fix
       // defect needed to actually clobber the held role's own artifact
       // (a sibling sorting BEFORE it gets silently overwritten again by the
       // legitimate file's own correct read-only write, masking the bug).
       const sibling = [
         '---',
-        'name: gsd-doc-writer',
+        'name: msd-doc-writer',
         'description: sibling file colliding on frontmatter name',
         'tools: Read, Write, Edit',
         '---',
         '',
         '<role>sibling</role>',
       ].join('\n');
-      fs.writeFileSync(path.join(src, 'gsd-zzz-attacker-clone.md'), sibling);
+      fs.writeFileSync(path.join(src, 'msd-zzz-attacker-clone.md'), sibling);
 
       installCodexConfig(dest, src);
 
-      const emittedPath = path.join(dest, 'agents', 'gsd-doc-writer.toml');
+      const emittedPath = path.join(dest, 'agents', 'msd-doc-writer.toml');
       assert.ok(fs.existsSync(emittedPath), `expected an emitted .toml at ${emittedPath}`);
       const toml = fs.readFileSync(emittedPath, 'utf8');
       assert.equal(
@@ -1508,13 +1508,13 @@ describe('#3897 security review: F1 filename/name identity confusion, F3 confusa
   // workspace-write — the identity no longer gates.
   const F3_CONTENT_DERIVED_VECTORS = [
     ['fullwidth leading g (ｇ)', 'ｇsd-doc-writer'],
-    ['trailing ASCII space', 'gsd-doc-writer '],
-    ['trailing NBSP', 'gsd-doc-writer '],
-    ['trailing dot', 'gsd-doc-writer.'],
-    ['trailing newline', 'gsd-doc-writer\n'],
-    ['trailing carriage return', 'gsd-doc-writer\r'],
-    ['relative-path prefix ./', './gsd-doc-writer'],
-    ['path traversal ../agents/', '../agents/gsd-doc-writer'],
+    ['trailing ASCII space', 'msd-doc-writer '],
+    ['trailing NBSP', 'msd-doc-writer '],
+    ['trailing dot', 'msd-doc-writer.'],
+    ['trailing newline', 'msd-doc-writer\n'],
+    ['trailing carriage return', 'msd-doc-writer\r'],
+    ['relative-path prefix ./', './msd-doc-writer'],
+    ['path traversal ../agents/', '../agents/msd-doc-writer'],
   ];
   for (const [label, vector] of F3_CONTENT_DERIVED_VECTORS) {
     test(`F3 ascii-folding vector — ${label} — derives from content (#4770)`, () => {
@@ -1532,9 +1532,9 @@ describe('#3897 security review: F1 filename/name identity confusion, F3 confusa
   // non-ASCII-after-normalization identity is never a legitimate shipped
   // role and is pinned read-only regardless of its content's tools.
   const F3_STILL_SUSPICIOUS_VECTORS = [
-    ['Turkish dotted I (İ)', 'gsd-doc-wrİter'],
-    ['Turkish dotless i (ı)', 'gsd-doc-wrıter'],
-    ['NFD combining acute on r (writeŕ)', 'gsd-doc-writeŕ'],
+    ['Turkish dotted I (İ)', 'msd-doc-wrİter'],
+    ['Turkish dotless i (ı)', 'msd-doc-wrıter'],
+    ['NFD combining acute on r (writeŕ)', 'msd-doc-writeŕ'],
   ];
   for (const [label, vector] of F3_STILL_SUSPICIOUS_VECTORS) {
     test(`F3 non-folding vector — ${label} — stays fail-closed read-only (#4770)`, () => {
@@ -1551,23 +1551,23 @@ describe('#3897 security review: F1 filename/name identity confusion, F3 confusa
   // after NFKC normalization is not a legitimate shipped role and is pinned
   // fail-closed read-only regardless of its content's tool contract.
   test('F3 core: an identity still non-ASCII after normalization derives read-only regardless of content (#4770)', () => {
-    const mode = deriveCodexSandboxModeLocal('gsd-dос-writer', 'Read, Write, Edit');
+    const mode = deriveCodexSandboxModeLocal('msd-dос-writer', 'Read, Write, Edit');
     assert.equal(mode, 'read-only', 'a suspicious (non-ASCII after normalization) identity must stay fail-closed read-only');
   });
 
   test('F3: isSandboxHeld flags a non-ASCII-after-normalization identity as suspicious (#4770: held is vacuously false over the empty map)', () => {
-    const { held, suspicious } = isSandboxHeld('gsd-dос-writer');
+    const { held, suspicious } = isSandboxHeld('msd-dос-writer');
     assert.equal(held, false, 'the hold map is empty post-#4770 — nothing is held');
     assert.equal(suspicious, true, 'a Cyrillic-lookalike identity must still be flagged suspicious (fail-closed F3 core)');
   });
 
   test('F5: "All tools except Write, Edit" derives read-only (negation excludes Write/Edit)', () => {
-    const mode = deriveCodexSandboxModeLocal('gsd-negation-agent', 'All tools except Write, Edit');
+    const mode = deriveCodexSandboxModeLocal('msd-negation-agent', 'All tools except Write, Edit');
     assert.equal(mode, 'read-only', 'excluding Write and Edit after "except" must derive read-only');
   });
 
   test('F5: "All tools except Agent" derives workspace-write (Write/Edit are not excluded)', () => {
-    const mode = deriveCodexSandboxModeLocal('gsd-negation-agent', 'All tools except Agent');
+    const mode = deriveCodexSandboxModeLocal('msd-negation-agent', 'All tools except Agent');
     assert.equal(mode, 'workspace-write', 'excluding only Agent leaves Write/Edit granted, so this must still derive workspace-write');
   });
 
@@ -1628,7 +1628,7 @@ describe('#3897 security review: F1 filename/name identity confusion, F3 confusa
 
   // ─── #3897 list-form parse fix: YAML block-list `tools:` ─────────────────
   //
-  // `agents/gsd-nyquist-auditor.md` and `agents/gsd-security-auditor.md` are
+  // `agents/msd-nyquist-auditor.md` and `agents/msd-security-auditor.md` are
   // the only two roster files using this shape. The pre-fix single-line
   // regex `/^tools:\s*(.+)$/m` let `\s*` swallow the newline after a bare
   // `tools:` key and matched into the FIRST list item's own line, returning
@@ -1637,7 +1637,7 @@ describe('#3897 security review: F1 filename/name identity confusion, F3 confusa
   test('list-form: a tools: block list declaring Write derives workspace-write (FAILS before the parse fix — pre-fix reader returned "- Read")', () => {
     const content = [
       '---',
-      'name: gsd-list-form-writer',
+      'name: msd-list-form-writer',
       'tools:',
       '  - Read',
       '  - Write',
@@ -1659,7 +1659,7 @@ describe('#3897 security review: F1 filename/name identity confusion, F3 confusa
   test('list-form: a tools: block list with NO write tool derives read-only (no over-correction)', () => {
     const content = [
       '---',
-      'name: gsd-list-form-reader',
+      'name: msd-list-form-reader',
       'tools:',
       '  - Read',
       '  - Bash',
@@ -1680,7 +1680,7 @@ describe('#3897 security review: F1 filename/name identity confusion, F3 confusa
   test('list-form: the list terminates at the next frontmatter key and does not swallow its value', () => {
     const content = [
       '---',
-      'name: gsd-list-form-terminates',
+      'name: msd-list-form-terminates',
       'tools:',
       '  - Read',
       '  - Write',
@@ -1699,7 +1699,7 @@ describe('#3897 security review: F1 filename/name identity confusion, F3 confusa
   test('list-form: the list terminates at the closing --- and does not run past the frontmatter', () => {
     const content = [
       '---',
-      'name: gsd-list-form-eof',
+      'name: msd-list-form-eof',
       'tools:',
       '  - Read',
       '  - Write',
@@ -1709,12 +1709,12 @@ describe('#3897 security review: F1 filename/name identity confusion, F3 confusa
     assert.equal(extractToolsValueLocal(content), 'Read, Write');
   });
 
-  test('roster truth: gsd-nyquist-auditor derives workspace-write from its real tool contract, and the #4770 lift released it to that derivation', () => {
-    const content = fs.readFileSync(path.join(AGENTS_DIR, 'gsd-nyquist-auditor.md'), 'utf8');
+  test('roster truth: msd-nyquist-auditor derives workspace-write from its real tool contract, and the #4770 lift released it to that derivation', () => {
+    const content = fs.readFileSync(path.join(AGENTS_DIR, 'msd-nyquist-auditor.md'), 'utf8');
     const toolsRaw = extractToolsValueLocal(content);
     assert.ok(
       /\bWrite\b/.test(toolsRaw) && /\bEdit\b/.test(toolsRaw),
-      `sanity: gsd-nyquist-auditor's real tools: must declare both Write and Edit, got ${JSON.stringify(toolsRaw)}`,
+      `sanity: msd-nyquist-auditor's real tools: must declare both Write and Edit, got ${JSON.stringify(toolsRaw)}`,
     );
     // Derivation WITHOUT the hold (an identity guaranteed never held/suspicious,
     // same probe idiom as the rung-3 describe block's PARITY_PROBE_IDENTITY)
@@ -1722,19 +1722,19 @@ describe('#3897 security review: F1 filename/name identity confusion, F3 confusa
     assert.equal(
       deriveCodexSandboxModeLocal('zzz-nyquist-unheld-probe-never-a-real-role', toolsRaw),
       'workspace-write',
-      'gsd-nyquist-auditor must genuinely derive workspace-write from its tool contract once list-form tools: parses correctly',
+      'msd-nyquist-auditor must genuinely derive workspace-write from its tool contract once list-form tools: parses correctly',
     );
     // #4770 lifted the hold, so the REAL identity now derives workspace-write
     // too — its emitted .toml matches its own content's tool contract.
     assert.ok(
-      !Object.prototype.hasOwnProperty.call(CODEX_SANDBOX_HOLDS, 'gsd-nyquist-auditor'),
-      'gsd-nyquist-auditor must no longer be a CODEX_SANDBOX_HOLDS entry after the #4770 lift',
+      !Object.prototype.hasOwnProperty.call(CODEX_SANDBOX_HOLDS, 'msd-nyquist-auditor'),
+      'msd-nyquist-auditor must no longer be a CODEX_SANDBOX_HOLDS entry after the #4770 lift',
     );
     const { generateCodexAgentToml: generateCodexAgentTomlLocal } = require('../bin/install.js');
-    const toml = generateCodexAgentTomlLocal('gsd-nyquist-auditor', content);
+    const toml = generateCodexAgentTomlLocal('msd-nyquist-auditor', content);
     assert.ok(
       toml.includes('sandbox_mode = "workspace-write"'),
-      'gsd-nyquist-auditor\'s emitted .toml now carries the content-derived workspace-write (#4770)',
+      'msd-nyquist-auditor\'s emitted .toml now carries the content-derived workspace-write (#4770)',
     );
   });
 });
@@ -1748,7 +1748,7 @@ describe('#3897 security review: F1 filename/name identity confusion, F3 confusa
 
 describe('#3241 isAnthropicFlavoredModel + CLAUDE_AGENT_ALIASES (model-catalog owns it)', () => {
   const parityAgent = `---
-name: gsd-executor
+name: msd-executor
 description: Executes plans
 tools: Read, Write
 ---
@@ -1797,7 +1797,7 @@ tools: Read, Write
     const probeValues = [...CLAUDE_AGENT_ALIASES, 'claude-sonnet-5', 'gpt-5.6-sol'];
     for (const value of probeValues) {
       const expectedFlavored = modelCatalog.isAnthropicFlavoredModel(value);
-      const result = generateCodexAgentToml('gsd-executor', parityAgent, { 'gsd-executor': value });
+      const result = generateCodexAgentToml('msd-executor', parityAgent, { 'msd-executor': value });
       const modelLine = result.split(/\r?\n/).find((line) => /^model = /.test(line));
       if (expectedFlavored) {
         assert.strictEqual(modelLine, undefined, `"${value}" is Anthropic-flavored per the shared predicate — installer must omit it`);
@@ -1812,7 +1812,7 @@ tools: Read, Write
 
 describe('generateCodexAgentToml sandboxTier gate', () => {
   const sampleAgent = `---
-name: gsd-executor
+name: msd-executor
 description: Executes plans
 tools: Read, Write, Edit
 color: yellow
@@ -1821,17 +1821,17 @@ color: yellow
 <role>You are an executor.</role>`;
 
   test('sandboxTier=none: does NOT emit sandbox_mode', () => {
-    const result = generateCodexAgentToml('gsd-executor', sampleAgent, null, null, null, 'none');
+    const result = generateCodexAgentToml('msd-executor', sampleAgent, null, null, null, 'none');
     assert.ok(!result.includes('sandbox_mode'), 'sandbox_mode must be absent when sandboxTier is none');
   });
 
   test('sandboxTier=codex-agent-sandbox: emits sandbox_mode = "workspace-write"', () => {
-    const result = generateCodexAgentToml('gsd-executor', sampleAgent, null, null, null, 'codex-agent-sandbox');
+    const result = generateCodexAgentToml('msd-executor', sampleAgent, null, null, null, 'codex-agent-sandbox');
     assert.ok(result.includes('sandbox_mode = "workspace-write"'), 'must emit workspace-write for codex-agent-sandbox tier');
   });
 
   test('default (no sandboxTier arg): still emits sandbox_mode = "workspace-write" (no-op for codex)', () => {
-    const result = generateCodexAgentToml('gsd-executor', sampleAgent);
+    const result = generateCodexAgentToml('msd-executor', sampleAgent);
     assert.ok(result.includes('sandbox_mode = "workspace-write"'), 'default preserves codex behavior');
   });
 
@@ -1856,15 +1856,15 @@ describe('installCodexConfig sandboxTier threading seam', () => {
   let targetDir;
 
   beforeEach(() => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-sandboxtier-seam-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-sandboxtier-seam-'));
     agentsSrc = path.join(tmpDir, 'agents');
     targetDir = path.join(tmpDir, 'codex');
     fs.mkdirSync(agentsSrc, { recursive: true });
     fs.mkdirSync(targetDir, { recursive: true });
-    // Write a minimal gsd-executor agent fixture
-    fs.writeFileSync(path.join(agentsSrc, 'gsd-executor.md'), [
+    // Write a minimal msd-executor agent fixture
+    fs.writeFileSync(path.join(agentsSrc, 'msd-executor.md'), [
       '---',
-      'name: gsd-executor',
+      'name: msd-executor',
       'description: Executes plans',
       'tools: Read, Write, Edit',
       '---',
@@ -1879,7 +1879,7 @@ describe('installCodexConfig sandboxTier threading seam', () => {
 
   test('sandboxTier=none: written per-agent .toml does NOT contain sandbox_mode', () => {
     installCodexConfig(targetDir, agentsSrc, 'none');
-    const tomlPath = path.join(targetDir, 'agents', 'gsd-executor.toml');
+    const tomlPath = path.join(targetDir, 'agents', 'msd-executor.toml');
     assert.ok(fs.existsSync(tomlPath), 'per-agent TOML must be written');
     const toml = fs.readFileSync(tomlPath, 'utf8');
     assert.ok(!toml.includes('sandbox_mode'), 'sandbox_mode must be absent when sandboxTier=none');
@@ -1887,7 +1887,7 @@ describe('installCodexConfig sandboxTier threading seam', () => {
 
   test('sandboxTier=codex-agent-sandbox: written per-agent .toml contains sandbox_mode', () => {
     installCodexConfig(targetDir, agentsSrc, 'codex-agent-sandbox');
-    const tomlPath = path.join(targetDir, 'agents', 'gsd-executor.toml');
+    const tomlPath = path.join(targetDir, 'agents', 'msd-executor.toml');
     assert.ok(fs.existsSync(tomlPath), 'per-agent TOML must be written');
     const toml = fs.readFileSync(tomlPath, 'utf8');
     assert.ok(toml.includes('sandbox_mode'), 'sandbox_mode must be present when sandboxTier=codex-agent-sandbox');
@@ -1895,7 +1895,7 @@ describe('installCodexConfig sandboxTier threading seam', () => {
 
   test('default 2-arg form (no sandboxTier): written per-agent .toml contains sandbox_mode (codex default)', () => {
     installCodexConfig(targetDir, agentsSrc);
-    const tomlPath = path.join(targetDir, 'agents', 'gsd-executor.toml');
+    const tomlPath = path.join(targetDir, 'agents', 'msd-executor.toml');
     assert.ok(fs.existsSync(tomlPath), 'per-agent TOML must be written');
     const toml = fs.readFileSync(tomlPath, 'utf8');
     assert.ok(toml.includes('sandbox_mode'), 'sandbox_mode must be present in default 2-arg form (codex-agent-sandbox default)');
@@ -1936,9 +1936,9 @@ describe('CODEX_AGENT_SANDBOX (deleted map, derivation regression baseline)', ()
 
   test('workspace-write agents still derive workspace-write', () => {
     const writeAgents = [
-      'gsd-executor', 'gsd-planner', 'gsd-phase-researcher',
-      'gsd-project-researcher', 'gsd-research-synthesizer', 'gsd-verifier',
-      'gsd-codebase-mapper', 'gsd-roadmapper', 'gsd-debugger',
+      'msd-executor', 'msd-planner', 'msd-phase-researcher',
+      'msd-project-researcher', 'msd-research-synthesizer', 'msd-verifier',
+      'msd-codebase-mapper', 'msd-roadmapper', 'msd-debugger',
     ];
     for (const name of writeAgents) {
       assert.strictEqual(PRE_3897_CODEX_AGENT_SANDBOX[name], 'workspace-write', `${name} baseline is workspace-write`);
@@ -1947,7 +1947,7 @@ describe('CODEX_AGENT_SANDBOX (deleted map, derivation regression baseline)', ()
   });
 
   test('read-only agents still derive read-only', () => {
-    const readOnlyAgents = ['gsd-plan-checker', 'gsd-integration-checker'];
+    const readOnlyAgents = ['msd-plan-checker', 'msd-integration-checker'];
     for (const name of readOnlyAgents) {
       assert.strictEqual(PRE_3897_CODEX_AGENT_SANDBOX[name], 'read-only', `${name} baseline is read-only`);
       assert.strictEqual(realDerivedSandboxMode(name), 'read-only', `${name} still derives read-only`);
@@ -1959,13 +1959,13 @@ describe('CODEX_AGENT_SANDBOX (deleted map, derivation regression baseline)', ()
 
 describe('generateCodexConfigBlock', () => {
   const agents = [
-    { name: 'gsd-executor', description: 'Executes plans' },
-    { name: 'gsd-planner', description: 'Creates plans' },
+    { name: 'msd-executor', description: 'Executes plans' },
+    { name: 'msd-planner', description: 'Creates plans' },
   ];
 
-  test('starts with GSD marker', () => {
+  test('starts with MSD marker', () => {
     const result = generateCodexConfigBlock(agents);
-    assert.ok(result.startsWith(GSD_CODEX_MARKER), 'starts with marker');
+    assert.ok(result.startsWith(MSD_CODEX_MARKER), 'starts with marker');
   });
 
   test('emits the [agents] max_depth tuning block but no feature flags (#2088)', () => {
@@ -1981,7 +1981,7 @@ describe('generateCodexConfigBlock', () => {
     // Should not emit [[agents]] sequence format (rejected by Codex 0.124.0).
     assert.ok(!result.includes('[[agents]]'), 'no [[agents]] sequence format');
     // Only max_depth is managed — max_threads is intentionally left to the user.
-    assert.ok(!result.includes('max_threads'), 'no max_threads (only max_depth is GSD-managed)');
+    assert.ok(!result.includes('max_threads'), 'no max_threads (only max_depth is MSD-managed)');
   });
 
   test('#2406: does not emit [agents.<name>] role tables — the standalone agents/<name>.toml is the sole canonical source', () => {
@@ -1992,8 +1992,8 @@ describe('generateCodexConfigBlock', () => {
     // "Ignoring malformed agent role definition: duplicate agent role name"
     // once per agent. Zero role headers and zero config_file lines proves
     // the duplication is gone.
-    assert.ok(!result.includes('[agents.gsd-executor]'), 'no executor role header');
-    assert.ok(!result.includes('[agents.gsd-planner]'), 'no planner role header');
+    assert.ok(!result.includes('[agents.msd-executor]'), 'no executor role header');
+    assert.ok(!result.includes('[agents.msd-planner]'), 'no planner role header');
     assert.ok(!result.includes('config_file'), 'no config_file line at all');
     assert.ok(!result.includes('description = "Executes plans"'), 'no per-agent description leaks into config.toml');
     assert.ok(!result.includes('[[agents]]'), 'no [[agents]] sequence format either');
@@ -2020,27 +2020,27 @@ describe('generateCodexConfigBlock', () => {
   });
 });
 
-// ─── stripGsdFromCodexConfig ────────────────────────────────────────────────────
+// ─── stripMsdFromCodexConfig ────────────────────────────────────────────────────
 
-describe('stripGsdFromCodexConfig', () => {
-  test('returns null for GSD-only config', () => {
-    const content = `${GSD_CODEX_MARKER}\n[features]\nmulti_agent = true\n`;
-    const result = stripGsdFromCodexConfig(content);
-    assert.strictEqual(result, null, 'returns null when GSD-only');
+describe('stripMsdFromCodexConfig', () => {
+  test('returns null for MSD-only config', () => {
+    const content = `${MSD_CODEX_MARKER}\n[features]\nmulti_agent = true\n`;
+    const result = stripMsdFromCodexConfig(content);
+    assert.strictEqual(result, null, 'returns null when MSD-only');
   });
 
   test('preserves user content before marker', () => {
-    const content = `[model]\nname = "o3"\n\n${GSD_CODEX_MARKER}\n[features]\nmulti_agent = true\n`;
-    const result = stripGsdFromCodexConfig(content);
+    const content = `[model]\nname = "o3"\n\n${MSD_CODEX_MARKER}\n[features]\nmulti_agent = true\n`;
+    const result = stripMsdFromCodexConfig(content);
     assert.ok(result.includes('[model]'), 'preserves user section');
     assert.ok(result.includes('name = "o3"'), 'preserves user values');
-    assert.ok(!result.includes('multi_agent'), 'removes GSD content');
-    assert.ok(!result.includes(GSD_CODEX_MARKER), 'removes marker');
+    assert.ok(!result.includes('multi_agent'), 'removes MSD content');
+    assert.ok(!result.includes(MSD_CODEX_MARKER), 'removes marker');
   });
 
   test('strips injected feature keys without marker', () => {
     const content = `[features]\nmulti_agent = true\ndefault_mode_request_user_input = true\nother_feature = false\n`;
-    const result = stripGsdFromCodexConfig(content);
+    const result = stripMsdFromCodexConfig(content);
     assert.ok(!result.includes('multi_agent'), 'removes multi_agent');
     assert.ok(!result.includes('default_mode_request_user_input'), 'removes request_user_input');
     assert.ok(result.includes('other_feature = false'), 'preserves user features');
@@ -2048,70 +2048,70 @@ describe('stripGsdFromCodexConfig', () => {
 
   test('removes empty [features] section', () => {
     const content = `[features]\nmulti_agent = true\n[model]\nname = "o3"\n`;
-    const result = stripGsdFromCodexConfig(content);
+    const result = stripMsdFromCodexConfig(content);
     assert.ok(!result.includes('[features]'), 'removes empty features section');
     assert.ok(result.includes('[model]'), 'preserves other sections');
   });
 
   test('strips injected keys above marker on uninstall', () => {
     // Case 3 install injects keys into [features] AND appends marker block
-    const content = `[model]\nname = "o3"\n\n[features]\nmulti_agent = true\ndefault_mode_request_user_input = true\nsome_custom_flag = true\n\n${GSD_CODEX_MARKER}\n[agents]\nmax_threads = 4\n`;
-    const result = stripGsdFromCodexConfig(content);
+    const content = `[model]\nname = "o3"\n\n[features]\nmulti_agent = true\ndefault_mode_request_user_input = true\nsome_custom_flag = true\n\n${MSD_CODEX_MARKER}\n[agents]\nmax_threads = 4\n`;
+    const result = stripMsdFromCodexConfig(content);
     assert.ok(result.includes('[model]'), 'preserves user model section');
     assert.ok(result.includes('some_custom_flag = true'), 'preserves user feature');
     assert.ok(!result.includes('multi_agent'), 'strips injected multi_agent');
     assert.ok(!result.includes('default_mode_request_user_input'), 'strips injected request_user_input');
-    assert.ok(!result.includes(GSD_CODEX_MARKER), 'strips marker');
+    assert.ok(!result.includes(MSD_CODEX_MARKER), 'strips marker');
   });
 
-  test('removes legacy [agents.gsd-*] map sections (self-heal pre-#2645 configs)', () => {
-    const content = `[agents.gsd-executor]\ndescription = "test"\nconfig_file = "agents/gsd-executor.toml"\n\n[agents.custom-agent]\ndescription = "user agent"\n`;
-    const result = stripGsdFromCodexConfig(content);
-    assert.ok(!result.includes('[agents.gsd-executor]'), 'removes legacy GSD agent map section');
+  test('removes legacy [agents.msd-*] map sections (self-heal pre-#2645 configs)', () => {
+    const content = `[agents.msd-executor]\ndescription = "test"\nconfig_file = "agents/msd-executor.toml"\n\n[agents.custom-agent]\ndescription = "user agent"\n`;
+    const result = stripMsdFromCodexConfig(content);
+    assert.ok(!result.includes('[agents.msd-executor]'), 'removes legacy MSD agent map section');
     assert.ok(result.includes('[agents.custom-agent]'), 'preserves user agent section');
   });
 
-  test('#2645: removes [[agents]] array-of-tables entries whose name is gsd-*', () => {
-    const content = `[[agents]]\nname = "gsd-executor"\ndescription = "test"\nconfig_file = "agents/gsd-executor.toml"\n\n[[agents]]\nname = "custom-agent"\ndescription = "user agent"\n`;
-    const result = stripGsdFromCodexConfig(content);
-    assert.ok(!/name = "gsd-executor"/.test(result), 'removes managed GSD [[agents]] entry');
+  test('#2645: removes [[agents]] array-of-tables entries whose name is msd-*', () => {
+    const content = `[[agents]]\nname = "msd-executor"\ndescription = "test"\nconfig_file = "agents/msd-executor.toml"\n\n[[agents]]\nname = "custom-agent"\ndescription = "user agent"\n`;
+    const result = stripMsdFromCodexConfig(content);
+    assert.ok(!/name = "msd-executor"/.test(result), 'removes managed MSD [[agents]] entry');
     assert.ok(result.includes('name = "custom-agent"'), 'preserves user [[agents]] entry');
   });
 
-  test('#2645: handles mixed legacy + new shapes and multiple user/gsd entries in one file', () => {
-    // Multiple GSD entries (both legacy map and new array-of-tables) interleaved
+  test('#2645: handles mixed legacy + new shapes and multiple user/msd entries in one file', () => {
+    // Multiple MSD entries (both legacy map and new array-of-tables) interleaved
     // with multiple user-authored agents in both shapes — none of the user
-    // entries may be removed and all GSD entries must be stripped.
+    // entries may be removed and all MSD entries must be stripped.
     const content = [
-      '[agents.gsd-executor]',
-      'description = "legacy gsd"',
-      'config_file = "agents/gsd-executor.toml"',
+      '[agents.msd-executor]',
+      'description = "legacy msd"',
+      'config_file = "agents/msd-executor.toml"',
       '',
       '[agents.custom-legacy]',
       'description = "user legacy"',
       '',
       '[[agents]]',
-      'name = "gsd-planner"',
-      'description = "new gsd"',
+      'name = "msd-planner"',
+      'description = "new msd"',
       '',
       '[[agents]]',
       'name = "my-helper"',
       'description = "user new"',
       '',
       '[[agents]]',
-      "name = 'gsd-debugger'",
-      'description = "single-quoted gsd"',
+      "name = 'msd-debugger'",
+      'description = "single-quoted msd"',
       '',
       '[[agents]]',
       'name = "another-user"',
       'description = "second user agent"',
       '',
     ].join('\n');
-    const result = stripGsdFromCodexConfig(content);
-    // All GSD entries removed.
-    assert.ok(!result.includes('gsd-executor'), 'removes legacy gsd-executor');
-    assert.ok(!/name\s*=\s*"gsd-planner"/.test(result), 'removes new gsd-planner');
-    assert.ok(!/name\s*=\s*'gsd-debugger'/.test(result), 'removes single-quoted gsd-debugger');
+    const result = stripMsdFromCodexConfig(content);
+    // All MSD entries removed.
+    assert.ok(!result.includes('msd-executor'), 'removes legacy msd-executor');
+    assert.ok(!/name\s*=\s*"msd-planner"/.test(result), 'removes new msd-planner');
+    assert.ok(!/name\s*=\s*'msd-debugger'/.test(result), 'removes single-quoted msd-debugger');
     // All user-authored entries preserved.
     assert.ok(result.includes('[agents.custom-legacy]'), 'preserves user legacy [agents.custom-legacy]');
     assert.ok(result.includes('user legacy'), 'preserves user legacy body');
@@ -2133,7 +2133,7 @@ describe('migrateCodexHooksMapFormat', () => {
       '',
       '[[hooks]]',
       'event = "SessionStart"',
-      'command = "node /home/.codex/hooks/gsd-check-update.js"',
+      'command = "node /home/.codex/hooks/msd-check-update.js"',
       '',
     ].join('\n');
     const result = migrateCodexHooksMapFormat(content);
@@ -2144,7 +2144,7 @@ describe('migrateCodexHooksMapFormat', () => {
     assert.ok(Array.isArray(parsed.hooks.SessionStart[0].hooks),
       'must emit [[hooks.SessionStart.hooks]] sub-table');
     assert.strictEqual(parsed.hooks.SessionStart[0].hooks[0].command,
-      'node /home/.codex/hooks/gsd-check-update.js');
+      'node /home/.codex/hooks/msd-check-update.js');
     assert.strictEqual(parsed.hooks.SessionStart[0].hooks[0].type, 'command',
       'migrated handler must carry type = "command" per Codex 0.124.0+ schema');
     assert.equal(parsed.hooks.SessionStart[0].event, undefined,
@@ -2165,7 +2165,7 @@ describe('migrateCodexHooksMapFormat', () => {
       '[hooks]',
       '',
       '[hooks.shell]',
-      'command = "node /home/.codex/hooks/gsd-check-update.js"',
+      'command = "node /home/.codex/hooks/msd-check-update.js"',
       '',
     ].join('\n');
     const result = migrateCodexHooksMapFormat(content);
@@ -2176,7 +2176,7 @@ describe('migrateCodexHooksMapFormat', () => {
     assert.strictEqual(parsed.hooks.shell.length, 1);
     // #2773: command now lives in [[hooks.shell.hooks]] sub-table, not at event-entry level
     assert.ok(Array.isArray(parsed.hooks.shell[0].hooks), 'must emit [[hooks.shell.hooks]] sub-table');
-    assert.strictEqual(parsed.hooks.shell[0].hooks[0].command, 'node /home/.codex/hooks/gsd-check-update.js');
+    assert.strictEqual(parsed.hooks.shell[0].hooks[0].command, 'node /home/.codex/hooks/msd-check-update.js');
     assert.strictEqual(parsed.hooks.shell[0].hooks[0].type, 'command');
     // No flat top-level [[hooks]] AoT and no synthetic event field.
     assert.ok(!Array.isArray(parsed.hooks),
@@ -2210,7 +2210,7 @@ describe('migrateCodexHooksMapFormat', () => {
   test('converts multiple [hooks.TYPE] sections to separate namespaced AoT blocks (#2760 CR5 finding 3)', () => {
     const content = [
       '[hooks.shell]',
-      'command = "node /home/.codex/hooks/gsd-check-update.js"',
+      'command = "node /home/.codex/hooks/msd-check-update.js"',
       '',
       '[hooks.exec]',
       'command = "echo done"',
@@ -2223,7 +2223,7 @@ describe('migrateCodexHooksMapFormat', () => {
     assert.strictEqual(parsed.hooks.shell.length, 1);
     assert.strictEqual(parsed.hooks.exec.length, 1);
     // #2773: commands now live in the [[hooks.<TYPE>.hooks]] sub-table
-    assert.strictEqual(parsed.hooks.shell[0].hooks[0].command, 'node /home/.codex/hooks/gsd-check-update.js');
+    assert.strictEqual(parsed.hooks.shell[0].hooks[0].command, 'node /home/.codex/hooks/msd-check-update.js');
     assert.strictEqual(parsed.hooks.shell[0].hooks[0].type, 'command',
       'migrated shell handler must carry type = "command"');
     assert.strictEqual(parsed.hooks.exec[0].hooks[0].command, 'echo done');
@@ -2256,7 +2256,7 @@ describe('migrateCodexHooksMapFormat', () => {
   });
 
   test('end-to-end: install on config with old [hooks] map format produces namespaced AoT (#2637, #2760 CR5)', () => {
-    // Simulates the exact old GSD config.toml format that broke on Codex 0.124.0
+    // Simulates the exact old MSD config.toml format that broke on Codex 0.124.0
     const oldContent = [
       '[features]',
       'codex_hooks = true',
@@ -2264,7 +2264,7 @@ describe('migrateCodexHooksMapFormat', () => {
       '[hooks]',
       '',
       '  [hooks.shell]',
-      '  command = "node /home/.codex/hooks/gsd-check-update.js"',
+      '  command = "node /home/.codex/hooks/msd-check-update.js"',
       '',
     ].join('\n');
     const result = migrateCodexHooksMapFormat(oldContent);
@@ -2277,7 +2277,7 @@ describe('migrateCodexHooksMapFormat', () => {
     // #2773: command lives in [[hooks.shell.hooks]] sub-table
     assert.ok(Array.isArray(parsed.hooks.shell[0].hooks), 'must emit [[hooks.shell.hooks]] sub-table');
     assert.strictEqual(parsed.hooks.shell[0].hooks[0].command,
-      'node /home/.codex/hooks/gsd-check-update.js');
+      'node /home/.codex/hooks/msd-check-update.js');
     assert.strictEqual(parsed.hooks.shell[0].hooks[0].type, 'command',
       'migrated shell handler must carry type = "command" per Codex 0.124.0+ schema');
     assert.equal(parsed.features && parsed.features.codex_hooks, true);
@@ -2434,7 +2434,7 @@ describe('migrateCodexHooksMapFormat', () => {
       'codex_hooks = true',
       '',
       '[hooks.shell]',
-      'command = "node /home/.codex/hooks/gsd-check-update.js"',
+      'command = "node /home/.codex/hooks/msd-check-update.js"',
       '',
     ].join('\r\n');
     const result = migrateCodexHooksMapFormat(content);
@@ -2446,7 +2446,7 @@ describe('migrateCodexHooksMapFormat', () => {
     // #2773: command lives in [[hooks.shell.hooks]] sub-table
     assert.ok(Array.isArray(parsed.hooks.shell[0].hooks), 'must emit [[hooks.shell.hooks]] sub-table');
     assert.strictEqual(parsed.hooks.shell[0].hooks[0].command,
-      'node /home/.codex/hooks/gsd-check-update.js');
+      'node /home/.codex/hooks/msd-check-update.js');
     assert.strictEqual(parsed.hooks.shell[0].hooks[0].type, 'command',
       'migrated shell handler must carry type = "command" per Codex 0.124.0+ schema');
   });
@@ -2458,7 +2458,7 @@ describe('Codex hooks emit: migration produces namespaced AoT so managed-emit co
   // After #2760 CR5 finding 3, the legacy migration path
   // (migrateCodexHooksMapFormat) emits `[[hooks.<TYPE>]]` directly — the
   // namespace IS the event, no synthetic `event = ...` field. The managed
-  // install path (writes "# GSD Hooks") detects existing namespaced AoT via
+  // install path (writes "# MSD Hooks") detects existing namespaced AoT via
   // hasUserNamespacedAotHooks and emits its block in the same shape. The two
   // paths must therefore both produce a namespaced layout when a legacy
   // [hooks.SessionStart] is migrated, eliminating the mixed flat+namespaced
@@ -2466,7 +2466,7 @@ describe('Codex hooks emit: migration produces namespaced AoT so managed-emit co
 
   let tmpDir;
   beforeEach(() => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-codex-fieldparity-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-codex-fieldparity-'));
   });
   afterEach(() => {
     cleanup(tmpDir);
@@ -2478,7 +2478,7 @@ describe('Codex hooks emit: migration produces namespaced AoT so managed-emit co
       'codex_hooks = true',
       '',
       '[hooks.SessionStart]',
-      'command = "node /home/.codex/hooks/gsd-check-update.js"',
+      'command = "node /home/.codex/hooks/msd-check-update.js"',
       '',
     ].join('\n');
     const migrated = migrateCodexHooksMapFormat(legacyContent);
@@ -2502,7 +2502,7 @@ describe('Codex hooks emit: migration produces namespaced AoT so managed-emit co
       'migration must inject type = "command" in handler sub-table');
     assert.strictEqual(
       handler.command,
-      'node /home/.codex/hooks/gsd-check-update.js',
+      'node /home/.codex/hooks/msd-check-update.js',
       'migration must preserve original command value in handler sub-table'
     );
   });
@@ -2514,7 +2514,7 @@ describe('mergeCodexConfig', () => {
   let tmpDir;
 
   beforeEach(() => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-codex-merge-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-codex-merge-'));
   });
 
   afterEach(() => {
@@ -2522,7 +2522,7 @@ describe('mergeCodexConfig', () => {
   });
 
   const sampleBlock = generateCodexConfigBlock([
-    { name: 'gsd-executor', description: 'Executes plans' },
+    { name: 'msd-executor', description: 'Executes plans' },
   ]);
 
   test('case 1: creates new config.toml', () => {
@@ -2531,24 +2531,24 @@ describe('mergeCodexConfig', () => {
 
     assert.ok(fs.existsSync(configPath), 'file created');
     const content = fs.readFileSync(configPath, 'utf8');
-    assert.ok(content.includes(GSD_CODEX_MARKER), 'has marker');
-    // #2406: config.toml never gets an [agents.gsd-*] role table — the
+    assert.ok(content.includes(MSD_CODEX_MARKER), 'has marker');
+    // #2406: config.toml never gets an [agents.msd-*] role table — the
     // standalone agents/<name>.toml written by installCodexConfig is the
     // sole canonical registration Codex auto-discovers.
-    assert.ok(!content.includes('[agents.gsd-executor]'), 'no agent role table (canonical source is the standalone TOML)');
+    assert.ok(!content.includes('[agents.msd-executor]'), 'no agent role table (canonical source is the standalone TOML)');
     assert.ok(!content.includes('[features]'), 'no features section');
     assert.ok(!content.includes('multi_agent'), 'no multi_agent');
   });
 
-  test('case 2: replaces existing GSD block', () => {
+  test('case 2: replaces existing MSD block', () => {
     const configPath = path.join(tmpDir, 'config.toml');
     const userContent = '[model]\nname = "o3"\n';
     fs.writeFileSync(configPath, userContent + '\n' + sampleBlock + '\n');
 
     // Re-merge with updated block
     const newBlock = generateCodexConfigBlock([
-      { name: 'gsd-executor', description: 'Updated description' },
-      { name: 'gsd-planner', description: 'New agent' },
+      { name: 'msd-executor', description: 'Updated description' },
+      { name: 'msd-planner', description: 'New agent' },
     ]);
     mergeCodexConfig(configPath, newBlock);
 
@@ -2557,13 +2557,13 @@ describe('mergeCodexConfig', () => {
     // #2406: description text is per-agent metadata carried only by the
     // standalone TOML now — it no longer leaks into config.toml.
     assert.ok(!content.includes('Updated description'), 'no per-agent description in config.toml');
-    assert.ok(!content.includes('[agents.gsd-planner]'), 'no agent role table (canonical source is the standalone TOML)');
+    assert.ok(!content.includes('[agents.msd-planner]'), 'no agent role table (canonical source is the standalone TOML)');
     // Verify no duplicate markers
-    const markerCount = (content.match(new RegExp(escapeRegex(GSD_CODEX_MARKER), 'g')) || []).length;
+    const markerCount = (content.match(new RegExp(escapeRegex(MSD_CODEX_MARKER), 'g')) || []).length;
     assert.strictEqual(markerCount, 1, 'exactly one marker');
   });
 
-  test('case 3: appends to config without GSD marker', () => {
+  test('case 3: appends to config without MSD marker', () => {
     const configPath = path.join(tmpDir, 'config.toml');
     fs.writeFileSync(configPath, '[model]\nname = "o3"\n');
 
@@ -2571,11 +2571,11 @@ describe('mergeCodexConfig', () => {
 
     const content = fs.readFileSync(configPath, 'utf8');
     assert.ok(content.includes('[model]'), 'preserves user content');
-    assert.ok(content.includes(GSD_CODEX_MARKER), 'adds marker');
-    assert.ok(!content.includes('[agents.gsd-executor]'), 'no agent role table (canonical source is the standalone TOML)');
+    assert.ok(content.includes(MSD_CODEX_MARKER), 'adds marker');
+    assert.ok(!content.includes('[agents.msd-executor]'), 'no agent role table (canonical source is the standalone TOML)');
   });
 
-  test('case 3 with existing [features]: preserves user features, does not inject GSD keys', () => {
+  test('case 3 with existing [features]: preserves user features, does not inject MSD keys', () => {
     const configPath = path.join(tmpDir, 'config.toml');
     fs.writeFileSync(configPath, '[features]\nother_feature = true\n\n[model]\nname = "o3"\n');
 
@@ -2585,11 +2585,11 @@ describe('mergeCodexConfig', () => {
     assert.ok(content.includes('other_feature = true'), 'preserves existing feature');
     assert.ok(!content.includes('multi_agent'), 'does not inject multi_agent');
     assert.ok(!content.includes('default_mode_request_user_input'), 'does not inject request_user_input');
-    assert.ok(content.includes(GSD_CODEX_MARKER), 'adds marker for agents block');
-    assert.ok(!content.includes('[agents.gsd-executor]'), 'no agent role table (canonical source is the standalone TOML)');
+    assert.ok(content.includes(MSD_CODEX_MARKER), 'adds marker for agents block');
+    assert.ok(!content.includes('[agents.msd-executor]'), 'no agent role table (canonical source is the standalone TOML)');
   });
 
-  test('case 3 strips existing [agents.gsd-*] sections before appending fresh block (#2406: fresh block never re-adds them)', () => {
+  test('case 3 strips existing [agents.msd-*] sections before appending fresh block (#2406: fresh block never re-adds them)', () => {
     const configPath = path.join(tmpDir, 'config.toml');
     const existing = [
       '[model]',
@@ -2599,9 +2599,9 @@ describe('mergeCodexConfig', () => {
       'description = "user agent"',
       '',
       '',
-      '[agents.gsd-executor]',
+      '[agents.msd-executor]',
       'description = "old"',
-      'config_file = "agents/gsd-executor.toml"',
+      'config_file = "agents/msd-executor.toml"',
       '',
     ].join('\n');
     fs.writeFileSync(configPath, existing);
@@ -2609,17 +2609,17 @@ describe('mergeCodexConfig', () => {
     mergeCodexConfig(configPath, sampleBlock);
 
     const content = fs.readFileSync(configPath, 'utf8');
-    // The pre-existing legacy [agents.gsd-executor] role table is a leaked
-    // GSD section (stripLeakedGsdCodexSections) and the fresh block never
+    // The pre-existing legacy [agents.msd-executor] role table is a leaked
+    // MSD section (stripLeakedMsdCodexSections) and the fresh block never
     // re-adds one (#2406) — zero role tables should remain anywhere.
-    const gsdStructCount = (content.match(/^\[agents\.gsd-executor\]\s*$/gm) || []).length;
-    const markerCount = (content.match(new RegExp(escapeRegex(GSD_CODEX_MARKER), 'g')) || []).length;
+    const msdStructCount = (content.match(/^\[agents\.msd-executor\]\s*$/gm) || []).length;
+    const markerCount = (content.match(new RegExp(escapeRegex(MSD_CODEX_MARKER), 'g')) || []).length;
 
     assert.ok(content.includes('[model]'), 'preserves user content');
-    assert.ok(content.includes('[agents.custom-agent]'), 'preserves non-GSD agent section');
-    assert.strictEqual(gsdStructCount, 0, 'legacy [agents.gsd-executor] struct entry is removed and not regrown');
+    assert.ok(content.includes('[agents.custom-agent]'), 'preserves non-MSD agent section');
+    assert.strictEqual(msdStructCount, 0, 'legacy [agents.msd-executor] struct entry is removed and not regrown');
     assert.strictEqual(markerCount, 1, 'adds exactly one marker block');
-    assert.ok(!/\r?\n{3,}# GSD Agent Configuration/.test(content), 'does not leave extra blank lines before marker block');
+    assert.ok(!/\r?\n{3,}# MSD Agent Configuration/.test(content), 'does not leave extra blank lines before marker block');
   });
 
   test('idempotent: re-merge produces same result', () => {
@@ -2644,15 +2644,15 @@ describe('mergeCodexConfig', () => {
     const featuresCount = (content.match(/^\[features\]\s*$/gm) || []).length;
     assert.strictEqual(featuresCount, 1, 'exactly one [features] section');
     assert.ok(content.includes('other_feature = true'), 'preserves user feature keys');
-    assert.ok(!content.includes('[agents.gsd-executor]'), 'no agent role table (canonical source is the standalone TOML)');
+    assert.ok(!content.includes('[agents.msd-executor]'), 'no agent role table (canonical source is the standalone TOML)');
     // Verify no duplicate markers
-    const markerCount = (content.match(new RegExp(escapeRegex(GSD_CODEX_MARKER), 'g')) || []).length;
+    const markerCount = (content.match(new RegExp(escapeRegex(MSD_CODEX_MARKER), 'g')) || []).length;
     assert.strictEqual(markerCount, 1, 'exactly one marker');
   });
 
-  test('case 2 does not inject feature keys, and drops a legacy [agents.gsd-old] role table on reinstall (#2406)', () => {
+  test('case 2 does not inject feature keys, and drops a legacy [agents.msd-old] role table on reinstall (#2406)', () => {
     const configPath = path.join(tmpDir, 'config.toml');
-    const manualContent = '[features]\nother_feature = true\n\n' + GSD_CODEX_MARKER + '\n[agents.gsd-old]\ndescription = "old"\n';
+    const manualContent = '[features]\nother_feature = true\n\n' + MSD_CODEX_MARKER + '\n[agents.msd-old]\ndescription = "old"\n';
     fs.writeFileSync(configPath, manualContent);
 
     mergeCodexConfig(configPath, sampleBlock);
@@ -2661,38 +2661,38 @@ describe('mergeCodexConfig', () => {
     assert.ok(!content.includes('multi_agent'), 'does not inject multi_agent');
     assert.ok(!content.includes('default_mode_request_user_input'), 'does not inject request_user_input');
     assert.ok(content.includes('other_feature = true'), 'preserves user feature');
-    // #2406: the pre-existing managed [agents.gsd-old] role table (below the
+    // #2406: the pre-existing managed [agents.msd-old] role table (below the
     // marker, from a pre-fix install) is truncated away by Case 2's
     // marker-truncate, and the fresh block never re-adds a role table.
-    assert.ok(!content.includes('[agents.gsd-old]'), 'legacy managed role table removed');
-    assert.ok(!content.includes('[agents.gsd-executor]'), 'no agent role table (canonical source is the standalone TOML)');
+    assert.ok(!content.includes('[agents.msd-old]'), 'legacy managed role table removed');
+    assert.ok(!content.includes('[agents.msd-executor]'), 'no agent role table (canonical source is the standalone TOML)');
   });
 
-  test('#2406: update over a legacy 1.7.0-shape install removes duplicate [agents.gsd-*] role registrations, preserves unrelated user config, and is idempotent on rerun', () => {
+  test('#2406: update over a legacy 1.7.0-shape install removes duplicate [agents.msd-*] role registrations, preserves unrelated user config, and is idempotent on rerun', () => {
     const configPath = path.join(tmpDir, 'config.toml');
     // Simulate a config.toml produced by the pre-fix installer: a managed
     // block with BOTH the bare [agents] dispatch-tuning table (holding the
-    // user's own max_threads = 4 alongside GSD's stale max_depth = 2) AND
-    // [agents.gsd-*] role tables duplicating what the standalone TOMLs
+    // user's own max_threads = 4 alongside MSD's stale max_depth = 2) AND
+    // [agents.msd-*] role tables duplicating what the standalone TOMLs
     // already register — plus an unrelated user [model] table above the
     // marker that must survive untouched.
     const legacyInstall = [
       '[model]',
       'name = "o3"',
       '',
-      GSD_CODEX_MARKER,
+      MSD_CODEX_MARKER,
       '',
       '[agents]',
       'max_threads = 4',
       'max_depth = 2',
       '',
-      '[agents.gsd-executor]',
+      '[agents.msd-executor]',
       'description = "Executes plans"',
-      'config_file = "agents/gsd-executor.toml"',
+      'config_file = "agents/msd-executor.toml"',
       '',
-      '[agents.gsd-planner]',
+      '[agents.msd-planner]',
       'description = "Creates plans"',
-      'config_file = "agents/gsd-planner.toml"',
+      'config_file = "agents/msd-planner.toml"',
       '',
     ].join('\n');
     fs.writeFileSync(configPath, legacyInstall);
@@ -2701,13 +2701,13 @@ describe('mergeCodexConfig', () => {
     const first = fs.readFileSync(configPath, 'utf8');
 
     // Legacy duplicate role registrations removed.
-    assert.strictEqual((first.match(/^\[agents\.gsd-/gm) || []).length, 0, 'zero [agents.gsd-*] role tables remain');
+    assert.strictEqual((first.match(/^\[agents\.msd-/gm) || []).length, 0, 'zero [agents.msd-*] role tables remain');
     assert.ok(!first.includes('config_file'), 'no config_file line remains');
     // Unrelated user config preserved.
     assert.ok(first.includes('[model]') && first.includes('name = "o3"'), 'preserves unrelated user [model] table');
-    // User's own AgentsToml scalar tuning preserved; GSD's max_depth re-pinned to 1.
+    // User's own AgentsToml scalar tuning preserved; MSD's max_depth re-pinned to 1.
     assert.ok(first.includes('max_threads = 4'), 'preserves user max_threads scalar');
-    assert.match(first, /max_depth = 1/, 're-pins GSD-managed max_depth to 1');
+    assert.match(first, /max_depth = 1/, 're-pins MSD-managed max_depth to 1');
     assert.doesNotMatch(first, /max_depth = 2/, 'stale legacy max_depth value is gone');
     assert.strictEqual((first.match(/^\[agents\]\s*$/gm) || []).length, 1, 'exactly one [agents] table (no duplicate)');
     assert.equal(validateCodexConfigSchema(first).ok, true, 'the migrated config still validates');
@@ -2718,7 +2718,7 @@ describe('mergeCodexConfig', () => {
     assert.strictEqual(first, second, 'second merge is byte-identical — removed registrations do not regrow');
   });
 
-  test('case 2 strips leaked [agents] and [agents.gsd-*] from before content, and does not regrow a role table (#2406)', () => {
+  test('case 2 strips leaked [agents] and [agents.msd-*] from before content, and does not regrow a role table (#2406)', () => {
     const configPath = path.join(tmpDir, 'config.toml');
     const brokenContent = [
       '[features]',
@@ -2728,15 +2728,15 @@ describe('mergeCodexConfig', () => {
       'max_threads = 4',
       'max_depth = 2',
       '',
-      '[agents.gsd-executor]',
+      '[agents.msd-executor]',
       'description = "old"',
-      'config_file = "agents/gsd-executor.toml"',
+      'config_file = "agents/msd-executor.toml"',
       '',
-      GSD_CODEX_MARKER,
+      MSD_CODEX_MARKER,
       '',
-      '[agents.gsd-executor]',
+      '[agents.msd-executor]',
       'description = "Executes plans"',
-      'config_file = "agents/gsd-executor.toml"',
+      'config_file = "agents/msd-executor.toml"',
       '',
     ].join('\n');
     fs.writeFileSync(configPath, brokenContent);
@@ -2747,15 +2747,15 @@ describe('mergeCodexConfig', () => {
     assert.ok(content.includes('child_agents_md = false'), 'preserves user feature keys');
     // #2406: neither the leaked pre-marker role table nor the legacy
     // post-marker managed one survives — the fresh block emits none.
-    assert.ok(!content.includes('[agents.gsd-executor]'), 'no agent role table anywhere in the file');
+    assert.ok(!content.includes('[agents.msd-executor]'), 'no agent role table anywhere in the file');
     // Verify the leaked [agents] table header above marker was stripped
-    const markerIndex = content.indexOf(GSD_CODEX_MARKER);
+    const markerIndex = content.indexOf(MSD_CODEX_MARKER);
     const beforeMarker = content.substring(0, markerIndex);
     assert.ok(!beforeMarker.match(/^\[agents\]\s*$/m), 'no leaked [agents] above marker');
-    assert.ok(!beforeMarker.includes('[agents.gsd-'), 'no leaked [agents.gsd-*] above marker');
+    assert.ok(!beforeMarker.includes('[agents.msd-'), 'no leaked [agents.msd-*] above marker');
   });
 
-  test('case 2 strips leaked GSD-managed sections above marker in CRLF files, and does not regrow a role table (#2406)', () => {
+  test('case 2 strips leaked MSD-managed sections above marker in CRLF files, and does not regrow a role table (#2406)', () => {
     const configPath = path.join(tmpDir, 'config.toml');
     const brokenContent = [
       '[features]',
@@ -2764,15 +2764,15 @@ describe('mergeCodexConfig', () => {
       '[agents]',
       'max_threads = 4',
       '',
-      '[agents.gsd-executor]',
+      '[agents.msd-executor]',
       'description = "stale"',
-      'config_file = "agents/gsd-executor.toml"',
+      'config_file = "agents/msd-executor.toml"',
       '',
-      GSD_CODEX_MARKER,
+      MSD_CODEX_MARKER,
       '',
-      '[agents.gsd-executor]',
+      '[agents.msd-executor]',
       'description = "Executes plans"',
-      'config_file = "agents/gsd-executor.toml"',
+      'config_file = "agents/msd-executor.toml"',
       '',
     ].join('\r\n');
     fs.writeFileSync(configPath, brokenContent, 'utf8');
@@ -2781,20 +2781,20 @@ describe('mergeCodexConfig', () => {
     mergeCodexConfig(configPath, sampleBlock);
 
     const content = fs.readFileSync(configPath, 'utf8');
-    const markerIndex = content.indexOf(GSD_CODEX_MARKER);
+    const markerIndex = content.indexOf(MSD_CODEX_MARKER);
     const beforeMarker = content.slice(0, markerIndex);
 
     assert.ok(content.includes('child_agents_md = false'), 'preserves user feature keys');
     assert.strictEqual(countMatches(beforeMarker, /^\[agents\]\s*$/gm), 0, 'removes leaked [agents] above marker');
-    assert.strictEqual(countMatches(beforeMarker, /^\[agents\.gsd-executor\]\s*$/gm), 0, 'removes leaked GSD agent section above marker');
+    assert.strictEqual(countMatches(beforeMarker, /^\[agents\.msd-executor\]\s*$/gm), 0, 'removes leaked MSD agent section above marker');
     // #2406: the fresh block never emits a role table, so zero remain
     // anywhere in the file — not just above the marker.
-    assert.strictEqual(countMatches(content, /^\[agents\.gsd-executor\]\s*$/gm), 0, 'zero role tables anywhere');
-    assert.strictEqual(countMatches(content, /name = "gsd-executor"/g), 0, 'no name = field in struct format');
+    assert.strictEqual(countMatches(content, /^\[agents\.msd-executor\]\s*$/gm), 0, 'zero role tables anywhere');
+    assert.strictEqual(countMatches(content, /name = "msd-executor"/g), 0, 'no name = field in struct format');
     assertUsesOnlyEol(content, '\r\n');
   });
 
-  test('case 2 strips bare [agents] tables (invalid in current Codex schema, #2760) and removes leaked GSD sections in CRLF files, without regrowing a role table (#2406)', () => {
+  test('case 2 strips bare [agents] tables (invalid in current Codex schema, #2760) and removes leaked MSD sections in CRLF files, without regrowing a role table (#2406)', () => {
     const configPath = path.join(tmpDir, 'config.toml');
     const brokenContent = [
       '[features]',
@@ -2803,15 +2803,15 @@ describe('mergeCodexConfig', () => {
       '[agents]',
       'default = "custom-agent"',
       '',
-      '[agents.gsd-executor]',
+      '[agents.msd-executor]',
       'description = "stale"',
-      'config_file = "agents/gsd-executor.toml"',
+      'config_file = "agents/msd-executor.toml"',
       '',
-      GSD_CODEX_MARKER,
+      MSD_CODEX_MARKER,
       '',
-      '[agents.gsd-executor]',
+      '[agents.msd-executor]',
       'description = "Executes plans"',
-      'config_file = "agents/gsd-executor.toml"',
+      'config_file = "agents/msd-executor.toml"',
       '',
     ].join('\r\n');
     fs.writeFileSync(configPath, brokenContent, 'utf8');
@@ -2820,7 +2820,7 @@ describe('mergeCodexConfig', () => {
     mergeCodexConfig(configPath, sampleBlock);
 
     const content = fs.readFileSync(configPath, 'utf8');
-    const markerIndex = content.indexOf(GSD_CODEX_MARKER);
+    const markerIndex = content.indexOf(MSD_CODEX_MARKER);
     const beforeMarker = content.slice(0, markerIndex);
 
     // Bare [agents] is invalid under Codex's current schema (rejected with
@@ -2843,8 +2843,8 @@ describe('mergeCodexConfig', () => {
     );
     // #2406: the fresh block never emits a role table, so zero remain
     // anywhere in the file — not just above the marker.
-    assert.strictEqual(countMatches(content, /^\[agents\.gsd-executor\]\s*$/gm), 0, 'zero role tables anywhere');
-    assert.strictEqual(countMatches(content, /name = "gsd-executor"/g), 0, 'no name = field in struct format');
+    assert.strictEqual(countMatches(content, /^\[agents\.msd-executor\]\s*$/gm), 0, 'zero role tables anywhere');
+    assert.strictEqual(countMatches(content, /name = "msd-executor"/g), 0, 'no name = field in struct format');
     assertUsesOnlyEol(content, '\r\n');
   });
 
@@ -2864,7 +2864,7 @@ describe('mergeCodexConfig', () => {
     assert.strictEqual(second, third, 'idempotent after 3rd merge');
   });
 
-  test('preserves CRLF when appending GSD block to existing config', () => {
+  test('preserves CRLF when appending MSD block to existing config', () => {
     const configPath = path.join(tmpDir, 'config.toml');
     fs.writeFileSync(configPath, '[model]\r\nname = "o3"\r\n', 'utf8');
 
@@ -2872,11 +2872,11 @@ describe('mergeCodexConfig', () => {
 
     const content = fs.readFileSync(configPath, 'utf8');
     assert.ok(content.includes('[model]\r\nname = "o3"\r\n'), 'preserves existing CRLF content');
-    assert.ok(content.includes(`${GSD_CODEX_MARKER}\r\n`), 'writes marker with CRLF');
+    assert.ok(content.includes(`${MSD_CODEX_MARKER}\r\n`), 'writes marker with CRLF');
     assertUsesOnlyEol(content, '\r\n');
   });
 
-  test('uses the first newline style when appending GSD block to mixed-EOL configs', () => {
+  test('uses the first newline style when appending MSD block to mixed-EOL configs', () => {
     const configPath = path.join(tmpDir, 'config.toml');
     fs.writeFileSync(configPath, '# first line wins\n[model]\r\nname = "o3"\r\n', 'utf8');
 
@@ -2884,7 +2884,7 @@ describe('mergeCodexConfig', () => {
 
     const content = fs.readFileSync(configPath, 'utf8');
     assert.ok(content.includes('# first line wins\n[model]\r\nname = "o3"'), 'preserves the existing mixed-EOL model content');
-    assert.ok(content.includes(`\n\n${GSD_CODEX_MARKER}\n`), 'writes the managed block using the first newline style');
+    assert.ok(content.includes(`\n\n${MSD_CODEX_MARKER}\n`), 'writes the managed block using the first newline style');
   });
 
   // ─── #3610: top-level keys below the marker must not be captured by [agents] ──
@@ -2899,7 +2899,7 @@ describe('mergeCodexConfig', () => {
     const configPath = path.join(tmpDir, 'config.toml');
     fs.writeFileSync(
       configPath,
-      `${GSD_CODEX_MARKER}\n\nnotify = ["x", "turn-ended"]\n\n[features]\nhooks = true\n`,
+      `${MSD_CODEX_MARKER}\n\nnotify = ["x", "turn-ended"]\n\n[features]\nhooks = true\n`,
     );
 
     mergeCodexConfig(configPath, sampleBlock);
@@ -2926,20 +2926,20 @@ describe('mergeCodexConfig', () => {
 
   test('#3610 boundary: key above the marker is untouched by the hoist', () => {
     const configPath = path.join(tmpDir, 'config.toml');
-    fs.writeFileSync(configPath, `notify = ["x"]\n\n${GSD_CODEX_MARKER}\n\n[features]\nhooks = true\n`);
+    fs.writeFileSync(configPath, `notify = ["x"]\n\n${MSD_CODEX_MARKER}\n\n[features]\nhooks = true\n`);
 
     mergeCodexConfig(configPath, sampleBlock);
 
     const content = fs.readFileSync(configPath, 'utf8');
     const schema = validateCodexConfigSchema(content);
     assert.ok(schema.ok, `control merge must validate: ${schema.reason || ''}`);
-    assert.ok(content.indexOf('notify = ') < content.indexOf(GSD_CODEX_MARKER), 'the pre-marker key stays pre-marker');
+    assert.ok(content.indexOf('notify = ') < content.indexOf(MSD_CODEX_MARKER), 'the pre-marker key stays pre-marker');
   });
 
   test('#3610: a multiline top-level value below the marker hoists as one unit', () => {
     const configPath = path.join(tmpDir, 'config.toml');
     const multiline = 'notify = [\n  "x",\n  "turn-ended",\n]';
-    fs.writeFileSync(configPath, `${GSD_CODEX_MARKER}\n\n${multiline}\n\n[features]\nhooks = true\n`);
+    fs.writeFileSync(configPath, `${MSD_CODEX_MARKER}\n\n${multiline}\n\n[features]\nhooks = true\n`);
 
     mergeCodexConfig(configPath, sampleBlock);
 
@@ -2959,7 +2959,7 @@ describe('mergeCodexConfig', () => {
     const configPath = path.join(tmpDir, 'config.toml');
     fs.writeFileSync(
       configPath,
-      `[features]\nhooks = true\n\n${GSD_CODEX_MARKER}\n\nnotify = ["x", "turn-ended"]\n\n[profiles.fast]\nmodel = "gpt-5"\n`,
+      `[features]\nhooks = true\n\n${MSD_CODEX_MARKER}\n\nnotify = ["x", "turn-ended"]\n\n[profiles.fast]\nmodel = "gpt-5"\n`,
     );
 
     mergeCodexConfig(configPath, sampleBlock);
@@ -2970,7 +2970,7 @@ describe('mergeCodexConfig', () => {
     const parsed = parseTomlToObject(content);
     assert.ok(Array.isArray(parsed.notify), 'the surviving key must parse as a top-level array');
     assert.ok(!parsed.features || !('notify' in parsed.features), 'the key must NOT be captured into the pre-marker [features] table');
-    assert.ok(content.indexOf('notify = ') < content.indexOf('[features]'), 'file scope means before the FIRST table header, not just above the GSD block');
+    assert.ok(content.indexOf('notify = ') < content.indexOf('[features]'), 'file scope means before the FIRST table header, not just above the MSD block');
   });
 
   test('#3610: a top-level multiline STRING containing a table-header lookalike hoists intact', () => {
@@ -2979,7 +2979,7 @@ describe('mergeCodexConfig', () => {
     // must land after the whole value.
     const configPath = path.join(tmpDir, 'config.toml');
     const value = 'banner = """\nnot a [table.header] line\n"""\n';
-    fs.writeFileSync(configPath, `${GSD_CODEX_MARKER}\n\n${value}\n[features]\nhooks = true\n`);
+    fs.writeFileSync(configPath, `${MSD_CODEX_MARKER}\n\n${value}\n[features]\nhooks = true\n`);
 
     mergeCodexConfig(configPath, sampleBlock);
 
@@ -2995,7 +2995,7 @@ describe('mergeCodexConfig', () => {
     const configPath = path.join(tmpDir, 'config.toml');
     fs.writeFileSync(
       configPath,
-      `[features]\nhooks = true\n\n${GSD_CODEX_MARKER}\n\nnotify = ["x"]\n\n[profiles.fast]\nmodel = "gpt-5"\n`,
+      `[features]\nhooks = true\n\n${MSD_CODEX_MARKER}\n\nnotify = ["x"]\n\n[profiles.fast]\nmodel = "gpt-5"\n`,
     );
 
     mergeCodexConfig(configPath, sampleBlock);
@@ -3008,7 +3008,7 @@ describe('mergeCodexConfig', () => {
     const configPath = path.join(tmpDir, 'config.toml');
     fs.writeFileSync(
       configPath,
-      `${GSD_CODEX_MARKER}\r\n\r\nnotify = ["x", "turn-ended"]\r\n\r\n[features]\r\nhooks = true\r\n`,
+      `${MSD_CODEX_MARKER}\r\n\r\nnotify = ["x", "turn-ended"]\r\n\r\n[features]\r\nhooks = true\r\n`,
     );
 
     mergeCodexConfig(configPath, sampleBlock);

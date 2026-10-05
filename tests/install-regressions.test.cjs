@@ -7,7 +7,7 @@
  *
  * Defects covered:
  *   #3664         — --config-dir foreign-agent destination warning (warn-and-proceed)
- *   #3664 Defect #1 — stale skills/gsd/gsd-<stem>/ dirs on Hermes upgrade
+ *   #3664 Defect #1 — stale skills/msd/msd-<stem>/ dirs on Hermes upgrade
  *   #3664 Defect #2 — --hermes --profile=core falls through to wrong path
  *   #2973 M1–M3    — dev-preferences migration at profile=core for hermes/qwen/claude
  *   #2973 U1–U3    — uninstall preserves dev-preferences via skill migration
@@ -32,41 +32,41 @@ const { createTempDir, cleanup, mockPartialWriteThenThrow } = require('./helpers
 const {
   loadSkillsManifest,
   resolveProfile,
-} = require('../gsd-core/bin/lib/install-profiles.cjs');
+} = require('../msd-core/bin/lib/install-profiles.cjs');
 
-// Load install exports via GSD_TEST_MODE to skip CLI main()
-const savedTestMode = process.env.GSD_TEST_MODE;
-process.env.GSD_TEST_MODE = '1';
+// Load install exports via MSD_TEST_MODE to skip CLI main()
+const savedTestMode = process.env.MSD_TEST_MODE;
+process.env.MSD_TEST_MODE = '1';
 let installExports;
 try {
   installExports = require('../bin/install.js');
 } finally {
-  if (savedTestMode === undefined) delete process.env.GSD_TEST_MODE;
-  else process.env.GSD_TEST_MODE = savedTestMode;
+  if (savedTestMode === undefined) delete process.env.MSD_TEST_MODE;
+  else process.env.MSD_TEST_MODE = savedTestMode;
 }
 
-const { install, mergeClaudePermissions, GSD_CLAUDE_ALLOW_PERMISSIONS, GSD_CLAUDE_LEGACY_ALLOW_PERMISSIONS, GSD_CLAUDE_LEGACY_DENY_PERMISSIONS, copyWithPathReplacement } = installExports || {};
+const { install, mergeClaudePermissions, MSD_CLAUDE_ALLOW_PERMISSIONS, MSD_CLAUDE_LEGACY_ALLOW_PERMISSIONS, MSD_CLAUDE_LEGACY_DENY_PERMISSIONS, copyWithPathReplacement } = installExports || {};
 
 const {
   installRuntimeArtifacts,
   uninstallRuntimeArtifacts,
-} = require('../gsd-core/bin/lib/install-engine.cjs');
+} = require('../msd-core/bin/lib/install-engine.cjs');
 
 const {
   rewriteLegacyManagedNodeHookCommands,
   resolveNodeRunner,
   reconcileManagedShellHookCommands,
-} = require('../gsd-core/bin/lib/runtime-hooks-surface.cjs');
+} = require('../msd-core/bin/lib/runtime-hooks-surface.cjs');
 
 const INSTALL_SCRIPT = path.join(__dirname, '..', 'bin', 'install.js');
 // #3145: class-norm timeout, not a per-suite value — see helpers/timeouts.cjs.
 const HOOKS_SRC = path.join(__dirname, '..', 'hooks');
-const REAL_COMMANDS_DIR = path.join(__dirname, '..', 'commands', 'gsd');
+const REAL_COMMANDS_DIR = path.join(__dirname, '..', 'commands', 'msd');
 const MANIFEST = loadSkillsManifest(REAL_COMMANDS_DIR);
 const RESOLVED_CORE = resolveProfile({ modes: ['core'], manifest: MANIFEST });
 
 /**
- * Stub managed GSD hook files into targetDir/hooks/ so that
+ * Stub managed MSD hook files into targetDir/hooks/ so that
  * fs.existsSync guards in the installer pass during tests where
  * hooks/dist/ is not built.
  */
@@ -87,7 +87,7 @@ function stubHooksIntoDir(targetDir, hookNames) {
 
 describe('#2429 regression: Codex local skills stay project-scoped', () => {
   test('--codex --local --profile=core installs under .codex without writing to HOME', (t) => {
-    const root = createTempDir('gsd 2429 ');
+    const root = createTempDir('msd 2429 ');
     const projectDir = path.join(root, 'project with spaces');
     const homeDir = path.join(root, 'home with spaces');
     fs.mkdirSync(projectDir, { recursive: true });
@@ -95,7 +95,7 @@ describe('#2429 regression: Codex local skills stay project-scoped', () => {
     t.after(() => cleanup(root));
 
     const env = { ...process.env, HOME: homeDir, USERPROFILE: homeDir };
-    delete env.GSD_TEST_MODE;
+    delete env.MSD_TEST_MODE;
     delete env.CODEX_HOME;
 
     const result = runNode(
@@ -109,54 +109,54 @@ describe('#2429 regression: Codex local skills stay project-scoped', () => {
       `installer exited ${result.exitCode}\n${result.stdout}\n${result.stderr}`,
     );
     assert.ok(
-      fs.existsSync(path.join(projectDir, '.codex', 'skills', 'gsd-help', 'SKILL.md')),
-      'Codex local install must write gsd-help under the project .codex directory',
+      fs.existsSync(path.join(projectDir, '.codex', 'skills', 'msd-help', 'SKILL.md')),
+      'Codex local install must write msd-help under the project .codex directory',
     );
     assert.ok(
-      !fs.existsSync(path.join(homeDir, '.agents', 'skills', 'gsd-help', 'SKILL.md')),
-      'Codex local install must not write gsd-help under the global .agents directory',
+      !fs.existsSync(path.join(homeDir, '.agents', 'skills', 'msd-help', 'SKILL.md')),
+      'Codex local install must not write msd-help under the global .agents directory',
     );
   });
 });
 
 // ─── Defect #1 — Hermes upgrade: bare-stem dirs from #3664 era become stale ──
 //
-// #947 REVERSES #3664: the canonical layout is now skills/gsd/gsd-<stem>/ again.
+// #947 REVERSES #3664: the canonical layout is now skills/msd/msd-<stem>/ again.
 // The migration now removes bare-stem dirs (from #3664: prefix='') and writes
-// the gsd-prefixed layout. Pre-existing gsd-prefixed dirs (the "intermediate"
+// the msd-prefixed layout. Pre-existing msd-prefixed dirs (the "intermediate"
 // layout from before #3664) are now the CANONICAL dirs and are kept / updated.
 
-describe('Defect #1 regression (#3664 reversed by #947): bare-stem dirs removed, gsd- prefix written', () => {
-  test('installRuntimeArtifacts removes bare-stem skills/gsd/<stem>/ dirs and writes gsd- prefixed layout', (t) => {
-    const configDir = createTempDir('gsd-hermes-reg1-');
+describe('Defect #1 regression (#3664 reversed by #947): bare-stem dirs removed, msd- prefix written', () => {
+  test('installRuntimeArtifacts removes bare-stem skills/msd/<stem>/ dirs and writes msd- prefixed layout', (t) => {
+    const configDir = createTempDir('msd-hermes-reg1-');
     t.after(() => cleanup(configDir));
 
     assert.strictEqual(typeof installRuntimeArtifacts, 'function',
       'installRuntimeArtifacts must be exported from install-engine.cjs');
 
-    // Pre-create #3664-era bare-stem Hermes layout (no gsd- prefix, now stale).
-    // Use real GSD command stems (help, quick) that readGsdCommandNames() knows about.
-    const nestedGsdDir = path.join(configDir, 'skills', 'gsd');
-    fs.mkdirSync(path.join(nestedGsdDir, 'help'), { recursive: true });
-    fs.writeFileSync(path.join(nestedGsdDir, 'help', 'SKILL.md'), '# legacy bare-stem help\n');
-    fs.mkdirSync(path.join(nestedGsdDir, 'quick'), { recursive: true });
-    fs.writeFileSync(path.join(nestedGsdDir, 'quick', 'SKILL.md'), '# legacy bare-stem quick\n');
+    // Pre-create #3664-era bare-stem Hermes layout (no msd- prefix, now stale).
+    // Use real MSD command stems (help, quick) that readMsdCommandNames() knows about.
+    const nestedMsdDir = path.join(configDir, 'skills', 'msd');
+    fs.mkdirSync(path.join(nestedMsdDir, 'help'), { recursive: true });
+    fs.writeFileSync(path.join(nestedMsdDir, 'help', 'SKILL.md'), '# legacy bare-stem help\n');
+    fs.mkdirSync(path.join(nestedMsdDir, 'quick'), { recursive: true });
+    fs.writeFileSync(path.join(nestedMsdDir, 'quick', 'SKILL.md'), '# legacy bare-stem quick\n');
 
-    // Sibling non-gsd dir inside skills/gsd/ must survive
-    const userContentDir = path.join(nestedGsdDir, 'user-content');
+    // Sibling non-msd dir inside skills/msd/ must survive
+    const userContentDir = path.join(nestedMsdDir, 'user-content');
     fs.mkdirSync(userContentDir, { recursive: true });
     fs.writeFileSync(path.join(userContentDir, 'SKILL.md'), '# user content\n');
 
     installRuntimeArtifacts('hermes', configDir, 'global', RESOLVED_CORE);
 
     // Bare-stem dirs from #3664 must be cleaned
-    assert.ok(!fs.existsSync(path.join(nestedGsdDir, 'help')),
-      'skills/gsd/help/ (bare-stem from #3664) must be removed (#947)');
-    assert.ok(!fs.existsSync(path.join(nestedGsdDir, 'quick')),
-      'skills/gsd/quick/ (bare-stem from #3664) must be removed (#947)');
-    // Canonical gsd- prefixed layout must be written
-    assert.ok(fs.existsSync(path.join(nestedGsdDir, 'gsd-help', 'SKILL.md')),
-      'skills/gsd/gsd-help/SKILL.md must exist after install (#947 canonical layout)');
+    assert.ok(!fs.existsSync(path.join(nestedMsdDir, 'help')),
+      'skills/msd/help/ (bare-stem from #3664) must be removed (#947)');
+    assert.ok(!fs.existsSync(path.join(nestedMsdDir, 'quick')),
+      'skills/msd/quick/ (bare-stem from #3664) must be removed (#947)');
+    // Canonical msd- prefixed layout must be written
+    assert.ok(fs.existsSync(path.join(nestedMsdDir, 'msd-help', 'SKILL.md')),
+      'skills/msd/msd-help/SKILL.md must exist after install (#947 canonical layout)');
     // User content preserved
     assert.ok(fs.existsSync(path.join(userContentDir, 'SKILL.md')),
       'user-content must be preserved');
@@ -165,9 +165,9 @@ describe('Defect #1 regression (#3664 reversed by #947): bare-stem dirs removed,
 
 // ─── Defect #2 — --qwen --profile=core falls through to wrong path ────────────
 
-describe('Defect #2 regression (Qwen, #3664): --qwen --profile=core writes skills/gsd-*/, not commands/gsd/', () => {
-  test('spawn --qwen --global --profile=core: skills/gsd-*/ written, no commands/gsd/', (t) => {
-    const root = createTempDir('gsd-qwen-reg2-');
+describe('Defect #2 regression (Qwen, #3664): --qwen --profile=core writes skills/msd-*/, not commands/msd/', () => {
+  test('spawn --qwen --global --profile=core: skills/msd-*/ written, no commands/msd/', (t) => {
+    const root = createTempDir('msd-qwen-reg2-');
     t.after(() => cleanup(root));
 
     const result = runNode(
@@ -182,24 +182,24 @@ describe('Defect #2 regression (Qwen, #3664): --qwen --profile=core writes skill
     assert.ok(fs.existsSync(qwenSkillsDir));
 
     const skillDirs = fs.readdirSync(qwenSkillsDir, { withFileTypes: true })
-      .filter(e => e.isDirectory() && e.name.startsWith('gsd-'));
-    assert.ok(skillDirs.length >= 1, 'at least one gsd-* skill dir must exist');
+      .filter(e => e.isDirectory() && e.name.startsWith('msd-'));
+    assert.ok(skillDirs.length >= 1, 'at least one msd-* skill dir must exist');
     assert.ok(
       skillDirs.some(e => fs.existsSync(path.join(qwenSkillsDir, e.name, 'SKILL.md'))),
-      'at least one skills/gsd-*/SKILL.md must exist'
+      'at least one skills/msd-*/SKILL.md must exist'
     );
 
-    const commandsGsd = path.join(root, 'commands', 'gsd');
-    if (fs.existsSync(commandsGsd)) {
-      const mdFiles = fs.readdirSync(commandsGsd).filter(f => f.endsWith('.md'));
-      assert.strictEqual(mdFiles.length, 0, `commands/gsd/ must not contain .md files (Defect #2). Found: ${mdFiles.join(', ')}`);
+    const commandsMsd = path.join(root, 'commands', 'msd');
+    if (fs.existsSync(commandsMsd)) {
+      const mdFiles = fs.readdirSync(commandsMsd).filter(f => f.endsWith('.md'));
+      assert.strictEqual(mdFiles.length, 0, `commands/msd/ must not contain .md files (Defect #2). Found: ${mdFiles.join(', ')}`);
     }
   });
 });
 
-describe('Defect #2 regression (Hermes, #3664): --hermes --profile=core writes skills/gsd/, not commands/gsd/', () => {
-  test('spawn --hermes --global --profile=core: skills/gsd/ written, no commands/gsd/', (t) => {
-    const root = createTempDir('gsd-hermes-reg2-');
+describe('Defect #2 regression (Hermes, #3664): --hermes --profile=core writes skills/msd/, not commands/msd/', () => {
+  test('spawn --hermes --global --profile=core: skills/msd/ written, no commands/msd/', (t) => {
+    const root = createTempDir('msd-hermes-reg2-');
     t.after(() => cleanup(root));
 
     const result = runNode(
@@ -210,32 +210,32 @@ describe('Defect #2 regression (Hermes, #3664): --hermes --profile=core writes s
     assert.strictEqual(result.exitCode, 0,
       `installer exited ${result.exitCode}\n${result.stdout}\n${result.stderr}`);
 
-    const hermesSkillsGsd = path.join(root, 'skills', 'gsd');
-    assert.ok(fs.existsSync(hermesSkillsGsd));
+    const hermesSkillsMsd = path.join(root, 'skills', 'msd');
+    assert.ok(fs.existsSync(hermesSkillsMsd));
 
-    const skillDirs = fs.readdirSync(hermesSkillsGsd, { withFileTypes: true })
+    const skillDirs = fs.readdirSync(hermesSkillsMsd, { withFileTypes: true })
       .filter(e => e.isDirectory());
     assert.ok(skillDirs.length >= 1);
     assert.ok(
-      skillDirs.some(e => fs.existsSync(path.join(hermesSkillsGsd, e.name, 'SKILL.md'))),
+      skillDirs.some(e => fs.existsSync(path.join(hermesSkillsMsd, e.name, 'SKILL.md'))),
     );
 
-    const commandsGsd = path.join(root, 'commands', 'gsd');
-    if (fs.existsSync(commandsGsd)) {
-      const mdFiles = fs.readdirSync(commandsGsd).filter(f => f.endsWith('.md'));
-      assert.strictEqual(mdFiles.length, 0, `commands/gsd/ must not contain .md files (Defect #2). Found: ${mdFiles.join(', ')}`);
+    const commandsMsd = path.join(root, 'commands', 'msd');
+    if (fs.existsSync(commandsMsd)) {
+      const mdFiles = fs.readdirSync(commandsMsd).filter(f => f.endsWith('.md'));
+      assert.strictEqual(mdFiles.length, 0, `commands/msd/ must not contain .md files (Defect #2). Found: ${mdFiles.join(', ')}`);
     }
   });
 });
 
 // ─── M1 — Hermes minimal-mode migrates dev-preferences (#2973) ───────────────
 
-describe('M1 (#2973, #947): --hermes --global --profile=core migrates dev-preferences → skills/gsd/gsd-dev-preferences/SKILL.md', () => {
+describe('M1 (#2973, #947): --hermes --global --profile=core migrates dev-preferences → skills/msd/msd-dev-preferences/SKILL.md', () => {
   test('dev-preferences migrated to nested Hermes location, legacy source removed', (t) => {
-    const root = createTempDir('gsd-hermes-m1-');
+    const root = createTempDir('msd-hermes-m1-');
     t.after(() => cleanup(root));
 
-    const legacyDir = path.join(root, 'commands', 'gsd');
+    const legacyDir = path.join(root, 'commands', 'msd');
     fs.mkdirSync(legacyDir, { recursive: true });
     fs.writeFileSync(path.join(legacyDir, 'dev-preferences.md'), '# my hermes prefs\n');
 
@@ -247,10 +247,10 @@ describe('M1 (#2973, #947): --hermes --global --profile=core migrates dev-prefer
     assert.strictEqual(result.exitCode, 0,
       `installer exited ${result.exitCode}\n${result.stdout}\n${result.stderr}`);
 
-    // #947: Hermes uses prefix='gsd-' so dev-preferences lands at gsd-dev-preferences/ (not dev-preferences/)
-    const skillFile = path.join(root, 'skills', 'gsd', 'gsd-dev-preferences', 'SKILL.md');
+    // #947: Hermes uses prefix='msd-' so dev-preferences lands at msd-dev-preferences/ (not dev-preferences/)
+    const skillFile = path.join(root, 'skills', 'msd', 'msd-dev-preferences', 'SKILL.md');
     assert.ok(fs.existsSync(skillFile),
-      'skills/gsd/gsd-dev-preferences/SKILL.md must exist (M1+#947: gsd- prefix, nested)');
+      'skills/msd/msd-dev-preferences/SKILL.md must exist (M1+#947: msd- prefix, nested)');
     assert.strictEqual(fs.readFileSync(skillFile, 'utf8'), '# my hermes prefs\n');
     assert.ok(!fs.existsSync(path.join(legacyDir, 'dev-preferences.md')),
       'legacy source must be removed');
@@ -259,12 +259,12 @@ describe('M1 (#2973, #947): --hermes --global --profile=core migrates dev-prefer
 
 // ─── M2 — Qwen minimal-mode migrates dev-preferences (#2973) ────────────────
 
-describe('M2 (#2973): --qwen --global --profile=core migrates dev-preferences → skills/gsd-dev-preferences/SKILL.md', () => {
+describe('M2 (#2973): --qwen --global --profile=core migrates dev-preferences → skills/msd-dev-preferences/SKILL.md', () => {
   test('dev-preferences migrated to flat Qwen location, legacy source removed', (t) => {
-    const root = createTempDir('gsd-qwen-m2-');
+    const root = createTempDir('msd-qwen-m2-');
     t.after(() => cleanup(root));
 
-    const legacyDir = path.join(root, 'commands', 'gsd');
+    const legacyDir = path.join(root, 'commands', 'msd');
     fs.mkdirSync(legacyDir, { recursive: true });
     fs.writeFileSync(path.join(legacyDir, 'dev-preferences.md'), '# my qwen prefs\n');
 
@@ -276,9 +276,9 @@ describe('M2 (#2973): --qwen --global --profile=core migrates dev-preferences �
     assert.strictEqual(result.exitCode, 0,
       `installer exited ${result.exitCode}\n${result.stdout}\n${result.stderr}`);
 
-    const skillFile = path.join(root, 'skills', 'gsd-dev-preferences', 'SKILL.md');
+    const skillFile = path.join(root, 'skills', 'msd-dev-preferences', 'SKILL.md');
     assert.ok(fs.existsSync(skillFile),
-      'skills/gsd-dev-preferences/SKILL.md must exist (M2: flat Qwen layout)');
+      'skills/msd-dev-preferences/SKILL.md must exist (M2: flat Qwen layout)');
     assert.strictEqual(fs.readFileSync(skillFile, 'utf8'), '# my qwen prefs\n');
     assert.ok(!fs.existsSync(path.join(legacyDir, 'dev-preferences.md')));
   });
@@ -286,12 +286,12 @@ describe('M2 (#2973): --qwen --global --profile=core migrates dev-preferences �
 
 // ─── M3 — Claude global minimal-mode migrates dev-preferences (#2973) ────────
 
-describe('M3 (#2973): --claude --global --profile=core migrates dev-preferences → skills/gsd-dev-preferences/SKILL.md', () => {
+describe('M3 (#2973): --claude --global --profile=core migrates dev-preferences → skills/msd-dev-preferences/SKILL.md', () => {
   test('dev-preferences migrated to flat Claude-global location, legacy source removed', (t) => {
-    const root = createTempDir('gsd-claude-m3-');
+    const root = createTempDir('msd-claude-m3-');
     t.after(() => cleanup(root));
 
-    const legacyDir = path.join(root, 'commands', 'gsd');
+    const legacyDir = path.join(root, 'commands', 'msd');
     fs.mkdirSync(legacyDir, { recursive: true });
     fs.writeFileSync(path.join(legacyDir, 'dev-preferences.md'), '# my claude prefs\n');
 
@@ -303,9 +303,9 @@ describe('M3 (#2973): --claude --global --profile=core migrates dev-preferences 
     assert.strictEqual(result.exitCode, 0,
       `installer exited ${result.exitCode}\n${result.stdout}\n${result.stderr}`);
 
-    const skillFile = path.join(root, 'skills', 'gsd-dev-preferences', 'SKILL.md');
+    const skillFile = path.join(root, 'skills', 'msd-dev-preferences', 'SKILL.md');
     assert.ok(fs.existsSync(skillFile),
-      'skills/gsd-dev-preferences/SKILL.md must exist (M3)');
+      'skills/msd-dev-preferences/SKILL.md must exist (M3)');
     assert.strictEqual(fs.readFileSync(skillFile, 'utf8'), '# my claude prefs\n');
     assert.ok(!fs.existsSync(path.join(legacyDir, 'dev-preferences.md')));
   });
@@ -313,15 +313,15 @@ describe('M3 (#2973): --claude --global --profile=core migrates dev-preferences 
 
 // ─── U1 — Qwen uninstall preserves dev-preferences via migration (#2973) ─────
 
-describe('U1 (#2973): uninstallRuntimeArtifacts qwen migrates dev-preferences → skills/gsd-dev-preferences/SKILL.md', () => {
-  test('commands/gsd/ removed, dev-preferences migrated to skills skill', (t) => {
-    const configDir = createTempDir('gsd-qwen-uninstall-u1-');
+describe('U1 (#2973): uninstallRuntimeArtifacts qwen migrates dev-preferences → skills/msd-dev-preferences/SKILL.md', () => {
+  test('commands/msd/ removed, dev-preferences migrated to skills skill', (t) => {
+    const configDir = createTempDir('msd-qwen-uninstall-u1-');
     t.after(() => cleanup(configDir));
 
     assert.strictEqual(typeof uninstallRuntimeArtifacts, 'function',
       'uninstallRuntimeArtifacts must be exported from install-engine.cjs');
 
-    const legacyDir = path.join(configDir, 'commands', 'gsd');
+    const legacyDir = path.join(configDir, 'commands', 'msd');
     fs.mkdirSync(legacyDir, { recursive: true });
     fs.writeFileSync(path.join(legacyDir, 'dev-preferences.md'), '# my qwen prefs\n');
     fs.writeFileSync(path.join(legacyDir, 'help.md'), '# help content\n');
@@ -331,22 +331,22 @@ describe('U1 (#2973): uninstallRuntimeArtifacts qwen migrates dev-preferences �
     assert.ok(!fs.existsSync(path.join(legacyDir, 'help.md')));
     assert.ok(!fs.existsSync(path.join(legacyDir, 'dev-preferences.md')));
 
-    const skillFile = path.join(configDir, 'skills', 'gsd-dev-preferences', 'SKILL.md');
-    assert.ok(fs.existsSync(skillFile), 'skills/gsd-dev-preferences/SKILL.md must exist (U1)');
+    const skillFile = path.join(configDir, 'skills', 'msd-dev-preferences', 'SKILL.md');
+    assert.ok(fs.existsSync(skillFile), 'skills/msd-dev-preferences/SKILL.md must exist (U1)');
     assert.strictEqual(fs.readFileSync(skillFile, 'utf8'), '# my qwen prefs\n');
   });
 });
 
 // ─── U2 — Claude-global uninstall preserves dev-preferences (#2973) ──────────
 
-describe('U2 (#2973): uninstallRuntimeArtifacts claude/global migrates dev-preferences → skills/gsd-dev-preferences/SKILL.md', () => {
-  test('commands/gsd/ removed, dev-preferences migrated to skills skill', (t) => {
-    const configDir = createTempDir('gsd-claude-uninstall-u2-');
+describe('U2 (#2973): uninstallRuntimeArtifacts claude/global migrates dev-preferences → skills/msd-dev-preferences/SKILL.md', () => {
+  test('commands/msd/ removed, dev-preferences migrated to skills skill', (t) => {
+    const configDir = createTempDir('msd-claude-uninstall-u2-');
     t.after(() => cleanup(configDir));
 
     assert.strictEqual(typeof uninstallRuntimeArtifacts, 'function');
 
-    const legacyDir = path.join(configDir, 'commands', 'gsd');
+    const legacyDir = path.join(configDir, 'commands', 'msd');
     fs.mkdirSync(legacyDir, { recursive: true });
     fs.writeFileSync(path.join(legacyDir, 'dev-preferences.md'), '# my claude prefs\n');
 
@@ -354,34 +354,34 @@ describe('U2 (#2973): uninstallRuntimeArtifacts claude/global migrates dev-prefe
 
     assert.ok(!fs.existsSync(path.join(legacyDir, 'dev-preferences.md')));
 
-    const skillFile = path.join(configDir, 'skills', 'gsd-dev-preferences', 'SKILL.md');
-    assert.ok(fs.existsSync(skillFile), 'skills/gsd-dev-preferences/SKILL.md must exist (U2)');
+    const skillFile = path.join(configDir, 'skills', 'msd-dev-preferences', 'SKILL.md');
+    assert.ok(fs.existsSync(skillFile), 'skills/msd-dev-preferences/SKILL.md must exist (U2)');
     assert.strictEqual(fs.readFileSync(skillFile, 'utf8'), '# my claude prefs\n');
   });
 });
 
 // ─── U3 — Hermes uninstall migrates dev-preferences to NESTED location (#2973) ─
 
-describe('U3 (#2973, #947): uninstallRuntimeArtifacts hermes migrates dev-preferences → skills/gsd/gsd-dev-preferences/SKILL.md', () => {
-  test('commands/gsd/ NOT recreated, dev-preferences at nested Hermes location with gsd- prefix', (t) => {
-    const configDir = createTempDir('gsd-hermes-uninstall-u3-');
+describe('U3 (#2973, #947): uninstallRuntimeArtifacts hermes migrates dev-preferences → skills/msd/msd-dev-preferences/SKILL.md', () => {
+  test('commands/msd/ NOT recreated, dev-preferences at nested Hermes location with msd- prefix', (t) => {
+    const configDir = createTempDir('msd-hermes-uninstall-u3-');
     t.after(() => cleanup(configDir));
 
     assert.strictEqual(typeof uninstallRuntimeArtifacts, 'function');
 
-    const legacyDir = path.join(configDir, 'commands', 'gsd');
+    const legacyDir = path.join(configDir, 'commands', 'msd');
     fs.mkdirSync(legacyDir, { recursive: true });
     fs.writeFileSync(path.join(legacyDir, 'dev-preferences.md'), '# my hermes prefs\n');
 
     uninstallRuntimeArtifacts('hermes', configDir, 'global');
 
     assert.ok(!fs.existsSync(path.join(legacyDir, 'dev-preferences.md')),
-      'commands/gsd/dev-preferences.md must not exist after hermes uninstall (U3)');
+      'commands/msd/dev-preferences.md must not exist after hermes uninstall (U3)');
 
-    // #947: Hermes uses prefix='gsd-' so dev-preferences lands at gsd-dev-preferences/ (not dev-preferences/)
-    const skillFile = path.join(configDir, 'skills', 'gsd', 'gsd-dev-preferences', 'SKILL.md');
+    // #947: Hermes uses prefix='msd-' so dev-preferences lands at msd-dev-preferences/ (not dev-preferences/)
+    const skillFile = path.join(configDir, 'skills', 'msd', 'msd-dev-preferences', 'SKILL.md');
     assert.ok(fs.existsSync(skillFile),
-      'skills/gsd/gsd-dev-preferences/SKILL.md must exist at HERMES nested location (U3+#947)');
+      'skills/msd/msd-dev-preferences/SKILL.md must exist at HERMES nested location (U3+#947)');
     assert.strictEqual(fs.readFileSync(skillFile, 'utf8'), '# my hermes prefs\n');
   });
 });
@@ -394,21 +394,21 @@ describe('mergeClaudePermissions (#768): exports and permission constants', () =
       'mergeClaudePermissions must be exported from bin/install.js');
   });
 
-  test('GSD_CLAUDE_ALLOW_PERMISSIONS is a non-empty array of strings', () => {
-    assert.ok(Array.isArray(GSD_CLAUDE_ALLOW_PERMISSIONS),
-      'GSD_CLAUDE_ALLOW_PERMISSIONS must be an array');
-    assert.ok(GSD_CLAUDE_ALLOW_PERMISSIONS.length > 0,
-      'GSD_CLAUDE_ALLOW_PERMISSIONS must not be empty');
-    for (const entry of GSD_CLAUDE_ALLOW_PERMISSIONS) {
+  test('MSD_CLAUDE_ALLOW_PERMISSIONS is a non-empty array of strings', () => {
+    assert.ok(Array.isArray(MSD_CLAUDE_ALLOW_PERMISSIONS),
+      'MSD_CLAUDE_ALLOW_PERMISSIONS must be an array');
+    assert.ok(MSD_CLAUDE_ALLOW_PERMISSIONS.length > 0,
+      'MSD_CLAUDE_ALLOW_PERMISSIONS must not be empty');
+    for (const entry of MSD_CLAUDE_ALLOW_PERMISSIONS) {
       assert.strictEqual(typeof entry, 'string', `allow entry must be a string, got: ${JSON.stringify(entry)}`);
     }
   });
 
-  test('GSD_CLAUDE_LEGACY_DENY_PERMISSIONS lists exactly the three retired Read() deny rules (#4221)', () => {
-    assert.ok(Array.isArray(GSD_CLAUDE_LEGACY_DENY_PERMISSIONS),
-      'GSD_CLAUDE_LEGACY_DENY_PERMISSIONS must be an array');
+  test('MSD_CLAUDE_LEGACY_DENY_PERMISSIONS lists exactly the three retired Read() deny rules (#4221)', () => {
+    assert.ok(Array.isArray(MSD_CLAUDE_LEGACY_DENY_PERMISSIONS),
+      'MSD_CLAUDE_LEGACY_DENY_PERMISSIONS must be an array');
     assert.deepStrictEqual(
-      [...GSD_CLAUDE_LEGACY_DENY_PERMISSIONS].sort(),
+      [...MSD_CLAUDE_LEGACY_DENY_PERMISSIONS].sort(),
       ['Read(.env)', 'Read(.env.*)', 'Read(.secrets)'].sort(),
       'the legacy deny list must be exactly the three strings #768 used to write'
     );
@@ -422,17 +422,17 @@ describe('mergeClaudePermissions (#768): fresh settings object', () => {
     assert.ok(Array.isArray(settings.permissions?.allow), 'permissions.allow must be an array');
     assert.strictEqual(settings.permissions.deny, undefined,
       'permissions.deny must not be created — the Read(.env*) deny rules are retired (#4221)');
-    for (const entry of GSD_CLAUDE_ALLOW_PERMISSIONS) {
+    for (const entry of MSD_CLAUDE_ALLOW_PERMISSIONS) {
       assert.ok(settings.permissions.allow.includes(entry),
         `permissions.allow must contain "${entry}"`);
     }
   });
 
-  test('includes Bash(npx gsd-core *) in allow', () => {
+  test('includes Bash(npx msd-core *) in allow', () => {
     const settings = {};
     mergeClaudePermissions(settings);
-    assert.ok(settings.permissions.allow.includes('Bash(npx gsd-core *)'),
-      'permissions.allow must contain Bash(npx gsd-core *)');
+    assert.ok(settings.permissions.allow.includes('Bash(npx msd-core *)'),
+      'permissions.allow must contain Bash(npx msd-core *)');
   });
 
   test('includes planning path entries in allow (#2278: Edit, not Write)', () => {
@@ -457,10 +457,10 @@ describe('mergeClaudePermissions (#768): fresh settings object', () => {
       'permissions.allow must NOT contain the unmatched Write(STATE.md) form (#2278)');
   });
 
-  test('never adds Read(.env*) / Read(.secrets) deny rules (#4221: retired in favor of gsd-secret-read-guard.js)', () => {
+  test('never adds Read(.env*) / Read(.secrets) deny rules (#4221: retired in favor of msd-secret-read-guard.js)', () => {
     const settings = { permissions: { deny: ['WebSearch'] } };
     mergeClaudePermissions(settings);
-    for (const entry of GSD_CLAUDE_LEGACY_DENY_PERMISSIONS) {
+    for (const entry of MSD_CLAUDE_LEGACY_DENY_PERMISSIONS) {
       assert.ok(!settings.permissions.deny.includes(entry),
         `permissions.deny must NOT contain the retired "${entry}"`);
     }
@@ -482,9 +482,9 @@ describe('mergeClaudePermissions (#768): non-destructive merge', () => {
       'existing allow entries must be preserved');
     assert.ok(settings.permissions.deny.includes('WebSearch'),
       'existing deny entries must be preserved');
-    // GSD allow entries must be added; the retired deny rules must not be
-    assert.ok(settings.permissions.allow.includes('Bash(npx gsd-core *)'),
-      'GSD allow entry must be added');
+    // MSD allow entries must be added; the retired deny rules must not be
+    assert.ok(settings.permissions.allow.includes('Bash(npx msd-core *)'),
+      'MSD allow entry must be added');
     assert.ok(!settings.permissions.deny.includes('Read(.env)'),
       'the retired Read(.env) deny rule must not be added (#4221)');
   });
@@ -493,7 +493,7 @@ describe('mergeClaudePermissions (#768): non-destructive merge', () => {
     const settings = {};
     mergeClaudePermissions(settings);
     mergeClaudePermissions(settings);
-    for (const entry of GSD_CLAUDE_ALLOW_PERMISSIONS) {
+    for (const entry of MSD_CLAUDE_ALLOW_PERMISSIONS) {
       const count = settings.permissions.allow.filter((e) => e === entry).length;
       assert.strictEqual(count, 1, `allow entry "${entry}" must appear exactly once after two merges`);
     }
@@ -524,7 +524,7 @@ describe('mergeClaudePermissions (#768): non-destructive merge', () => {
     mergeClaudePermissions(settings);
     assert.ok(Array.isArray(settings.permissions.allow));
     assert.ok(Array.isArray(settings.permissions.deny));
-    assert.ok(settings.permissions.allow.includes('Bash(npx gsd-core *)'));
+    assert.ok(settings.permissions.allow.includes('Bash(npx msd-core *)'));
   });
 
   test('handles settings that are not plain objects (returns unchanged)', () => {
@@ -542,13 +542,13 @@ describe('mergeClaudePermissions (#768): non-destructive merge', () => {
 // pre-populated allow-rules must use `Edit(pattern)`, and a merge against an
 // existing install must retire the stale unmatched `Write(...)` forms.
 describe('mergeClaudePermissions (#2278): legacy Write(...) → Edit(...) migration', () => {
-  test('GSD_CLAUDE_LEGACY_ALLOW_PERMISSIONS is exported and lists the stale Write(...) forms', () => {
-    assert.ok(Array.isArray(GSD_CLAUDE_LEGACY_ALLOW_PERMISSIONS),
-      'GSD_CLAUDE_LEGACY_ALLOW_PERMISSIONS must be an array');
+  test('MSD_CLAUDE_LEGACY_ALLOW_PERMISSIONS is exported and lists the stale Write(...) forms', () => {
+    assert.ok(Array.isArray(MSD_CLAUDE_LEGACY_ALLOW_PERMISSIONS),
+      'MSD_CLAUDE_LEGACY_ALLOW_PERMISSIONS must be an array');
     assert.deepStrictEqual(
-      [...GSD_CLAUDE_LEGACY_ALLOW_PERMISSIONS].sort(),
+      [...MSD_CLAUDE_LEGACY_ALLOW_PERMISSIONS].sort(),
       ['Write(.planning/*)', 'Write(STATE.md)'].sort(),
-      'GSD_CLAUDE_LEGACY_ALLOW_PERMISSIONS must contain exactly the retired Write(...) forms'
+      'MSD_CLAUDE_LEGACY_ALLOW_PERMISSIONS must contain exactly the retired Write(...) forms'
     );
   });
 
@@ -636,11 +636,11 @@ describe('mergeClaudePermissions (#2278): legacy Write(...) → Edit(...) migrat
     mergeClaudePermissions(settings);
     mergeClaudePermissions(settings);
 
-    for (const entry of GSD_CLAUDE_ALLOW_PERMISSIONS) {
+    for (const entry of MSD_CLAUDE_ALLOW_PERMISSIONS) {
       const count = settings.permissions.allow.filter((e) => e === entry).length;
       assert.strictEqual(count, 1, `allow entry "${entry}" must appear exactly once after repeated merges`);
     }
-    for (const legacy of GSD_CLAUDE_LEGACY_ALLOW_PERMISSIONS) {
+    for (const legacy of MSD_CLAUDE_LEGACY_ALLOW_PERMISSIONS) {
       assert.ok(!settings.permissions.allow.includes(legacy),
         `legacy entry "${legacy}" must never reappear after repeated merges`);
     }
@@ -648,7 +648,7 @@ describe('mergeClaudePermissions (#2278): legacy Write(...) → Edit(...) migrat
 });
 
 // ─── #4221 — the Read(.env*) / Read(.secrets) deny rules are retired in favor
-// of the managed gsd-secret-read-guard.js hook. A merge against an existing
+// of the managed msd-secret-read-guard.js hook. A merge against an existing
 // install must remove exactly the retired strings and leave no `deny: []`.
 describe('mergeClaudePermissions (#4221): legacy Read(.env*) deny-rule retirement', () => {
   test('existing install with the three retired rules + a user entry: retired rules removed, user entry kept', () => {
@@ -682,7 +682,7 @@ describe('mergeClaudePermissions (#4221): legacy Read(.env*) deny-rule retiremen
     assert.deepStrictEqual(settings.permissions.deny, ['WebSearch']);
   });
 
-  test('a GSD-only deny array is deleted, not left as an empty array', () => {
+  test('a MSD-only deny array is deleted, not left as an empty array', () => {
     const settings = { permissions: { deny: ['Read(.env)', 'Read(.env.*)', 'Read(.secrets)'] } };
     mergeClaudePermissions(settings);
     assert.strictEqual(settings.permissions.deny, undefined,
@@ -702,8 +702,8 @@ describe('mergeClaudePermissions (#4221): legacy Read(.env*) deny-rule retiremen
     assert.deepStrictEqual(settings.permissions.deny, []);
   });
 
-  test('uninstall: GSD-only allow + deny leaves no permissions key at all', (t) => {
-    const root = createTempDir('gsd-claude-perm-uninstall-4221-');
+  test('uninstall: MSD-only allow + deny leaves no permissions key at all', (t) => {
+    const root = createTempDir('msd-claude-perm-uninstall-4221-');
     t.after(() => cleanup(root));
     const runOpts = { env: { ...process.env, HOME: root, USERPROFILE: root }, timeoutMs: INSTALL_TIMEOUT_MS };
 
@@ -720,11 +720,11 @@ describe('mergeClaudePermissions (#4221): legacy Read(.env*) deny-rule retiremen
 
     const after = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
     assert.strictEqual(after.permissions, undefined,
-      'with only GSD-owned allow and deny entries, uninstall must remove the whole permissions key');
+      'with only MSD-owned allow and deny entries, uninstall must remove the whole permissions key');
   });
 
   test('uninstall: a foreign allow entry keeps permissions.allow while the emptied deny key goes', (t) => {
-    const root = createTempDir('gsd-claude-perm-uninstall-4221-foreign-');
+    const root = createTempDir('msd-claude-perm-uninstall-4221-foreign-');
     t.after(() => cleanup(root));
     const runOpts = { env: { ...process.env, HOME: root, USERPROFILE: root }, timeoutMs: INSTALL_TIMEOUT_MS };
 
@@ -747,8 +747,8 @@ describe('mergeClaudePermissions (#4221): legacy Read(.env*) deny-rule retiremen
 });
 
 describe('mergeClaudePermissions (#768): end-to-end install writes permissions to settings.json', () => {
-  test('--claude --global install writes GSD allow/deny entries to settings.json', (t) => {
-    const root = createTempDir('gsd-claude-perm-install-');
+  test('--claude --global install writes MSD allow/deny entries to settings.json', (t) => {
+    const root = createTempDir('msd-claude-perm-install-');
     t.after(() => cleanup(root));
 
     const result = runNode(
@@ -768,14 +768,14 @@ describe('mergeClaudePermissions (#768): end-to-end install writes permissions t
     assert.strictEqual(settings.permissions.deny, undefined,
       'a fresh install must not write permissions.deny at all (#4221)');
 
-    assert.ok(settings.permissions.allow.includes('Bash(npx gsd-core *)'),
-      'settings.json permissions.allow must include Bash(npx gsd-core *)');
+    assert.ok(settings.permissions.allow.includes('Bash(npx msd-core *)'),
+      'settings.json permissions.allow must include Bash(npx msd-core *)');
     assert.ok(settings.permissions.allow.includes('Read(.planning/*)'),
       'settings.json permissions.allow must include Read(.planning/*)');
   });
 
-  test('non-claude runtime (antigravity) does NOT write GSD allow/deny permissions to settings.json', (t) => {
-    const root = createTempDir('gsd-antigravity-perm-install-');
+  test('non-claude runtime (antigravity) does NOT write MSD allow/deny permissions to settings.json', (t) => {
+    const root = createTempDir('msd-antigravity-perm-install-');
     t.after(() => cleanup(root));
 
     const result = runNode(
@@ -791,13 +791,13 @@ describe('mergeClaudePermissions (#768): end-to-end install writes permissions t
     if (fs.existsSync(settingsPath)) {
       const settings = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
       const allow = settings.permissions?.allow ?? [];
-      assert.ok(!allow.includes('Bash(npx gsd-core *)'),
-        'Antigravity settings.json must NOT include Bash(npx gsd-core *) in permissions.allow');
+      assert.ok(!allow.includes('Bash(npx msd-core *)'),
+        'Antigravity settings.json must NOT include Bash(npx msd-core *) in permissions.allow');
     }
   });
 
   test('--claude --global reinstall is idempotent (no duplicate permission entries)', (t) => {
-    const root = createTempDir('gsd-claude-perm-idempotent-');
+    const root = createTempDir('msd-claude-perm-idempotent-');
     t.after(() => cleanup(root));
 
     const runOpts = {
@@ -815,7 +815,7 @@ describe('mergeClaudePermissions (#768): end-to-end install writes permissions t
     assert.strictEqual(r2.exitCode, 0, `reinstall failed: ${r2.stderr}`);
 
     const settings = JSON.parse(fs.readFileSync(path.join(root, 'settings.json'), 'utf8'));
-    for (const entry of GSD_CLAUDE_ALLOW_PERMISSIONS) {
+    for (const entry of MSD_CLAUDE_ALLOW_PERMISSIONS) {
       const count = (settings.permissions?.allow ?? []).filter((e) => e === entry).length;
       assert.strictEqual(count, 1,
         `allow entry "${entry}" must appear exactly once after two installs`);
@@ -824,8 +824,8 @@ describe('mergeClaudePermissions (#768): end-to-end install writes permissions t
       'permissions.deny must still be absent after two installs (#4221)');
   });
 
-  test('--claude --global uninstall removes GSD permission entries from settings.json', (t) => {
-    const root = createTempDir('gsd-claude-perm-uninstall-');
+  test('--claude --global uninstall removes MSD permission entries from settings.json', (t) => {
+    const root = createTempDir('msd-claude-perm-uninstall-');
     t.after(() => cleanup(root));
 
     const runOpts = {
@@ -843,8 +843,8 @@ describe('mergeClaudePermissions (#768): end-to-end install writes permissions t
     // Verify permissions were written
     const settingsPath = path.join(root, 'settings.json');
     const afterInstall = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
-    assert.ok((afterInstall.permissions?.allow ?? []).includes('Bash(npx gsd-core *)'),
-      'permissions.allow must contain GSD entry after install');
+    assert.ok((afterInstall.permissions?.allow ?? []).includes('Bash(npx msd-core *)'),
+      'permissions.allow must contain MSD entry after install');
 
     // Now add a user permission to make sure we don't nuke it, and simulate
     // a pre-#4221 install that still carries the retired deny rules.
@@ -863,14 +863,14 @@ describe('mergeClaudePermissions (#768): end-to-end install writes permissions t
     const allow = afterUninstall.permissions?.allow ?? [];
     const deny = afterUninstall.permissions?.deny ?? [];
 
-    // GSD entries must be removed
-    assert.ok(!allow.includes('Bash(npx gsd-core *)'),
-      'GSD Bash allow entry must be removed by uninstall');
+    // MSD entries must be removed
+    assert.ok(!allow.includes('Bash(npx msd-core *)'),
+      'MSD Bash allow entry must be removed by uninstall');
     assert.ok(!allow.includes('Read(.planning/*)'),
-      'GSD Read(.planning/*) allow entry must be removed by uninstall');
-    for (const entry of GSD_CLAUDE_LEGACY_DENY_PERMISSIONS) {
+      'MSD Read(.planning/*) allow entry must be removed by uninstall');
+    for (const entry of MSD_CLAUDE_LEGACY_DENY_PERMISSIONS) {
       assert.ok(!deny.includes(entry),
-        `retired GSD deny entry "${entry}" must be removed by uninstall (#4221)`);
+        `retired MSD deny entry "${entry}" must be removed by uninstall (#4221)`);
     }
 
     // User entries must survive
@@ -880,8 +880,8 @@ describe('mergeClaudePermissions (#768): end-to-end install writes permissions t
       'user WebSearch deny entry must survive uninstall');
   });
 
-  test('#2278: uninstall removes GSD entries in both legacy Write(...) and current Edit(...) form', (t) => {
-    const root = createTempDir('gsd-claude-perm-uninstall-legacy-');
+  test('#2278: uninstall removes MSD entries in both legacy Write(...) and current Edit(...) form', (t) => {
+    const root = createTempDir('msd-claude-perm-uninstall-legacy-');
     t.after(() => cleanup(root));
 
     const runOpts = {
@@ -913,7 +913,7 @@ describe('mergeClaudePermissions (#768): end-to-end install writes permissions t
     const afterUninstall = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
     const allow = afterUninstall.permissions?.allow ?? [];
 
-    // Both legacy and current GSD-owned forms must be removed.
+    // Both legacy and current MSD-owned forms must be removed.
     assert.ok(!allow.includes('Write(.planning/*)'),
       'legacy Write(.planning/*) entry must be removed by uninstall');
     assert.ok(!allow.includes('Write(STATE.md)'),
@@ -933,7 +933,7 @@ describe('mergeClaudePermissions (#768): end-to-end install writes permissions t
 //
 // Claude Code hooks support a command+args form (executable in `command`,
 // script path in `args[]`) used by windowless-launcher wrappers on Windows.
-// Pre-fix, hasGsdUpdateHook (and sibling checks) only inspected h.command,
+// Pre-fix, hasMsdUpdateHook (and sibling checks) only inspected h.command,
 // so an args-form entry was invisible and a stock string-command entry was
 // appended on every install/update, running the hook twice.
 
@@ -942,7 +942,7 @@ describe('#976 regression: installer does not duplicate managed hooks when regis
   let previousCwd;
 
   beforeEach(() => {
-    tmpDir = createTempDir('gsd-976-args-form-');
+    tmpDir = createTempDir('msd-976-args-form-');
     previousCwd = process.cwd();
     process.chdir(tmpDir);
 
@@ -955,28 +955,28 @@ describe('#976 regression: installer does not duplicate managed hooks when regis
     cleanup(tmpDir);
   });
 
-  test('does not add a second SessionStart entry when gsd-check-update is already in args-form', () => {
+  test('does not add a second SessionStart entry when msd-check-update is already in args-form', () => {
     const targetDir = path.join(tmpDir, '.claude');
     fs.mkdirSync(targetDir, { recursive: true });
 
     // Pass 1: run install with no pre-existing settings to create the
-    // gsd-file-manifest.json that the installer migration uses to decide
+    // msd-file-manifest.json that the installer migration uses to decide
     // whether a hook file is managed (kept) or foreign (removed).
     // Without a manifest, the installer migration removes any hook stubs we
-    // place in hooks/ as "unrecognized GSD-looking files", which would make
+    // place in hooks/ as "unrecognized MSD-looking files", which would make
     // fs.existsSync(checkUpdateFile) return false and skip duplicate-adding.
     install(false, 'claude');
 
     // Now stub the hook files so fs.existsSync guards pass on pass 2.
     // At this point the manifest exists, so migration classifies the stubs as
     // manifest-managed and leaves them alone.
-    stubHooksIntoDir(targetDir, ['gsd-check-update.js']);
+    stubHooksIntoDir(targetDir, ['msd-check-update.js']);
 
     // Local Claude installs read/write settings.local.json (not settings.json).
     // Overwrite settings.local.json with the hook in command+args form
-    // (wrapped launcher). The GSD hook filename appears in args[], not in command.
+    // (wrapped launcher). The MSD hook filename appears in args[], not in command.
     const launcherCommand = '/usr/local/bin/node-launcher';
-    const hookPath = path.join(targetDir, 'hooks', 'gsd-check-update.js');
+    const hookPath = path.join(targetDir, 'hooks', 'msd-check-update.js');
     const preExistingSettings = {
       hooks: {
         SessionStart: [
@@ -1005,20 +1005,20 @@ describe('#976 regression: installer does not duplicate managed hooks when regis
     assert.ok(settings && settings.hooks && Array.isArray(settings.hooks.SessionStart),
       'settings.hooks.SessionStart must be an array after install');
 
-    // Count all hook entries (at any nesting level) that reference gsd-check-update.
+    // Count all hook entries (at any nesting level) that reference msd-check-update.
     const allEntries = settings.hooks.SessionStart.flatMap(entry =>
       Array.isArray(entry && entry.hooks) ? entry.hooks : []
     );
     const matching = allEntries.filter(h =>
-      (typeof h.command === 'string' && h.command.includes('gsd-check-update')) ||
-      (Array.isArray(h.args) && h.args.some(a => typeof a === 'string' && a.includes('gsd-check-update')))
+      (typeof h.command === 'string' && h.command.includes('msd-check-update')) ||
+      (Array.isArray(h.args) && h.args.some(a => typeof a === 'string' && a.includes('msd-check-update')))
     );
 
     assert.strictEqual(
       matching.length,
       1,
       [
-        'Expected exactly 1 hook entry referencing gsd-check-update after install,',
+        'Expected exactly 1 hook entry referencing msd-check-update after install,',
         `got ${matching.length}.`,
         'The installer added a duplicate because it could not detect the args-form registration.',
         `All matching entries: ${JSON.stringify(matching)}`,
@@ -1031,7 +1031,7 @@ describe('#976 regression: installer does not duplicate managed hooks when regis
       'rewriteLegacyManagedNodeHookCommands must be exported from runtime-hooks-surface.cjs');
 
     const launcherCommand = '/usr/local/bin/node-launcher';
-    const hookPath = '/Users/user/.claude/hooks/gsd-check-update.js';
+    const hookPath = '/Users/user/.claude/hooks/msd-check-update.js';
     const settings = {
       hooks: {
         SessionStart: [
@@ -1081,7 +1081,7 @@ describe('#1004 regression: installer does not duplicate managed hooks when regi
   let previousCwd;
 
   beforeEach(() => {
-    tmpDir = createTempDir('gsd-1004-http-form-');
+    tmpDir = createTempDir('msd-1004-http-form-');
     previousCwd = process.cwd();
     process.chdir(tmpDir);
 
@@ -1094,27 +1094,27 @@ describe('#1004 regression: installer does not duplicate managed hooks when regi
     cleanup(tmpDir);
   });
 
-  test('does not add a second SessionStart entry when gsd-check-update is already in http form', () => {
+  test('does not add a second SessionStart entry when msd-check-update is already in http form', () => {
     const targetDir = path.join(tmpDir, '.claude');
     fs.mkdirSync(targetDir, { recursive: true });
 
     // Pass 1: run install with no pre-existing settings to create the
-    // gsd-file-manifest.json that the installer migration uses to decide
+    // msd-file-manifest.json that the installer migration uses to decide
     // whether a hook file is managed (kept) or foreign (removed).
     // Without a manifest, migration removes any hook stubs as "unrecognized
-    // GSD-looking files", making fs.existsSync(checkUpdateFile) return false
+    // MSD-looking files", making fs.existsSync(checkUpdateFile) return false
     // and skipping the duplicate-adding path.
     install(false, 'claude');
 
     // Now stub the hook files so fs.existsSync guards pass on pass 2.
     // The manifest now exists, so migration classifies the stubs as
     // manifest-managed and leaves them alone.
-    stubHooksIntoDir(targetDir, ['gsd-check-update.js']);
+    stubHooksIntoDir(targetDir, ['msd-check-update.js']);
 
     // Local Claude installs read/write settings.local.json (not settings.json).
     // Overwrite settings.local.json with the hook in http form.
-    // The GSD hook name appears only in h.url — no command, no args.
-    const hookUrl = 'http://127.0.0.1:18923/hooks/gsd-check-update';
+    // The MSD hook name appears only in h.url — no command, no args.
+    const hookUrl = 'http://127.0.0.1:18923/hooks/msd-check-update';
     const preExistingSettings = {
       hooks: {
         SessionStart: [
@@ -1143,22 +1143,22 @@ describe('#1004 regression: installer does not duplicate managed hooks when regi
     assert.ok(settings && settings.hooks && Array.isArray(settings.hooks.SessionStart),
       'settings.hooks.SessionStart must be an array after install');
 
-    // Count all hook entries (at any nesting level) that reference gsd-check-update,
+    // Count all hook entries (at any nesting level) that reference msd-check-update,
     // including the url arm so http-form entries are visible.
     const allEntries = settings.hooks.SessionStart.flatMap(entry =>
       Array.isArray(entry && entry.hooks) ? entry.hooks : []
     );
     const matching = allEntries.filter(h =>
-      (typeof h.command === 'string' && h.command.includes('gsd-check-update')) ||
-      (Array.isArray(h.args) && h.args.some(a => typeof a === 'string' && a.includes('gsd-check-update'))) ||
-      (typeof h.url === 'string' && h.url.includes('gsd-check-update'))
+      (typeof h.command === 'string' && h.command.includes('msd-check-update')) ||
+      (Array.isArray(h.args) && h.args.some(a => typeof a === 'string' && a.includes('msd-check-update'))) ||
+      (typeof h.url === 'string' && h.url.includes('msd-check-update'))
     );
 
     assert.strictEqual(
       matching.length,
       1,
       [
-        'Expected exactly 1 hook entry referencing gsd-check-update after install,',
+        'Expected exactly 1 hook entry referencing msd-check-update after install,',
         `got ${matching.length}.`,
         'The installer added a duplicate because it could not detect the http-form registration.',
         'referencesHook() must check h.url in addition to h.command and h.args. (#1004)',
@@ -1181,21 +1181,21 @@ describe('#1004 regression: installer does not duplicate managed hooks when regi
 // Per CONTRIBUTING.md exception matrix.
 
 /**
- * Regression tests for bug #1924: gsd-update silently deletes user-generated files
+ * Regression tests for bug #1924: msd-update silently deletes user-generated files
  *
- * Running the installer (gsd-update / re-install) must not delete:
- *   - gsd-core/USER-PROFILE.md  (created by /gsd-profile-user)
- *   - commands/gsd/dev-preferences.md  (created by /gsd-profile-user)
+ * Running the installer (msd-update / re-install) must not delete:
+ *   - msd-core/USER-PROFILE.md  (created by /msd-profile-user)
+ *   - commands/msd/dev-preferences.md  (created by /msd-profile-user)
  *
  * Root cause:
  *   1. copyWithPathReplacement() calls fs.rmSync(destDir, {recursive:true}) before
  *      copying — no preserve allowlist. This wipes USER-PROFILE.md.
- *   2. ~line 5211 explicitly rmSync's commands/gsd/ during global install legacy
+ *   2. ~line 5211 explicitly rmSync's commands/msd/ during global install legacy
  *      cleanup — no preserve. This wipes dev-preferences.md.
  *
  * Fix requirement:
- *   - install() must preserve USER-PROFILE.md across the gsd-core/ wipe
- *   - install() must preserve dev-preferences.md across the commands/gsd/ wipe
+ *   - install() must preserve USER-PROFILE.md across the msd-core/ wipe
+ *   - install() must preserve dev-preferences.md across the commands/msd/ wipe
  *
  * Closes: #1924
  */
@@ -1237,12 +1237,12 @@ function cleanup(dir) {
 
 /**
  * Run the installer with CLAUDE_CONFIG_DIR redirected to a temp directory.
- * Explicitly removes GSD_TEST_MODE so the subprocess actually runs the installer
+ * Explicitly removes MSD_TEST_MODE so the subprocess actually runs the installer
  * (not just the export block). Uses --yes to suppress interactive prompts.
  */
 function runInstaller(configDir) {
   const env = { ...process.env, CLAUDE_CONFIG_DIR: configDir };
-  delete env.GSD_TEST_MODE;
+  delete env.MSD_TEST_MODE;
   // --no-sdk: this test covers user-artifact preservation only; skip SDK
   // build (covered by install-smoke.yml) to keep the test deterministic.
   throwIfFailed(
@@ -1260,7 +1260,7 @@ describe('#1924: USER-PROFILE.md preserved across re-install (global Claude)', (
   let tmpDir;
 
   beforeEach(() => {
-    tmpDir = createTempDir('gsd-1924-userprofile-');
+    tmpDir = createTempDir('msd-1924-userprofile-');
   });
 
   afterEach(() => {
@@ -1270,13 +1270,13 @@ describe('#1924: USER-PROFILE.md preserved across re-install (global Claude)', (
   test('USER-PROFILE.md exists after initial install + user creation', () => {
     runInstaller(tmpDir);
 
-    // Simulate /gsd-profile-user creating USER-PROFILE.md inside gsd-core/
-    const profilePath = path.join(tmpDir, 'gsd-core', 'USER-PROFILE.md');
+    // Simulate /msd-profile-user creating USER-PROFILE.md inside msd-core/
+    const profilePath = path.join(tmpDir, 'msd-core', 'USER-PROFILE.md');
     fs.writeFileSync(profilePath, '# My Profile\n\nCustom user content.\n');
 
     assert.ok(
       fs.existsSync(profilePath),
-      'USER-PROFILE.md should exist after being created by /gsd-profile-user'
+      'USER-PROFILE.md should exist after being created by /msd-profile-user'
     );
   });
 
@@ -1284,17 +1284,17 @@ describe('#1924: USER-PROFILE.md preserved across re-install (global Claude)', (
     // First install
     runInstaller(tmpDir);
 
-    // User runs /gsd-profile-user, creating USER-PROFILE.md
-    const profilePath = path.join(tmpDir, 'gsd-core', 'USER-PROFILE.md');
+    // User runs /msd-profile-user, creating USER-PROFILE.md
+    const profilePath = path.join(tmpDir, 'msd-core', 'USER-PROFILE.md');
     const originalContent = '# My Profile\n\nThis is my custom user profile content.\n';
     fs.writeFileSync(profilePath, originalContent);
 
-    // Re-run installer (simulating gsd-update)
+    // Re-run installer (simulating msd-update)
     runInstaller(tmpDir);
 
     assert.ok(
       fs.existsSync(profilePath),
-      'USER-PROFILE.md must survive re-install — gsd-update must not delete user-generated profiles'
+      'USER-PROFILE.md must survive re-install — msd-update must not delete user-generated profiles'
     );
 
     const afterContent = fs.readFileSync(profilePath, 'utf8');
@@ -1305,14 +1305,14 @@ describe('#1924: USER-PROFILE.md preserved across re-install (global Claude)', (
     );
   });
 
-  test('USER-PROFILE.md is preserved even when gsd-core/ is wiped and recreated', () => {
+  test('USER-PROFILE.md is preserved even when msd-core/ is wiped and recreated', () => {
     runInstaller(tmpDir);
 
-    const gsdDir = path.join(tmpDir, 'gsd-core');
-    const profilePath = path.join(gsdDir, 'USER-PROFILE.md');
+    const msdDir = path.join(tmpDir, 'msd-core');
+    const profilePath = path.join(msdDir, 'USER-PROFILE.md');
 
-    // Confirm gsd-core/ was created by install
-    assert.ok(fs.existsSync(gsdDir), 'gsd-core/ must exist after install');
+    // Confirm msd-core/ was created by install
+    assert.ok(fs.existsSync(msdDir), 'msd-core/ must exist after install');
 
     // Write profile
     fs.writeFileSync(profilePath, '# Profile\n\nMy coding style preferences.\n');
@@ -1320,11 +1320,11 @@ describe('#1924: USER-PROFILE.md preserved across re-install (global Claude)', (
     // Re-install
     runInstaller(tmpDir);
 
-    // gsd-core/ must still exist AND profile must be intact
-    assert.ok(fs.existsSync(gsdDir), 'gsd-core/ must still exist after re-install');
+    // msd-core/ must still exist AND profile must be intact
+    assert.ok(fs.existsSync(msdDir), 'msd-core/ must still exist after re-install');
     assert.ok(
       fs.existsSync(profilePath),
-      'USER-PROFILE.md must still exist after gsd-core/ was wiped and recreated'
+      'USER-PROFILE.md must still exist after msd-core/ was wiped and recreated'
     );
   });
 });
@@ -1335,35 +1335,35 @@ describe('#1924: dev-preferences.md preserved across re-install (global Claude)'
   let tmpDir;
 
   beforeEach(() => {
-    tmpDir = createTempDir('gsd-1924-devprefs-');
+    tmpDir = createTempDir('msd-1924-devprefs-');
   });
 
   afterEach(() => {
     cleanup(tmpDir);
   });
 
-  test('dev-preferences.md is preserved when commands/gsd/ is cleaned up during re-install', () => {
+  test('dev-preferences.md is preserved when commands/msd/ is cleaned up during re-install', () => {
     // First install (creates skills/ structure for global Claude)
     runInstaller(tmpDir);
 
-    // User runs /gsd-profile-user — it creates dev-preferences.md in commands/gsd/
-    const commandsGsdDir = path.join(tmpDir, 'commands', 'gsd');
-    fs.mkdirSync(commandsGsdDir, { recursive: true });
-    const devPrefsPath = path.join(commandsGsdDir, 'dev-preferences.md');
+    // User runs /msd-profile-user — it creates dev-preferences.md in commands/msd/
+    const commandsMsdDir = path.join(tmpDir, 'commands', 'msd');
+    fs.mkdirSync(commandsMsdDir, { recursive: true });
+    const devPrefsPath = path.join(commandsMsdDir, 'dev-preferences.md');
     const originalContent = '# Dev Preferences\n\nI prefer TDD. I like short functions.\n';
     fs.writeFileSync(devPrefsPath, originalContent);
 
-    // Re-run installer (simulating gsd-update).
-    // In the layout-driven path (B2), legacy commands/gsd/ is removed and
-    // dev-preferences.md is migrated to skills/gsd-dev-preferences/SKILL.md (#2973).
+    // Re-run installer (simulating msd-update).
+    // In the layout-driven path (B2), legacy commands/msd/ is removed and
+    // dev-preferences.md is migrated to skills/msd-dev-preferences/SKILL.md (#2973).
     runInstaller(tmpDir);
 
     // Content is migrated to the new canonical skills location (#2973).
-    // The old commands/gsd/ path is cleaned up; the skill file carries the content.
-    const devPrefSkillPath = path.join(tmpDir, 'skills', 'gsd-dev-preferences', 'SKILL.md');
+    // The old commands/msd/ path is cleaned up; the skill file carries the content.
+    const devPrefSkillPath = path.join(tmpDir, 'skills', 'msd-dev-preferences', 'SKILL.md');
     assert.ok(
       fs.existsSync(devPrefSkillPath),
-      'dev-preferences.md must be migrated to skills/gsd-dev-preferences/SKILL.md — gsd-update legacy cleanup must not silently drop user-generated content'
+      'dev-preferences.md must be migrated to skills/msd-dev-preferences/SKILL.md — msd-update legacy cleanup must not silently drop user-generated content'
     );
 
     const afterContent = fs.readFileSync(devPrefSkillPath, 'utf8');
@@ -1374,61 +1374,61 @@ describe('#1924: dev-preferences.md preserved across re-install (global Claude)'
     );
   });
 
-  test('legacy non-user GSD commands are still cleaned up during re-install', () => {
+  test('legacy non-user MSD commands are still cleaned up during re-install', () => {
     // First install
     runInstaller(tmpDir);
 
-    // Simulate a legacy GSD command file being left in commands/gsd/
-    const commandsGsdDir = path.join(tmpDir, 'commands', 'gsd');
-    fs.mkdirSync(commandsGsdDir, { recursive: true });
-    const legacyFile = path.join(commandsGsdDir, 'next.md');
-    fs.writeFileSync(legacyFile, '---\nname: gsd:next\n---\n\nLegacy content.');
+    // Simulate a legacy MSD command file being left in commands/msd/
+    const commandsMsdDir = path.join(tmpDir, 'commands', 'msd');
+    fs.mkdirSync(commandsMsdDir, { recursive: true });
+    const legacyFile = path.join(commandsMsdDir, 'next.md');
+    fs.writeFileSync(legacyFile, '---\nname: msd:next\n---\n\nLegacy content.');
 
     // But dev-preferences.md is also there (user-generated)
     const devPrefsContent = '# Dev Preferences\n\nMy preferences.\n';
-    const devPrefsPath = path.join(commandsGsdDir, 'dev-preferences.md');
+    const devPrefsPath = path.join(commandsMsdDir, 'dev-preferences.md');
     fs.writeFileSync(devPrefsPath, devPrefsContent);
 
     // Re-install
     runInstaller(tmpDir);
 
-    // In the layout-driven path (B2), commands/gsd/ is fully removed but
+    // In the layout-driven path (B2), commands/msd/ is fully removed but
     // dev-preferences.md content is migrated to the new canonical skill location.
-    const devPrefSkillPath = path.join(tmpDir, 'skills', 'gsd-dev-preferences', 'SKILL.md');
+    const devPrefSkillPath = path.join(tmpDir, 'skills', 'msd-dev-preferences', 'SKILL.md');
     assert.ok(
       fs.existsSync(devPrefSkillPath),
-      'dev-preferences.md content must be migrated to skills/gsd-dev-preferences/SKILL.md'
+      'dev-preferences.md content must be migrated to skills/msd-dev-preferences/SKILL.md'
     );
 
-    // The legacy GSD command (next.md) is NOT user-generated, must be removed
-    // (it would exist only as a skill now in skills/gsd-next/SKILL.md)
+    // The legacy MSD command (next.md) is NOT user-generated, must be removed
+    // (it would exist only as a skill now in skills/msd-next/SKILL.md)
     assert.ok(
       !fs.existsSync(legacyFile),
-      'legacy GSD command next.md in commands/gsd/ must be removed during cleanup'
+      'legacy MSD command next.md in commands/msd/ must be removed during cleanup'
     );
   });
 });
 
-// ─── Test 3: profile-user.md backup path is outside gsd-core/ ───────────
+// ─── Test 3: profile-user.md backup path is outside msd-core/ ───────────
 
-describe('#1924: profile-user.md backup path must be outside gsd-core/', () => {
-  test('profile-user.md backup uses ~/.claude/USER-PROFILE.backup.md not ~/.claude/gsd-core/USER-PROFILE.backup.md', () => {
+describe('#1924: profile-user.md backup path must be outside msd-core/', () => {
+  test('profile-user.md backup uses ~/.claude/USER-PROFILE.backup.md not ~/.claude/msd-core/USER-PROFILE.backup.md', () => {
     const workflowPath = path.join(
-      __dirname, '..', 'gsd-core', 'workflows', 'profile-user.md'
+      __dirname, '..', 'msd-core', 'workflows', 'profile-user.md'
     );
     const content = fs.readFileSync(workflowPath, 'utf8');
 
-    // The backup must NOT be inside gsd-core/ because that directory is wiped on update
+    // The backup must NOT be inside msd-core/ because that directory is wiped on update
     assert.ok(
-      !content.includes('gsd-core/USER-PROFILE.backup.md'),
-      'backup path must NOT be inside gsd-core/ — that directory is wiped on gsd-update'
+      !content.includes('msd-core/USER-PROFILE.backup.md'),
+      'backup path must NOT be inside msd-core/ — that directory is wiped on msd-update'
     );
 
-    // The backup should be at ~/.claude/USER-PROFILE.backup.md (outside gsd-core/)
+    // The backup should be at ~/.claude/USER-PROFILE.backup.md (outside msd-core/)
     assert.ok(
       content.includes('USER-PROFILE.backup.md') &&
-      !content.includes('/gsd-core/USER-PROFILE.backup.md'),
-      'backup path must be outside gsd-core/ (e.g. ~/.claude/USER-PROFILE.backup.md)'
+      !content.includes('/msd-core/USER-PROFILE.backup.md'),
+      'backup path must be outside msd-core/ (e.g. ~/.claude/USER-PROFILE.backup.md)'
     );
   });
 });
@@ -1448,7 +1448,7 @@ describe('#1924: profile-user.md backup path must be outside gsd-core/', () => {
 
 describe('#1924: user artifacts survive a wipe via the durable staging path (user-artifact-staging.cjs exports)', () => {
   test('user-artifact-staging.cjs exports the staging primitives, and content staged through them survives a destDir wipe + crash', (t) => {
-    const mod = require('../gsd-core/bin/lib/user-artifact-staging.cjs');
+    const mod = require('../msd-core/bin/lib/user-artifact-staging.cjs');
 
     for (const name of ['stageUserArtifacts', 'restoreStagedUserArtifacts', 'discardStagedUserArtifacts', 'recoverOrphanedUserArtifacts']) {
       assert.strictEqual(
@@ -1477,13 +1477,13 @@ describe('#1924: user artifacts survive a wipe via the durable staging path (use
     // pid; simulate that explicitly (same convention
     // tests/user-artifact-staging.test.cjs's C15 uses) or recovery always
     // reports this as "not an orphan yet" and never restores anything.
-    const configDir = createTempDir('gsd-1924-staging-cfg-');
+    const configDir = createTempDir('msd-1924-staging-cfg-');
     const destDir = path.join(configDir, 'skills');
     try {
       fs.mkdirSync(destDir, { recursive: true });
       const content = '# My Profile\n\nSurvives via durable staging (#2875).\n';
       fs.writeFileSync(path.join(destDir, 'USER-PROFILE.md'), content);
-      const stagingRoot = path.join(configDir, '.gsd-staging', 'user-artifacts');
+      const stagingRoot = path.join(configDir, '.msd-staging', 'user-artifacts');
       const deadPid = '999999';
       mod.stageUserArtifacts(destDir, ['USER-PROFILE.md'], stagingRoot, { runId: deadPid });
 
@@ -1533,13 +1533,13 @@ describe('#1924: user artifacts survive a wipe via the durable staging path (use
 // readdirSync named can be deleted by a concurrent process before the loop
 // reaches it, throwing an unhandled ENOENT and crashing the whole install.
 // This is not hypothetical — tests/planning-prompt-drift.test.cjs writes a
-// throwaway fixture directly into the real, shared gsd-core/workflows/ and
+// throwaway fixture directly into the real, shared msd-core/workflows/ and
 // deletes it in t.after(); a concurrently-running install path that lists
 // that directory can observe the fixture in its readdirSync snapshot but hit
 // ENOENT reading it once the writer's cleanup fires. Confirmed crash from a
-// real remote gsd-test run:
+// real remote msd-test run:
 //   Error: ENOENT: no such file or directory, open
-//   '/work/gsd-core/workflows/zzz-e5-drift-fixture.md'
+//   '/work/msd-core/workflows/zzz-e5-drift-fixture.md'
 //       at Object.readFileSync (node:fs:441:20)
 //       at copyWithPathReplacement (/work/bin/install.js:7888:24)
 
@@ -1548,8 +1548,8 @@ describe('#3333 regression: copyWithPathReplacement tolerates a source file vani
     assert.strictEqual(typeof copyWithPathReplacement, 'function',
       'copyWithPathReplacement must be exported from bin/install.js');
 
-    const srcDir = createTempDir('gsd-3333-src-');
-    const destRoot = createTempDir('gsd-3333-dest-');
+    const srcDir = createTempDir('msd-3333-src-');
+    const destRoot = createTempDir('msd-3333-dest-');
     t.after(() => {
       cleanup(srcDir);
       cleanup(destRoot);
@@ -1595,9 +1595,9 @@ describe('#3333 regression: copyWithPathReplacement tolerates a source file vani
   });
 });
 
-// ─── #3329 — /gsd-update never migrates stale .sh hook commands ───────────────
+// ─── #3329 — /msd-update never migrates stale .sh hook commands ───────────────
 //
-// /gsd-update re-invokes the installer (workflows/update.md), but
+// /msd-update re-invokes the installer (workflows/update.md), but
 // applySettingsJsonHooks registers the four `.sh` managed hooks only-if-absent:
 // an already-registered entry keeps whatever command shape an older installer
 // emitted. On Windows+Claude that left the pre-#580/#3393 bash-runner-prefixed
@@ -1611,17 +1611,17 @@ describe('#3333 regression: copyWithPathReplacement tolerates a source file vani
 
 describe('#3329 regression: stale managed .sh hook commands are reconciled on install/update', () => {
   const GLOBAL_EXPECTED = {
-    'gsd-validate-commit.sh': '"C:/Users/u/.claude/hooks/gsd-validate-commit.sh"',
-    'gsd-graphify-update.sh': '"C:/Users/u/.claude/hooks/gsd-graphify-update.sh"',
-    'gsd-session-state.sh': '"C:/Users/u/.claude/hooks/gsd-session-state.sh"',
-    'gsd-phase-boundary.sh': '"C:/Users/u/.claude/hooks/gsd-phase-boundary.sh"',
+    'msd-validate-commit.sh': '"C:/Users/u/.claude/hooks/msd-validate-commit.sh"',
+    'msd-graphify-update.sh': '"C:/Users/u/.claude/hooks/msd-graphify-update.sh"',
+    'msd-session-state.sh': '"C:/Users/u/.claude/hooks/msd-session-state.sh"',
+    'msd-phase-boundary.sh': '"C:/Users/u/.claude/hooks/msd-phase-boundary.sh"',
   };
 
   const LOCAL_EXPECTED = {
-    'gsd-validate-commit.sh': '"$CLAUDE_PROJECT_DIR"/.claude/hooks/gsd-validate-commit.sh',
-    'gsd-graphify-update.sh': '"$CLAUDE_PROJECT_DIR"/.claude/hooks/gsd-graphify-update.sh',
-    'gsd-session-state.sh': '"$CLAUDE_PROJECT_DIR"/.claude/hooks/gsd-session-state.sh',
-    'gsd-phase-boundary.sh': '"$CLAUDE_PROJECT_DIR"/.claude/hooks/gsd-phase-boundary.sh',
+    'msd-validate-commit.sh': '"$CLAUDE_PROJECT_DIR"/.claude/hooks/msd-validate-commit.sh',
+    'msd-graphify-update.sh': '"$CLAUDE_PROJECT_DIR"/.claude/hooks/msd-graphify-update.sh',
+    'msd-session-state.sh': '"$CLAUDE_PROJECT_DIR"/.claude/hooks/msd-session-state.sh',
+    'msd-phase-boundary.sh': '"$CLAUDE_PROJECT_DIR"/.claude/hooks/msd-phase-boundary.sh',
   };
 
   function settingsWith(entriesByEvent) {
@@ -1652,9 +1652,9 @@ describe('#3329 regression: stale managed .sh hook commands are reconciled on in
   test('win32+claude: bare `bash`-prefixed global entries are rewritten to the bare script path', () => {
     // Exact stale shapes reported in #3329 (global install, ~/.claude/settings.json).
     const settings = settingsWith({
-      SessionStart: ['bash "C:/Users/u/.claude/hooks/gsd-session-state.sh"'],
-      PreToolUse: ['bash "C:/Users/u/.claude/hooks/gsd-validate-commit.sh"'],
-      PostToolUse: ['"C:/Program Files/Git/bin/bash.exe" "C:/Users/u/.claude/hooks/gsd-graphify-update.sh"'],
+      SessionStart: ['bash "C:/Users/u/.claude/hooks/msd-session-state.sh"'],
+      PreToolUse: ['bash "C:/Users/u/.claude/hooks/msd-validate-commit.sh"'],
+      PostToolUse: ['"C:/Program Files/Git/bin/bash.exe" "C:/Users/u/.claude/hooks/msd-graphify-update.sh"'],
     });
 
     const changed = reconcileManagedShellHookCommands(settings, GLOBAL_EXPECTED, {
@@ -1664,16 +1664,16 @@ describe('#3329 regression: stale managed .sh hook commands are reconciled on in
 
     assert.strictEqual(changed, true, 'stale entries must be reported as changed');
     assert.deepStrictEqual(allCommands(settings), [
-      '"C:/Users/u/.claude/hooks/gsd-session-state.sh"',
-      '"C:/Users/u/.claude/hooks/gsd-validate-commit.sh"',
-      '"C:/Users/u/.claude/hooks/gsd-graphify-update.sh"',
+      '"C:/Users/u/.claude/hooks/msd-session-state.sh"',
+      '"C:/Users/u/.claude/hooks/msd-validate-commit.sh"',
+      '"C:/Users/u/.claude/hooks/msd-graphify-update.sh"',
     ], 'all three stale shapes must be rewritten to the shellHookOmitsBashRunner form');
   });
 
   test('win32+claude: local anchored-prefix entries are rewritten (buildLocalShellHookCommand shape)', () => {
     const settings = settingsWith({
-      PreToolUse: ['bash "$CLAUDE_PROJECT_DIR"/.claude/hooks/gsd-validate-commit.sh'],
-      PostToolUse: ['"C:/Program Files/Git/bin/bash.exe" "$CLAUDE_PROJECT_DIR"/.claude/hooks/gsd-phase-boundary.sh'],
+      PreToolUse: ['bash "$CLAUDE_PROJECT_DIR"/.claude/hooks/msd-validate-commit.sh'],
+      PostToolUse: ['"C:/Program Files/Git/bin/bash.exe" "$CLAUDE_PROJECT_DIR"/.claude/hooks/msd-phase-boundary.sh'],
     });
 
     const changed = reconcileManagedShellHookCommands(settings, LOCAL_EXPECTED, {
@@ -1683,14 +1683,14 @@ describe('#3329 regression: stale managed .sh hook commands are reconciled on in
 
     assert.strictEqual(changed, true);
     assert.deepStrictEqual(allCommands(settings), [
-      '"$CLAUDE_PROJECT_DIR"/.claude/hooks/gsd-validate-commit.sh',
-      '"$CLAUDE_PROJECT_DIR"/.claude/hooks/gsd-phase-boundary.sh',
+      '"$CLAUDE_PROJECT_DIR"/.claude/hooks/msd-validate-commit.sh',
+      '"$CLAUDE_PROJECT_DIR"/.claude/hooks/msd-phase-boundary.sh',
     ], 'local-install .sh entries must reconcile to the anchored bare script path');
   });
 
   test('idempotent: already-current entries are left untouched and report no change', () => {
     const settings = settingsWith({
-      SessionStart: ['"C:/Users/u/.claude/hooks/gsd-session-state.sh"'],
+      SessionStart: ['"C:/Users/u/.claude/hooks/msd-session-state.sh"'],
     });
 
     const changed = reconcileManagedShellHookCommands(settings, GLOBAL_EXPECTED, {
@@ -1701,16 +1701,16 @@ describe('#3329 regression: stale managed .sh hook commands are reconciled on in
     assert.strictEqual(changed, false, 'no-op when nothing is stale');
     assert.strictEqual(
       settings.hooks.SessionStart[0].hooks[0].command,
-      '"C:/Users/u/.claude/hooks/gsd-session-state.sh"',
+      '"C:/Users/u/.claude/hooks/msd-session-state.sh"',
     );
   });
 
   test('over-fire guard: non-Windows platforms are untouched even when commands are stale', () => {
-    const original = 'bash "/home/u/.claude/hooks/gsd-session-state.sh"';
+    const original = 'bash "/home/u/.claude/hooks/msd-session-state.sh"';
     const settings = settingsWith({ SessionStart: [original] });
 
     const changed = reconcileManagedShellHookCommands(settings, {
-      'gsd-session-state.sh': 'bash "/home/u/.claude/hooks/gsd-session-state.sh"',
+      'msd-session-state.sh': 'bash "/home/u/.claude/hooks/msd-session-state.sh"',
     }, { platform: 'linux', runtime: 'claude' });
 
     assert.strictEqual(changed, false, 'linux must not reconcile (bash runner is correct there)');
@@ -1718,7 +1718,7 @@ describe('#3329 regression: stale managed .sh hook commands are reconciled on in
   });
 
   test('over-fire guard: win32 non-claude runtimes are untouched', () => {
-    const original = 'bash "C:/Users/u/.claude/hooks/gsd-session-state.sh"';
+    const original = 'bash "C:/Users/u/.claude/hooks/msd-session-state.sh"';
     const settings = settingsWith({ SessionStart: [original] });
 
     const changed = reconcileManagedShellHookCommands(settings, GLOBAL_EXPECTED, {
@@ -1733,9 +1733,9 @@ describe('#3329 regression: stale managed .sh hook commands are reconciled on in
   test('scope guard: non-managed and user-authored hooks are never rewritten', () => {
     const entries = [
       'bash "/home/u/hooks/my-own-hook.sh"',                       // user hook, foreign basename
-      'node "C:/Users/u/.claude/hooks/gsd-check-update.js"',       // .js hook — owned by the #2979 rewriter
-      'FOO=1 bash "C:/Users/u/.claude/hooks/gsd-session-state.sh"', // 3-token wrapper, not the managed shape
-      'bash "C:/Users/u/.claude/hooks/gsd-session-state.sh" --flag', // extra args after the script
+      'node "C:/Users/u/.claude/hooks/msd-check-update.js"',       // .js hook — owned by the #2979 rewriter
+      'FOO=1 bash "C:/Users/u/.claude/hooks/msd-session-state.sh"', // 3-token wrapper, not the managed shape
+      'bash "C:/Users/u/.claude/hooks/msd-session-state.sh" --flag', // extra args after the script
     ];
     const settings = settingsWith({ SessionStart: entries.slice() });
 
@@ -1755,7 +1755,7 @@ describe('#3329 regression: stale managed .sh hook commands are reconciled on in
           hooks: [{
             type: 'command',
             command: '/usr/local/bin/node-launcher',
-            args: ['C:/Users/u/.claude/hooks/gsd-session-state.sh'],
+            args: ['C:/Users/u/.claude/hooks/msd-session-state.sh'],
           }],
         }],
       },
@@ -1771,11 +1771,11 @@ describe('#3329 regression: stale managed .sh hook commands are reconciled on in
   });
 
   test('null expected commands are never written (bash-runner-unavailable installs stay intact)', () => {
-    const original = 'bash "C:/Users/u/.claude/hooks/gsd-session-state.sh"';
+    const original = 'bash "C:/Users/u/.claude/hooks/msd-session-state.sh"';
     const settings = settingsWith({ SessionStart: [original] });
 
     const changed = reconcileManagedShellHookCommands(settings, {
-      'gsd-session-state.sh': null,
+      'msd-session-state.sh': null,
     }, { platform: 'win32', runtime: 'claude' });
 
     assert.strictEqual(changed, false, 'a null expected command must disable rewriting for that hook');
@@ -1790,7 +1790,7 @@ describe('#3329 regression: stale managed .sh hook commands are reconciled on in
 // runtime's artifacts verbatim (Claude-only Skill tool IDs, mcp__server__tool
 // grants), which are inert or invalid in a foreign harness and surface only
 // at dispatch time. Warn-and-proceed when the destination already holds
-// foreign (non-GSD) agent files; fresh custom dirs, gsd-only dirs (updates,
+// foreign (non-MSD) agent files; fresh custom dirs, msd-only dirs (updates,
 // the --all shared dir), the no-flag default-home path, and test temp dirs
 // stay silent. Folded into this suite per the lint-test-file-count cap
 // (primary + one integration per production module).
@@ -1808,7 +1808,7 @@ function capturedLogs(t, fn) {
 }
 
 function makeForeignDest(t, name, agentFiles) {
-  const dest = createTempDir(`gsd-3664-${name}-`);
+  const dest = createTempDir(`msd-3664-${name}-`);
   const agentsDir = path.join(dest, 'agents');
   fs.mkdirSync(agentsDir, { recursive: true });
   for (const file of agentFiles) {
@@ -1834,9 +1834,9 @@ describe('#3664 — config-dir foreign-agent destination warning', () => {
   });
 
   test('installer warns and proceeds on a foreign-agent destination', (t) => {
-    const home = createTempDir('gsd-3664-e2e-home-');
+    const home = createTempDir('msd-3664-e2e-home-');
     t.after(() => cleanup(home));
-    const dest = createTempDir('gsd-3664-e2e-dest-');
+    const dest = createTempDir('msd-3664-e2e-dest-');
     t.after(() => cleanup(dest));
     fs.mkdirSync(path.join(dest, 'agents'), { recursive: true });
     fs.writeFileSync(path.join(dest, 'agents', 'junie-guide.md'), '---\ntools: Read\n---\nbody\n');
@@ -1848,7 +1848,7 @@ describe('#3664 — config-dir foreign-agent destination warning', () => {
           ...process.env,
           HOME: home,
           USERPROFILE: home,
-          GSD_HOME: home,
+          MSD_HOME: home,
           CI: '1',
         },
         timeoutMs: INSTALL_TIMEOUT_MS,
@@ -1860,9 +1860,9 @@ describe('#3664 — config-dir foreign-agent destination warning', () => {
       `stdout must carry the #3664 warning: ${result.stdout.slice(-800)}`,
     );
     const emitted = fs.existsSync(path.join(dest, 'agents'))
-      ? fs.readdirSync(path.join(dest, 'agents')).filter((f) => /^gsd-.*\.md$/.test(f))
+      ? fs.readdirSync(path.join(dest, 'agents')).filter((f) => /^msd-.*\.md$/.test(f))
       : [];
-    assert.ok(emitted.length > 0, 'install must still emit the gsd-* agents');
+    assert.ok(emitted.length > 0, 'install must still emit the msd-* agents');
     assert.ok(fs.existsSync(path.join(dest, 'agents', 'junie-guide.md')));
   });
 
@@ -1874,12 +1874,12 @@ describe('#3664 — config-dir foreign-agent destination warning', () => {
     assert.ok(!lines.some((l) => l.includes('(#3664)')), `fresh dir must be silent: ${lines.join(' | ')}`);
   });
 
-  test('silent on a gsd-only agents dir', (t) => {
-    const { dest } = makeForeignDest(t, 'gsdonly', ['gsd-executor.md', 'gsd-verifier.md']);
+  test('silent on a msd-only agents dir', (t) => {
+    const { dest } = makeForeignDest(t, 'msdonly', ['msd-executor.md', 'msd-verifier.md']);
     const { lines } = capturedLogs(t, () =>
       installerMod.warnIfForeignAgentDest('claude', dest, 'global', true),
     );
-    assert.ok(!lines.some((l) => l.includes('(#3664)')), `gsd-only dir must be silent: ${lines.join(' | ')}`);
+    assert.ok(!lines.some((l) => l.includes('(#3664)')), `msd-only dir must be silent: ${lines.join(' | ')}`);
   });
 
   test('silent when the config-dir flag was not passed', (t) => {
@@ -1890,14 +1890,14 @@ describe('#3664 — config-dir foreign-agent destination warning', () => {
     assert.ok(!lines.some((l) => l.includes('(#3664)')), `no-flag path must be silent: ${lines.join(' | ')}`);
   });
 
-  test('warns on mixed gsd and personal agents', (t) => {
-    const { dest } = makeForeignDest(t, 'mixed', ['gsd-executor.md', 'my-own-agent.md']);
+  test('warns on mixed msd and personal agents', (t) => {
+    const { dest } = makeForeignDest(t, 'mixed', ['msd-executor.md', 'my-own-agent.md']);
     const { lines } = capturedLogs(t, () =>
       installerMod.warnIfForeignAgentDest('claude', dest, 'global', true),
     );
     const warning = lines.find((l) => l.includes('(#3664)'));
     assert.ok(warning, 'mixed dir with a foreign agent must warn');
-    assert.ok(warning.includes('contains 1 non-GSD agent file'), `warning reports the foreign count: ${warning}`);
+    assert.ok(warning.includes('contains 1 non-MSD agent file'), `warning reports the foreign count: ${warning}`);
   });
 
   test('ignores non-markdown files', (t) => {
@@ -1920,23 +1920,23 @@ describe('#3664 — config-dir foreign-agent destination warning', () => {
     );
   });
 
-  test('silent on kimi\'s own gsd.md in a shared multi-runtime dir', (t) => {
-    // kimi's root agent is agents/gsd.md — a bare stem, no gsd- prefix. A
-    // shared --all dir accumulates it alongside gsd-*.md; none of it is
+  test('silent on kimi\'s own msd.md in a shared multi-runtime dir', (t) => {
+    // kimi's root agent is agents/msd.md — a bare stem, no msd- prefix. A
+    // shared --all dir accumulates it alongside msd-*.md; none of it is
     // foreign, so every runtime's install into that dir must stay silent.
-    const { dest } = makeForeignDest(t, 'shared-kimi', ['gsd-executor.md', 'gsd.md']);
+    const { dest } = makeForeignDest(t, 'shared-kimi', ['msd-executor.md', 'msd.md']);
     const { lines } = capturedLogs(t, () => {
       installerMod.warnIfForeignAgentDest('kimi', dest, 'global', true);
       installerMod.warnIfForeignAgentDest('claude', dest, 'global', true);
     });
     assert.ok(
       !lines.some((l) => l.includes('(#3664)')),
-      `GSD-owned gsd.md must not read as a foreign agent: ${lines.join(' | ')}`,
+      `MSD-owned msd.md must not read as a foreign agent: ${lines.join(' | ')}`,
     );
   });
 
   test('degrades silently when the layout cannot resolve', (t) => {
-    const dest = createTempDir('gsd-3664-unknown-');
+    const dest = createTempDir('msd-3664-unknown-');
     t.after(() => cleanup(dest));
     const { lines } = capturedLogs(t, () =>
       installerMod.warnIfForeignAgentDest('not-a-registered-runtime', dest, 'global', true),
@@ -1948,19 +1948,19 @@ describe('#3664 — config-dir foreign-agent destination warning', () => {
 // ─── #1874 F6 — malformed settings.local.json is preserved by the #338 migration ───
 
 describe('#1874 F6 (#338 migration): a malformed settings.local.json is preserved', () => {
-  test('local file stays byte-identical and shared GSD entries are not stripped', (t) => {
-    const root = createTempDir('gsd-1874-f6-');
+  test('local file stays byte-identical and shared MSD entries are not stripped', (t) => {
+    const root = createTempDir('msd-1874-f6-');
     t.after(() => cleanup(root));
 
     const claudeDir = path.join(root, '.claude');
     fs.mkdirSync(claudeDir, { recursive: true });
 
-    // Shared settings carries GSD-shaped entries, so the #338 migration branch fires.
+    // Shared settings carries MSD-shaped entries, so the #338 migration branch fires.
     const sharedSettingsPath = path.join(claudeDir, 'settings.json');
     fs.writeFileSync(sharedSettingsPath, JSON.stringify({
       hooks: {
         SessionStart: [
-          { hooks: [{ type: 'command', command: `${process.execPath} ${path.join(claudeDir, 'hooks', 'gsd-check-update.js')}` }] },
+          { hooks: [{ type: 'command', command: `${process.execPath} ${path.join(claudeDir, 'hooks', 'msd-check-update.js')}` }] },
         ],
       },
     }, null, 2) + '\n');
@@ -1972,7 +1972,7 @@ describe('#1874 F6 (#338 migration): a malformed settings.local.json is preserve
     fs.writeFileSync(localSettingsPath, malformedLocal);
 
     const env = { ...process.env, HOME: root, USERPROFILE: root };
-    delete env.GSD_TEST_MODE;
+    delete env.MSD_TEST_MODE;
     const result = runNode(
       [INSTALL_SCRIPT, '--claude', '--local'],
       { cwd: root, env, timeoutMs: SCOPED_INSTALL_TIMEOUT_MS },
@@ -1988,16 +1988,16 @@ describe('#1874 F6 (#338 migration): a malformed settings.local.json is preserve
     );
 
     // Aborting only the local write would still strip the shared file below,
-    // destroying the GSD entries outright instead of relocating them. The whole
+    // destroying the MSD entries outright instead of relocating them. The whole
     // migration must stand down so it can retry once the user fixes the file.
     const sharedAfter = JSON.parse(fs.readFileSync(sharedSettingsPath, 'utf8'));
     const sessionStart = (sharedAfter.hooks && sharedAfter.hooks.SessionStart) || [];
     assert.ok(
       sessionStart.some(
         entry => entry && entry.hooks && Array.isArray(entry.hooks) &&
-          entry.hooks.some(h => h && h.command && h.command.includes('gsd-check-update'))
+          entry.hooks.some(h => h && h.command && h.command.includes('msd-check-update'))
       ),
-      'GSD entries must remain in settings.json when the migration is skipped'
+      'MSD entries must remain in settings.json when the migration is skipped'
     );
   });
 });
@@ -2010,7 +2010,7 @@ describe('#1874 F6 (#338 migration): a malformed settings.local.json is preserve
 
 describe('#1874 F6 adjacent: malformed settings.local.json does not crash the install', () => {
   test('installer exits 0 and preserves the malformed file when no migration applies', (t) => {
-    const root = createTempDir('gsd-1874-f6-nocrash-');
+    const root = createTempDir('msd-1874-f6-nocrash-');
     t.after(() => cleanup(root));
 
     const claudeDir = path.join(root, '.claude');
@@ -2020,7 +2020,7 @@ describe('#1874 F6 adjacent: malformed settings.local.json does not crash the in
     fs.writeFileSync(localSettingsPath, malformedLocal);
 
     const env = { ...process.env, HOME: root, USERPROFILE: root };
-    delete env.GSD_TEST_MODE;
+    delete env.MSD_TEST_MODE;
     const result = runNode(
       [INSTALL_SCRIPT, '--claude', '--local'],
       { cwd: root, env, timeoutMs: SCOPED_INSTALL_TIMEOUT_MS },
@@ -2036,32 +2036,32 @@ describe('#1874 F6 adjacent: malformed settings.local.json does not crash the in
   });
 });
 
-// ─── #1874 F18 — ~/.gsd/defaults.json is machine-global: lock it, write it once ───
+// ─── #1874 F18 — ~/.msd/defaults.json is machine-global: lock it, write it once ───
 //
 // Every runtime and project on the box reads this file. The read-modify-write
 // took no lock (so concurrent installs lost each other's key) and issued two
 // separate whole-file writes (so a crash could truncate it, and the second
 // write bought nothing).
 
-describe('#1874 F18: ~/.gsd/defaults.json read-modify-write is locked and atomic', () => {
+describe('#1874 F18: ~/.msd/defaults.json read-modify-write is locked and atomic', () => {
   const { writeNonClaudeDefaults } = installExports || {};
 
-  // The function early-returns under GSD_TEST_MODE, and resolves its target via
+  // The function early-returns under MSD_TEST_MODE, and resolves its target via
   // os.homedir() — which reads HOME on POSIX and USERPROFILE on Windows.
   function withRealInstallHome(root, fn) {
     const saved = {
-      testMode: process.env.GSD_TEST_MODE,
+      testMode: process.env.MSD_TEST_MODE,
       home: process.env.HOME,
       userProfile: process.env.USERPROFILE,
     };
-    delete process.env.GSD_TEST_MODE;
+    delete process.env.MSD_TEST_MODE;
     process.env.HOME = root;
     process.env.USERPROFILE = root;
     try {
       return fn();
     } finally {
-      if (saved.testMode === undefined) delete process.env.GSD_TEST_MODE;
-      else process.env.GSD_TEST_MODE = saved.testMode;
+      if (saved.testMode === undefined) delete process.env.MSD_TEST_MODE;
+      else process.env.MSD_TEST_MODE = saved.testMode;
       if (saved.home === undefined) delete process.env.HOME; else process.env.HOME = saved.home;
       if (saved.userProfile === undefined) delete process.env.USERPROFILE;
       else process.env.USERPROFILE = saved.userProfile;
@@ -2069,10 +2069,10 @@ describe('#1874 F18: ~/.gsd/defaults.json read-modify-write is locked and atomic
   }
 
   test('a clean install writes defaults.json exactly once, not twice', (t) => {
-    const root = createTempDir('gsd-1874-f18-once-');
+    const root = createTempDir('msd-1874-f18-once-');
     t.after(() => cleanup(root));
 
-    const defaultsPath = path.join(root, '.gsd', 'defaults.json');
+    const defaultsPath = path.join(root, '.msd', 'defaults.json');
     const writes = [];
     const origWriteFileSync = fs.writeFileSync;
     fs.writeFileSync = (target, ...rest) => {
@@ -2100,12 +2100,12 @@ describe('#1874 F18: ~/.gsd/defaults.json read-modify-write is locked and atomic
   });
 
   test('the read-modify-write holds the install-migration lock', (t) => {
-    const root = createTempDir('gsd-1874-f18-lock-');
+    const root = createTempDir('msd-1874-f18-lock-');
     t.after(() => cleanup(root));
 
-    const gsdDir = path.join(root, '.gsd');
-    const lockPath = path.join(gsdDir, 'gsd-install-migration.lock');
-    const defaultsPath = path.join(gsdDir, 'defaults.json');
+    const msdDir = path.join(root, '.msd');
+    const lockPath = path.join(msdDir, 'msd-install-migration.lock');
+    const defaultsPath = path.join(msdDir, 'defaults.json');
     let lockHeldDuringWrite = null;
 
     const origWriteFileSync = fs.writeFileSync;
@@ -2132,12 +2132,12 @@ describe('#1874 F18: ~/.gsd/defaults.json read-modify-write is locked and atomic
   });
 
   test('a failure mid-write leaves the previous defaults.json intact and parseable', (t) => {
-    const root = createTempDir('gsd-1874-f18-crash-');
+    const root = createTempDir('msd-1874-f18-crash-');
     t.after(() => cleanup(root));
 
-    const gsdDir = path.join(root, '.gsd');
-    fs.mkdirSync(gsdDir, { recursive: true });
-    const defaultsPath = path.join(gsdDir, 'defaults.json');
+    const msdDir = path.join(root, '.msd');
+    fs.mkdirSync(msdDir, { recursive: true });
+    const defaultsPath = path.join(msdDir, 'defaults.json');
     // A pre-existing file carrying settings other installs depend on.
     const prior = JSON.stringify({ model_profile: 'balanced', resolve_model_ids: true }, null, 2) + '\n';
     fs.writeFileSync(defaultsPath, prior);
@@ -2171,21 +2171,21 @@ describe('#1874 F18: ~/.gsd/defaults.json read-modify-write is locked and atomic
     assert.strictEqual(recovered.resolve_model_ids, true);
 
     assert.deepStrictEqual(
-      fs.readdirSync(gsdDir).filter(n => n.startsWith('defaults.json.tmp-')),
+      fs.readdirSync(msdDir).filter(n => n.startsWith('defaults.json.tmp-')),
       [],
       'no atomic temp residue may survive a failed write'
     );
-    assert.strictEqual(fs.existsSync(path.join(gsdDir, 'gsd-install-migration.lock')), false,
+    assert.strictEqual(fs.existsSync(path.join(msdDir, 'msd-install-migration.lock')), false,
       'the lock must be released even when the write fails');
   });
 
   test('an install that changes nothing does not rewrite the file', (t) => {
-    const root = createTempDir('gsd-1874-f18-noop-');
+    const root = createTempDir('msd-1874-f18-noop-');
     t.after(() => cleanup(root));
 
-    const gsdDir = path.join(root, '.gsd');
-    fs.mkdirSync(gsdDir, { recursive: true });
-    const defaultsPath = path.join(gsdDir, 'defaults.json');
+    const msdDir = path.join(root, '.msd');
+    fs.mkdirSync(msdDir, { recursive: true });
+    const defaultsPath = path.join(msdDir, 'defaults.json');
     const prior = JSON.stringify({ resolve_model_ids: 'omit', runtime: 'codex' }, null, 2) + '\n';
     fs.writeFileSync(defaultsPath, prior);
 
@@ -2208,21 +2208,21 @@ describe('#1874 F18: ~/.gsd/defaults.json read-modify-write is locked and atomic
     assert.strictEqual(fs.readFileSync(defaultsPath, 'utf8'), prior);
   });
 
-  test('a read-only .gsd directory blocks the lock and the RMW never partially applies', (t) => {
-    const root = createTempDir('gsd-1874-f18-readonly-');
+  test('a read-only .msd directory blocks the lock and the RMW never partially applies', (t) => {
+    const root = createTempDir('msd-1874-f18-readonly-');
     t.after(() => cleanup(root));
 
-    const gsdDir = path.join(root, '.gsd');
-    fs.mkdirSync(gsdDir, { recursive: true });
-    const lockPath = path.join(gsdDir, 'gsd-install-migration.lock');
-    const defaultsPath = path.join(gsdDir, 'defaults.json');
+    const msdDir = path.join(root, '.msd');
+    fs.mkdirSync(msdDir, { recursive: true });
+    const lockPath = path.join(msdDir, 'msd-install-migration.lock');
+    const defaultsPath = path.join(msdDir, 'defaults.json');
     // A pre-existing file the RMW must never touch if the lock cannot be taken.
     const prior = JSON.stringify({ model_profile: 'balanced', resolve_model_ids: true }, null, 2) + '\n';
     fs.writeFileSync(defaultsPath, prior);
 
     // fs-method override rather than chmod — root bypasses mode bits, so a
     // permission-based test silently passes with zero coverage in root CI.
-    // Simulates a read-only .gsd directory: the exclusive lock-file create
+    // Simulates a read-only .msd directory: the exclusive lock-file create
     // fails with EACCES before any read-modify-write is attempted.
     const origOpenSync = fs.openSync;
     fs.openSync = (target, flags, ...rest) => {

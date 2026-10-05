@@ -37,7 +37,7 @@
  *     region live alongside, in adr-612-bracket-heading-selection.test.cjs.
  *
  * Deterministic per CONTRIBUTING.md: seed and numRuns are pinned by
- * tests/helpers/fast-check-setup.cjs (seed 42, numRuns 200); set GSD_FC_SEED to
+ * tests/helpers/fast-check-setup.cjs (seed 42, numRuns 200); set MSD_FC_SEED to
  * explore locally.
  */
 
@@ -45,7 +45,7 @@ const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 
 const fc = require('./helpers/fast-check-setup.cjs');
-const core = require('../gsd-core/bin/lib/phase-id.cjs');
+const core = require('../msd-core/bin/lib/phase-id.cjs');
 
 const B = core.PHASE_HEADING_BASELINE;
 const {
@@ -91,7 +91,7 @@ const heading = (baseline, convention) => compile(phaseHeadingPrefixSrcFor(basel
 const UPPER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const CODE_TAIL = UPPER + '0123456789_';
 
-/** `GSD`, `A`, `CK2`, `PROJ_X` — the emit grammar's project-code shape. */
+/** `MSD`, `A`, `CK2`, `PROJ_X` — the emit grammar's project-code shape. */
 const codeArb = fc
   .tuple(
     fc.constantFrom(...UPPER),
@@ -190,7 +190,7 @@ describe('#612 PR-2 property: the convention selects, and only the convention', 
   });
 
   test('P1c the bracket MILESTONE carries the sentinel, independent of the token', () => {
-    // READING-B: `### [GSD.999] 01:` is an icebox item even though its token is
+    // READING-B: `### [MSD.999] 01:` is an icebox item even though its token is
     // an ordinary `01`. The token alone can never decide this.
     fc.assert(
       fc.property(bracketHeadingArb, h => {
@@ -223,7 +223,7 @@ const legacyLineArb = fc.oneof(
     // convention and must never be claimed as phases by a non-bracket repo.
     arbitrary: fc
       .record({
-        tag: fc.constantFrom('RFC.2119', 'v1.0', 'ADR.612', 'SPEC.1', 'ISO.8601', 'GSD.02'),
+        tag: fc.constantFrom('RFC.2119', 'v1.0', 'ADR.612', 'SPEC.1', 'ISO.8601', 'MSD.02'),
         t: tokenArb,
         n: nameArb,
       })
@@ -231,7 +231,7 @@ const legacyLineArb = fc.oneof(
     weight: 3,
   },
   {
-    arbitrary: fc.record({ tag: fc.constantFrom('GSD.02', 'x'), t: tokenArb, n: nameArb })
+    arbitrary: fc.record({ tag: fc.constantFrom('MSD.02', 'x'), t: tokenArb, n: nameArb })
       .map(r => `### [${r.tag}] Phase ${r.t}: ${r.n}`),
     weight: 2,
   },

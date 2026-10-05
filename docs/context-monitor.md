@@ -26,7 +26,7 @@ breadcrumb bookkeeping.
 |-------|-----------|----------------|
 | Normal | > 35% | No warning |
 | WARNING | <= 35% | Wrap up current task, avoid starting new complex work |
-| CRITICAL | <= 25% | Stop immediately, save state (`/gsd-pause-work`) |
+| CRITICAL | <= 25% | Stop immediately, save state (`/msd-pause-work`) |
 
 ### Tuning the fire-points
 
@@ -44,7 +44,7 @@ overridable per project in `.planning/config.json` (#4285):
 }
 ```
 
-Editing the constants in `gsd-context-monitor.js` instead does not survive: the
+Editing the constants in `msd-context-monitor.js` instead does not survive: the
 file is in the managed-hooks registry, so the next install re-stages the
 vendored body and the edit is gone without a conflict or a warning. A config key
 survives by construction.
@@ -54,11 +54,11 @@ so a *larger* number fires *earlier*. Absent keys resolve to the defaults above,
 which is what every existing project gets.
 
 **Both keys require an installed monitor.** They are read by
-`hooks/gsd-context-monitor.js` and by nothing else, so on a runtime where that
+`hooks/msd-context-monitor.js` and by nothing else, so on a runtime where that
 hook is not installed they are inert — `config-set` still stores them and still
 validates them, but no hook consumes them. Codex is that case today: the hook is
 deliberately not staged for it, because the metrics bridge it reads is written
-only by `hooks/gsd-statusline.js`, which Codex never installs (#2586). Storing a
+only by `hooks/msd-statusline.js`, which Codex never installs (#2586). Storing a
 value is therefore not evidence that a fire-point moved; check that the monitor
 is installed for the runtime first.
 
@@ -80,7 +80,7 @@ checked. So `context_warning_threshold: 150` with `context_critical_threshold:
 The pair check compares resolved values, so overriding only one key is still
 checked against the other's default: `context_warning_threshold: 20` on its own
 is inconsistent with the default critical of 25 and resolves back to 35 / 25.
-Move both when either crosses the other. `gsd-tools config-set` validates the
+Move both when either crosses the other. `msd-tools config-set` validates the
 0-100 domain per key but deliberately does not enforce the pair, because it
 writes one key per call and a two-step retune *can* be transiently inconsistent
 on disk — 35 / 25 to 20 / 10 is valid throughout if critical goes first, and
@@ -90,15 +90,15 @@ that intermediate write and force one particular order.
 ### Scope: the root project config only
 
 The monitor reads `<cwd>/.planning/config.json` and nothing else. It does not
-consult a sub-project or workstream config, but `gsd-tools config-set` does
+consult a sub-project or workstream config, but `msd-tools config-set` does
 write to one when the environment selects it — so a scoped write succeeds and
 the monitor keeps using the root value, or the default when the root has none:
 
 | environment | `config-set` writes to |
 |---|---|
 | neither variable | `.planning/config.json` — the file the monitor reads |
-| `GSD_PROJECT=p` | `.planning/p/config.json` |
-| `GSD_WORKSTREAM=w` | `.planning/workstreams/w/config.json` |
+| `MSD_PROJECT=p` | `.planning/p/config.json` |
+| `MSD_WORKSTREAM=w` | `.planning/workstreams/w/config.json` |
 | both | `.planning/p/workstreams/w/config.json` |
 
 That is the same root-only scope `hooks.context_warnings` has always had; tune
@@ -147,13 +147,13 @@ Properties of the reset worth knowing:
 ## Architecture
 
 ```
-Statusline Hook (gsd-statusline.js)
+Statusline Hook (msd-statusline.js)
     | writes
     v
 /tmp/claude-ctx-{session_id}.json
     ^ reads
     |
-Context Monitor (gsd-context-monitor.js, PostToolUse/AfterTool)
+Context Monitor (msd-context-monitor.js, PostToolUse/AfterTool)
     | injects
     v
 additionalContext -> Agent sees warning
@@ -170,15 +170,15 @@ The bridge file is a simple JSON object:
 }
 ```
 
-## Integration with GSD
+## Integration with MSD
 
-GSD's `/gsd-pause-work` command saves execution state. The WARNING message suggests using it. The CRITICAL message instructs immediate state save.
+MSD's `/msd-pause-work` command saves execution state. The WARNING message suggests using it. The CRITICAL message instructs immediate state save.
 
 ## Setup
 
-Both hooks are registered automatically during `npx @opengsd/gsd-core` installation — no manual steps are needed under normal circumstances. For hook configuration details, threshold overrides, and manual registration examples, see [Configuration](CONFIGURATION.md).
+Both hooks are registered automatically during `npx @golem15/msd-core` installation — no manual steps are needed under normal circumstances. For hook configuration details, threshold overrides, and manual registration examples, see [Configuration](CONFIGURATION.md).
 
-As a brief reference: the statusline hook registers as `statusLine` in `settings.json`; the context monitor (`gsd-context-monitor.js`) registers as a `PostToolUse` hook (or `AfterTool` for Antigravity CLI). Both entries use the absolute Node executable path that ran the installer. On Windows PowerShell, prefix quoted executable paths with `&`.
+As a brief reference: the statusline hook registers as `statusLine` in `settings.json`; the context monitor (`msd-context-monitor.js`) registers as a `PostToolUse` hook (or `AfterTool` for Antigravity CLI). Both entries use the absolute Node executable path that ran the installer. On Windows PowerShell, prefix quoted executable paths with `&`.
 
 ## Safety
 

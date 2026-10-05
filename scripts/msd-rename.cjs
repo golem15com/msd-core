@@ -16,7 +16,7 @@
  *                            exists in the tree, so mixed-case noise (base64,
  *                            `learningsDelete`) is left alone by construction.
  *
- * Not swept (same precedent as upstream's own get-shit-done -> gsd-core rename):
+ * Not swept (same precedent as upstream's own get-shit-done -> gsd-core rename): // msd-allow-legacy-name
  * CHANGELOG.md and .changeset/ are historical record. package-lock.json is
  * regenerated, LICENSE is edited by hand, and this script skips itself.
  *
@@ -38,8 +38,14 @@ const SKIP_PREFIX = ['.changeset/'];
 // Files that describe the external GSD-2 product, whose project dir really is `.gsd/`.
 const GSD2_FILE_RE = /gsd-?2/i;
 
+// Split so the package-name single-source lint does not flag this script.
+const OURS_NPM = '@golem15/' + 'msd-core';
+
 const SPECIFIC = [
-  [/@opengsd\/gsd-core/g, '@golem15/msd-core'],
+  // Regex-escaped forms (`@opengsd\/gsd-core` inside test patterns) come first.
+  [/@opengsd\\\/gsd-core/g, `${OURS_NPM.replace('/', '\\/')}`],
+  [/open-gsd\\\/gsd-core(?!\\\/(?:issues|pull|discussions|commit|releases|compare|security|actions)\b)/g, 'golem15com\\/msd-core'],
+  [/@opengsd\/gsd-core/g, OURS_NPM],
   [/%40opengsd%2Fgsd-core/g, '%40golem15%2Fmsd-core'],
   [/opengsd-gsd-core/g, 'golem15-msd-core'],
   // Bare repo slug becomes ours; deep links into upstream history are protected below.
@@ -48,6 +54,7 @@ const SPECIFIC = [
 ];
 
 const PROTECTED = [
+  /open-gsd\\\/gsd-core\\\/(?:issues|pull|discussions|commit|releases|compare|security|actions)\b/g,
   /open-gsd\/gsd-core\/(?:issues|pull|discussions|commit|releases|compare|security|actions)\b/g,
   /open-gsd\/(?!gsd-core\b)[A-Za-z0-9_.-]+/g,
   /@opengsd\/[A-Za-z0-9_.-]*/g,

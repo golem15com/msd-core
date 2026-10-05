@@ -7,8 +7,8 @@
  * `verify.cts:1992-2027`, plus the "0 missing 0 incomplete" (no diagnostic)
  * case and the `scope === SCOPE.UNREADABLE` silent case.
  *
- * Design: .gsd/phase/refactor-3309-health-diagnostic-rule-table/40-design.md
- * Test matrix: .gsd/phase/refactor-3309-health-diagnostic-rule-table/50-test-matrix.md
+ * Design: .msd/phase/refactor-3309-health-diagnostic-rule-table/40-design.md
+ * Test matrix: .msd/phase/refactor-3309-health-diagnostic-rule-table/50-test-matrix.md
  *
  * Fixture provenance (#2371): `checkAgentsInstalled` scans a REAL filesystem
  * agents directory, not `.planning/`. Per the design doc's Fixture
@@ -16,9 +16,9 @@
  *   - `createCompleteAgentsDir`/`withAgentsDirOverride` are copied verbatim
  *     from `tests/planning-snapshot.test.cjs`'s own `agentInstall field`
  *     describe block (Phase 11's own foundational batch already established
- *     this exact GSD_AGENTS_DIR-override technique for driving
+ *     this exact MSD_AGENTS_DIR-override technique for driving
  *     `buildPlanningSnapshot` against a controlled agents dir).
- *   - The manifest-driven "incomplete" fixture shape (a `gsd-file-manifest.json`
+ *   - The manifest-driven "incomplete" fixture shape (a `msd-file-manifest.json`
  *     alongside the agents dir, tracking a `.toml` key that is absent on disk
  *     for one agent) is copied from `tests/agent-install-check.test.cjs`'s
  *     "a partial manifest-backed local installation remains selected and
@@ -45,14 +45,14 @@ const path = require('node:path');
 
 const { createTempDir, cleanup } = require('../helpers.cjs');
 
-const planningSnapshotLib = require('../../gsd-core/bin/lib/planning-snapshot.cjs');
+const planningSnapshotLib = require('../../msd-core/bin/lib/planning-snapshot.cjs');
 const { buildPlanningSnapshot } = planningSnapshotLib;
-const { SCOPE } = require('../../gsd-core/bin/lib/planning-scope.cjs');
-const { PACKAGE_NAME } = require('../../gsd-core/bin/lib/package-identity.cjs');
-const { MODEL_PROFILES } = require('../../gsd-core/bin/lib/model-profiles.cjs');
+const { SCOPE } = require('../../msd-core/bin/lib/planning-scope.cjs');
+const { PACKAGE_NAME } = require('../../msd-core/bin/lib/package-identity.cjs');
+const { MODEL_PROFILES } = require('../../msd-core/bin/lib/model-profiles.cjs');
 const EXPECTED_AGENTS = Object.keys(MODEL_PROFILES);
 
-const { RULES } = require('../../gsd-core/bin/lib/health-diagnostic-rules/agent-install.cjs');
+const { RULES } = require('../../msd-core/bin/lib/health-diagnostic-rules/agent-install.cjs');
 const rule = RULES.find((r) => r.code === 'W010');
 
 // ─── Fixture helpers (copied verbatim from tests/planning-snapshot.test.cjs's
@@ -66,21 +66,21 @@ function createCompleteAgentsDir(agentsDir) {
 }
 
 function withAgentsDirOverride(t, agentsDir) {
-  const saved = process.env['GSD_AGENTS_DIR'];
-  process.env['GSD_AGENTS_DIR'] = agentsDir;
+  const saved = process.env['MSD_AGENTS_DIR'];
+  process.env['MSD_AGENTS_DIR'] = agentsDir;
   t.after(() => {
-    if (saved === undefined) delete process.env['GSD_AGENTS_DIR'];
-    else process.env['GSD_AGENTS_DIR'] = saved;
+    if (saved === undefined) delete process.env['MSD_AGENTS_DIR'];
+    else process.env['MSD_AGENTS_DIR'] = saved;
   });
 }
 
 // Manifest-driven "incomplete agent" fixture shape, copied from
 // tests/agent-install-check.test.cjs's partial-manifest tests (see module
 // header). `agentsDir`'s PARENT directory is where checkAgentsInstalled
-// resolves gsd-file-manifest.json from (readInstallManifest(dirname(agentsDir))).
+// resolves msd-file-manifest.json from (readInstallManifest(dirname(agentsDir))).
 function writeManifest(agentsDir, manifestFiles) {
   fs.writeFileSync(
-    path.join(path.dirname(agentsDir), 'gsd-file-manifest.json'),
+    path.join(path.dirname(agentsDir), 'msd-file-manifest.json'),
     JSON.stringify({ files: manifestFiles }),
   );
 }
@@ -94,7 +94,7 @@ describe('agent-install rule (W010)', () => {
   });
 
   test('0 missing 0 incomplete: all agents present — no diagnostic', (t) => {
-    const cwd = createTempDir('gsd-3309-w010-clean-');
+    const cwd = createTempDir('msd-3309-w010-clean-');
     t.after(() => cleanup(cwd));
     const agentsDir = path.join(cwd, 'agents-complete');
     createCompleteAgentsDir(agentsDir);
@@ -106,7 +106,7 @@ describe('agent-install rule (W010)', () => {
   });
 
   test('condition 1: zero agents installed at all (agents dir absent)', (t) => {
-    const cwd = createTempDir('gsd-3309-w010-zero-');
+    const cwd = createTempDir('msd-3309-w010-zero-');
     t.after(() => cleanup(cwd));
     const agentsDir = path.join(cwd, 'agents-absent');
     withAgentsDirOverride(t, agentsDir);
@@ -123,17 +123,17 @@ describe('agent-install rule (W010)', () => {
     assert.strictEqual(d.severity, 'warning');
     assert.strictEqual(
       d.message,
-      `No GSD agents found in ${agentsDir} — Task(subagent_type="gsd-*") will fall back to general-purpose`,
+      `No MSD agents found in ${agentsDir} — Task(subagent_type="msd-*") will fall back to general-purpose`,
     );
     assert.deepStrictEqual(d.remedy, {
       action: 'advise',
       risk: 'none',
-      args: { command: `Run the GSD installer: npx ${PACKAGE_NAME}@latest` },
+      args: { command: `Run the MSD installer: npx ${PACKAGE_NAME}@latest` },
     });
   });
 
   test('condition 2: some agents incomplete (missing generated file), zero fully missing', (t) => {
-    const cwd = createTempDir('gsd-3309-w010-incomplete-');
+    const cwd = createTempDir('msd-3309-w010-incomplete-');
     t.after(() => cleanup(cwd));
     const agentsDir = path.join(cwd, 'agents');
     fs.mkdirSync(agentsDir, { recursive: true });
@@ -165,12 +165,12 @@ describe('agent-install rule (W010)', () => {
     assert.deepStrictEqual(d.remedy, {
       action: 'advise',
       risk: 'none',
-      args: { command: `Re-run the GSD installer to complete the install: npx ${PACKAGE_NAME}@latest` },
+      args: { command: `Re-run the MSD installer to complete the install: npx ${PACKAGE_NAME}@latest` },
     });
   });
 
   test('condition 3: both missing AND incomplete agents present', (t) => {
-    const cwd = createTempDir('gsd-3309-w010-both-');
+    const cwd = createTempDir('msd-3309-w010-both-');
     t.after(() => cleanup(cwd));
     const agentsDir = path.join(cwd, 'agents');
     fs.mkdirSync(agentsDir, { recursive: true });
@@ -196,17 +196,17 @@ describe('agent-install rule (W010)', () => {
     assert.strictEqual(d.code, 'W010');
     assert.strictEqual(
       d.message,
-      `Missing 1 GSD agents: ${missingAgent}; incomplete agent installs (missing generated file): ${incompleteAgent} — affected workflows will fall back to general-purpose`,
+      `Missing 1 MSD agents: ${missingAgent}; incomplete agent installs (missing generated file): ${incompleteAgent} — affected workflows will fall back to general-purpose`,
     );
     assert.deepStrictEqual(d.remedy, {
       action: 'advise',
       risk: 'none',
-      args: { command: `Run the GSD installer: npx ${PACKAGE_NAME}@latest` },
+      args: { command: `Run the MSD installer: npx ${PACKAGE_NAME}@latest` },
     });
   });
 
   test('condition 4: agents missing only (no incomplete)', (t) => {
-    const cwd = createTempDir('gsd-3309-w010-missing-only-');
+    const cwd = createTempDir('msd-3309-w010-missing-only-');
     t.after(() => cleanup(cwd));
     const agentsDir = path.join(cwd, 'agents');
     fs.mkdirSync(agentsDir, { recursive: true });
@@ -229,12 +229,12 @@ describe('agent-install rule (W010)', () => {
     assert.strictEqual(d.code, 'W010');
     assert.strictEqual(
       d.message,
-      `Missing 1 GSD agents: ${missingAgent} — affected workflows will fall back to general-purpose`,
+      `Missing 1 MSD agents: ${missingAgent} — affected workflows will fall back to general-purpose`,
     );
     assert.deepStrictEqual(d.remedy, {
       action: 'advise',
       risk: 'none',
-      args: { command: `Run the GSD installer: npx ${PACKAGE_NAME}@latest` },
+      args: { command: `Run the MSD installer: npx ${PACKAGE_NAME}@latest` },
     });
   });
 

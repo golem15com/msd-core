@@ -136,7 +136,7 @@ describe('ci-rebase-check: fetch-retry loop resolves when git fetch succeeds', (
   test('script exits 0 when fetch succeeds (local bare remote, clean merge)', () => {
     // Set up: create a temp dir with a local git repo that has a `main` branch.
     // The script will fetch `origin main` from this local "remote".
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-431-ci-rebase-'));
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-431-ci-rebase-'));
     const remoteDir = path.join(tmpDir, 'remote.git');
     const workDir   = path.join(tmpDir, 'work');
 

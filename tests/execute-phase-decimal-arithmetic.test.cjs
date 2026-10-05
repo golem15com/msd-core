@@ -25,10 +25,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
-const EXECUTE_PHASE = path.join(__dirname, '..', 'gsd-core', 'workflows', 'execute-phase.md');
-const COMPLETION_RECONCILIATION = path.join(__dirname, '..', 'gsd-core', 'workflows',
+const EXECUTE_PHASE = path.join(__dirname, '..', 'msd-core', 'workflows', 'execute-phase.md');
+const COMPLETION_RECONCILIATION = path.join(__dirname, '..', 'msd-core', 'workflows',
   'execute-phase', 'steps', 'completion-reconciliation.md');
-const TDD_REF = path.join(__dirname, '..', 'gsd-core', 'references', 'tdd.md');
+const TDD_REF = path.join(__dirname, '..', 'msd-core', 'references', 'tdd.md');
 
 const TIMEOUT = 5000;
 

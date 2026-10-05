@@ -11,7 +11,7 @@ const path = require('path');
 const fc = require('fast-check');
 
 const AGENTS_DIR = path.join(__dirname, '..', 'agents');
-const REFS_DIR = path.join(__dirname, '..', 'gsd-core', 'references');
+const REFS_DIR = path.join(__dirname, '..', 'msd-core', 'references');
 const BOOTSTRAP_REF = 'agent-skills-bootstrap.md';
 const BOOTSTRAP_PATH = path.join(REFS_DIR, BOOTSTRAP_REF);
 
@@ -21,28 +21,28 @@ const BOOTSTRAP_PATH = path.join(REFS_DIR, BOOTSTRAP_REF);
 // this list and the set of agent files that carry the self-load bootstrap
 // (Generative-Fix-Divergence guard — CLAUDE.md "Generative Fix Divergence").
 const CONSUMER_AGENTS = [
-  'gsd-advisor-researcher',
-  'gsd-assumptions-analyzer',
-  'gsd-code-fixer',
-  'gsd-code-reviewer',
-  'gsd-codebase-mapper',
-  'gsd-debugger',
-  'gsd-doc-writer',
-  'gsd-eval-auditor',
-  'gsd-executor',
-  'gsd-integration-checker',
-  'gsd-nyquist-auditor',
-  'gsd-phase-researcher',
-  'gsd-plan-checker',
-  'gsd-planner',
-  'gsd-project-researcher',
-  'gsd-research-synthesizer',
-  'gsd-roadmapper',
-  'gsd-security-auditor',
-  'gsd-ui-auditor',
-  'gsd-ui-checker',
-  'gsd-ui-researcher',
-  'gsd-verifier',
+  'msd-advisor-researcher',
+  'msd-assumptions-analyzer',
+  'msd-code-fixer',
+  'msd-code-reviewer',
+  'msd-codebase-mapper',
+  'msd-debugger',
+  'msd-doc-writer',
+  'msd-eval-auditor',
+  'msd-executor',
+  'msd-integration-checker',
+  'msd-nyquist-auditor',
+  'msd-phase-researcher',
+  'msd-plan-checker',
+  'msd-planner',
+  'msd-project-researcher',
+  'msd-research-synthesizer',
+  'msd-roadmapper',
+  'msd-security-auditor',
+  'msd-ui-auditor',
+  'msd-ui-checker',
+  'msd-ui-researcher',
+  'msd-verifier',
 ];
 
 function readAgent(name) {
@@ -57,7 +57,7 @@ function allAgentFiles() {
 }
 
 describe('agent_skills self-load bootstrap', () => {
-  test('bootstrap reference file exists at gsd-core/references/', () => {
+  test('bootstrap reference file exists at msd-core/references/', () => {
     assert.ok(fs.existsSync(BOOTSTRAP_PATH), `missing bootstrap reference: ${BOOTSTRAP_PATH}`);
   });
 

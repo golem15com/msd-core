@@ -1,4 +1,4 @@
-﻿name = "gsd-archivist"
+﻿name = "msd-archivist"
 description = "Archives closed phase directories"
 model = "sonnet"
 developer_instructions = '''

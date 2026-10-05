@@ -1,6 +1,6 @@
-# Orquestração multi-agente no GSD Core
+# Orquestração multi-agente no MSD Core
 
-> **Explicação** — Este documento descreve *por que* o GSD Core foi projetado em torno da
+> **Explicação** — Este documento descreve *por que* o MSD Core foi projetado em torno da
 > orquestração multi-agente e *como as partes se encaixam*. Não é um guia
 > passo a passo. Para configuração, consulte
 > [Configurar perfis de modelo](../how-to/configure-model-profiles.md) e a
@@ -18,7 +18,7 @@ agente escreve o quinto arquivo em uma tarefa complexa, pode já ter esquecido
 a restrição declarada na primeira mensagem. Isso é às vezes chamado de *podridão
 de contexto* (*context rot*).
 
-O design multi-agente do GSD Core é uma resposta direta a esse problema. Em vez de
+O design multi-agente do MSD Core é uma resposta direta a esse problema. Em vez de
 um único agente de longa duração carregando toda a sessão, um orquestrador enxuto gera
 agentes especializados de curta duração, cada um com uma **janela de contexto fresca de 200 K tokens**
 e *somente os artefatos de que precisa* para realizar seu trabalho específico. O orquestrador
@@ -29,17 +29,17 @@ adequado, coleta o resultado e atualiza o estado compartilhado em `.planning/`.
 
 ## O padrão orquestrador → agente
 
-Todos os workflows em `gsd-core/workflows/` seguem a mesma estrutura:
+Todos os workflows em `msd-core/workflows/` seguem a mesma estrutura:
 
 ```text
 Orquestrador (arquivo .md de workflow)
     │
     ├── Carregar contexto
-    │   gsd-tools.cjs init <workflow> <phase>
+    │   msd-tools.cjs init <workflow> <phase>
     │   → JSON: informações do projeto, config, estado, detalhes da fase
     │
     ├── Resolver modelo
-    │   gsd-tools.cjs resolve-model <agent-name>
+    │   msd-tools.cjs resolve-model <agent-name>
     │   → opus | sonnet | haiku | inherit
     │
     ├── Gerar agente especializado (chamada Task/SubAgent)
@@ -51,7 +51,7 @@ Orquestrador (arquivo .md de workflow)
     ├── Coletar resultado
     │
     └── Atualizar estado
-        gsd-tools.cjs state update / state patch / state advance-plan
+        msd-tools.cjs state update / state patch / state advance-plan
 ```
 
 O orquestrador é deliberadamente enxuto. Ele não raciocina sobre o domínio,
@@ -61,19 +61,19 @@ que o contexto do orquestrador acumule ruído de domínio.
 
 ### O catálogo de agentes
 
-Os agentes do GSD Core se enquadram em categorias funcionais que mapeiam o
+Os agentes do MSD Core se enquadram em categorias funcionais que mapeiam o
 pipeline pesquisa → planejamento → execução → verificação:
 
 | Categoria | Agentes | Paralelismo típico |
 |---|---|---|
-| Pesquisadores | `gsd-project-researcher`, `gsd-phase-researcher`, `gsd-ui-researcher`, `gsd-advisor-researcher` | 4 em paralelo (stack, funcionalidades, arquitetura, armadilhas) |
-| Sintetizadores | `gsd-research-synthesizer` | Sequencial, após a conclusão dos pesquisadores |
-| Planejadores | `gsd-planner`, `gsd-roadmapper` | Sequencial |
-| Verificadores | `gsd-plan-checker`, `gsd-integration-checker`, `gsd-ui-checker`, `gsd-nyquist-auditor` | Sequencial, até 3 iterações de revisão |
-| Executores | `gsd-executor` | Paralelo dentro de uma onda, sequencial entre ondas |
-| Validadores | `gsd-verifier` | Sequencial, após a conclusão de todos os executores |
-| Mapeadores | `gsd-codebase-mapper` | 4 sub-sondas em paralelo |
-| Auditores | `gsd-ui-auditor`, `gsd-security-auditor` | Sequencial |
+| Pesquisadores | `msd-project-researcher`, `msd-phase-researcher`, `msd-ui-researcher`, `msd-advisor-researcher` | 4 em paralelo (stack, funcionalidades, arquitetura, armadilhas) |
+| Sintetizadores | `msd-research-synthesizer` | Sequencial, após a conclusão dos pesquisadores |
+| Planejadores | `msd-planner`, `msd-roadmapper` | Sequencial |
+| Verificadores | `msd-plan-checker`, `msd-integration-checker`, `msd-ui-checker`, `msd-nyquist-auditor` | Sequencial, até 3 iterações de revisão |
+| Executores | `msd-executor` | Paralelo dentro de uma onda, sequencial entre ondas |
+| Validadores | `msd-verifier` | Sequencial, após a conclusão de todos os executores |
+| Mapeadores | `msd-codebase-mapper` | 4 sub-sondas em paralelo |
+| Auditores | `msd-ui-auditor`, `msd-security-auditor` | Sequencial |
 
 Cada definição de agente (em `agents/*.md`) declara o acesso às ferramentas permitido,
 a finalidade e a cor para saída no terminal. Um agente que só precisa ler arquivos
@@ -87,7 +87,7 @@ Para o catálogo completo de 31 agentes, consulte [Inventário](../INVENTORY.md#
 
 ## Execução paralela baseada em ondas
 
-A expressão mais visível do design multi-agente é como o `/gsd-execute-phase`
+A expressão mais visível do design multi-agente é como o `/msd-execute-phase`
 lida com um conjunto de planos que podem depender uns dos outros.
 
 Antes de gerar qualquer executor, o orquestrador realiza uma **análise de ondas**:
@@ -173,7 +173,7 @@ de diluído pelo ruído de outros estágios do pipeline.
 
 **Higiene de contexto entre sessões.** Como todo o estado vive em
 `.planning/` como Markdown e JSON legíveis por humanos (não na janela de contexto
-de nenhum agente), os workflows do GSD sobrevivem a resets de contexto (`/clear`), trocas de
+de nenhum agente), os workflows do MSD sobrevivem a resets de contexto (`/clear`), trocas de
 abas e intervalos de vários dias. O próximo agente sempre começa a partir de artefatos
 persistidos e verificados, em vez de uma memória reconstruída de uma longa conversa.
 
@@ -186,7 +186,7 @@ A orquestração multi-agente não é gratuita.
 **Sobrecarga de coordenação.** Cada geração de agente é uma ida e volta: o orquestrador
 deve formatar um prompt, repassar o contexto, aguardar a conclusão do subagente
 (tipicamente 1–5 minutos) e então analisar o resultado. Um único agente capaz
-trabalhando em um contexto terminaria mais rápido para tarefas simples. O GSD mitiga
+trabalhando em um contexto terminaria mais rápido para tarefas simples. O MSD mitiga
 isso tornando o paralelismo o padrão sempre que as dependências permitirem — os
 quatro pesquisadores em um `plan-phase` executam simultaneamente, não sequencialmente.
 
@@ -199,7 +199,7 @@ expectativas.
 
 **Custo de costura de contexto.** Empacotar os artefatos certos para cada agente
 requer que o orquestrador gaste tokens montando e transmitindo payloads de contexto.
-Este é o custo do isolamento. O handler `gsd-tools.cjs init`
+Este é o custo do isolamento. O handler `msd-tools.cjs init`
 produz um payload JSON que equilibra completude com orçamento de tokens, aplicando
 ordenação favorável ao cache para que as partes estáveis do payload (definição do projeto,
 config) acertem o cache em invocações repetidas.

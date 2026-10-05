@@ -46,9 +46,9 @@ const { ExitError, runMain } = require('./lib/cli-exit.cjs');
 
 const ROOT = path.join(__dirname, '..');
 // Env overrides exist for the lint's own tests only (sandbox fixture dirs).
-const TESTS_DIR = process.env.GSD_LINT_REGRESSION_TESTS_DIR || path.join(ROOT, 'tests');
+const TESTS_DIR = process.env.MSD_LINT_REGRESSION_TESTS_DIR || path.join(ROOT, 'tests');
 const ALLOWLIST_PATH =
-  process.env.GSD_LINT_REGRESSION_ALLOWLIST ||
+  process.env.MSD_LINT_REGRESSION_ALLOWLIST ||
   path.join(__dirname, 'lint-regression-test-names.allowlist.json');
 
 const BUG_FILE_RE = /^(?:bug|fix|issue)-\d+.*\.test\.cjs$/;

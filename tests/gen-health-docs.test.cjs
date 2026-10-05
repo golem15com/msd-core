@@ -6,7 +6,7 @@
  * gap structurally").
  *
  * Every CLI-level test spawns the real generator (execFileSync) against a
- * temp copy of the shipped `gsd-core/workflows/health.md`, using the
+ * temp copy of the shipped `msd-core/workflows/health.md`, using the
  * generator's `--target <path>` override — never mutates the real committed
  * file. No fs monkeypatching is needed for these cases.
  */
@@ -34,8 +34,8 @@ const {
 
 const ROOT = path.resolve(__dirname, '..');
 const SCRIPT = path.join(ROOT, 'scripts', 'gen-health-docs.cjs');
-const SHIPPED_HEALTH_MD = path.join(ROOT, 'gsd-core', 'workflows', 'health.md');
-const COMPILED_MODULE_PATH = path.join(ROOT, 'gsd-core', 'bin', 'lib', 'health-diagnostic.cjs');
+const SHIPPED_HEALTH_MD = path.join(ROOT, 'msd-core', 'workflows', 'health.md');
+const COMPILED_MODULE_PATH = path.join(ROOT, 'msd-core', 'bin', 'lib', 'health-diagnostic.cjs');
 
 function loadRealRules() {
   // Real compiled RULES — build:lib is a pretest dependency for the whole
@@ -141,7 +141,7 @@ describe('gen-health-docs.cjs --check / --write (CLI, --target fixture)', () => 
     assert.match(r.stderr, /unknown flag/);
   });
 
-  test('the shipped gsd-core/workflows/health.md already passes --check against the real repo', () => {
+  test('the shipped msd-core/workflows/health.md already passes --check against the real repo', () => {
     const r = runGenHealthDocs(['--check']);
     assert.equal(r.code, 0, `the committed health.md must already be up to date; stderr: ${r.stderr}`);
   });

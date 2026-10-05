@@ -2,7 +2,7 @@
 
 // allow-test-rule: source-text-is-the-product (see #2933) — this file asserts on the
 // literal bytes of EMITTED install artifacts (the deployed contract for the
-// #2933 propagation proof: a leaked `gsd:section` marker byte, or a dropped
+// #2933 propagation proof: a leaked `msd:section` marker byte, or a dropped
 // fragment edit, ships to every user). Mirrors
 // tests/workflow-fragments-emission.install.test.cjs's own annotation — the
 // ESLint no-source-grep rule only fires on readFileSync of a SOURCE
@@ -18,7 +18,7 @@
  * regen:derived` propagates a single-fragment edit to every emitted
  * per-runtime artifact, with NO second source surface requiring an edit (no
  * stub frontmatter, no reference fragment, no docs/ ripple). See
- * `.gsd/phase/chore-2933-regen-derived-propagation/40-design.md` and
+ * `.msd/phase/chore-2933-regen-derived-propagation/40-design.md` and
  * `50-test-matrix.md` for the full risk analysis this file discharges.
  *
  * ── Two overlay modes, and why most rows still use `--check` ───────────────
@@ -162,7 +162,7 @@ const CONTENT_EDIT_INSENSITIVE_CHECKS = Object.freeze({
   'scripts/gen-inventory-manifest.cjs': (
     'buildManifest() derives every family entry from fs.readdirSync() FILENAMES filtered by a ' +
     'regex on the name — it never reads file CONTENT. Verified empirically: appending a marker ' +
-    'comment to an existing tracked module\'s content (gsd-core/bin/lib/milestone.cjs, in the ' +
+    'comment to an existing tracked module\'s content (msd-core/bin/lib/milestone.cjs, in the ' +
     '"cli_modules" family) and running --check still reports "up to date" (exit 0). A ' +
     'content-only override can never drive THIS generator\'s OWN --check red; only adding/removing ' +
     'a whole file would, and buildOverlayRepo cannot graft or remove paths. Row 21\'s real-regen ' +
@@ -182,12 +182,12 @@ const RUNTIMES = Object.keys(RUNTIME_META);
 // rather than hardcoding a runtime count, so this file is correct
 // regardless of which number is the "real" one.
 
-const PILOT_WORKFLOW_REL = path.join('gsd-core', 'workflows', 'execute-phase.md');
-const PILOT_WORKFLOW_REL_POSIX = 'gsd-core/workflows/execute-phase.md';
+const PILOT_WORKFLOW_REL = path.join('msd-core', 'workflows', 'execute-phase.md');
+const PILOT_WORKFLOW_REL_POSIX = 'msd-core/workflows/execute-phase.md';
 const PILOT_WORKFLOW_PATH = path.join(REPO_ROOT, PILOT_WORKFLOW_REL);
 
-const PILOT_STEP_REL = path.join('gsd-core', 'workflows', 'execute-phase', 'steps', 'partial-wave.md');
-const PILOT_STEP_REL_POSIX = 'gsd-core/workflows/execute-phase/steps/partial-wave.md';
+const PILOT_STEP_REL = path.join('msd-core', 'workflows', 'execute-phase', 'steps', 'partial-wave.md');
+const PILOT_STEP_REL_POSIX = 'msd-core/workflows/execute-phase/steps/partial-wave.md';
 const PILOT_STEP_PATH = path.join(REPO_ROOT, PILOT_STEP_REL);
 
 // LF-normalized at the read boundary (helpers.cjs's readFileNormalized):
@@ -198,7 +198,7 @@ const PILOT_STEP_PATH = path.join(REPO_ROOT, PILOT_STEP_REL);
 const ORIGINAL_STEP_CONTENT = readFileNormalized(PILOT_STEP_PATH);
 const ORIGINAL_WORKFLOW_CONTENT = readFileNormalized(PILOT_WORKFLOW_PATH);
 
-const FRAGMENT_SENTINEL = 'GSD-2933-FRAGMENT-EDIT-SENTINEL-4c1a9f';
+const FRAGMENT_SENTINEL = 'MSD-2933-FRAGMENT-EDIT-SENTINEL-4c1a9f';
 
 /**
  * Bounds `runOverlayCheck`/`runOverlayGenerate` — a single overlay
@@ -243,7 +243,7 @@ const REGEN_DERIVED_TIMEOUT_MS = 900000;
  * builder itself.
  */
 function installOverlay(overlayRoot, runtime, extraArgs = []) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), `gsd-2933-dest-${runtime}-`));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), `msd-2933-dest-${runtime}-`));
   const installScript = path.join(overlayRoot, 'bin', 'install.js');
   const args = [
     '--preserve-symlinks',
@@ -279,7 +279,7 @@ function installOverlay(overlayRoot, runtime, extraArgs = []) {
  * `workflow-fragments-emission.install.test.cjs`'s `spawnGlobalInstall`.
  */
 function installOverlayExpectingFailure(overlayRoot, runtime, extraArgs = []) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), `gsd-2933-dest-${runtime}-`));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), `msd-2933-dest-${runtime}-`));
   const installScript = path.join(overlayRoot, 'bin', 'install.js');
   const args = [
     '--preserve-symlinks',
@@ -344,9 +344,9 @@ function runOverlayGenerate(overlayRoot, scriptRelPath) {
  * `regenDerivedPropagatesSingleFragmentEditWithNoSecondSourceSurface` (row
  * 21) build their comparisons on, so "source surface" means the same thing
  * — a version-controlled file — in both places. Untracked runner/build
- * state (the gsd-test reporter's `test-events.jsonl`, written into the repo
+ * state (the msd-test reporter's `test-events.jsonl`, written into the repo
  * working directory mid-run; `npm run build` output under
- * `gsd-core/bin/lib/*.cjs`; `.tsbuildinfo`) is invisible to any comparison
+ * `msd-core/bin/lib/*.cjs`; `.tsbuildinfo`) is invisible to any comparison
  * built on this set BY CONSTRUCTION, never via an ad-hoc denylist.
  *
  * The remote runner executes this suite inside a container where the repo
@@ -370,7 +370,7 @@ function trackedFileSet(repoRoot) {
  * content differs (or that exist on only one side). "Source surface" means
  * version-controlled files, so the comparison is restricted to
  * `trackedFileSet`'s output rather than a whole-tree `readdirSync` walk: an
- * untracked runner/build artifact (e.g. the gsd-test reporter's
+ * untracked runner/build artifact (e.g. the msd-test reporter's
  * `test-events.jsonl`, written into REPO_ROOT's working directory while the
  * suite executes) is not a second source surface, and letting a whole-tree
  * walk see it makes this assertion depend on execution timing — exactly the
@@ -415,7 +415,7 @@ test('propagatesSingleFragmentEditToAllRuntimeArtifacts', (t) => {
     assert.ok(fs.existsSync(emittedPath), `${runtime}: emitted steps/partial-wave.md is missing`);
     // Presence, not whole-file identity: partial-wave.md's runtime-launcher
     // snippet embeds `.claude`-prefixed path tokens (e.g.
-    // `${_GSD_RUNTIME_ROOT}/.claude/...`) that the installer's generic
+    // `${_MSD_RUNTIME_ROOT}/.claude/...`) that the installer's generic
     // per-runtime path-prefix rewrite legitimately replaces on EVERY
     // runtime, including claude itself (see row 20's
     // rewritesRuntimePathTokensInEmittedFragment, which locks that behavior
@@ -453,9 +453,9 @@ test('emitsNoSectionMarkerBytesInAnyRuntimeArtifact', (t) => {
     assert.ok(fs.existsSync(workflowPath), `${runtime}: emitted execute-phase.md is missing`);
     const emittedWorkflow = fs.readFileSync(workflowPath, 'utf8');
     assert.equal(
-      emittedWorkflow.includes('gsd:section'),
+      emittedWorkflow.includes('msd:section'),
       false,
-      `${runtime}: emitted execute-phase.md still contains a gsd:section marker token (composition did not run)`,
+      `${runtime}: emitted execute-phase.md still contains a msd:section marker token (composition did not run)`,
     );
     cleanup(install.root);
   }
@@ -485,7 +485,7 @@ test('assertsEveryRuntimeEmittedTheFragmentArtifact', (t) => {
   assert.deepEqual(
     Array.from(actual).sort(),
     Array.from(expected).sort(),
-    'every runtime in RUNTIME_META must have emitted gsd-core/workflows/execute-phase/steps/partial-wave.md — ' +
+    'every runtime in RUNTIME_META must have emitted msd-core/workflows/execute-phase/steps/partial-wave.md — ' +
       'a missing runtime must fail loudly here, never be silently skipped',
   );
 });
@@ -517,7 +517,7 @@ test('bodyEditRequiresNoSectionManifestRegeneration', (t) => {
 // `buildOverlayRepo` bug that silently perturbs a file beyond its override
 // map, which would corrupt every other row's overlay too), but it can never
 // fail because a second SOURCE surface (a stub frontmatter, the workflow
-// .md, docs/, gsd-core/references/) needed a maintainer edit — every one of
+// .md, docs/, msd-core/references/) needed a maintainer edit — every one of
 // those paths is hard-linked, not diffed against anything independent.
 //
 // The REAL P2 evidence that a body-only edit needs no second source surface
@@ -626,8 +626,8 @@ test('regenDerivedCheckCoverageDisclosureIsPinned', () => {
 
 // ─── Row 7 (negative control) ───────────────────────────────────────────────
 
-const PARTIAL_WAVE_MARKER_COMMITTED = '<!-- gsd:section id="partial-wave" when="flag:--wave" -->';
-const PARTIAL_WAVE_MARKER_DRIFTED = '<!-- gsd:section id="partial-wave" when="always" -->';
+const PARTIAL_WAVE_MARKER_COMMITTED = '<!-- msd:section id="partial-wave" when="flag:--wave" -->';
+const PARTIAL_WAVE_MARKER_DRIFTED = '<!-- msd:section id="partial-wave" when="always" -->';
 
 test('structuralEditDrivesSectionManifestCheckRed', (t) => {
   // Going RED via a MISSING step file would only prove --check can exit
@@ -705,12 +705,12 @@ test('structuralEditDrivesSectionManifestCheckRed', (t) => {
 test('registryCheckGoesRedOnEosRegistryContentDrift', (t) => {
   const eosPath = path.join(REPO_ROOT, 'docs', 'registries', 'eos.json');
   const originalEos = readFileNormalized(eosPath);
-  const driftMarker = '"name": "GSD Cursor Model Profiles"';
+  const driftMarker = '"name": "MSD Cursor Model Profiles"';
   assert.ok(
     originalEos.includes(driftMarker),
     'sanity: docs/registries/eos.json must still carry the exact entry this test edits',
   );
-  const editedEos = originalEos.replace(driftMarker, '"name": "GSD Cursor Model Profiles EDITED-2933-PROBE"');
+  const editedEos = originalEos.replace(driftMarker, '"name": "MSD Cursor Model Profiles EDITED-2933-PROBE"');
   const overlay = buildOverlayRepo({ 'docs/registries/eos.json': editedEos });
   t.after(() => cleanup(overlay));
 
@@ -757,28 +757,28 @@ test('adrIndexCheckGoesRedOnAdrTitleContentDrift', (t) => {
 // ─── Row 10 (negative control — gen-capability-matrix.cjs) ─────────────────
 
 // Drives drift via an override-only edit to the EXISTING (committed)
-// gsd-core/bin/lib/capability-registry.cjs: flips one capability's declared
-// `engines.gsd` range, which is rendered verbatim into a capability-matrix.md
+// msd-core/bin/lib/capability-registry.cjs: flips one capability's declared
+// `engines.msd` range, which is rendered verbatim into a capability-matrix.md
 // column (fmtEngines). No other row exercises this generator's --check yet
 // this file's overall claim depends on it (regen:derived calls it directly),
 // so the control needs the exact same override-only lever.
 test('capabilityMatrixCheckGoesRedOnEnginesContentDrift', (t) => {
-  const capRegistryPath = path.join(REPO_ROOT, 'gsd-core', 'bin', 'lib', 'capability-registry.cjs');
+  const capRegistryPath = path.join(REPO_ROOT, 'msd-core', 'bin', 'lib', 'capability-registry.cjs');
   const originalRegistry = readFileNormalized(capRegistryPath);
-  const driftMarker = '"gsd": ">=1.6.0"';
+  const driftMarker = '"msd": ">=1.6.0"';
   assert.ok(
     originalRegistry.includes(driftMarker),
     'sanity: capability-registry.cjs must still carry the exact engines range this test edits',
   );
-  const editedRegistry = originalRegistry.replace(driftMarker, '"gsd": ">=1.7.0"');
-  const overlay = buildOverlayRepo({ 'gsd-core/bin/lib/capability-registry.cjs': editedRegistry });
+  const editedRegistry = originalRegistry.replace(driftMarker, '"msd": ">=1.7.0"');
+  const overlay = buildOverlayRepo({ 'msd-core/bin/lib/capability-registry.cjs': editedRegistry });
   t.after(() => cleanup(overlay));
 
   const check = runOverlayCheck(overlay, 'scripts/gen-capability-matrix.cjs');
   assert.notEqual(
     check.status,
     0,
-    `drifting a capability's engines.gsd range must drive gen-capability-matrix --check RED, got exit 0\nstdout: ${check.stdout}`,
+    `drifting a capability's engines.msd range must drive gen-capability-matrix --check RED, got exit 0\nstdout: ${check.stdout}`,
   );
   // gen-capability-matrix.cjs exports no typed reason enum / --json mode
   // (verified by reading the script) — asserting the exit code is the
@@ -858,7 +858,7 @@ test('contextIndexCheckGoesRedOnContextMdContentDrift', (t) => {
 
 test('detectsNeuteredComposerViaLeakedMarkerBytes', (t) => {
   const overlay = buildOverlayRepo({
-    'gsd-core/bin/lib/workflow-fragments.cjs': 'module.exports = { composeWorkflow: (c) => c };\n',
+    'msd-core/bin/lib/workflow-fragments.cjs': 'module.exports = { composeWorkflow: (c) => c };\n',
   });
   t.after(() => cleanup(overlay));
 
@@ -869,7 +869,7 @@ test('detectsNeuteredComposerViaLeakedMarkerBytes', (t) => {
   assert.ok(fs.existsSync(workflowPath), 'identity-stub install is missing execute-phase.md');
   const emittedWorkflow = fs.readFileSync(workflowPath, 'utf8');
   assert.equal(
-    emittedWorkflow.includes('gsd:section'),
+    emittedWorkflow.includes('msd:section'),
     true,
     'anti-vacuity control: with the composer neutered to identity, marker bytes must LEAK into the emitted ' +
       'workflow — proving emitsNoSectionMarkerBytesInAnyRuntimeArtifact (row 2) is CAPABLE of catching a ' +
@@ -895,7 +895,7 @@ test('handlesEmptyFragmentFile', (t) => {
   );
   const workflowPath = path.join(install.configDir, PILOT_WORKFLOW_REL);
   assert.equal(
-    fs.readFileSync(workflowPath, 'utf8').includes('gsd:section'),
+    fs.readFileSync(workflowPath, 'utf8').includes('msd:section'),
     false,
     'an empty fragment file must not perturb the pointer workflow composition or leak a marker',
   );
@@ -925,22 +925,22 @@ test('preservesCrlfFragmentBodyThroughEmission', (t) => {
 
 // ─── Row 16a/16b (corrected — a WRONG DESIGN ASSUMPTION caught by the remote
 // runner, not a flake: `copyWithPathReplacement`'s scoping guard at
-// `bin/install.js:7699` (`/(?:^|\/)gsd-core\/workflows\//`) is a
+// `bin/install.js:7699` (`/(?:^|\/)msd-core\/workflows\//`) is a
 // path-SEGMENT match on the recursive-descent `srcPath`, so it matches
-// `gsd-core/workflows/execute-phase/steps/partial-wave.md` exactly like it
+// `msd-core/workflows/execute-phase/steps/partial-wave.md` exactly like it
 // matches the parent workflow. `steps/*.md` fragment files ARE
 // marker-parsed and composed — the original single row here
 // (`doesNotMisparseMarkerShapedTextInsideAFragmentFile`) asserted the
 // opposite ("never marker-parsed") and failed identically on
 // linux-node22/linux-node24 with `TypeError: workflow-fragments: unclosed
-// gsd:section marker "rogue-should-not-parse"`. Replaced with the true,
+// msd:section marker "rogue-should-not-parse"`. Replaced with the true,
 // verified behavior, split per input class: a malformed marker in a
 // fragment file fails the install loudly (16a), and a well-formed marker
 // pair in a fragment file composes exactly like it would in a parent
 // workflow (16b). ─────────────────────────────────────────────────────────
 
 test('malformedMarkerInFragmentFileFailsInstallWithoutPartialEmit', (t) => {
-  const malformedMarkerLine = '<!-- gsd:section id="rogue-should-not-parse" when="always" -->';
+  const malformedMarkerLine = '<!-- msd:section id="rogue-should-not-parse" when="always" -->';
   const editedStep = ORIGINAL_STEP_CONTENT + malformedMarkerLine + '\n';
   const overlay = buildOverlayRepo({ [PILOT_STEP_REL_POSIX]: editedStep });
   t.after(() => cleanup(overlay));
@@ -970,10 +970,10 @@ test('malformedMarkerInFragmentFileFailsInstallWithoutPartialEmit', (t) => {
 });
 
 test('composesWellFormedMarkersInsideAFragmentFile', (t) => {
-  const wellFormedSentinel = 'GSD-2933-FRAGMENT-WELLFORMED-MARKER-SENTINEL';
+  const wellFormedSentinel = 'MSD-2933-FRAGMENT-WELLFORMED-MARKER-SENTINEL';
   const editedStep =
     ORIGINAL_STEP_CONTENT +
-    `<!-- gsd:section id="rogue-should-compose" when="always" -->\n${wellFormedSentinel}\n<!-- /gsd:section -->\n`;
+    `<!-- msd:section id="rogue-should-compose" when="always" -->\n${wellFormedSentinel}\n<!-- /msd:section -->\n`;
   const overlay = buildOverlayRepo({ [PILOT_STEP_REL_POSIX]: editedStep });
   t.after(() => cleanup(overlay));
 
@@ -991,12 +991,12 @@ test('composesWellFormedMarkersInsideAFragmentFile', (t) => {
   // workflow does, not merely receiving a verbatim copy.
   assert.ok(
     emitted.includes(wellFormedSentinel),
-    'a well-formed gsd:section pair inside a steps/ fragment file must still emit its wrapped body',
+    'a well-formed msd:section pair inside a steps/ fragment file must still emit its wrapped body',
   );
   assert.equal(
-    emitted.includes('gsd:section'),
+    emitted.includes('msd:section'),
     false,
-    'a well-formed gsd:section pair inside a steps/ fragment file must be stripped, proving the fragment ' +
+    'a well-formed msd:section pair inside a steps/ fragment file must be stripped, proving the fragment ' +
       'was actually composed rather than copied verbatim',
   );
 });
@@ -1004,7 +1004,7 @@ test('composesWellFormedMarkersInsideAFragmentFile', (t) => {
 // ─── Row 17 (hostile: shell metacharacters) ─────────────────────────────────
 
 test('doesNotInterpolateShellMetacharactersFromFragmentContent', (t) => {
-  const shellSentinel = 'GSD-2933-SHELL-SENTINEL; $(echo pwned) `id` | rm -rf /nonexistent && echo done';
+  const shellSentinel = 'MSD-2933-SHELL-SENTINEL; $(echo pwned) `id` | rm -rf /nonexistent && echo done';
   const editedStep = ORIGINAL_STEP_CONTENT + shellSentinel + '\n';
   const overlay = buildOverlayRepo({ [PILOT_STEP_REL_POSIX]: editedStep });
   t.after(() => cleanup(overlay));
@@ -1027,7 +1027,7 @@ test('doesNotInterpolateShellMetacharactersFromFragmentContent', (t) => {
 // ─── Row 18 (hostile: unicode + long, every runtime) ────────────────────────
 
 test('preservesUnicodeAndLongFragmentContent', (t) => {
-  const unicodeSentinel = `GSD-2933-UNICODE-日本語-🎉🔥Ω→∞-${'x'.repeat(4000)}`;
+  const unicodeSentinel = `MSD-2933-UNICODE-日本語-🎉🔥Ω→∞-${'x'.repeat(4000)}`;
   const editedStep = ORIGINAL_STEP_CONTENT + unicodeSentinel + '\n';
   const overlay = buildOverlayRepo({ [PILOT_STEP_REL_POSIX]: editedStep });
   t.after(() => cleanup(overlay));
@@ -1051,8 +1051,8 @@ test('preservesUnicodeAndLongFragmentContent', (t) => {
 // ─── Row 19 (independence: two overlays, same run) ──────────────────────────
 
 test('overlaysDoNotContaminateEachOther', (t) => {
-  const sentinelA = 'GSD-2933-OVERLAY-A-SENTINEL';
-  const sentinelB = 'GSD-2933-OVERLAY-B-SENTINEL';
+  const sentinelA = 'MSD-2933-OVERLAY-A-SENTINEL';
+  const sentinelB = 'MSD-2933-OVERLAY-B-SENTINEL';
   const overlayA = buildOverlayRepo({ [PILOT_STEP_REL_POSIX]: ORIGINAL_STEP_CONTENT + sentinelA + '\n' });
   t.after(() => cleanup(overlayA));
   const overlayB = buildOverlayRepo({ [PILOT_STEP_REL_POSIX]: ORIGINAL_STEP_CONTENT + sentinelB + '\n' });
@@ -1076,7 +1076,7 @@ test('overlaysDoNotContaminateEachOther', (t) => {
 
 // The installer's generic content rewrite substitutes the bare runtime name
 // as a `.{runtime}` path-segment token wherever a `.claude`-prefixed token
-// (e.g. `${_GSD_RUNTIME_ROOT}/.claude/...`) appears in emitted content —
+// (e.g. `${_MSD_RUNTIME_ROOT}/.claude/...`) appears in emitted content —
 // verified empirically (real spawned installs, not this checkout's own
 // claim). This is NOT derivable from RUNTIME_META: RUNTIME_META's own
 // `globalSuffix` for windsurf is `.codeium/windsurf`, not `.windsurf` — a
@@ -1096,7 +1096,7 @@ test('rewritesRuntimePathTokensInEmittedFragment', (t) => {
   t.after(() => cleanup(overlay));
 
   assert.ok(
-    ORIGINAL_STEP_CONTENT.includes('${_GSD_RUNTIME_ROOT}/.claude/'),
+    ORIGINAL_STEP_CONTENT.includes('${_MSD_RUNTIME_ROOT}/.claude/'),
     'sanity: partial-wave.md must still carry the unrewritten claude-specific token this test checks was replaced',
   );
 
@@ -1122,7 +1122,7 @@ test('rewritesRuntimePathTokensInEmittedFragment', (t) => {
         'proves per-runtime emission actually ran (epic #1671 Phase 4), not a uniform copy',
     );
     assert.equal(
-      emitted.includes('${_GSD_RUNTIME_ROOT}/.claude/'),
+      emitted.includes('${_MSD_RUNTIME_ROOT}/.claude/'),
       false,
       `${runtime}: emitted fragment must not retain the unrewritten claude-specific token form`,
     );
@@ -1148,7 +1148,7 @@ test('rewritesRuntimePathTokensInEmittedFragment', (t) => {
  * Primary resolution is `$npm_execpath` — npm sets this in the environment
  * of every process IT spawns, including this repo's own `"test": "node
  * scripts/run-tests.cjs"` (CONTRIBUTING.md's sanctioned `npm test`
- * entrypoint, which is how `gsd-test` runs this suite), and
+ * entrypoint, which is how `msd-test` runs this suite), and
  * `scripts/run-tests.cjs` spawns each test file's `node --test` process
  * inheriting `process.env` — so `$npm_execpath` reaches this file exactly
  * pointing at the invoking npm's own `npm-cli.js`. The two path-shaped
@@ -1251,16 +1251,16 @@ test('regenDerivedPropagatesSingleFragmentEditWithNoSecondSourceSurface', {
   // the shared `trackedFileSet` helper (also used by `diffOverlayFromRepoRoot`
   // in row 5 — one implementation, not two divergent copies).
   // `npm run build` (a regen:derived constituent) emits gitignored artifacts
-  // under `gsd-core/bin/lib/*.cjs` and `*.tsbuildinfo` — expected to appear
+  // under `msd-core/bin/lib/*.cjs` and `*.tsbuildinfo` — expected to appear
   // or differ on every run regardless of which fragment was edited (see
   // EXCLUDED_PREFIXES in tests/helpers/install-shared.cjs, which excludes
-  // `gsd-core/bin/lib/` from parity comparisons for the identical reason:
+  // `msd-core/bin/lib/` from parity comparisons for the identical reason:
   // build output is not a second SOURCE surface, it's a build artifact that
   // is untracked and reproduced from source on every build). Restricting the
   // diff to `git ls-files`'s own output is what keeps this row honest: it
   // can only ever flag a genuine second-source-surface ripple, never normal
   // build byproducts (or other untracked runner state, such as the
-  // gsd-test reporter's `test-events.jsonl`).
+  // msd-test reporter's `test-events.jsonl`).
   const trackedPaths = trackedFileSet(REPO_ROOT);
 
   const differingTrackedPaths = [];
@@ -1322,7 +1322,7 @@ test('regenDerivedPropagatesSingleFragmentEditWithNoSecondSourceSurface', {
 
 describe('#3271: an overlay source that vanishes mid-walk', () => {
   test('a leaf whose source is GONE is skipped, not fatal', () => {
-    const dir = createTempDir('gsd-3271-vanish-');
+    const dir = createTempDir('msd-3271-vanish-');
     try {
       const missing = path.join(dir, 'never-existed.js');
       let attempts = 0;
@@ -1343,9 +1343,9 @@ describe('#3271: an overlay source that vanishes mid-walk', () => {
     // The real shape: scripts/build-hooks.js unlinks and renames, so the name is
     // briefly absent and then live again. The first attempt sees ENOENT; by the
     // time we re-examine, the successor is in place.
-    const dir = createTempDir('gsd-3271-replace-');
+    const dir = createTempDir('msd-3271-replace-');
     try {
-      const src = path.join(dir, 'gsd-config-reload.js');
+      const src = path.join(dir, 'msd-config-reload.js');
       fs.writeFileSync(src, 'module.exports = 1;\n');
       let attempts = 0;
       const placed = placeVanishableLeaf(src, () => {
@@ -1364,7 +1364,7 @@ describe('#3271: an overlay source that vanishes mid-walk', () => {
   });
 
   test('a non-ENOENT failure still propagates', () => {
-    const dir = createTempDir('gsd-3271-eacces-');
+    const dir = createTempDir('msd-3271-eacces-');
     try {
       assert.throws(
         () => placeVanishableLeaf(dir, () => {
@@ -1384,7 +1384,7 @@ describe('#3271: an overlay source that vanishes mid-walk', () => {
     // Monkeypatch fs.linkSync to fail ENOENT exactly once, then restore in a
     // finally. Mode-bit tricks are not used on purpose: root bypasses 0o000, so
     // such a test passes with zero coverage under root Docker/CI.
-    const dir = createTempDir('gsd-3271-link-');
+    const dir = createTempDir('msd-3271-link-');
     const realLinkSync = fs.linkSync;
     try {
       const src = path.join(dir, 'src.js');

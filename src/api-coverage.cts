@@ -52,7 +52,7 @@
  *   DEFAULT_API_COVERAGE_TERMS
  *
  * CLI (ADR-3889 Phase 3, #3907):
- *   echo "$SCOPE" | node gsd-core/bin/lib/api-coverage.cjs [--json]
+ *   echo "$SCOPE" | node msd-core/bin/lib/api-coverage.cjs [--json]
  *     exit 0 = integration detected, 1 = none (real input, examined, no signal),
  *     NO_INPUT (registry, src/cli-exit.cts) = stdin empty/whitespace-only,
  *     UNAVAILABLE (registry) = stdin read failed

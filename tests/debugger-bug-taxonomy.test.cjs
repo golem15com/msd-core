@@ -12,9 +12,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = process.cwd();
-const AGENT = path.join(ROOT, 'agents/gsd-debugger.md');
-const REFERENCE = path.join(ROOT, 'gsd-core/references/debugger-bug-taxonomy.md');
-const DEBUG_TEMPLATE = path.join(ROOT, 'gsd-core/templates/DEBUG.md');
+const AGENT = path.join(ROOT, 'agents/msd-debugger.md');
+const REFERENCE = path.join(ROOT, 'msd-core/references/debugger-bug-taxonomy.md');
+const DEBUG_TEMPLATE = path.join(ROOT, 'msd-core/templates/DEBUG.md');
 
 // The documented routing table, as a specification. The Tier-1 source-text
 // contract tests below carry the real enforcement that the reference's table
@@ -37,15 +37,15 @@ const ROUTING = {
 
 describe('bug-taxonomy classification + strategy routing (#1961, epic #1957 Phase 2B)', () => {
   describe('reference extract exists and is wired in', () => {
-    test('gsd-core/references/debugger-bug-taxonomy.md exists', () => {
+    test('msd-core/references/debugger-bug-taxonomy.md exists', () => {
       assert.ok(fs.existsSync(REFERENCE), 'debugger-bug-taxonomy.md reference must exist');
     });
 
-    test('gsd-debugger.md @-includes the bug-taxonomy reference', () => {
+    test('msd-debugger.md @-includes the bug-taxonomy reference', () => {
       const content = fs.readFileSync(AGENT, 'utf8');
       assert.ok(
-        content.includes('@~/.claude/gsd-core/references/debugger-bug-taxonomy.md'),
-        'gsd-debugger.md must @-include the bug-taxonomy reference (from Phase 1.75 or the technique-selection table)'
+        content.includes('@~/.claude/msd-core/references/debugger-bug-taxonomy.md'),
+        'msd-debugger.md must @-include the bug-taxonomy reference (from Phase 1.75 or the technique-selection table)'
       );
     });
   });

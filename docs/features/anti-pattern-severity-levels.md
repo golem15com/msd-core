@@ -4,7 +4,7 @@ title: Anti-Pattern Severity Levels
 group: v1.32 Features
 ---
 
-**Part of:** `/gsd-resume-work`
+**Part of:** `/msd-resume-work`
 
 **Purpose:** Mandatory understanding checks at resume with severity-based anti-pattern enforcement.
 

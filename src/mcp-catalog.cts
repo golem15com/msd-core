@@ -1,20 +1,20 @@
 /**
  * MCP served catalog — Phase B, issue #3072 (ADR-1671 epic #1671).
- * Design: `.gsd/phase/feat-3072-mcp-served-catalog/40-design.md`.
+ * Design: `.msd/phase/feat-3072-mcp-served-catalog/40-design.md`.
  *
- * Serves GSD's content tree as MCP **resources** (`gsd-core/workflows/*.md`,
- * `gsd-core/references/*.md`) and the 71 `commands/gsd/*.md` files as MCP
+ * Serves MSD's content tree as MCP **resources** (`msd-core/workflows/*.md`,
+ * `msd-core/references/*.md`) and the 71 `commands/msd/*.md` files as MCP
  * **prompts**, through the SAME composition rule the installer applies
  * (`bin/install.js`'s `copyWithPathReplacement`) — additive to the file-copy
  * floor, which stays untouched (ADR-1671 Decision 6).
  *
  * ## The two findings that shape this module's shape (40-design.md)
  *
- * **F1 — composition is scoped to `gsd-core/workflows/`, and that scoping is
+ * **F1 — composition is scoped to `msd-core/workflows/`, and that scoping is
  * load-bearing.** `bin/install.js` runs `composeWorkflow` (from
  * `workflow-fragments.cts`) only when the normalized source path matches
- * `(?:^|\/)gsd-core\/workflows\//`. A reference/command doc that merely
- * *documents* `<!-- gsd:section -->` marker syntax with an unfenced example
+ * `(?:^|\/)msd-core\/workflows\//`. A reference/command doc that merely
+ * *documents* `<!-- msd:section -->` marker syntax with an unfenced example
  * would otherwise be mis-parsed as a real marker and have that line lossily
  * dropped. {@link shouldCompose} is the ONE exported predicate both this
  * module and `bin/install.js` call — never a second, hand-duplicated regex
@@ -65,13 +65,13 @@
  * watching, no invalidation, no subscriptions; see design "Known limits").
  *
  * ADR-457 build-at-publish: compiled by tsc to
- * gsd-core/bin/lib/mcp-catalog.cjs (gitignored).
+ * msd-core/bin/lib/mcp-catalog.cjs (gitignored).
  *
  * ## Directory-walk fail-open/fail-closed split (buildCatalog)
  *
- * The three catalog roots (`gsd-core/workflows/`, `gsd-core/references/`,
- * `commands/gsd/`) are each reached through exactly ONE "speculative" probe —
- * `readDir(root/gsd-core)` and `readDir(root/commands)` — whose failure is
+ * The three catalog roots (`msd-core/workflows/`, `msd-core/references/`,
+ * `commands/msd/`) are each reached through exactly ONE "speculative" probe —
+ * `readDir(root/msd-core)` and `readDir(root/commands)` — whose failure is
  * TOLERATED as "this segment has zero entries" (never fatal, never a crash;
  * design row 45 / row 16 "absent root does not fall back to cwd"). Every
  * directory reached AFTER that, because a parent's successful listing already
@@ -79,9 +79,9 @@
  * failure for a confirmed directory is fatal (`REASON.READ_FAILED`, design
  * row 43 "a directory read failure fails closed" — "no partial catalog
  * silently served"). This is what lets an absent `commands/` tree (row 45 /
- * many unit fixtures that only populate `gsd-core/workflows/`) build an empty
+ * many unit fixtures that only populate `msd-core/workflows/`) build an empty
  * segment silently, while an INJECTED failure on an already-listed
- * `gsd-core/workflows/` directory (row 43) still fails the whole build.
+ * `msd-core/workflows/` directory (row 43) still fails the whole build.
  *
  * `readFile` is never called at build time — only `readDir`, for discovery.
  * A single resource's content is read (and, for a workflow, composed) lazily
@@ -119,7 +119,7 @@ const { composeWorkflow } = workflowFragments;
  * - READ_FAILED — the injected `readFile`/`readDir` seam threw for one
  *   resource (or a directory) at build or read time; the failure is
  *   contained to that one entry (design row 14).
- * - UNKNOWN_ROOT — uri's scheme is `gsd://` but its root segment names
+ * - UNKNOWN_ROOT — uri's scheme is `msd://` but its root segment names
  *   neither `workflows` nor `references`.
  * - INVALID_PARAMS — a required parameter is missing or wrong-typed (e.g. a
  *   non-string uri/name passed to `readResource`/`getPrompt`).
@@ -144,23 +144,23 @@ export interface DirEntryLike {
   isDirectory(): boolean;
 }
 
-/** One indexed, servable resource (a `gsd-core/workflows/` or `gsd-core/references/` `.md` file). */
+/** One indexed, servable resource (a `msd-core/workflows/` or `msd-core/references/` `.md` file). */
 export interface CatalogResourceEntry {
   readonly uri: string;
   readonly name: string;
   readonly title: string;
   readonly description: string;
   readonly mimeType: string;
-  /** POSIX-normalized path relative to `root` (e.g. `gsd-core/workflows/plan-phase.md`). */
+  /** POSIX-normalized path relative to `root` (e.g. `msd-core/workflows/plan-phase.md`). */
   readonly relPath: string;
 }
 
-/** One indexed, servable prompt (a `commands/gsd/*.md` file), keyed by its bare command name. */
+/** One indexed, servable prompt (a `commands/msd/*.md` file), keyed by its bare command name. */
 export interface CatalogPromptEntry {
   readonly name: string;
   readonly title: string;
   readonly description: string;
-  /** POSIX-normalized path relative to `root` (e.g. `commands/gsd/plan-phase.md`). */
+  /** POSIX-normalized path relative to `root` (e.g. `commands/msd/plan-phase.md`). */
   readonly relPath: string;
 }
 
@@ -252,11 +252,11 @@ function fail(reason: string, message: string, cause?: unknown): never {
 // Mirrors bin/install.js's pre-refactor inline regex EXACTLY (see that file's
 // comment block, preserved, for the two-reviewer rationale). `bin/install.js`
 // now imports THIS function rather than re-declaring the regex (task D).
-const WORKFLOWS_SCOPE_RE = /(?:^|\/)gsd-core\/workflows\//;
+const WORKFLOWS_SCOPE_RE = /(?:^|\/)msd-core\/workflows\//;
 
 /**
  * THE shared F1 predicate: does `relPath` (POSIX-normalized, relative to the
- * catalog root) fall under `gsd-core/workflows/`? Only such paths are ever
+ * catalog root) fall under `msd-core/workflows/`? Only such paths are ever
  * run through `composeWorkflow` — everything else (references, commands) is
  * served verbatim. `bin/install.js` imports and calls this SAME function
  * (replacing its inline regex) so the catalog and the installer can never
@@ -274,7 +274,7 @@ export function shouldCompose(relPath: unknown): boolean {
 
 // ─── buildCatalog — directory discovery ─────────────────────────────────────
 
-/** Resolve the package root from THIS MODULE's own compiled location (`gsd-core/bin/lib/mcp-catalog.cjs`), never `ctx.cwd` (design row 16). */
+/** Resolve the package root from THIS MODULE's own compiled location (`msd-core/bin/lib/mcp-catalog.cjs`), never `ctx.cwd` (design row 16). */
 function defaultPackageRoot(): string {
   return path.resolve(__dirname, '..', '..', '..');
 }
@@ -356,30 +356,30 @@ function titleFromBaseName(baseName: string): string {
  */
 const RESOURCE_SEGMENTS: ReadonlySet<string> = new Set(['workflows', 'references', 'commands']);
 
-/** The subset of {@link RESOURCE_SEGMENTS} that lives under `gsd-core/` (as opposed to `commands/gsd/`, which is rooted elsewhere). */
-const GSD_CORE_RESOURCE_SEGMENTS: ReadonlySet<string> = new Set(['workflows', 'references']);
+/** The subset of {@link RESOURCE_SEGMENTS} that lives under `msd-core/` (as opposed to `commands/msd/`, which is rooted elsewhere). */
+const MSD_CORE_RESOURCE_SEGMENTS: ReadonlySet<string> = new Set(['workflows', 'references']);
 
 function indexResourceSegments(
   root: string,
   readDir: (absPath: string) => DirEntryLike[],
   out: Map<string, CatalogResourceEntryInternal>
 ): void {
-  const gsdCoreAbs = path.join(root, 'gsd-core');
-  const gsdCoreEntries = tryReadDir(readDir, gsdCoreAbs);
-  if (gsdCoreEntries === null) return;
-  for (const segmentEntry of gsdCoreEntries) {
-    if (!segmentEntry.isDirectory() || !GSD_CORE_RESOURCE_SEGMENTS.has(segmentEntry.name)) continue;
+  const msdCoreAbs = path.join(root, 'msd-core');
+  const msdCoreEntries = tryReadDir(readDir, msdCoreAbs);
+  if (msdCoreEntries === null) return;
+  for (const segmentEntry of msdCoreEntries) {
+    if (!segmentEntry.isDirectory() || !MSD_CORE_RESOURCE_SEGMENTS.has(segmentEntry.name)) continue;
     const segment = segmentEntry.name;
-    const segmentAbs = path.join(gsdCoreAbs, segment);
+    const segmentAbs = path.join(msdCoreAbs, segment);
     walkMarkdownFilesFatal(segmentAbs, readDir, (withinSegmentRelPath, absPath) => {
-      const relPath = `gsd-core/${segment}/${withinSegmentRelPath}`;
-      const uri = `gsd://${segment}/${withinSegmentRelPath}`;
+      const relPath = `msd-core/${segment}/${withinSegmentRelPath}`;
+      const uri = `msd://${segment}/${withinSegmentRelPath}`;
       const name = withinSegmentRelPath.replace(/\.md$/, '');
       out.set(uri, {
         uri,
         name,
         title: titleFromBaseName(posixBaseName(name)),
-        description: `GSD ${segment} resource: ${relPath}`,
+        description: `MSD ${segment} resource: ${relPath}`,
         mimeType: 'text/markdown',
         relPath,
         absPath,
@@ -398,29 +398,29 @@ function indexPromptSegment(
   const commandsEntries = tryReadDir(readDir, commandsAbs);
   if (commandsEntries === null) return;
   for (const entry of commandsEntries) {
-    if (!entry.isDirectory() || entry.name !== 'gsd') continue;
-    const gsdAbs = path.join(commandsAbs, 'gsd');
-    walkMarkdownFilesFatal(gsdAbs, readDir, (withinRelPath, absPath) => {
-      const relPath = `commands/gsd/${withinRelPath}`;
+    if (!entry.isDirectory() || entry.name !== 'msd') continue;
+    const msdAbs = path.join(commandsAbs, 'msd');
+    walkMarkdownFilesFatal(msdAbs, readDir, (withinRelPath, absPath) => {
+      const relPath = `commands/msd/${withinRelPath}`;
       // Bare command name — never a path (design row 8 / test-matrix row 31).
       const name = posixBaseName(withinRelPath).replace(/\.md$/, '');
       out.set(name, {
         name,
         title: titleFromBaseName(name),
-        description: `GSD command: ${name}`,
+        description: `MSD command: ${name}`,
         relPath,
         absPath,
       });
       // Same file, second MCP shape: also indexed as a resource (see
       // RESOURCE_SEGMENTS doc comment) so a host can `resources/read` a
       // command's raw markdown without invoking it as a prompt.
-      const resourceUri = `gsd://commands/${withinRelPath}`;
+      const resourceUri = `msd://commands/${withinRelPath}`;
       const resourceName = withinRelPath.replace(/\.md$/, '');
       resourcesOut.set(resourceUri, {
         uri: resourceUri,
         name: resourceName,
         title: titleFromBaseName(posixBaseName(resourceName)),
-        description: `GSD commands resource: ${relPath}`,
+        description: `MSD commands resource: ${relPath}`,
         mimeType: 'text/markdown',
         relPath,
         absPath,
@@ -477,7 +477,7 @@ function hasTraversalSegment(value: string): boolean {
   return decodePassesFor(value).some((pass) => pass.split('/').some((seg) => seg === '..'));
 }
 
-const GSD_URI_RE = /^gsd:\/\/([^/]*)\/(.*)$/;
+const MSD_URI_RE = /^msd:\/\/([^/]*)\/(.*)$/;
 const WINDOWS_ABS_RE = /^[A-Za-z]:\//;
 
 /**
@@ -491,12 +491,12 @@ function classifyUnindexedUri(uri: string): string {
   if (uri.includes('\0')) return REASON.TRAVERSAL_REFUSED;
   if (uri.startsWith('file://')) return REASON.INVALID_URI;
   const normalized = uri.replace(/\\/g, '/');
-  if (!normalized.startsWith('gsd://')) {
+  if (!normalized.startsWith('msd://')) {
     if (normalized.startsWith('/')) return REASON.TRAVERSAL_REFUSED;
     if (WINDOWS_ABS_RE.test(normalized)) return REASON.TRAVERSAL_REFUSED;
     return REASON.INVALID_URI;
   }
-  const match = GSD_URI_RE.exec(normalized);
+  const match = MSD_URI_RE.exec(normalized);
   if (!match) return REASON.INVALID_URI;
   const [, rootSegment, rest] = match;
   if (!RESOURCE_SEGMENTS.has(rootSegment)) return REASON.UNKNOWN_ROOT;

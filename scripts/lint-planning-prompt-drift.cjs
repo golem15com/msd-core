@@ -10,7 +10,7 @@
  * re-derived a second time, in the PROMPT layer: the workflow markdown that
  * ships to every runtime, authored as raw shell rather than TypeScript. Issue
  * #1762's second reproduction traced a wrong `30 plans, 24 summaries` figure to
- * a `ls -1 ... *-PLAN.md | wc -l` snippet in `gsd-core/workflows/progress.md` —
+ * a `ls -1 ... *-PLAN.md | wc -l` snippet in `msd-core/workflows/progress.md` —
  * a re-derivation no `.cts`-scoped guard can see, because it is markdown, not
  * source. ADR-3180 Decision 4(a) requires whole-repo discovery; this guard
  * extends that requirement from "the whole `src/` tree" to "every authored
@@ -23,7 +23,7 @@
  *       `[-A-Za-z0-9_.{}$]` characters and then the literal `PLAN.md` or
  *       `SUMMARY.md`. The leading `*` is load-bearing: it is what makes the
  *       line enumerate a SET of files rather than name one specific plan.
- *       `gsd-core/workflows/execute-plan.md`'s
+ *       `msd-core/workflows/execute-plan.md`'s
  *       `grep -cE '^\s*<task[[:space:]>]' .../{phase}-{plan}-PLAN.md` counts
  *       TASKS *inside* one already-named plan file — it has no glob token
  *       (no `*` anywhere near `PLAN.md`), so it is not a plan-count
@@ -33,11 +33,11 @@
  *       globbing, or merely LISTING plan/summary files (`ls *-PLAN.md`,
  *       `cat *-PLAN.md`, `--files ".../*-PLAN.md"`) without counting them is
  *       not this derivation and must not be flagged — every non-counting
- *       `*-PLAN.md`/`*-SUMMARY.md` glob in `gsd-core/workflows/plan-phase.md`
+ *       `*-PLAN.md`/`*-SUMMARY.md` glob in `msd-core/workflows/plan-phase.md`
  *       (backup, `--files`, `cat`, cross-reference prose) is exactly this
  *       shape and is deliberately left alone.
  * `*-UAT.md` never matches (a) — UAT artifacts are a different derivation
- * this guard does not own — so `gsd-core/workflows/progress.md`'s
+ * this guard does not own — so `msd-core/workflows/progress.md`'s
  * `... *-UAT.md ... | wc -l` line correctly never fires even though it sits
  * one line below two lines that DO.
  *
@@ -46,7 +46,7 @@
  * lint:ci` runs CodeQL js/redos over this repo, the same discipline the
  * sibling guards document in their own headers.
  *
- * Surfaces scanned (SCAN_DIRS): `gsd-core/workflows`, `commands`, `agents`,
+ * Surfaces scanned (SCAN_DIRS): `msd-core/workflows`, `commands`, `agents`,
  * `skills` — the prompt-layer markdown that ships to runtimes. SCAN_EXT:
  * `.md` only. The tree-walk / root-confinement / symlink / sanitizer
  * machinery is SHARED with the two sibling guards via `scripts/lib/drift-scan.cjs`
@@ -62,7 +62,7 @@
  * `scripts/qa-smell-ratchet.cjs`'s precedent exactly: a violation whose
  * `(file, text)` pair is already RECORDED in the baseline is KNOWN and never
  * fails; a violation whose pair is NOT recorded is NEW and fails, telling the
- * author to route the count through the `gsd-core` CLI instead of re-deriving
+ * author to route the count through the `msd-core` CLI instead of re-deriving
  * it in shell; a recorded pair that no longer fires in this run is STALE and
  * ALSO fails, forcing `--update` (run by a maintainer after a migration) to
  * prune it — this is what makes the baseline SHRINK-ONLY as call sites
@@ -74,7 +74,7 @@
  * with this derivation at all.
  *
  * COUNT, not duplicate rows. Two DIFFERENT source lines can carry the exact
- * same (file, TRIMMED text) pair — `gsd-core/workflows/plan-phase.md` has two
+ * same (file, TRIMMED text) pair — `msd-core/workflows/plan-phase.md` has two
  * byte-identical `DISK_PLANS=$(ls "${PHASE_DIR}"/*-PLAN.md 2>/dev/null | wc -l
  * | tr -d ' ')` sites. Keying on (file, text) alone with one baseline row per
  * OCCURRENCE made a partial migration invisible: migrating ONE of the two
@@ -120,9 +120,9 @@ const PLAN_SUMMARY_GLOB_RE = /\*[-A-Za-z0-9_.{}$]*(?:PLAN|SUMMARY)\.md/;
 
 // `scanTree` (scripts/lib/drift-scan.cjs) builds its repo-relative path via
 // `path.relative()`, which uses NATIVE separators: on Windows that is
-// `gsd-core\workflows\execute-plan.md`, while the committed baseline
+// `msd-core\workflows\execute-plan.md`, while the committed baseline
 // (`scripts/baselines/planning-prompt-drift-baseline.json`) stores POSIX
-// paths (`gsd-core/workflows/execute-plan.md`). Every baseline lookup in this
+// paths (`msd-core/workflows/execute-plan.md`). Every baseline lookup in this
 // guard is keyed on that path, so an un-normalized Windows path silently
 // fails to match ANY baseline entry — every real violation reports as FRESH
 // and every baseline entry reports as STALE (100% failure rate on Windows,
@@ -149,7 +149,7 @@ function toPosixRel(relPath) {
 const COUNTING_OP_RE = /wc -l|grep -c[A-Za-z]{0,4}\b/;
 
 // Prompt-layer markdown that ships to every runtime.
-const SCAN_DIRS = ['gsd-core/workflows', 'commands', 'agents', 'skills'];
+const SCAN_DIRS = ['msd-core/workflows', 'commands', 'agents', 'skills'];
 const SCAN_EXT = new Set(['.md']);
 
 const BASELINE_REL_PATH = path.join('scripts', 'baselines', 'planning-prompt-drift-baseline.json');
@@ -359,7 +359,7 @@ function writeBaseline(root, violations) {
   const doc = {
     $comment:
       'ADR-3180 Decision 4(e) ratchet, owned by Phase 8 (#3218). See scripts/lint-planning-prompt-drift.cjs. '
-      + 'SHRINK-ONLY: entries are removed as sites migrate to the gsd-core CLI; new or changed entries fail '
+      + 'SHRINK-ONLY: entries are removed as sites migrate to the msd-core CLI; new or changed entries fail '
       + 'lint:ci. `count` is the number of byte-identical (file, text) occurrences acknowledged at this site '
       + '— a run producing fewer fails as a partial migration, more fails as an unacknowledged new copy.',
     entries,
@@ -374,7 +374,7 @@ function writeBaseline(root, violations) {
  * Resolve the scan root for a CLI run. Default: this repo — exactly what
  * `lint:ci` invokes. `--root <dir>` overrides it (#3640) so the CLI
  * end-to-end test can prove the guard's FAIL path against an isolated temp
- * tree instead of writing its fixture into the shared `gsd-core/workflows/`
+ * tree instead of writing its fixture into the shared `msd-core/workflows/`
  * that parallel test chunks observe mid-lifecycle (the emitted-provenance
  * manifest build copies the transient file into all 19 runtime manifests;
  * the #3333 TOCTOU ENOENT crash was the same writer's first symptom).
@@ -435,7 +435,7 @@ function main() {
 
   if (fresh.length > 0) {
     process.stderr.write('planning-prompt-drift: NEW plan/summary count re-derivation(s) found in the prompt layer.\n');
-    process.stderr.write('Route the count through the gsd-core CLI instead of re-deriving it in shell (ls .../*-PLAN.md | wc -l\n');
+    process.stderr.write('Route the count through the msd-core CLI instead of re-deriving it in shell (ls .../*-PLAN.md | wc -l\n');
     process.stderr.write('or grep -c on a *-PLAN.md/*-SUMMARY.md glob), or add an acknowledged entry to\n');
     process.stderr.write(`${BASELINE_REL_PATH} via --update:\n`);
     for (const v of fresh) {

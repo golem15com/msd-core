@@ -86,7 +86,7 @@ function isRootPlanFile(fileName: string): boolean {
   // #3741: the PLAN token must be DELIMITED — anchored at the start or after
   // a hyphen, and followed only by an optional `-<digits>…` suffix before
   // `.md` (the `…` keeps the legacy slug form `3-PLAN-01-setup.md` that
-  // gsd-plan-phase writes, per #3128). A bare substring test counted
+  // msd-plan-phase writes, per #3128). A bare substring test counted
   // REPLAN-INPUTS / PLANNING-INPUTS / PLANNING-NOTES as plans, inflating
   // planCount and STATE.md's derived total_plans. Delimited keeps the
   // fallback's deliberate permissiveness for legacy single-token names

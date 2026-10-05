@@ -1,15 +1,15 @@
 /**
- * Runtime identity — prove which package's `gsd-tools` actually executed (#3146).
+ * Runtime identity — prove which package's `msd-tools` actually executed (#3146).
  *
- * The predecessor package `get-shit-done-cc` publishes a colliding `gsd-tools`
- * bin (verified 2026-08-24 against 1.42.3: `bin.gsd-tools -> bin/gsd-sdk.js`),
+ * The predecessor package `get-shit-done-cc` publishes a colliding `msd-tools`
+ * bin (verified 2026-08-24 against 1.42.3: `bin.msd-tools -> bin/msd-sdk.js`),
  * and exposes verbs of the same name with different semantics. #3129 is the
  * worked example: `phases.clear` archives here and **deletes** there, and the
  * output is success-shaped either way, so 43 phase directories went missing
  * with no warning.
  *
  * That collision is now prevented in the resolver rather than detected here:
- * the launcher's PATH branch resolves `gsd_run`, which only this package
+ * the launcher's PATH branch resolves `msd_run`, which only this package
  * publishes and which self-locates to its sibling shim, so a foreign binary is
  * unreachable from PATH. The path-based branches — a project-local install, a
  * runtime config directory — have no such structural guarantee: they trust
@@ -22,7 +22,7 @@
  * The rollout is warn-then-fail (the #3146 maintainer ruling): the preamble
  * prints one actionable line and proceeds. It cannot hard-fail yet because
  * `no_identity_verb` does not distinguish a foreign package from an
- * `@opengsd/gsd-core` older than the verb — and during rollout the old-version
+ * `@golem15/msd-core` older than the verb — and during rollout the old-version
  * case is the common one, so a hard failure would stop working installs.
  *
  * Parsing is deliberately STRICT. The whole value of the check is telling "us"
@@ -40,7 +40,7 @@
 import { packageName } from './package-identity.cjs';
 import { readHostVersion } from './capability-loader.cjs';
 
-/** The package name a legitimate GSD runtime reports. Baked at build time (#498). */
+/** The package name a legitimate MSD runtime reports. Baked at build time (#498). */
 export const EXPECTED_PACKAGE_NAME: string = packageName;
 
 /**
@@ -59,7 +59,7 @@ export type IdentityReason =
   | 'probe_failed';
 
 /**
- * The two-valued status the launcher preamble exports as `GSD_IDENTITY_STATUS`
+ * The two-valued status the launcher preamble exports as `MSD_IDENTITY_STATUS`
  * (#3841). Frozen so it is a VALUE a test can assert on: CONTRIBUTING forbids
  * proving the gate fired by matching its human-readable warning prose.
  *
@@ -82,7 +82,7 @@ export type IdentityStatus = (typeof IDENTITY_STATUS)[keyof typeof IDENTITY_STAT
  * ANCHORED, never a substring search. `JSON.stringify` emits keys in insertion
  * order and `buildIdentityPayload` inserts `packageName` first, so a genuine
  * `--raw` payload always STARTS with this. An unanchored match would verify the
- * decoy `{"packageName":"get-shit-done-cc","note":"@opengsd/gsd-core"}`, which
+ * decoy `{"packageName":"get-shit-done-cc","note":"@golem15/msd-core"}`, which
  * is exactly the shape a colliding package could publish.
  *
  * The preamble anchors at BOTH ends: its `case` pattern is this prefix, then
@@ -94,7 +94,7 @@ export type IdentityStatus = (typeof IDENTITY_STATUS)[keyof typeof IDENTITY_STAT
  */
 export const IDENTITY_RAW_PREFIX = `{"packageName":"${EXPECTED_PACKAGE_NAME}"`;
 
-/** Raw result of running `<resolved gsd-tools> runtime-identity`. */
+/** Raw result of running `<resolved msd-tools> runtime-identity`. */
 export interface IdentityProbe {
   stdout: string;
   exitCode: number | null;
@@ -272,19 +272,19 @@ export function explainVerdict(verdict: IdentityVerdict, resolvedPath: string): 
     ok: 'identity verified',
     identity_mismatch: `it reported "${verdict.actual ?? '(unknown)'}" instead`,
     no_identity_verb:
-      'it does not implement the runtime-identity verb — either a different package, or a gsd-core predating the verb',
+      'it does not implement the runtime-identity verb — either a different package, or a msd-core predating the verb',
     unparseable: 'its response could not be parsed as an identity payload',
     probe_failed: 'the identity probe could not be run',
   };
   const tail =
     'A workflow shipped by this package may be running against a different tool. ' +
-    'See docs/how-to/diagnose-a-foreign-gsd-tools.md';
+    'See docs/how-to/diagnose-a-foreign-msd-tools.md';
   const evidence = verdict.detail ? ` (${verdict.detail})` : '';
   return `${head} Reason: ${why[verdict.reason]}${evidence}. ${tail}`;
 }
 
 /**
- * CLI arm for `gsd-tools runtime-identity`.
+ * CLI arm for `msd-tools runtime-identity`.
  *
  * Kept on the CJS fast path for the same reason as `current-timestamp`: it is a
  * pure local read, and the launcher preamble spawns it once per workflow run,

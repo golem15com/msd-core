@@ -20,7 +20,7 @@ const { test, describe, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { runGsdTools, createTempProject, cleanup } = require('./helpers.cjs');
+const { runMsdTools, createTempProject, cleanup } = require('./helpers.cjs');
 
 const FRONTMATTER = `---
 status: testing
@@ -70,7 +70,7 @@ function writeActiveDeferred(tmpDir, phaseSlug, text) {
 }
 
 function runAudit(tmpDir) {
-  const result = runGsdTools('audit-uat --raw', tmpDir);
+  const result = runMsdTools('audit-uat --raw', tmpDir);
   assert.ok(result.success, `Command failed: ${result.error}`);
   return JSON.parse(result.output);
 }

@@ -55,7 +55,7 @@ category is the **sole** signal — i.e. the marginal cost of keeping it:
 
 Two categories carried 226 of the tier's sole-signal membership; the other eight carried 41 combined.
 
-- **`process-seam-subprocess`** matches `runNode(` / `runGit(` / `runHook(` / `runGsdTools(` /
+- **`process-seam-subprocess`** matches `runNode(` / `runGit(` / `runHook(` / `runMsdTools(` /
   `gitOrThrow(` — the repo's own `tests/helpers.cjs` entry points, used by nearly every CLI test.
   For the overwhelming majority of them, going *through* the seam is the opposite of a platform
   signal: `src/shell-command-projection.cts` takes `platform` as an injected parameter, and

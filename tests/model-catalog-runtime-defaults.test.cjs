@@ -8,13 +8,13 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { catalog, KNOWN_RUNTIMES } = require('../gsd-core/bin/lib/model-catalog.cjs');
+const { catalog, KNOWN_RUNTIMES } = require('../msd-core/bin/lib/model-catalog.cjs');
 const { allRuntimes } = require('../bin/install.js');
 
 const ROOT = path.join(__dirname, '..');
-const SETTINGS_ADVANCED = fs.readFileSync(path.join(ROOT, 'gsd-core', 'workflows', 'settings-advanced.md'), 'utf8');
+const SETTINGS_ADVANCED = fs.readFileSync(path.join(ROOT, 'msd-core', 'workflows', 'settings-advanced.md'), 'utf8');
 const CONFIG_DOC = fs.readFileSync(path.join(ROOT, 'docs', 'CONFIGURATION.md'), 'utf8');
-const catalogPath = path.join(ROOT, 'gsd-core', 'bin', 'shared', 'model-catalog.json');
+const catalogPath = path.join(ROOT, 'msd-core', 'bin', 'shared', 'model-catalog.json');
 const CATALOG_RAW = fs.readFileSync(catalogPath, 'utf8');
 
 describe('model catalog runtime defaults parity (#3229)', () => {

@@ -1,6 +1,6 @@
 # Cross-platform portability lint rules
 
-GSD must run on Windows as well as macOS/Linux. A family of AST-based ESLint rules (the
+MSD must run on Windows as well as macOS/Linux. A family of AST-based ESLint rules (the
 `local/*` plugin) enforces the `DEFECT.WINDOWS-*` portability classes documented in
 [`CONTEXT.md`](../../CONTEXT.md) **at write-time (in your editor) and in CI**, so a
 Windows-only defect is caught before it ships — not after it reaches the `windows-latest` CI

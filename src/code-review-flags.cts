@@ -1,5 +1,5 @@
 /**
- * Typed flag parser for the /gsd:code-review command (ADR-457 build-at-publish:
+ * Typed flag parser for the /msd:code-review command (ADR-457 build-at-publish:
  * the hand-written bin/lib/code-review-flags.cjs collapsed to a TypeScript
  * source of truth). Behaviour is preserved byte-for-behaviour from the prior
  * hand-written .cjs; only types are added.
@@ -30,7 +30,7 @@ export type CodeReviewWorkflow = 'code-review.md' | 'code-review-fix.md';
 /**
  * Parse code-review flags from an argv array. The first positional argument
  * (phase number) is ignored — phase validation is handled by
- * `gsd-tools query init.phase-op`. Unknown flags are silently ignored.
+ * `msd-tools query init.phase-op`. Unknown flags are silently ignored.
  */
 export function parseCodeReviewFlags(argv: string[]): CodeReviewFlags {
   const flags: CodeReviewFlags = {

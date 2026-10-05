@@ -25,8 +25,8 @@
  *
  * References:
  *   - ADR-3524 (docs/adr/3524-cjs-sdk-hard-seam.md)
- *   - Issue #6 (open-gsd/gsd-core)
- *   - Issue #26 (open-gsd/gsd-core)
+ *   - Issue #6 (golem15com/msd-core)
+ *   - Issue #26 (golem15com/msd-core)
  *   - PR #154 (issue #4) — generator pattern precedent
  *   - PR #156 (issue #6) — validate.ts generator that #26 extends
  */
@@ -63,14 +63,14 @@ import { tokenizeHeadings } from './markdown-sectionizer.cjs';
 
 // ── Issue #26: regex constants (W005, W006-archived) ────────────────────────
 // Matches legacy numeric dirs (01-setup), milestone-prefixed dirs (02-01-setup),
-// deep dirs (02-04-01-deep), and project-code-prefixed variants (GSD-02-01-setup).
+// deep dirs (02-04-01-deep), and project-code-prefixed variants (MSD-02-01-setup).
 export const phaseDirNameRe = new RegExp(
   `^${OPTIONAL_PROJECT_CODE_PREFIX_SOURCE}\\d{2,}(?:-\\d+)*(?:\\.\\d+)*-[\\w-]+$`,
   'i',
 );
 // Extracts the full phase token from a directory name, including project-code and
 // milestone prefixes plus multi-segment tokens like "02-01" from "02-01-setup"
-// or "GSD-02-01" from "GSD-02-01-setup". The capture intentionally matches
+// or "MSD-02-01" from "MSD-02-01-setup". The capture intentionally matches
 // extractPhaseToken() exactly; health-validation consumers strip the project code
 // only where their historical disk/roadmap comparison requires a numeric token.
 // #2043: a *continuation* sub-phase segment must be zero-padded, so a
@@ -107,7 +107,7 @@ export const MILESTONE_ARCHIVE_DIR_RE = /^v\d+.*-phases$/i;
 //
 // The numeric run mirrors the EMIT grammar rather than accepting any digit run:
 // CANONICAL_NUMERIC_RE (what toDir enforces) is digits-only with at most one
-// sub-phase, so `GSD.02-12A-hotfix` and `GSD.02-05.03.07-x` are not bracket
+// sub-phase, so `MSD.02-12A-hotfix` and `MSD.02-05.03.07-x` are not bracket
 // directories. Admitting them would make this recognizer disagree with
 // extractPhaseToken, which the milestone-complete check resolves through — and
 // then W006/W007 would resolve a directory that W021 simultaneously reported
@@ -184,7 +184,7 @@ export interface RoadmapPhaseVariantsResult {
    * warning, and only the latter should ignore an icebox item.
    *
    * OCCURRENCE-AWARE, and that is the whole subtlety: roadmapPhases is a TOKEN
-   * set, so `[GSD.999] 01` and `[GSD.02] 01` collapse to one entry. Keying
+   * set, so `[MSD.999] 01` and `[MSD.02] 01` collapse to one entry. Keying
    * suppression on the token alone let an icebox heading silence a REAL phase
    * that happens to share its number — a false negative worse than the warning
    * it removed. A token is suppressed only when NO non-sentinel heading bears it.
@@ -234,7 +234,7 @@ export function buildRoadmapPhaseVariants(roadmapContent: string, convention?: s
   const sentinelOnly = new Set<string>();
   const realTokens = new Set<string>();
   // Matches both legacy numeric (Phase 1:), decimal (Phase 2.1:), milestone-prefixed (Phase 2-01:),
-  // and bracket-prefixed (### [GSD] Phase 2-01:) headings.
+  // and bracket-prefixed (### [MSD] Phase 2-01:) headings.
   // #1729: `(?:\s*\([^)\n]{0,200}\))?` tolerates a pre-colon ( ) tag (literal mirror of OPTIONAL_PHASE_TAG_SOURCE).
   // #612: SELECTED by the resolved convention. This capture class is
   // letter-tolerant, which makes it the site where an ungated widening does the
@@ -258,7 +258,7 @@ export function buildRoadmapPhaseVariants(roadmapContent: string, convention?: s
   // This is a supported ROADMAP format (parallel to buildNotStartedPhaseVariants).
   // #612: CAPTURING, exactly as the sibling checklist scan in roadmap.cts does
   // and for the same stated reason — "the bracket id rides along so the sentinel
-  // filter below is not blind to `- [ ] **[GSD.999] 01: Icebox**`". Left
+  // filter below is not blind to `- [ ] **[MSD.999] 01: Icebox**`". Left
   // un-capturing here, this scan called every checklist token REAL, and the
   // occurrence-aware un-suppression loop below then deleted the icebox token that
   // the HEADING scan had correctly marked sentinel — so `validate consistency`

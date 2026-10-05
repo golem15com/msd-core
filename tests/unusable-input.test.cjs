@@ -26,9 +26,9 @@ const {
   _unusableInputWarningCountForTests,
   _unusableInputEmissionCountForTests,
   _sanitizeSourceForTests,
-} = require('../gsd-core/bin/lib/unusable-input.cjs');
+} = require('../msd-core/bin/lib/unusable-input.cjs');
 
-const { extractFrontmatter, UNTERMINATED_KEY_THRESHOLD } = require('../gsd-core/bin/lib/frontmatter.cjs');
+const { extractFrontmatter, UNTERMINATED_KEY_THRESHOLD } = require('../msd-core/bin/lib/frontmatter.cjs');
 
 /**
  * Run `fn` with stderr captured, and report how many NEW diagnostics it produced.

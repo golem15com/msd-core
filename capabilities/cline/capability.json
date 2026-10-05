@@ -7,7 +7,7 @@
   "tier": "core",
   "requires": [],
   "engines": {
-    "gsd": ">=1.6.0"
+    "msd": ">=1.6.0"
   },
   "runtime": {
     "configHome": {
@@ -24,7 +24,7 @@
         {
           "kind": "skills",
           "destSubpath": "skills",
-          "prefix": "gsd-",
+          "prefix": "msd-",
           "nesting": "nested",
           "recursive": false,
           "converter": "convertClaudeCommandToClineSkill"
@@ -32,7 +32,7 @@
         {
           "kind": "agents",
           "destSubpath": "agents",
-          "prefix": "gsd-",
+          "prefix": "msd-",
           "nesting": "flat",
           "recursive": false,
           "converter": "convertClaudeAgentToClineAgent"
@@ -42,7 +42,7 @@
         {
           "kind": "agents",
           "destSubpath": "agents",
-          "prefix": "gsd-",
+          "prefix": "msd-",
           "nesting": "flat",
           "recursive": false,
           "converter": "convertClaudeAgentToClineAgent"
@@ -82,7 +82,7 @@
       "effortSurface": "undocumented"
     },
     "hostBehaviors": {
-      "reapplyCommand": "/gsd-update --reapply",
+      "reapplyCommand": "/msd-update --reapply",
       "frontmatterDialect": "cline",
       "skipSharedHooksInstall": true,
       "localTargetIsProjectRoot": true,

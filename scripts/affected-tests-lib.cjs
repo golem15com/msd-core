@@ -26,7 +26,7 @@ const PR_FULL_SUITES = ['unit', 'integration', 'security'];
 // Relative to repoRoot. We walk these to discover SUT-internal requires so that
 // a change to a deep helper propagates through re-export chains to tests.
 const SOURCE_TREES = [
-  'gsd-core/bin/lib',
+  'msd-core/bin/lib',
   'bin/lib',
   'bin',
   'scripts',
@@ -433,7 +433,7 @@ function runSuite(repoRoot, suite) {
 }
 
 function resolveBaseRef() {
-  if (process.env.GSD_AFFECTED_BASE) return process.env.GSD_AFFECTED_BASE;
+  if (process.env.MSD_AFFECTED_BASE) return process.env.MSD_AFFECTED_BASE;
   if (process.env.GITHUB_BASE_REF) return `origin/${process.env.GITHUB_BASE_REF}`;
   return 'origin/main';
 }

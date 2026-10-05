@@ -7,7 +7,7 @@
   "tier": "full",
   "requires": [],
   "engines": {
-    "gsd": ">=1.6.0"
+    "msd": ">=1.6.0"
   },
   "runtimeCompat": {
     "supported": [
@@ -19,8 +19,8 @@
     "code-review"
   ],
   "agents": [
-    "gsd-code-reviewer",
-    "gsd-code-fixer"
+    "msd-code-reviewer",
+    "msd-code-fixer"
   ],
   "hooks": [],
   "config": {

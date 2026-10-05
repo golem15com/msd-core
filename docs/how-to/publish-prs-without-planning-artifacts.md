@@ -1,7 +1,7 @@
 # Publish PRs without planning artifacts
 
-You want GSD's `.planning/` tree versioned in git on your own branch — so parallel executors can
-read their plans and `/gsd-undo` has something to restore — while the pull request your team
+You want MSD's `.planning/` tree versioned in git on your own branch — so parallel executors can
+read their plans and `/msd-undo` has something to restore — while the pull request your team
 reviews contains none of it.
 
 This is the opposite trade to
@@ -14,7 +14,7 @@ Five steps, and the fourth is the one that decides whether the guarantee actuall
 ## 1. Keep planning artifacts committed
 
 ```bash
-gsd-tools config-set planning.commit_docs true
+msd-tools config-set planning.commit_docs true
 ```
 
 This is already the default. Set it explicitly if someone previously turned it off, or if
@@ -27,13 +27,13 @@ If `.planning/` is currently in `.gitignore`, remove that line before continuing
 ## 2. Turn on strict PR filtering
 
 ```bash
-gsd-tools config-set planning.pr_strict true
+msd-tools config-set planning.pr_strict true
 ```
 
 Confirm it took:
 
 ```bash
-gsd-tools query config-get planning.pr_strict --raw
+msd-tools query config-get planning.pr_strict --raw
 ```
 
 `true` means every `.planning/` path will be filtered out of the generated PR branch —
@@ -41,14 +41,14 @@ gsd-tools query config-get planning.pr_strict --raw
 
 ## 3. Do the work normally
 
-Nothing about the phase loop changes. `/gsd-plan-phase` and `/gsd-execute-phase` commit planning
+Nothing about the phase loop changes. `/msd-plan-phase` and `/msd-execute-phase` commit planning
 artifacts exactly as they always have, executor worktrees find their `PLAN.md`, and your working
 branch carries the full planning history.
 
 ## 4. Generate the PR branch — and push *that* branch
 
 ```bash
-/gsd-pr-branch
+/msd-pr-branch
 ```
 
 The command creates `<your-branch>-pr` from the target branch and rebuilds the history without any
@@ -85,7 +85,7 @@ allowed population.
 | `Mode: strict` … `forbidden 0` | The guarantee held. | Push the `-pr` branch. |
 | `Mode: default` | `planning.pr_strict` did not resolve to `true`. | Re-run step 2; the key is read from the project's `.planning/config.json`, so check you are in the right project root. |
 | `forbidden` greater than `0` | The filter did not remove everything it promised. | Do **not** push. This is a bug — report it with the listed paths. |
-| `Conflict outside the .planning/ filter` | A real content conflict between your commits and the target branch. | Resolve it on your working branch, then re-run `/gsd-pr-branch`. |
+| `Conflict outside the .planning/ filter` | A real content conflict between your commits and the target branch. | Resolve it on your working branch, then re-run `/msd-pr-branch`. |
 | `Working tree has uncommitted changes` | Step 4's precondition failed. | Commit or stash, then re-run. |
 | `No commits ahead of <target>` | There is nothing to filter. | Not an error — you have not committed anything yet, or the target is wrong. |
 
@@ -110,4 +110,4 @@ a non-zero `forbidden` count you should not push past.
   planning never enters git, at the cost of parallel executor worktrees
 - [Planning settings reference](../CONFIGURATION.md#planning-settings) — `planning.pr_strict`,
   `planning.commit_docs`, and the rest of the `planning.*` keys
-- [`/gsd-pr-branch` reference](../COMMANDS.md#gsd-pr-branch)
+- [`/msd-pr-branch` reference](../COMMANDS.md#msd-pr-branch)

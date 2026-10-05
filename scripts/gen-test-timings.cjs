@@ -10,14 +10,14 @@
 // .test.cjs) both scored 1. This script replaces the guess with measurement.
 //
 // Input is one or more node:test reporter event streams as emitted by
-// `gsd-test` (`~/.local/state/gsd-test/runs/<run-id>/test-events-<os>-node<v>
+// `msd-test` (`~/.local/state/msd-test/runs/<run-id>/test-events-<os>-node<v>
 // .jsonl`). Each stream carries one `test:summary` event per test FILE, whose
 // `data.duration_ms` is that file's total wall-clock and whose `data.file` is
 // its absolute in-container path.
 //
 // Usage:
 //   node scripts/gen-test-timings.cjs <events.jsonl> [<events.jsonl> ...]
-//   node scripts/gen-test-timings.cjs ~/.local/state/gsd-test/runs/*/test-events-*.jsonl
+//   node scripts/gen-test-timings.cjs ~/.local/state/msd-test/runs/*/test-events-*.jsonl
 //   node scripts/gen-test-timings.cjs events.jsonl --out tests/test-timings.json
 //
 // When several streams are supplied (multiple lanes, e.g. node22 + node24), a

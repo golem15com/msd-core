@@ -12,7 +12,7 @@ the isolated `phase.tdd-applicable` query verb only. Wiring `execute-phase.md` a
 executor-isolation-dispatch step to consume the verb instead of their own inline predicates is a later
 phase of the same epic.
 
-**Command:** `gsd-tools query phase.tdd-applicable <plan-file> [--cli-flag]`
+**Command:** `msd-tools query phase.tdd-applicable <plan-file> [--cli-flag]`
 
 **Requirements:**
 - REQ-TDDA-01: System MUST resolve applicability via a fixed precedence: `--cli-flag` (explicit override) >

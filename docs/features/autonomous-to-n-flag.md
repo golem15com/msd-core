@@ -4,7 +4,7 @@ title: Autonomous `--to N` Flag
 group: v1.32 Features
 ---
 
-**Flag:** `/gsd-autonomous --to N`
+**Flag:** `/msd-autonomous --to N`
 
 **Purpose:** Stop autonomous execution after completing a specific phase, allowing partial autonomous runs.
 

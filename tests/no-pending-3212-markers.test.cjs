@@ -1,5 +1,5 @@
 // allow-test-rule: structural-regression-guard see #3415
-// Row 15 of .gsd/phase/chore-3415-prohibition-with-teeth/50-test-matrix.md
+// Row 15 of .msd/phase/chore-3415-prohibition-with-teeth/50-test-matrix.md
 // (design doc §4, docs/adr/3212-lexical-seam-consolidation.md:149/167): Phase 4
 // burns down and deletes the grandfather allowlists that Phases 1-3 used to
 // grandfather pre-existing #2128-class regex sites, so no file in the tracked
@@ -32,7 +32,7 @@ const EXCLUDED_RELATIVE_PATHS = new Set([
 
 /**
  * Returns the repo's tracked files (repo-relative, forward-slash-normalized),
- * so untracked/gitignored files (e.g. .gsd/) are naturally excluded.
+ * so untracked/gitignored files (e.g. .msd/) are naturally excluded.
  * @returns {string[]}
  */
 function listTrackedFiles() {

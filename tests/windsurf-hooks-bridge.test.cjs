@@ -5,7 +5,7 @@
  *
  * Stage 1 (folds) drove Windsurf's install onto the declarative capability
  * descriptor (hostBehaviors) while leaving `hooksSurface: "none"`. Stage 2
- * wires GSD's guard logic into Cascade's native hook bus: `.windsurf/hooks.json`
+ * wires MSD's guard logic into Cascade's native hook bus: `.windsurf/hooks.json`
  * (local) / `~/.codeium/windsurf/hooks.json` (global), with TWO blocking
  * events — `pre_write_code` and `pre_run_command`. Cascade blocks via EXIT
  * CODE 2 (+ a stderr reason), unlike Cursor's stdout-JSON `{ block, reason }`
@@ -14,7 +14,7 @@
  * tests/cursor-hooks.test.cjs + tests/cursor-hook-bus-upgrade.test.cjs).
  *
  * Cascade has no context-injection channel (no `additional_context`-style
- * advisory response), so the 4 advisory hooks GSD registers on Cursor
+ * advisory response), so the 4 advisory hooks MSD registers on Cursor
  * (sessionStart, postToolUse, stop, subagentStart/subagentStop) have no
  * Windsurf counterpart and are deliberately NOT ported.
  *
@@ -53,18 +53,18 @@ const { createTempDir, cleanup } = require('./helpers.cjs');
 const {
   WINDSURF_HOOK_EVENTS,
   WINDSURF_EVENT_SCRIPT_MAP,
-  GSD_WINDSURF_HOOK_MARKER,
-  GSD_WINDSURF_PRE_WRITE_HOOK_SCRIPT,
-  GSD_WINDSURF_PRE_COMMAND_HOOK_SCRIPT,
+  MSD_WINDSURF_HOOK_MARKER,
+  MSD_WINDSURF_PRE_WRITE_HOOK_SCRIPT,
+  MSD_WINDSURF_PRE_COMMAND_HOOK_SCRIPT,
   isManagedWindsurfHookEntry,
   reconcileWindsurfHooksJson,
   writeWindsurfHooksJson,
   removeWindsurfHooksJson,
-} = require('../gsd-core/bin/lib/runtime-hooks-surface.cjs');
+} = require('../msd-core/bin/lib/runtime-hooks-surface.cjs');
 
 const HOOKS_DIR = path.join(__dirname, '..', 'hooks');
-const PRE_WRITE_SCRIPT = path.join(HOOKS_DIR, GSD_WINDSURF_PRE_WRITE_HOOK_SCRIPT);
-const PRE_COMMAND_SCRIPT = path.join(HOOKS_DIR, GSD_WINDSURF_PRE_COMMAND_HOOK_SCRIPT);
+const PRE_WRITE_SCRIPT = path.join(HOOKS_DIR, MSD_WINDSURF_PRE_WRITE_HOOK_SCRIPT);
+const PRE_COMMAND_SCRIPT = path.join(HOOKS_DIR, MSD_WINDSURF_PRE_COMMAND_HOOK_SCRIPT);
 
 function runHook(scriptPath, payload, opts = {}) {
   const input = payload === undefined ? '' : (typeof payload === 'string' ? payload : JSON.stringify(payload));
@@ -78,8 +78,8 @@ function runHook(scriptPath, payload, opts = {}) {
 
 function initGitRepo(dir) {
   gitOrThrow(['init', '-q', '.'], { cwd: dir });
-  gitOrThrow(['config', 'user.email', 'gsd-test@example.com'], { cwd: dir });
-  gitOrThrow(['config', 'user.name', 'gsd-test'], { cwd: dir });
+  gitOrThrow(['config', 'user.email', 'msd-test@example.com'], { cwd: dir });
+  gitOrThrow(['config', 'user.name', 'msd-test'], { cwd: dir });
   gitOrThrow(['commit', '--allow-empty', '-q', '-m', 'init'], { cwd: dir });
 }
 
@@ -87,10 +87,10 @@ function initGitRepo(dir) {
 // Guard scripts — spawned directly, real exit codes
 // ---------------------------------------------------------------------------
 
-describe('gsd-windsurf-pre-write.js (pre_write_code guard)', () => {
+describe('msd-windsurf-pre-write.js (pre_write_code guard)', () => {
   test('G1: a write resolving to a DIFFERENT git root than cwd -> exit 2 + stderr reason', (t) => {
-    const cwdRepo = createTempDir('gsd-windsurf-write-cwd-');
-    const otherRepo = createTempDir('gsd-windsurf-write-other-');
+    const cwdRepo = createTempDir('msd-windsurf-write-cwd-');
+    const otherRepo = createTempDir('msd-windsurf-write-other-');
     t.after(() => { cleanup(cwdRepo); cleanup(otherRepo); });
     initGitRepo(cwdRepo);
     initGitRepo(otherRepo);
@@ -101,7 +101,7 @@ describe('gsd-windsurf-pre-write.js (pre_write_code guard)', () => {
       tool_info: { file_path: path.join(otherRepo, 'target.txt') },
     }, { cwd: cwdRepo });
 
-    // hooks/gsd-windsurf-pre-write.js gives every git probe a 2000 ms budget
+    // hooks/msd-windsurf-pre-write.js gives every git probe a 2000 ms budget
     // (SPAWNOPT.timeout) and, by documented design, fails OPEN (exit 0) via
     // hooks/lib/git-probe.js's reportIfUndetermined() (#3911) when the probe
     // cannot be resolved in time — its own header records a macOS CI run
@@ -119,8 +119,8 @@ describe('gsd-windsurf-pre-write.js (pre_write_code guard)', () => {
   });
 
   test('G1b: a write inside a DIFFERENT repo\'s .git internals -> exit 2 + stderr reason', (t) => {
-    const cwdRepo = createTempDir('gsd-windsurf-write-cwd-');
-    const otherRepo = createTempDir('gsd-windsurf-write-other-');
+    const cwdRepo = createTempDir('msd-windsurf-write-cwd-');
+    const otherRepo = createTempDir('msd-windsurf-write-other-');
     t.after(() => { cleanup(cwdRepo); cleanup(otherRepo); });
     initGitRepo(cwdRepo);
     initGitRepo(otherRepo);
@@ -129,7 +129,7 @@ describe('gsd-windsurf-pre-write.js (pre_write_code guard)', () => {
       tool_info: { file_path: path.join(otherRepo, '.git', 'config') },
     }, { cwd: cwdRepo });
 
-    // Same rationale as G1 above: hooks/gsd-windsurf-pre-write.js's 2000 ms
+    // Same rationale as G1 above: hooks/msd-windsurf-pre-write.js's 2000 ms
     // per-probe budget, its documented fail-open, and hooks/lib/git-probe.js's
     // reportIfUndetermined() (#3911) mean an undetermined probe is a
     // legitimate, documented outcome (CI observed 2084ms/2112ms/2177ms —
@@ -144,7 +144,7 @@ describe('gsd-windsurf-pre-write.js (pre_write_code guard)', () => {
   });
 
   test('G2: a write resolving to the SAME git root as cwd -> exit 0 (allowed)', (t) => {
-    const repo = createTempDir('gsd-windsurf-write-same-');
+    const repo = createTempDir('msd-windsurf-write-same-');
     t.after(() => cleanup(repo));
     initGitRepo(repo);
     fs.mkdirSync(path.join(repo, 'sub'));
@@ -172,7 +172,7 @@ describe('gsd-windsurf-pre-write.js (pre_write_code guard)', () => {
   });
 });
 
-describe('gsd-windsurf-pre-command.js (pre_run_command guard)', () => {
+describe('msd-windsurf-pre-command.js (pre_run_command guard)', () => {
   test('G5: a destructive command_line (rm -rf /) -> exit 2 + stderr reason', () => {
     const result = runHook(PRE_COMMAND_SCRIPT, { tool_info: { command_line: 'rm -rf /' } });
     assert.equal(result.status, 2, `expected exit 2, got ${result.status} (stderr: ${result.stderr})`);
@@ -191,7 +191,7 @@ describe('gsd-windsurf-pre-command.js (pre_run_command guard)', () => {
   });
 
   test('G6b: rm -rf against an ordinary project path -> exit 0 (allowed, not a root wipe)', () => {
-    const result = runHook(PRE_COMMAND_SCRIPT, { tool_info: { command_line: 'rm -rf /tmp/gsd-scratch-dir' } });
+    const result = runHook(PRE_COMMAND_SCRIPT, { tool_info: { command_line: 'rm -rf /tmp/msd-scratch-dir' } });
     assert.equal(result.status, 0, `expected exit 0, got ${result.status} (stderr: ${result.stderr})`);
   });
 
@@ -285,8 +285,8 @@ test('W5b: WINDSURF_EVENT_SCRIPT_MAP maps every event to a .js script', () => {
 });
 
 test('W6: both hook scripts exist under hooks/', () => {
-  assert.ok(fs.existsSync(PRE_WRITE_SCRIPT), 'hooks/gsd-windsurf-pre-write.js must exist');
-  assert.ok(fs.existsSync(PRE_COMMAND_SCRIPT), 'hooks/gsd-windsurf-pre-command.js must exist');
+  assert.ok(fs.existsSync(PRE_WRITE_SCRIPT), 'hooks/msd-windsurf-pre-write.js must exist');
+  assert.ok(fs.existsSync(PRE_COMMAND_SCRIPT), 'hooks/msd-windsurf-pre-command.js must exist');
 });
 
 // ---------------------------------------------------------------------------
@@ -295,7 +295,7 @@ test('W6: both hook scripts exist under hooks/', () => {
 
 describe('writeWindsurfHooksJson', () => {
   test('W1: installs both scripts and both hooks.json entries with the marker', (t) => {
-    const targetDir = createTempDir('gsd-windsurf-writer-');
+    const targetDir = createTempDir('msd-windsurf-writer-');
     t.after(() => cleanup(targetDir));
     const src = path.join(__dirname, '..');
 
@@ -303,22 +303,22 @@ describe('writeWindsurfHooksJson', () => {
     assert.equal(result.hooksJsonPath, path.join(targetDir, 'hooks.json'));
     assert.ok(result.changed, 'first write must report changed=true');
 
-    assert.ok(fs.existsSync(path.join(targetDir, 'hooks', GSD_WINDSURF_PRE_WRITE_HOOK_SCRIPT)), 'pre-write script must be installed');
-    assert.ok(fs.existsSync(path.join(targetDir, 'hooks', GSD_WINDSURF_PRE_COMMAND_HOOK_SCRIPT)), 'pre-command script must be installed');
+    assert.ok(fs.existsSync(path.join(targetDir, 'hooks', MSD_WINDSURF_PRE_WRITE_HOOK_SCRIPT)), 'pre-write script must be installed');
+    assert.ok(fs.existsSync(path.join(targetDir, 'hooks', MSD_WINDSURF_PRE_COMMAND_HOOK_SCRIPT)), 'pre-command script must be installed');
 
     const written = JSON.parse(fs.readFileSync(result.hooksJsonPath, 'utf8'));
     assert.ok(written.hooks && typeof written.hooks === 'object', 'hooks.json must have a nested hooks table');
     for (const ev of WINDSURF_HOOK_EVENTS) {
       assert.ok(Array.isArray(written.hooks[ev]), `hooks.json must have a ${ev} array`);
       assert.equal(written.hooks[ev].length, 1, `${ev} must have exactly 1 managed entry`);
-      assert.equal(written.hooks[ev][0][GSD_WINDSURF_HOOK_MARKER], true, `${ev} entry must carry the GSD managed marker`);
+      assert.equal(written.hooks[ev][0][MSD_WINDSURF_HOOK_MARKER], true, `${ev} entry must carry the MSD managed marker`);
       assert.equal(typeof written.hooks[ev][0].command, 'string', `${ev} entry command must be a bare string (Cascade shape, not Cursor's {type,command})`);
       assert.equal(written.hooks[ev][0].type, undefined, `${ev} entry must NOT have Cursor's 'type' field`);
     }
   });
 
   test('W1b: is idempotent (second write reports changed=false)', (t) => {
-    const targetDir = createTempDir('gsd-windsurf-writer-idem-');
+    const targetDir = createTempDir('msd-windsurf-writer-idem-');
     t.after(() => cleanup(targetDir));
     const src = path.join(__dirname, '..');
 
@@ -334,14 +334,14 @@ describe('writeWindsurfHooksJson', () => {
 
 describe('reconcileWindsurfHooksJson / removeWindsurfHooksJson', () => {
   function managedEntry(command) {
-    return { command, [GSD_WINDSURF_HOOK_MARKER]: true };
+    return { command, [MSD_WINDSURF_HOOK_MARKER]: true };
   }
   function userEntry(command) {
     return { command };
   }
 
   test('W2: preserves user-owned entries across both events', (t) => {
-    const dir = createTempDir('gsd-windsurf-reconcile-');
+    const dir = createTempDir('msd-windsurf-reconcile-');
     t.after(() => cleanup(dir));
     const hooksJsonPath = path.join(dir, 'hooks.json');
     fs.writeFileSync(hooksJsonPath, JSON.stringify({
@@ -352,8 +352,8 @@ describe('reconcileWindsurfHooksJson / removeWindsurfHooksJson', () => {
     }, null, 2) + '\n');
 
     const managedEntries = {
-      pre_write_code: managedEntry('node /gsd/pre-write.js'),
-      pre_run_command: managedEntry('node /gsd/pre-command.js'),
+      pre_write_code: managedEntry('node /msd/pre-write.js'),
+      pre_run_command: managedEntry('node /msd/pre-command.js'),
     };
     reconcileWindsurfHooksJson(hooksJsonPath, managedEntries);
 
@@ -365,12 +365,12 @@ describe('reconcileWindsurfHooksJson / removeWindsurfHooksJson', () => {
   });
 
   test('W3: removeWindsurfHooksJson removes hooks.json when it becomes empty', (t) => {
-    const dir = createTempDir('gsd-windsurf-remove-empty-');
+    const dir = createTempDir('msd-windsurf-remove-empty-');
     t.after(() => cleanup(dir));
     const hooksJsonPath = path.join(dir, 'hooks.json');
     reconcileWindsurfHooksJson(hooksJsonPath, {
-      pre_write_code: managedEntry('node /gsd/pre-write.js'),
-      pre_run_command: managedEntry('node /gsd/pre-command.js'),
+      pre_write_code: managedEntry('node /msd/pre-write.js'),
+      pre_run_command: managedEntry('node /msd/pre-command.js'),
     });
     assert.ok(fs.existsSync(hooksJsonPath));
 
@@ -380,13 +380,13 @@ describe('reconcileWindsurfHooksJson / removeWindsurfHooksJson', () => {
   });
 
   test('W4: removeWindsurfHooksJson preserves hooks.json when user entries remain', (t) => {
-    const dir = createTempDir('gsd-windsurf-remove-preserve-');
+    const dir = createTempDir('msd-windsurf-remove-preserve-');
     t.after(() => cleanup(dir));
     const hooksJsonPath = path.join(dir, 'hooks.json');
     fs.writeFileSync(hooksJsonPath, JSON.stringify({
       hooks: {
         pre_write_code: [
-          managedEntry('node /gsd/pre-write.js'),
+          managedEntry('node /msd/pre-write.js'),
           userEntry('echo user-write-hook'),
         ],
       },

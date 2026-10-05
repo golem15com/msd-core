@@ -4,8 +4,8 @@
  * Failing-first suite for the Install Scope Module (#2870, ADR-2866).
  *
  * Asserts `resolveScope`'s contract from
- * .gsd/phase/feat-2870-install-scope-module/40-design.md against the test
- * matrix at .gsd/phase/feat-2870-install-scope-module/50-test-matrix.md
+ * .msd/phase/feat-2870-install-scope-module/40-design.md against the test
+ * matrix at .msd/phase/feat-2870-install-scope-module/50-test-matrix.md
  * (rows 1-19; row 20 lands with the bin/install.js call-site migration and
  * is deliberately out of scope here).
  *
@@ -15,7 +15,7 @@
  * `os.homedir()`. The module under test does not exist yet, so requiring it
  * below throws `MODULE_NOT_FOUND`. That is the point: this suite is RED
  * until src/install-scope.cts lands and builds to
- * gsd-core/bin/lib/install-scope.cjs.
+ * msd-core/bin/lib/install-scope.cjs.
  */
 
 const { test, describe } = require('node:test');
@@ -23,9 +23,9 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { toPosixPath } = require('./helpers.cjs');
 
-const { resolveScope, isGlobalScope, SCOPE_ORDER, scopeRank } = require('../gsd-core/bin/lib/install-scope.cjs');
-const registry = require('../gsd-core/bin/lib/capability-registry.cjs');
-const { createRuntimeArtifactInstallPlan } = require('../gsd-core/bin/lib/runtime-artifact-install-plan.cjs');
+const { resolveScope, isGlobalScope, SCOPE_ORDER, scopeRank } = require('../msd-core/bin/lib/install-scope.cjs');
+const registry = require('../msd-core/bin/lib/capability-registry.cjs');
+const { createRuntimeArtifactInstallPlan } = require('../msd-core/bin/lib/runtime-artifact-install-plan.cjs');
 
 const FAKE_HOME = '/fake/home';
 const NO_EXISTS = () => false;

@@ -143,7 +143,7 @@ jobs:
 
       # The version bump below fires the `version` npm lifecycle hook, which runs
       # gen-capability-registry.cjs. That validator lazily require()s the built
-      # gsd-core/bin/lib/capability-ledger.cjs (a build:lib output, gitignored);
+      # msd-core/bin/lib/capability-ledger.cjs (a build:lib output, gitignored);
       # when it is absent the bounded fragment reader falls back to a fail-closed
       # stub and every capability fragment reports "could not be read", failing
       # the sync. Build the ledger first so fragments materialize.
@@ -199,7 +199,7 @@ jobs:
         if: steps.check.outputs.next_exists == 'true'
         id: openpr
         env:
-          GH_TOKEN: ${{ secrets.GSD_BOT_PR_TOKEN || secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.MSD_BOT_PR_TOKEN || secrets.GITHUB_TOKEN }}
           BR: ${{ steps.branch.outputs.branch }}
           NEEDS_REVIEW: ${{ steps.branch.outputs.needs_review }}
           DROPPED_ONELINE: ${{ steps.branch.outputs.dropped_oneline }}
@@ -246,7 +246,7 @@ jobs:
         # must review those before this lands.
         if: steps.check.outputs.next_exists == 'true' && steps.branch.outputs.needs_review != 'true'
         env:
-          GH_TOKEN: ${{ secrets.GSD_BOT_PR_TOKEN || secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.MSD_BOT_PR_TOKEN || secrets.GITHUB_TOKEN }}
           PR: ${{ steps.openpr.outputs.pr }}
         run: |
           # Merge commit (not squash) preserves main as an ancestor of next.

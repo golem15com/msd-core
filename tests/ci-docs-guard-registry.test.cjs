@@ -54,7 +54,7 @@ const os = require('node:os');
 const { cleanup } = require('./helpers.cjs');
 const { runNode } = require('./helpers/process-seam.cjs');
 const { PROBE_TIMEOUT_MS } = require('./helpers/timeouts.cjs');
-const { splitLines } = require('../gsd-core/bin/lib/text-lines.cjs');
+const { splitLines } = require('../msd-core/bin/lib/text-lines.cjs');
 
 const ROOT = path.join(__dirname, '..');
 const SCRIPT = path.join(ROOT, 'scripts', 'ci-test-scope.cjs');
@@ -206,7 +206,7 @@ describe('docs-guard lane: classify() is untouched (#3753 mixed-diff regression)
   // src/*.cts change, proving the docs-guard registry does not leak into the
   // scoped lane via any path. Asserted BEHAVIORALLY rather than by diffing the
   // file against origin/next: a ref-diff assertion is unavailable in a shallow
-  // CI checkout and in gsd-test's shallow clone, so it could only be written to
+  // CI checkout and in msd-test's shallow clone, so it could only be written to
   // skip when the ref is missing -- i.e. to pass vacuously wherever it actually
   // runs. The OUTPUT is the contract; the bytes are not.
   test('a mixed docs+code diff selects the same tests as before the docs-guard extraction', () => {

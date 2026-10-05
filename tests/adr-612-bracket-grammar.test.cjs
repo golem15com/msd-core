@@ -26,14 +26,14 @@ const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const fc = require('fast-check');
 
-const core = require('../gsd-core/bin/lib/phase-id.cjs');
+const core = require('../msd-core/bin/lib/phase-id.cjs');
 
 const p2 = (n) => String(n).padStart(2, '0');
 
 // ─── ADR §3 round-trip example table (doc-parity) ───────────────────────────
 const TABLE = [
-  { display: '[GSD.02] 05.03-01', dir: 'GSD.02-05.03-feature' },
-  { display: '[GSD.02] 05',       dir: 'GSD.02-05-feature' },
+  { display: '[MSD.02] 05.03-01', dir: 'MSD.02-05.03-feature' },
+  { display: '[MSD.02] 05',       dir: 'MSD.02-05-feature' },
   { display: '[CK.01] 12.04',     dir: 'CK.01-12.04-feature' },
 ];
 
@@ -65,30 +65,30 @@ describe('bracket grammar: emit/render round-trip pair (ADR §3)', () => {
 // ─── ADR §1 collision-test acceptance (the full 5-tuple, post-fix) ───────────
 describe('bracket grammar: full 5-tuple parse (ADR §1 acceptance)', () => {
   test('parsePhaseId resolves a complete milestone/phase/subphase/plan identity', () => {
-    const parsed = core.parsePhaseId('GSD.02-05.03-01');
+    const parsed = core.parsePhaseId('MSD.02-05.03-01');
     assert.deepStrictEqual(parsed, {
-      project:   'GSD',
+      project:   'MSD',
       milestone: '02', // from the bracket/dir prefix (READING-B), not the leading int
       phase:     '05',
       subphase:  '03',
       plan:      '01',
     });
-    assert.strictEqual(core.renderPhaseId(parsed), '[GSD.02] 05.03-01');
-    assert.strictEqual(core.toDir(parsed, 'some-feature'), 'GSD.02-05.03-some-feature');
+    assert.strictEqual(core.renderPhaseId(parsed), '[MSD.02] 05.03-01');
+    assert.strictEqual(core.toDir(parsed, 'some-feature'), 'MSD.02-05.03-some-feature');
   });
 
   test('a plan without a subphase round-trips (display -[LL] with no .SS)', () => {
-    const id = core.parsePhaseId('[GSD.02] 05-01');
+    const id = core.parsePhaseId('[MSD.02] 05-01');
     assert.strictEqual(id.subphase, undefined);
     assert.strictEqual(id.plan, '01');
-    assert.strictEqual(core.renderPhaseId(id), '[GSD.02] 05-01');
+    assert.strictEqual(core.renderPhaseId(id), '[MSD.02] 05-01');
   });
 
   test('a bare dir/token arg with no trailing segment parses (contract #2 "bare bracket arg")', () => {
-    // `GSD.02-05` — the on-disk/CLI token with neither sub-phase, plan, nor slug.
-    const id = core.parsePhaseId('GSD.02-05');
-    assert.deepStrictEqual(id, { project: 'GSD', milestone: '02', phase: '05' });
-    assert.strictEqual(core.renderPhaseId(id), '[GSD.02] 05');
+    // `MSD.02-05` — the on-disk/CLI token with neither sub-phase, plan, nor slug.
+    const id = core.parsePhaseId('MSD.02-05');
+    assert.deepStrictEqual(id, { project: 'MSD', milestone: '02', phase: '05' });
+    assert.strictEqual(core.renderPhaseId(id), '[MSD.02] 05');
   });
 });
 
@@ -99,11 +99,11 @@ describe('bracket grammar: full 5-tuple parse (ADR §1 acceptance)', () => {
 // milestone must survive pad2() un-truncated, carry no leading zero, and match
 // CANONICAL_NUMERIC_RE's `[1-9]\d{2,}` branch inside toDir.
 describe('bracket grammar: 3+-digit milestone width (re-review Minor 1)', () => {
-  test("'[GSD.100] 05' round-trips, renders, and toDirs without truncation", () => {
-    const id = core.parsePhaseId('[GSD.100] 05');
-    assert.deepStrictEqual(id, { project: 'GSD', milestone: '100', phase: '05' });
-    assert.strictEqual(core.renderPhaseId(id), '[GSD.100] 05');
-    assert.strictEqual(core.toDir(id, 'feature'), 'GSD.100-05-feature');
+  test("'[MSD.100] 05' round-trips, renders, and toDirs without truncation", () => {
+    const id = core.parsePhaseId('[MSD.100] 05');
+    assert.deepStrictEqual(id, { project: 'MSD', milestone: '100', phase: '05' });
+    assert.strictEqual(core.renderPhaseId(id), '[MSD.100] 05');
+    assert.strictEqual(core.toDir(id, 'feature'), 'MSD.100-05-feature');
   });
 });
 
@@ -115,24 +115,24 @@ describe('bracket grammar: 3+-digit milestone width (re-review Minor 1)', () => 
 // parsePhaseId must reject rather than silently normalize.
 describe('bracket grammar: parsePhaseId rejects non-canonical input (review B1)', () => {
   test('unpadded / over-padded / multi-space display forms are rejected', () => {
-    assert.throws(() => core.parsePhaseId('[GSD.5] 5'), /parsePhaseId: not canonical/);
-    assert.throws(() => core.parsePhaseId('[GSD.005] 05'), /parsePhaseId: not canonical/);
-    assert.throws(() => core.parsePhaseId('[GSD.02]  05'), /parsePhaseId: not canonical/);
+    assert.throws(() => core.parsePhaseId('[MSD.5] 5'), /parsePhaseId: not canonical/);
+    assert.throws(() => core.parsePhaseId('[MSD.005] 05'), /parsePhaseId: not canonical/);
+    assert.throws(() => core.parsePhaseId('[MSD.02]  05'), /parsePhaseId: not canonical/);
   });
 
   test('leading/trailing whitespace is rejected by the anchors (no .trim() tolerance)', () => {
-    assert.throws(() => core.parsePhaseId(' [GSD.02] 05'), /parsePhaseId: not a bracket phase id/);
-    assert.throws(() => core.parsePhaseId('[GSD.02] 05 '), /parsePhaseId: not a bracket phase id/);
+    assert.throws(() => core.parsePhaseId(' [MSD.02] 05'), /parsePhaseId: not a bracket phase id/);
+    assert.throws(() => core.parsePhaseId('[MSD.02] 05 '), /parsePhaseId: not a bracket phase id/);
   });
 
   test('unpadded dir/token forms are rejected', () => {
-    assert.throws(() => core.parsePhaseId('GSD.2-5'), /parsePhaseId: not canonical/);
-    assert.throws(() => core.parsePhaseId('GSD.02-05-1'), /parsePhaseId: not canonical/);
+    assert.throws(() => core.parsePhaseId('MSD.2-5'), /parsePhaseId: not canonical/);
+    assert.throws(() => core.parsePhaseId('MSD.02-05-1'), /parsePhaseId: not canonical/);
   });
 
   test('a canonical form still parses cleanly (no false-positive rejection)', () => {
-    assert.deepStrictEqual(core.parsePhaseId('[GSD.02] 05'), { project: 'GSD', milestone: '02', phase: '05' });
-    assert.deepStrictEqual(core.parsePhaseId('GSD.02-05'), { project: 'GSD', milestone: '02', phase: '05' });
+    assert.deepStrictEqual(core.parsePhaseId('[MSD.02] 05'), { project: 'MSD', milestone: '02', phase: '05' });
+    assert.deepStrictEqual(core.parsePhaseId('MSD.02-05'), { project: 'MSD', milestone: '02', phase: '05' });
   });
 });
 
@@ -159,13 +159,13 @@ describe('bracket grammar: parsePhaseId rejects ambiguous non-bracket tokens (AD
 // ─── READING-B milestone source (gated on 'bracket'; legacy paths intact) ────
 describe('bracket grammar: getMilestoneFromPhaseId READING-B', () => {
   test("milestone comes from the [PROJECT.MM] prefix, not the phase-token leading int", () => {
-    // 'GSD.02-05.03' → milestone 02 (v2.0), NOT phase 05 (v5.0). ADR Decision 6.
-    assert.strictEqual(core.getMilestoneFromPhaseId('GSD.02-05.03', 'bracket'), 'v2.0');
+    // 'MSD.02-05.03' → milestone 02 (v2.0), NOT phase 05 (v5.0). ADR Decision 6.
+    assert.strictEqual(core.getMilestoneFromPhaseId('MSD.02-05.03', 'bracket'), 'v2.0');
   });
 
   test('sentinel milestone ranges (0.x / 999.x) resolve to null', () => {
-    assert.strictEqual(core.getMilestoneFromPhaseId('GSD.00-01', 'bracket'), null);
-    assert.strictEqual(core.getMilestoneFromPhaseId('GSD.999-01', 'bracket'), null);
+    assert.strictEqual(core.getMilestoneFromPhaseId('MSD.00-01', 'bracket'), null);
+    assert.strictEqual(core.getMilestoneFromPhaseId('MSD.999-01', 'bracket'), null);
   });
 
   test('a bracket-convention call on a non-bracket string returns null (no throw)', () => {
@@ -195,15 +195,15 @@ describe('bracket grammar: getMilestoneFromPhaseId READING-B', () => {
 describe('bracket grammar: extractPhaseToken (bracket path gated on convention)', () => {
   test("extracts the phase token PP[.SS] from a bracket dir under convention 'bracket'", () => {
     assert.strictEqual(core.extractPhaseToken('CK.02-02.01-slug', 'bracket'), '02.01');
-    assert.strictEqual(core.extractPhaseToken('GSD.02-05-feature', 'bracket'), '05');
-    assert.strictEqual(core.extractPhaseToken('GSD.02-05.03-01', 'bracket'), '05.03'); // plan is not part of the token
+    assert.strictEqual(core.extractPhaseToken('MSD.02-05-feature', 'bracket'), '05');
+    assert.strictEqual(core.extractPhaseToken('MSD.02-05.03-01', 'bracket'), '05.03'); // plan is not part of the token
   });
 
   test('the bracket path is OFF by default: a convention-less call keeps the legacy reading', () => {
-    // Without the signal the bracket branch is skipped; `GSD.02` matches neither
+    // Without the signal the bracket branch is skipped; `MSD.02` matches neither
     // the leading-int nor the letter-prefix legacy rule, so the whole dir name is
     // returned unchanged (prior behaviour) rather than parsed as a bracket dir.
-    assert.strictEqual(core.extractPhaseToken('GSD.02-05.03-01'), 'GSD.02-05.03-01');
+    assert.strictEqual(core.extractPhaseToken('MSD.02-05.03-01'), 'MSD.02-05.03-01');
   });
 
   test('legacy code-prefixed dirs still extract as before (no regression)', () => {
@@ -224,17 +224,17 @@ describe('bracket grammar: extractPhaseToken (bracket path gated on convention)'
 describe('bracket grammar: comparePhaseNum orders extracted bracket phase tokens', () => {
   const tok = (d) => core.extractPhaseToken(d, 'bracket');
   test('phase order: 05 < 12', () => {
-    assert.ok(core.comparePhaseNum(tok('GSD.02-05'), tok('GSD.02-12')) < 0);
-    assert.ok(core.comparePhaseNum(tok('GSD.02-12'), tok('GSD.02-05')) > 0);
+    assert.ok(core.comparePhaseNum(tok('MSD.02-05'), tok('MSD.02-12')) < 0);
+    assert.ok(core.comparePhaseNum(tok('MSD.02-12'), tok('MSD.02-05')) > 0);
   });
 
   test('sub-phase order: 05.03 < 05.10, and a bare phase sorts before its sub-phases', () => {
-    assert.ok(core.comparePhaseNum(tok('GSD.02-05.03'), tok('GSD.02-05.10')) < 0);
-    assert.ok(core.comparePhaseNum(tok('GSD.02-05'), tok('GSD.02-05.03')) < 0);
+    assert.ok(core.comparePhaseNum(tok('MSD.02-05.03'), tok('MSD.02-05.10')) < 0);
+    assert.ok(core.comparePhaseNum(tok('MSD.02-05'), tok('MSD.02-05.03')) < 0);
   });
 
   test('the extracted token is milestone-blind: same PP[.SS] across milestones compares equal (PR-2 owns qualified ordering)', () => {
-    assert.strictEqual(core.comparePhaseNum(tok('GSD.02-05.03'), tok('CK.09-05.03')), 0);
+    assert.strictEqual(core.comparePhaseNum(tok('MSD.02-05.03'), tok('CK.09-05.03')), 0);
   });
 });
 
@@ -246,15 +246,15 @@ describe('bracket grammar: sentinel guard', () => {
 
   test('isSentinelPhaseId is true for milestone 0 / 999 across forms', () => {
     // Bracket forms: milestone in the `{CODE}.{MM}` prefix (gated on convention).
-    assert.strictEqual(core.isSentinelPhaseId('GSD.999-01', 'bracket'), true);
-    assert.strictEqual(core.isSentinelPhaseId('GSD.00-01', 'bracket'), true);
+    assert.strictEqual(core.isSentinelPhaseId('MSD.999-01', 'bracket'), true);
+    assert.strictEqual(core.isSentinelPhaseId('MSD.00-01', 'bracket'), true);
     // Legacy/bare leading-int forms need no convention.
     assert.strictEqual(core.isSentinelPhaseId('999.1'), true);
     assert.strictEqual(core.isSentinelPhaseId('0.1'), true);
   });
 
   test('isSentinelPhaseId is false for ordinary milestones and for tokens with no leading integer', () => {
-    assert.strictEqual(core.isSentinelPhaseId('GSD.02-05', 'bracket'), false);
+    assert.strictEqual(core.isSentinelPhaseId('MSD.02-05', 'bracket'), false);
     assert.strictEqual(core.isSentinelPhaseId('2-01'), false);
     // Negative branch: a string with no leading integer at all → false.
     assert.strictEqual(core.isSentinelPhaseId('feature-branch'), false);
@@ -265,12 +265,12 @@ describe('bracket grammar: sentinel guard', () => {
     // convention. isSentinelPhaseDir recognizes the full bracket dir shape
     // (code prefix, dot, MILESTONE digits, hyphen, PHASE digits) so sentinel
     // milestone dirs are recognized without a convention argument.
-    assert.strictEqual(core.isSentinelPhaseDir('GSD.999-07-icebox'), true);
-    assert.strictEqual(core.isSentinelPhaseDir('GSD.00-01-backlog'), true);
-    assert.strictEqual(core.isSentinelPhaseDir('GSD.000-01-padded'), true);
+    assert.strictEqual(core.isSentinelPhaseDir('MSD.999-07-icebox'), true);
+    assert.strictEqual(core.isSentinelPhaseDir('MSD.00-01-backlog'), true);
+    assert.strictEqual(core.isSentinelPhaseDir('MSD.000-01-padded'), true);
     // Ordinary bracket milestones: not sentinels.
-    assert.strictEqual(core.isSentinelPhaseDir('GSD.03-01-auth'), false);
-    assert.strictEqual(core.isSentinelPhaseDir('GSD.998-01-near-icebox'), false);
+    assert.strictEqual(core.isSentinelPhaseDir('MSD.03-01-auth'), false);
+    assert.strictEqual(core.isSentinelPhaseDir('MSD.998-01-near-icebox'), false);
     // Legacy sentinel dirs keep their recognition through the same helper.
     assert.strictEqual(core.isSentinelPhaseDir('999-interim'), true);
     assert.strictEqual(core.isSentinelPhaseDir('0-drafts'), true);
@@ -315,18 +315,18 @@ describe('bracket grammar: sentinel guard', () => {
   // (1000) are all ordinary, non-sentinel milestones. Locks that boundary
   // shape across both the bracket and legacy reading paths.
   test('milestones 1, 998, and 1000 are NOT sentinels (boundary probe on the {0, 999} discrete set)', () => {
-    assert.strictEqual(core.isSentinelPhaseId('GSD.01-01', 'bracket'), false);
-    assert.strictEqual(core.isSentinelPhaseId('GSD.998-01', 'bracket'), false);
-    assert.strictEqual(core.isSentinelPhaseId('GSD.1000-01', 'bracket'), false);
+    assert.strictEqual(core.isSentinelPhaseId('MSD.01-01', 'bracket'), false);
+    assert.strictEqual(core.isSentinelPhaseId('MSD.998-01', 'bracket'), false);
+    assert.strictEqual(core.isSentinelPhaseId('MSD.1000-01', 'bracket'), false);
     assert.strictEqual(core.isSentinelPhaseId('1-01'), false);
     assert.strictEqual(core.isSentinelPhaseId('998-01'), false);
     assert.strictEqual(core.isSentinelPhaseId('1000-01'), false);
   });
 
   test('getMilestoneFromPhaseId resolves 1, 998, and 1000 to real milestones (not the sentinel null)', () => {
-    assert.strictEqual(core.getMilestoneFromPhaseId('GSD.01-01', 'bracket'), 'v1.0');
-    assert.strictEqual(core.getMilestoneFromPhaseId('GSD.998-01', 'bracket'), 'v998.0');
-    assert.strictEqual(core.getMilestoneFromPhaseId('GSD.1000-01', 'bracket'), 'v1000.0');
+    assert.strictEqual(core.getMilestoneFromPhaseId('MSD.01-01', 'bracket'), 'v1.0');
+    assert.strictEqual(core.getMilestoneFromPhaseId('MSD.998-01', 'bracket'), 'v998.0');
+    assert.strictEqual(core.getMilestoneFromPhaseId('MSD.1000-01', 'bracket'), 'v1000.0');
     assert.strictEqual(core.getMilestoneFromPhaseId('1-01'), 'v1.0');
     assert.strictEqual(core.getMilestoneFromPhaseId('998-01'), 'v998.0');
     assert.strictEqual(core.getMilestoneFromPhaseId('1000-01'), 'v1000.0');
@@ -336,15 +336,15 @@ describe('bracket grammar: sentinel guard', () => {
 // ─── slug guard: toDir never emits a path-traversal slug ────────────────────
 describe('bracket grammar: toDir slug guard', () => {
   test('a hostile slug is sanitized to a safe filesystem token', () => {
-    const id = core.parsePhaseId('[GSD.02] 05');
+    const id = core.parsePhaseId('[MSD.02] 05');
     const dir = core.toDir(id, '../../etc/passwd');
     assert.ok(!dir.includes('/'), `dir must not contain a path separator: ${dir}`);
     assert.ok(!dir.includes('..'), `dir must not contain '..': ${dir}`);
-    assert.strictEqual(dir, 'GSD.02-05-etc-passwd');
+    assert.strictEqual(dir, 'MSD.02-05-etc-passwd');
   });
 
   test('a clean slug is preserved (round-trip unaffected)', () => {
-    assert.strictEqual(core.toDir(core.parsePhaseId('[GSD.02] 05.03-01'), 'feature'), 'GSD.02-05.03-feature');
+    assert.strictEqual(core.toDir(core.parsePhaseId('[MSD.02] 05.03-01'), 'feature'), 'MSD.02-05.03-feature');
   });
 });
 
@@ -362,22 +362,22 @@ describe('bracket grammar: toDir validates every interpolated field (review M1)'
   });
 
   test('a lowercase project is rejected (does not match the project_code grammar)', () => {
-    const id = { project: 'gsd', milestone: '02', phase: '05' };
+    const id = { project: 'msd', milestone: '02', phase: '05' };
     assert.throws(() => core.toDir(id, 'feature'), /toDir:.*project/);
   });
 
   test('an unpadded milestone is rejected (not the canonical pad2 shape)', () => {
-    const id = { project: 'GSD', milestone: '5', phase: '05' };
+    const id = { project: 'MSD', milestone: '5', phase: '05' };
     assert.throws(() => core.toDir(id, 'feature'), /toDir:.*milestone/);
   });
 
   test('a non-numeric phase is rejected', () => {
-    const id = { project: 'GSD', milestone: '02', phase: '../etc' };
+    const id = { project: 'MSD', milestone: '02', phase: '../etc' };
     assert.throws(() => core.toDir(id, 'feature'), /toDir:.*phase/);
   });
 
   test('a non-numeric subphase is rejected when present', () => {
-    const id = { project: 'GSD', milestone: '02', phase: '05', subphase: '../etc' };
+    const id = { project: 'MSD', milestone: '02', phase: '05', subphase: '../etc' };
     assert.throws(() => core.toDir(id, 'feature'), /toDir:.*subphase/);
   });
 });
@@ -385,7 +385,7 @@ describe('bracket grammar: toDir validates every interpolated field (review M1)'
 // ─── toDir slug emptiness: no dangling trailing hyphen (review M2) ──────────
 describe('bracket grammar: toDir rejects a slug that sanitizes to empty (review M2)', () => {
   test('a slug of only punctuation is rejected rather than emitting a trailing hyphen', () => {
-    const id = core.parsePhaseId('[GSD.02] 05');
+    const id = core.parsePhaseId('[MSD.02] 05');
     assert.throws(() => core.toDir(id, '!!!'), /toDir:.*slug/);
     assert.throws(() => core.toDir(id, '...'), /toDir:.*slug/);
   });
@@ -394,7 +394,7 @@ describe('bracket grammar: toDir rejects a slug that sanitizes to empty (review 
 // ─── toDir all-digit slug: collides with the plan grammar (review M3) ───────
 describe('bracket grammar: toDir rejects an all-digit slug (review M3)', () => {
   test("a slug of '2026' is rejected — it would re-parse as a plan, not a slug", () => {
-    const id = core.parsePhaseId('[GSD.02] 05');
+    const id = core.parsePhaseId('[MSD.02] 05');
     assert.throws(() => core.toDir(id, '2026'), /toDir:.*slug/);
   });
 });
@@ -402,7 +402,7 @@ describe('bracket grammar: toDir rejects an all-digit slug (review M3)', () => {
 // ─── toDir slug type: non-string slugs are rejected, not stringified (nit) ──
 describe('bracket grammar: toDir rejects a non-string slug', () => {
   test('undefined and null are rejected rather than coerced to the literal word', () => {
-    const id = core.parsePhaseId('[GSD.02] 05');
+    const id = core.parsePhaseId('[MSD.02] 05');
     assert.throws(() => core.toDir(id, undefined), /toDir:.*slug/);
     assert.throws(() => core.toDir(id, null), /toDir:.*slug/);
   });
@@ -429,28 +429,28 @@ describe('bracket grammar: toDir rejects a non-string slug', () => {
 describe('bracket grammar: numeric-width boundary 99/100/101 (review m1)', () => {
   test('milestone width 99/100/101 round-trips through display, dir, and toDir', () => {
     for (const n of ['99', '100', '101']) {
-      assert.deepStrictEqual(core.parsePhaseId(`[GSD.${n}] 05`), { project: 'GSD', milestone: n, phase: '05' }, n);
-      assert.strictEqual(core.renderPhaseId(core.parsePhaseId(`[GSD.${n}] 05`)), `[GSD.${n}] 05`, n);
-      assert.strictEqual(core.parsePhaseId(`GSD.${n}-05`).milestone, n, n);
-      assert.strictEqual(core.toDir(core.parsePhaseId(`[GSD.${n}] 05`), 'feat'), `GSD.${n}-05-feat`, n);
+      assert.deepStrictEqual(core.parsePhaseId(`[MSD.${n}] 05`), { project: 'MSD', milestone: n, phase: '05' }, n);
+      assert.strictEqual(core.renderPhaseId(core.parsePhaseId(`[MSD.${n}] 05`)), `[MSD.${n}] 05`, n);
+      assert.strictEqual(core.parsePhaseId(`MSD.${n}-05`).milestone, n, n);
+      assert.strictEqual(core.toDir(core.parsePhaseId(`[MSD.${n}] 05`), 'feat'), `MSD.${n}-05-feat`, n);
     }
   });
 
   test('phase width 99/100/101 round-trips through display, dir, and toDir', () => {
     for (const n of ['99', '100', '101']) {
-      assert.deepStrictEqual(core.parsePhaseId(`[GSD.02] ${n}`), { project: 'GSD', milestone: '02', phase: n }, n);
-      assert.strictEqual(core.renderPhaseId(core.parsePhaseId(`[GSD.02] ${n}`)), `[GSD.02] ${n}`, n);
-      assert.strictEqual(core.parsePhaseId(`GSD.02-${n}`).phase, n, n);
-      assert.strictEqual(core.toDir(core.parsePhaseId(`[GSD.02] ${n}`), 'feat'), `GSD.02-${n}-feat`, n);
+      assert.deepStrictEqual(core.parsePhaseId(`[MSD.02] ${n}`), { project: 'MSD', milestone: '02', phase: n }, n);
+      assert.strictEqual(core.renderPhaseId(core.parsePhaseId(`[MSD.02] ${n}`)), `[MSD.02] ${n}`, n);
+      assert.strictEqual(core.parsePhaseId(`MSD.02-${n}`).phase, n, n);
+      assert.strictEqual(core.toDir(core.parsePhaseId(`[MSD.02] ${n}`), 'feat'), `MSD.02-${n}-feat`, n);
     }
   });
 
   test('subphase width 99/100/101 round-trips through display, dir, and toDir', () => {
     for (const n of ['99', '100', '101']) {
-      assert.strictEqual(core.parsePhaseId(`[GSD.02] 05.${n}`).subphase, n, n);
-      assert.strictEqual(core.renderPhaseId(core.parsePhaseId(`[GSD.02] 05.${n}`)), `[GSD.02] 05.${n}`, n);
-      assert.strictEqual(core.parsePhaseId(`GSD.02-05.${n}`).subphase, n, n);
-      assert.strictEqual(core.toDir(core.parsePhaseId(`[GSD.02] 05.${n}`), 'feat'), `GSD.02-05.${n}-feat`, n);
+      assert.strictEqual(core.parsePhaseId(`[MSD.02] 05.${n}`).subphase, n, n);
+      assert.strictEqual(core.renderPhaseId(core.parsePhaseId(`[MSD.02] 05.${n}`)), `[MSD.02] 05.${n}`, n);
+      assert.strictEqual(core.parsePhaseId(`MSD.02-05.${n}`).subphase, n, n);
+      assert.strictEqual(core.toDir(core.parsePhaseId(`[MSD.02] 05.${n}`), 'feat'), `MSD.02-05.${n}-feat`, n);
     }
   });
 
@@ -459,12 +459,12 @@ describe('bracket grammar: numeric-width boundary 99/100/101 (review m1)', () =>
       // Identity grammar is symmetric at the plan position — plan >=100 is
       // accepted and round-trips (the plan-position cap lives ONLY in the
       // read-token source, pinned in m1.2 below, NOT in parsePhaseId).
-      assert.strictEqual(core.parsePhaseId(`[GSD.02] 05-${n}`).plan, n, n);
-      assert.strictEqual(core.renderPhaseId(core.parsePhaseId(`[GSD.02] 05-${n}`)), `[GSD.02] 05-${n}`, n);
-      assert.strictEqual(core.parsePhaseId(`GSD.02-05-${n}`).plan, n, n);
+      assert.strictEqual(core.parsePhaseId(`[MSD.02] 05-${n}`).plan, n, n);
+      assert.strictEqual(core.renderPhaseId(core.parsePhaseId(`[MSD.02] 05-${n}`)), `[MSD.02] 05-${n}`, n);
+      assert.strictEqual(core.parsePhaseId(`MSD.02-05-${n}`).plan, n, n);
       // toDir emits the dir with NO plan segment (plan is filename-surface only),
       // so all three widths collapse to the same slug-bearing dir.
-      assert.strictEqual(core.toDir(core.parsePhaseId(`[GSD.02] 05-${n}`), 'feat'), 'GSD.02-05-feat', n);
+      assert.strictEqual(core.toDir(core.parsePhaseId(`[MSD.02] 05-${n}`), 'feat'), 'MSD.02-05-feat', n);
     }
   });
 });
@@ -503,13 +503,13 @@ describe('bracket grammar: read-token width is positional at 99/100/101 (review 
 // canonical at milestone/phase/subphase/plan, in BOTH the display and dir forms.
 describe('bracket grammar: leading-zero 3-digit value (007) is rejected (review m1)', () => {
   test('display form rejects 007 in milestone / phase / subphase / plan', () => {
-    for (const s of ['[GSD.007] 05', '[GSD.02] 007', '[GSD.02] 05.007', '[GSD.02] 05-007']) {
+    for (const s of ['[MSD.007] 05', '[MSD.02] 007', '[MSD.02] 05.007', '[MSD.02] 05-007']) {
       assert.throws(() => core.parsePhaseId(s), /parsePhaseId: not canonical/, s);
     }
   });
 
   test('dir form rejects 007 in milestone / phase / subphase / plan', () => {
-    for (const s of ['GSD.007-05', 'GSD.02-007', 'GSD.02-05.007', 'GSD.02-05-007']) {
+    for (const s of ['MSD.007-05', 'MSD.02-007', 'MSD.02-05.007', 'MSD.02-05-007']) {
       assert.throws(() => core.parsePhaseId(s), /parsePhaseId: not canonical/, s);
     }
   });
@@ -533,27 +533,27 @@ describe('bracket grammar: slug content abuse — null byte / control / unicode 
 
   test('parsePhaseId drops an abusive (non-line-terminator) trailing slug, keeping a clean tuple', () => {
     for (const bad of ['foo\x00bar', 'foo\x07bar', 'foo\tbar', ACCENTED, EMOJI]) {
-      const id = core.parsePhaseId(`GSD.02-05-${bad}`);
-      assert.deepStrictEqual(id, { project: 'GSD', milestone: '02', phase: '05' }, JSON.stringify(bad));
+      const id = core.parsePhaseId(`MSD.02-05-${bad}`);
+      assert.deepStrictEqual(id, { project: 'MSD', milestone: '02', phase: '05' }, JSON.stringify(bad));
     }
   });
 
   test('a line terminator (\\n / \\r) in the slug position is rejected by the anchors', () => {
-    assert.throws(() => core.parsePhaseId('GSD.02-05-foo\nbar'), /not a bracket phase id/);
-    assert.throws(() => core.parsePhaseId('GSD.02-05-foo\rbar'), /not a bracket phase id/);
+    assert.throws(() => core.parsePhaseId('MSD.02-05-foo\nbar'), /not a bracket phase id/);
+    assert.throws(() => core.parsePhaseId('MSD.02-05-foo\rbar'), /not a bracket phase id/);
   });
 
   test('toDir sanitizes abusive slug content to a safe [a-z0-9-] token', () => {
-    const id = core.parsePhaseId('[GSD.02] 05');
-    assert.strictEqual(core.toDir(id, 'foo\x00bar'), 'GSD.02-05-foo-bar', 'null byte → hyphen');
-    assert.strictEqual(core.toDir(id, 'foo\x07bar'), 'GSD.02-05-foo-bar', 'control char → hyphen');
-    assert.strictEqual(core.toDir(id, 'a\nb'), 'GSD.02-05-a-b', 'newline → hyphen (safe on emit, unlike read)');
-    assert.strictEqual(core.toDir(id, 'a\rb'), 'GSD.02-05-a-b', 'carriage return → hyphen');
-    assert.strictEqual(core.toDir(id, ACCENTED), 'GSD.02-05-caf', 'non-ASCII dropped, trailing hyphen stripped');
+    const id = core.parsePhaseId('[MSD.02] 05');
+    assert.strictEqual(core.toDir(id, 'foo\x00bar'), 'MSD.02-05-foo-bar', 'null byte → hyphen');
+    assert.strictEqual(core.toDir(id, 'foo\x07bar'), 'MSD.02-05-foo-bar', 'control char → hyphen');
+    assert.strictEqual(core.toDir(id, 'a\nb'), 'MSD.02-05-a-b', 'newline → hyphen (safe on emit, unlike read)');
+    assert.strictEqual(core.toDir(id, 'a\rb'), 'MSD.02-05-a-b', 'carriage return → hyphen');
+    assert.strictEqual(core.toDir(id, ACCENTED), 'MSD.02-05-caf', 'non-ASCII dropped, trailing hyphen stripped');
   });
 
   test('toDir rejects a slug that sanitizes to empty (emoji-only / null-only) rather than a dangling hyphen', () => {
-    const id = core.parsePhaseId('[GSD.02] 05');
+    const id = core.parsePhaseId('[MSD.02] 05');
     assert.throws(() => core.toDir(id, EMOJI), /toDir:.*slug/);
     assert.throws(() => core.toDir(id, '\x00'), /toDir:.*slug/);
   });
@@ -565,10 +565,10 @@ describe('bracket grammar: slug content abuse — null byte / control / unicode 
 // (leading `/`) shapes, pinned next to the traversal shapes they extend.
 describe('bracket grammar: absolute-path slug or project (review m1)', () => {
   test('an absolute-path slug is sanitized — leading slash and separators collapse away', () => {
-    const id = core.parsePhaseId('[GSD.02] 05');
+    const id = core.parsePhaseId('[MSD.02] 05');
     const dir = core.toDir(id, '/etc/passwd');
     assert.ok(!dir.includes('/'), `dir must not contain a path separator: ${dir}`);
-    assert.strictEqual(dir, 'GSD.02-05-etc-passwd');
+    assert.strictEqual(dir, 'MSD.02-05-etc-passwd');
   });
 
   test('an absolute-path project on a hand-built id is rejected by PROJECT_ID_RE', () => {
@@ -581,8 +581,8 @@ describe('bracket grammar: absolute-path slug or project (review m1)', () => {
   });
 
   test('an absolute-path slug embedded in a dir string is dropped, leaving a clean tuple (no `/` in any field)', () => {
-    const id = core.parsePhaseId('GSD.02-05-/etc/passwd');
-    assert.deepStrictEqual(id, { project: 'GSD', milestone: '02', phase: '05' });
+    const id = core.parsePhaseId('MSD.02-05-/etc/passwd');
+    assert.deepStrictEqual(id, { project: 'MSD', milestone: '02', phase: '05' });
   });
 });
 
@@ -610,17 +610,17 @@ describe('bracket grammar: very-long input handled promptly (review m1)', () => 
   });
 
   test('a partial-then-fail prefix (open bracket + 10k digits) rejects promptly', () => {
-    assert.throws(() => core.parsePhaseId(`[GSD.${'0'.repeat(10000)}`), /not a bracket phase id/);
+    assert.throws(() => core.parsePhaseId(`[MSD.${'0'.repeat(10000)}`), /not a bracket phase id/);
   });
 
   test('a 10k-char slug in a dir string parses (slug dropped) without hanging', () => {
-    assert.deepStrictEqual(core.parsePhaseId(`GSD.02-05-${BIG}`), { project: 'GSD', milestone: '02', phase: '05' });
+    assert.deepStrictEqual(core.parsePhaseId(`MSD.02-05-${BIG}`), { project: 'MSD', milestone: '02', phase: '05' });
   });
 
   test('toDir sanitizes a 10k-char slug promptly to the expected token', () => {
-    const dir = core.toDir(core.parsePhaseId('[GSD.02] 05'), BIG);
-    assert.strictEqual(dir, `GSD.02-05-${BIG}`);
-    assert.strictEqual(dir.length, 'GSD.02-05-'.length + 10000);
+    const dir = core.toDir(core.parsePhaseId('[MSD.02] 05'), BIG);
+    assert.strictEqual(dir, `MSD.02-05-${BIG}`);
+    assert.strictEqual(dir.length, 'MSD.02-05-'.length + 10000);
   });
 });
 
@@ -639,9 +639,9 @@ describe('bracket grammar: exported canonical sources (drift-guard owner)', () =
 
   test('PHASE_HEADING_PREFIX_SRC matches a bracket-or-Phase heading intro, not a bare number', () => {
     const re = new RegExp(`^${core.PHASE_HEADING_PREFIX_SRC}`);
-    assert.ok(re.test('[GSD.02] 05: Title'), 'bracket prefix');
+    assert.ok(re.test('[MSD.02] 05: Title'), 'bracket prefix');
     assert.ok(re.test('Phase 5: Title'), 'Phase prefix');
-    assert.ok(re.test('[GSD.02] Phase 5: Title'), 'bracket + Phase prefix');
+    assert.ok(re.test('[MSD.02] Phase 5: Title'), 'bracket + Phase prefix');
     assert.ok(!re.test('05: Title'), 'a bare number is not a phase heading intro');
   });
 });

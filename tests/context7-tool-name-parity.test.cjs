@@ -30,9 +30,9 @@ const REPO_ROOT = path.join(__dirname, '..');
 // history must not be rewritten.
 const SCAN_DIRS = [
   'agents',
-  'gsd-core/references',
-  'gsd-core/workflows',
-  'commands/gsd',
+  'msd-core/references',
+  'msd-core/workflows',
+  'commands/msd',
   'skills',
   'docs',
 ];
@@ -87,7 +87,7 @@ describe('#2943 — no shipped artifact references the nonexistent get-library-d
   });
 
   test('the canonical reference names the registered query-docs tool', () => {
-    const ref = path.join(REPO_ROOT, 'gsd-core', 'references', 'research-documentation-lookup.md');
+    const ref = path.join(REPO_ROOT, 'msd-core', 'references', 'research-documentation-lookup.md');
     const content = fs.readFileSync(ref, 'utf8');
     assert.ok(content.includes('mcp__context7__query-docs'),
       'research-documentation-lookup.md must name mcp__context7__query-docs');

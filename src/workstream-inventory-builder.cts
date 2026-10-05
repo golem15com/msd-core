@@ -379,7 +379,7 @@ export function buildWorkstreamInventory(inputs: BuildWorkstreamInventoryInputs)
   //    archived milestone. But a live in-milestone directory means the archive
   //    is NOT clean — a phase was added or reopened after it, reachable because
   //    `milestone complete` does not advance STATE's `milestone:` field
-  //    (state-transition.cts:83, :1335); only `/gsd-new-milestone` does (:1224).
+  //    (state-transition.cts:83, :1335); only `/msd-new-milestone` does (:1224).
   //    Once any in-milestone directory is live the ratio IS meaningful again, so
   //    the check is the conjunction. Requiring the live directory to itself be
   //    unfinished was too narrow: it let a complete live dir alongside a
@@ -450,7 +450,7 @@ export function buildWorkstreamInventory(inputs: BuildWorkstreamInventoryInputs)
     // with a `Scope` field and `WorkstreamInventory.progress_percent`'s type
     // from `number` to `number | null` — the exact "re-architecting
     // StateProjection/WorkstreamInventory return types" the design phase
-    // (`.gsd/phase/refactor-3217-completion-ratio-scoping/40-design.md`,
+    // (`.msd/phase/refactor-3217-completion-ratio-scoping/40-design.md`,
     // "Known limits") states is OUT of this phase's scope; or (b) silently
     // reusing `milestoneScoped` as a `Scope` stand-in, which would be exactly
     // the kind of proxy-for-a-data-flow-property this same phase's guard

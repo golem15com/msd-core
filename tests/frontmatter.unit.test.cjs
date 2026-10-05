@@ -3,7 +3,7 @@
 /**
  * Unit tests for frontmatter.cjs
  *
- * Module: gsd-core/bin/lib/frontmatter.cjs
+ * Module: msd-core/bin/lib/frontmatter.cjs
  *
  * Covers:
  *   - extractFrontmatter: all scalar types, quoted, arrays, nested, edge cases
@@ -30,7 +30,7 @@ const {
   agentScalarNeedsDoubleQuoting,
   escapeDoubleQuotedScalar,
   propagateCommentChannel,
-} = require('../gsd-core/bin/lib/frontmatter.cjs');
+} = require('../msd-core/bin/lib/frontmatter.cjs');
 
 // ─── extractFrontmatter ───────────────────────────────────────────────────────
 

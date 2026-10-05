@@ -15,7 +15,7 @@ const { runHook } = require('./helpers/process-seam.cjs');
 const { throwIfFailed } = require('./helpers/git-fixture.cjs');
 const { HOOK_FANOUT_TIMEOUT_MS } = require('./helpers/timeouts.cjs');
 
-const EXECUTE_PHASE = path.join(__dirname, '..', 'gsd-core', 'workflows', 'execute-phase.md');
+const EXECUTE_PHASE = path.join(__dirname, '..', 'msd-core', 'workflows', 'execute-phase.md');
 
 // Extract the close_phase_todos step body so assertions never match unrelated
 // steps elsewhere in the workflow (same isolation pattern as the #2415 test).
@@ -113,7 +113,7 @@ describe('#2576: close_phase_todos normalizes padded vs unpadded resolves_phase 
 
   function runHelper(t, input) {
     const helper = extractNormalizeHelper();
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-2576-'));
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-2576-'));
     t.after(() => cleanup(tmp));
     const script = path.join(tmp, 'normalize.sh');
     // argv array (no shell string) so a quoted input like '"05"' is passed verbatim.

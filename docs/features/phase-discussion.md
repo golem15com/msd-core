@@ -4,7 +4,7 @@ title: Phase Discussion
 group: Core Features
 ---
 
-**Command:** `/gsd-discuss-phase [N] [--auto] [--batch]`
+**Command:** `/msd-discuss-phase [N] [--auto] [--batch]`
 
 **Purpose:** Capture user's implementation preferences and decisions before research and planning begin. Eliminates the gray areas that cause AI to guess.
 

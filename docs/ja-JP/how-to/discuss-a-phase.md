@@ -2,18 +2,18 @@
 
 **目的:** プランニング開始前にフェーズが必要とする実装上の決定事項を収集します。これにより、リサーチャーとプランナーがあなたに再確認することなく作業を進められます。
 
-**前提条件:** `.planning/ROADMAP.md` が存在すること。ない場合は先に `/gsd-new-project` を実行してください。
+**前提条件:** `.planning/ROADMAP.md` が存在すること。ない場合は先に `/msd-new-project` を実行してください。
 
 ---
 
 ## 検討モードを選ぶ
 
-GSD Core は 2 つのモードを提供します。コードベースへの理解度に応じて選択してください。
+MSD Core は 2 つのモードを提供します。コードベースへの理解度に応じて選択してください。
 
 **実装に関する自分の方針を最初に表明したい場合**（インタビューモード、デフォルト）:
 
 ```bash
-/gsd-discuss-phase 2
+/msd-discuss-phase 2
 ```
 
 Claude はフェーズスコープのグレーゾーンを特定し、どこについて議論するかを選択させた後、各エリアについておよそ 4 つの質問に取り組みます。
@@ -21,8 +21,8 @@ Claude はフェーズスコープのグレーゾーンを特定し、どこに�
 **コードベースに明確なパターンがすでにあり、ほとんどの質問が自明に感じる場合**（仮定モード）:
 
 ```bash
-node gsd-tools.cjs config-set workflow.discuss_mode assumptions
-/gsd-discuss-phase 2
+node msd-tools.cjs config-set workflow.discuss_mode assumptions
+/msd-discuss-phase 2
 ```
 
 Claude はサブエージェント経由でコードベースの関連ファイルを 5〜15 個読み込み、証拠と確信度を添えて仮定を立て、確認または修正のために提示します。通常 2〜4 回のやり取りで済みます（インタビューモードの 15〜20 回と比較して）。
@@ -30,7 +30,7 @@ Claude はサブエージェント経由でコードベースの関連ファイ�
 元に戻すには:
 
 ```bash
-node gsd-tools.cjs config-set workflow.discuss_mode discuss
+node msd-tools.cjs config-set workflow.discuss_mode discuss
 ```
 
 各モードの詳細な比較や、どちらが時間を節約しやすいかについては [検討モードの解説](../workflow-discuss-mode.md) を参照してください。
@@ -42,7 +42,7 @@ node gsd-tools.cjs config-set workflow.discuss_mode discuss
 デフォルトでは、Claude はグレーゾーンを提示し、どれをカバーするか選択を求めます。その選択プロンプトなしにすべてを順番に処理したい場合:
 
 ```bash
-/gsd-discuss-phase 2 --all
+/msd-discuss-phase 2 --all
 ```
 
 ---
@@ -52,7 +52,7 @@ node gsd-tools.cjs config-set workflow.discuss_mode discuss
 **フェーズが十分に理解されており、プロンプトなしで Claude に推奨デフォルトを選択させたい場合:**
 
 ```bash
-/gsd-discuss-phase 3 --auto
+/msd-discuss-phase 3 --auto
 ```
 
 Claude はすべての質問に対して推奨回答を選択し、その選択を記録します。決定事項のリスクが低い、または以前のフェーズから既に示唆されているフェーズで使用してください。
@@ -60,7 +60,7 @@ Claude はすべての質問に対して推奨回答を選択し、その選択�
 **リモートセッションの制約がある場合（TUI メニューが使えない）:**
 
 ```bash
-/gsd-discuss-phase 2 --text
+/msd-discuss-phase 2 --text
 ```
 
 すべてのプロンプトはインタラクティブなセレクターではなく、プレーンテキストの番号付きリストとして表示されます。
@@ -72,7 +72,7 @@ Claude はすべての質問に対して推奨回答を選択し、その選択�
 一度に 1 つずつではなく、複数の質問をまとめて回答したい場合:
 
 ```bash
-/gsd-discuss-phase 2 --batch
+/msd-discuss-phase 2 --batch
 ```
 
 Claude は 1 ターンに 2〜5 問をグループにまとめます。
@@ -84,7 +84,7 @@ Claude は 1 ターンに 2〜5 問をグループにまとめます。
 確定する前にオプションの比較表を見たい場合:
 
 ```bash
-/gsd-discuss-phase 2 --analyze
+/msd-discuss-phase 2 --analyze
 ```
 
 ---
@@ -94,7 +94,7 @@ Claude は 1 ターンに 2〜5 問をグループにまとめます。
 回答ファイルを準備済みで、すべての決定事項を一度に投入したい場合:
 
 ```bash
-/gsd-discuss-phase 1 --power
+/msd-discuss-phase 1 --power
 ```
 
 ---
@@ -104,7 +104,7 @@ Claude は 1 ターンに 2〜5 問をグループにまとめます。
 **インタラクティブなセッションを始める前に Claude が何を仮定するかを確認したい場合** — 検討時間を投資する前にアラインメントを検証するのに役立ちます:
 
 ```bash
-/gsd-discuss-phase 3 --assumptions
+/msd-discuss-phase 3 --assumptions
 ```
 
 Claude は仮定（コードベースの証拠と確信度を添えて）を出力して終了します。`CONTEXT.md` は書き込まれません。出力を確認し、修正が必要な点があれば通常の discuss または仮定モードのセッションを実行してください。
@@ -132,9 +132,9 @@ discuss モードと仮定モードはどちらも同じ `{phase}-CONTEXT.md` �
 
 ## 決定事項がプランニングにどう反映されるか
 
-次に `/gsd-plan-phase` を実行すると、プランナーは CONTEXT.md を読み込み、どの決定事項が確定済みかを把握します。ここで既に回答された質問は再確認されません。リサーチャーも最初に CONTEXT.md を読んで調査すべき内容を把握します。
+次に `/msd-plan-phase` を実行すると、プランナーは CONTEXT.md を読み込み、どの決定事項が確定済みかを把握します。ここで既に回答された質問は再確認されません。リサーチャーも最初に CONTEXT.md を読んで調査すべき内容を把握します。
 
-**`/gsd-plan-phase` 実行時に CONTEXT.md がない場合**、コンテキストなしで続行する（計画はあなたの設計方針なしにリサーチと要件のみを使用）か、先に `/gsd-discuss-phase` を実行するかの選択を求められます。
+**`/msd-plan-phase` 実行時に CONTEXT.md がない場合**、コンテキストなしで続行する（計画はあなたの設計方針なしにリサーチと要件のみを使用）か、先に `/msd-discuss-phase` を実行するかの選択を求められます。
 
 ---
 
@@ -143,7 +143,7 @@ discuss モードと仮定モードはどちらも同じ `{phase}-CONTEXT.md` �
 discuss-phase をスキップしてプランニングに直接進んでください:
 
 ```bash
-/gsd-plan-phase 1 --prd path/to/prd.md
+/msd-plan-phase 1 --prd path/to/prd.md
 ```
 
 プランナーは PRD から CONTEXT.md を合成し、すべての要件を確定済みの決定事項として扱います。

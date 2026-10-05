@@ -27,7 +27,7 @@
 import hostIntegration = require('./host-integration.cjs');
 
 /** The wire method name for the initialize-style exchange. */
-const HANDSHAKE_METHOD = 'gsd/host-initialize';
+const HANDSHAKE_METHOD = 'msd/host-initialize';
 
 /**
  * Host side: build a JSON-serializable handshake request from a host descriptor.

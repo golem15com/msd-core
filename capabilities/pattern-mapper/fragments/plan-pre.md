@@ -4,7 +4,7 @@
 **Padded phase:** {padded_phase}
 
 <required_reading>
-- {context_path} (USER DECISIONS from /gsd:discuss-phase)
+- {context_path} (USER DECISIONS from /msd:discuss-phase)
 - {research_path} (Technical Research)
 </required_reading>
 

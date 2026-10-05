@@ -1,9 +1,9 @@
 /**
  * Section Manifest — pure `when=` evaluator over `InvocationFacts`, mapping
- * a document-order list of parsed `<!-- gsd:section -->` sections (Phase 3,
+ * a document-order list of parsed `<!-- msd:section -->` sections (Phase 3,
  * `src/workflow-fragments.cts`) to an included/excluded partition for one
  * concrete invocation (ADR-1671 epic #1671, Phase 5 / issue #2932,
- * `.gsd/phase/chore-2932-init-section-manifest/40-design.md`).
+ * `.msd/phase/chore-2932-init-section-manifest/40-design.md`).
  *
  * Pure module: no I/O, no dependency beyond node built-ins and the sibling
  * compiled module `workflow-fragments.cjs`, whose {@link
@@ -17,9 +17,9 @@
  * Derived from Greenspun's Tenth Rule (ADR-1671:69 cites it by name) and
  * binding on this implementation: `when=` is a closed vocabulary, widened
  * from 4 to 14 entries via the ADR-1671 amendment for #2992 (epic #1671
- * Phase 6.1; see `.gsd/phase/chore-2992-widen-when-vocabulary/
+ * Phase 6.1; see `.msd/phase/chore-2992-widen-when-vocabulary/
  * 40-design.md`), then from 14 to 19 via the ADR-1671 amendment for #2993
- * (epic #1671 Phase 6.2; see `.gsd/phase/chore-2993-fragmentize-plan-phase/
+ * (epic #1671 Phase 6.2; see `.msd/phase/chore-2993-fragmentize-plan-phase/
  * 40-design.md`), then from 19 to 20 via the ADR-1671 amendment for #2994
  * (epic #1671 Phase 6.3), then from 20 to 23 via a further #2994 amendment
  * fragmentizing `code-review.md` and `complete-milestone.md`, then from 23
@@ -61,7 +61,7 @@
  * input array or its elements.
  *
  * ADR-457 build-at-publish: compiled by tsc to
- * gsd-core/bin/lib/section-manifest.cjs (gitignored).
+ * msd-core/bin/lib/section-manifest.cjs (gitignored).
  */
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports -- workflow-fragments.cjs is a CommonJS module compiled from a sibling .cts source; `import x = require()` reads its module.exports namespace directly.
@@ -124,7 +124,7 @@ export interface InvocationFacts {
    * Whether git tag creation is enabled on milestone close
    * (`.planning/config.json` `git.create_tag`, #2994). Fail-OPEN default
    * `true` (unset/missing config means "create the tag"), matching
-   * `complete-milestone.md`'s pre-hoist `gsd-tools.cjs query config-get
+   * `complete-milestone.md`'s pre-hoist `msd-tools.cjs query config-get
    * git.create_tag 2>/dev/null || echo "true"` resolver — now hoisted into
    * `cmdInitCompleteMilestone` and exposed as the init-bundle's
    * `git_create_tag` field. Absent/undefined is falsy at the PREDICATE level
@@ -135,7 +135,7 @@ export interface InvocationFacts {
   readonly gitCreateTag?: boolean;
   /**
    * Whether `autonomous.md`'s planning step should route through plan-review
-   * convergence instead of `gsd-plan-phase` (#2994): `--converge` flag OR its
+   * convergence instead of `msd-plan-phase` (#2994): `--converge` flag OR its
    * documented alias `--cross-ai`. Same discipline as {@link chunkedMode} /
    * {@link uiPhaseActive} — the disjunction is resolved by the caller
    * (`cmdInitAutonomous`, the init seam) into this single boolean BEFORE it
@@ -185,7 +185,7 @@ export interface InvocationFacts {
    */
   readonly nextChannel?: boolean;
   /**
-   * Whether a workstream is active (#2994, final slice): `GSD_WORKSTREAM`
+   * Whether a workstream is active (#2994, final slice): `MSD_WORKSTREAM`
    * env, falling back to the stored active-workstream pointer — resolved by
    * the caller (`cmdInitTransition`/`cmdInitNewMilestone`, the init seam),
    * mirroring `cmdInitProgress`'s own established resolution of the same
@@ -335,7 +335,7 @@ for (const when of workflowFragments.WHEN_VOCABULARY) {
 // predicate key with no vocabulary entry would let the evaluator accept an
 // atom that the parser (classifyMarker) rejects — a real divergence between
 // the two shared-constant halves (DEFECT.GENERATIVE-FIX; B9/B10 in
-// `.gsd/phase/chore-2992-widen-when-vocabulary/50-test-matrix.md`).
+// `.msd/phase/chore-2992-widen-when-vocabulary/50-test-matrix.md`).
 const VOCABULARY_SET = new Set(workflowFragments.WHEN_VOCABULARY);
 for (const predicateKey of Object.keys(WHEN_PREDICATES)) {
   if (!VOCABULARY_SET.has(predicateKey)) {

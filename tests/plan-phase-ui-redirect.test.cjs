@@ -14,7 +14,7 @@ describe('plan-phase §5.6 UI Design Contract Gate', () => {
   const workflowPath = path.join(
     __dirname,
     '..',
-    'gsd-core',
+    'msd-core',
     'workflows',
     'plan-phase.md'
   );
@@ -34,7 +34,7 @@ describe('plan-phase §5.6 UI Design Contract Gate', () => {
     );
   });
 
-  test('§5.6 invokes gsd_run check ui-plan-gate UNCONDITIONALLY (not inside a gate loop)', () => {
+  test('§5.6 invokes msd_run check ui-plan-gate UNCONDITIONALLY (not inside a gate loop)', () => {
     const section = extractSection56(workflowPath);
     // The fix for {ui_phase:true, ui_safety_gate:false}: the check must be run
     // UNCONDITIONALLY — established before any per-hook branching — so the step's
@@ -42,7 +42,7 @@ describe('plan-phase §5.6 UI Design Contract Gate', () => {
     // The literal `check ui-plan-gate` must appear in the section.
     assert.ok(
       section.includes('check ui-plan-gate'),
-      '§5.6 must run `gsd_run check ui-plan-gate` unconditionally (not gated inside a kind==gate loop)'
+      '§5.6 must run `msd_run check ui-plan-gate` unconditionally (not gated inside a kind==gate loop)'
     );
     // The "including the step-only case" wording proves the unconditional intent.
     assert.ok(
@@ -55,9 +55,9 @@ describe('plan-phase §5.6 UI Design Contract Gate', () => {
     const section = extractSection56(workflowPath);
     // GATE= must be assigned before Branch 5 fires step hooks.
     // Both must be present; GATE= must appear earlier in the section text.
-    const gateIdx = section.indexOf('GATE=$(gsd_run check ui-plan-gate');
+    const gateIdx = section.indexOf('GATE=$(msd_run check ui-plan-gate');
     const branch5Idx = section.indexOf('Branch 5');
-    assert.ok(gateIdx !== -1, '§5.6 must contain `GATE=$(gsd_run check ui-plan-gate` assignment');
+    assert.ok(gateIdx !== -1, '§5.6 must contain `GATE=$(msd_run check ui-plan-gate` assignment');
     assert.ok(branch5Idx !== -1, '§5.6 must contain Branch 5');
     assert.ok(
       gateIdx < branch5Idx,
@@ -65,7 +65,7 @@ describe('plan-phase §5.6 UI Design Contract Gate', () => {
     );
   });
 
-  test('§5.6 invokes gsd_run check with gate check.query (generic dispatch — ui.plan-gate or ui-plan-gate)', () => {
+  test('§5.6 invokes msd_run check with gate check.query (generic dispatch — ui.plan-gate or ui-plan-gate)', () => {
     const section = extractSection56(workflowPath);
     // The dispatch MUST use the `check` verb and reference the gate query.
     // OLD: hardcoded `check ui-plan-gate` inside gate loop
@@ -76,7 +76,7 @@ describe('plan-phase §5.6 UI Design Contract Gate', () => {
       section.includes('check ui-plan-gate') ||
       section.includes('check ui.plan-gate') ||
       (section.includes('check') && section.includes('check.query')),
-      '§5.6 must invoke `gsd_run check` with the gate\'s check.query (generic dispatch — not hardcoded for a specific check)'
+      '§5.6 must invoke `msd_run check` with the gate\'s check.query (generic dispatch — not hardcoded for a specific check)'
     );
   });
 
@@ -149,11 +149,11 @@ describe('plan-phase §5.6 UI Design Contract Gate', () => {
     );
   });
 
-  test('Branch 5: AUTO_CHAIN=true → step hooks dispatched via gsd-${ref.skill}', () => {
+  test('Branch 5: AUTO_CHAIN=true → step hooks dispatched via msd-${ref.skill}', () => {
     const section = extractSection56(workflowPath);
     assert.ok(
-      section.includes('AUTO_CHAIN') && section.includes('gsd-${ref.skill}'),
-      '§5.6 Branch 5 must dispatch step hooks via gsd-${ref.skill} in pipeline mode'
+      section.includes('AUTO_CHAIN') && section.includes('msd-${ref.skill}'),
+      '§5.6 Branch 5 must dispatch step hooks via msd-${ref.skill} in pipeline mode'
     );
   });
 
@@ -209,7 +209,7 @@ describe('plan-phase §5.6 UI Design Contract Gate', () => {
     );
   });
 
-  test('Branch 6: recommendation block contains EXACT warning heading + /gsd:ui-phase + --skip-ui', () => {
+  test('Branch 6: recommendation block contains EXACT warning heading + /msd:ui-phase + --skip-ui', () => {
     const section = extractSection56(workflowPath);
     // Assert the EXACT halt recommendation block text, not substring-OR
     assert.ok(
@@ -221,8 +221,8 @@ describe('plan-phase §5.6 UI Design Contract Gate', () => {
       '§5.6 must include the "Recommended next step" label in the recommendation block'
     );
     assert.ok(
-      section.includes('/gsd:ui-phase'),
-      '§5.6 must include /gsd:ui-phase recommendation in the block'
+      section.includes('/msd:ui-phase'),
+      '§5.6 must include /msd:ui-phase recommendation in the block'
     );
     assert.ok(
       section.includes('--skip-ui'),
@@ -275,7 +275,7 @@ describe('plan-phase §5.6 UI Design Contract Gate', () => {
 
   // ── Legacy pattern that must NOT appear ────────────────────────────────────
 
-  test('does NOT contain hard-blocking exit redirect to /gsd-ui-phase (old pattern)', () => {
+  test('does NOT contain hard-blocking exit redirect to /msd-ui-phase (old pattern)', () => {
     const content = fs.readFileSync(workflowPath, 'utf8');
     const hardExitPattern = /Generate UI-SPEC first.*Exit workflow/s;
     assert.ok(
@@ -320,9 +320,9 @@ const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { scanFencedBlocks } = require('../gsd-core/bin/lib/markdown-sectionizer.cjs');
+const { scanFencedBlocks } = require('../msd-core/bin/lib/markdown-sectionizer.cjs');
 
-const ROOT = path.join(__dirname, '..', 'gsd-core', 'workflows');
+const ROOT = path.join(__dirname, '..', 'msd-core', 'workflows');
 
 function read(rel) {
   return fs.readFileSync(path.join(ROOT, rel), 'utf8');

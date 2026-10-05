@@ -5,7 +5,7 @@
 **Prerequisites:** A `.planning/STATE.md` file. Run the check with:
 
 ```bash
-node gsd-tools.cjs state validate
+node msd-tools.cjs state validate
 ```
 
 For the flag/output reference, see [`state validate`](../COMMANDS.md#state-validate). This guide covers only how to *read and act on* the result.
@@ -55,7 +55,7 @@ By default `state validate` exits `0` whatever it finds, so a shell gate needs t
 JSON. Pass `--strict` and the exit status carries the verdict instead:
 
 ```bash
-node gsd-tools.cjs state validate --strict
+node msd-tools.cjs state validate --strict
 ```
 
 Exit `0` means `valid: true`; any other exit means the report was not clean (drift

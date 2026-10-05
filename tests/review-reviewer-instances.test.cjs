@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Reviewer Instances feature (#1517) — custom reviewer instances for /gsd:review.
+ * Reviewer Instances feature (#1517) — custom reviewer instances for /msd:review.
  *
  * Locks the instance-resolution contract:
  *   - normalizeReviewerInstances (config-set validation surface)
@@ -19,7 +19,7 @@ const {
   KNOWN_REVIEWER_SLUGS,
   normalizeReviewerInstances,
   resolveReviewerSelection,
-} = require('../gsd-core/bin/lib/review-reviewer-selection.cjs');
+} = require('../msd-core/bin/lib/review-reviewer-selection.cjs');
 
 describe('normalizeReviewerInstances (#1517)', () => {
   test('accepts a valid instance map and normalizes fields', () => {

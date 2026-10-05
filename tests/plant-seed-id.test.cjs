@@ -31,7 +31,7 @@ const path = require('node:path');
 const fc = require('./helpers/fast-check-setup.cjs');
 
 const ROOT = path.join(__dirname, '..');
-const PLANT_SEED_PATH = path.join(ROOT, 'gsd-core', 'workflows', 'plant-seed.md');
+const PLANT_SEED_PATH = path.join(ROOT, 'msd-core', 'workflows', 'plant-seed.md');
 
 // allow-test-rule: source-text-is-the-product (#4378)
 // The readFileSync below is the marker's suppression site: plant-seed.md is
@@ -221,7 +221,7 @@ describe('plant-seed id contract (#4378)', () => {
     // `date +%y%m%d` directive and the `head -c N` draw) so a width drift on
     // either side fails here. (The enrich matcher is deliberately wider — it
     // must also accept legacy `SEED-NNN` — so it is not the parity source.)
-    const { deriveSeedIdentity } = require('../gsd-core/bin/lib/commands.cjs');
+    const { deriveSeedIdentity } = require('../msd-core/bin/lib/commands.cjs');
     const genBlock = stepBlock(src, 'generate-seed-id');
     const suffixWidth = Number(genBlock.match(/head -c (\d+)/)?.[1]);
     const dateFormat = genBlock.match(/date \+(\S+)/)?.[1] ?? '';

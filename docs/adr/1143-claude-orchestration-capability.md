@@ -5,56 +5,56 @@
 - **Issue:** [#1143](https://github.com/open-gsd/gsd-core/issues/1143)
 - **Builds on:** [ADR-857](857-capability-system.md) — host/core vs plug-in split, loop extension points, `runtimeCompat`, federated config
 - **Blocked by:** [#857](https://github.com/open-gsd/gsd-core/issues/857) being **released** (Proposed → Accepted + capability infrastructure shipped). Not actionable until then.
-- **Relates to:** [#853](https://github.com/open-gsd/gsd-core/issues/853) (Claude Code backgrounded agents cannot nest subagents), existing BETA skill `gsd-ultraplan-phase`
+- **Relates to:** [#853](https://github.com/open-gsd/gsd-core/issues/853) (Claude Code backgrounded agents cannot nest subagents), existing BETA skill `msd-ultraplan-phase`
 
 ## Why this is still `Proposed` (audited 2026-07-17)
 
-Confirmed shipped, on-tree: the capability is real and registered, not vaporware. `capabilities/claude-orchestration/capability.json` exists with detection + emission (`detectWorkflowBackend` / `emitWorkflowScript`) in `src/claude-orchestration.cts` (compiled to `gsd-core/bin/lib/claude-orchestration.cjs`), federated config (`claude_orchestration.enabled` / `execution_backend` / `min_agent_sdk_version`), and 1,552 lines of tests across `tests/claude-orchestration.test.cjs` (which now includes the #2285 wiring-fix regression coverage, folded in per #3334) and `tests/claude-orchestration-command-router.test.cjs`. The previously-fatal wiring bug, #2285 ("claude-orchestration capability (#1143) registered as active but never wired into execute-phase orchestrator prompt"), is closed COMPLETED (2026-07-15) — one day before this audit — and the owning feature issue #1143 is also closed COMPLETED.
+Confirmed shipped, on-tree: the capability is real and registered, not vaporware. `capabilities/claude-orchestration/capability.json` exists with detection + emission (`detectWorkflowBackend` / `emitWorkflowScript`) in `src/claude-orchestration.cts` (compiled to `msd-core/bin/lib/claude-orchestration.cjs`), federated config (`claude_orchestration.enabled` / `execution_backend` / `min_agent_sdk_version`), and 1,552 lines of tests across `tests/claude-orchestration.test.cjs` (which now includes the #2285 wiring-fix regression coverage, folded in per #3334) and `tests/claude-orchestration-command-router.test.cjs`. The previously-fatal wiring bug, #2285 ("claude-orchestration capability (#1143) registered as active but never wired into execute-phase orchestrator prompt"), is closed COMPLETED (2026-07-15) — one day before this audit — and the owning feature issue #1143 is also closed COMPLETED.
 
-**The blocker.** The ADR sets its own bar for ratification in its own Amendment (above): "flipping to Accepted follows maintainer sign-off on the E2E behaviour once exercised on Claude Code with the Workflow tool present." No such exercise is recorded anywhere in issues, PRs, or tests. Every test in the two files above operates at the contract or CLI-subprocess layer — asserting the *shape* of an emitted script or the return value of `resolve-wave-dispatch` — none constructs or executes an actual Workflow-tool run (`grep -rn "Workflow(" tests/claude-orchestration*.test.cjs` returns no hits). Two further gaps sit inside the ADR's own Decision section: (1) Decision §1's claimed net effect — "wave parallelism, the plan-checker, and the verifier are restored" — is narrower than what shipped: `capability.json`'s own description says "the plan-checker and verifier remain inline until separately wired — this capability delivers the parallel-execution backend, not those gates"; (2) Decision §3's fold-in of the `gsd-ultraplan-phase` skill into the capability's `skills[]` has not happened — `capability.json` still shows `"skills": []`, and no follow-up issue for the migration the Amendment promises exists (searched via `gh issue list --search`, no result).
+**The blocker.** The ADR sets its own bar for ratification in its own Amendment (above): "flipping to Accepted follows maintainer sign-off on the E2E behaviour once exercised on Claude Code with the Workflow tool present." No such exercise is recorded anywhere in issues, PRs, or tests. Every test in the two files above operates at the contract or CLI-subprocess layer — asserting the *shape* of an emitted script or the return value of `resolve-wave-dispatch` — none constructs or executes an actual Workflow-tool run (`grep -rn "Workflow(" tests/claude-orchestration*.test.cjs` returns no hits). Two further gaps sit inside the ADR's own Decision section: (1) Decision §1's claimed net effect — "wave parallelism, the plan-checker, and the verifier are restored" — is narrower than what shipped: `capability.json`'s own description says "the plan-checker and verifier remain inline until separately wired — this capability delivers the parallel-execution backend, not those gates"; (2) Decision §3's fold-in of the `msd-ultraplan-phase` skill into the capability's `skills[]` has not happened — `capability.json` still shows `"skills": []`, and no follow-up issue for the migration the Amendment promises exists (searched via `gh issue list --search`, no result).
 
 **Unblock condition.** Ratify once: (a) a real Claude Code session with the Workflow tool present and `claude_orchestration.enabled=true` drives an `execute-phase` wave through the Workflow backend, and the result is recorded (issue comment, PR, or a test that actually builds/executes a `Workflow` script rather than asserting emitted-script shape) — that is the maintainer sign-off the ADR itself asks for; and (b) the Decision section's "plan-checker and verifier restored" language is reconciled with the shipped scope (either corrected to match, or backed by a tracked issue for the deferred wiring `capability.json` already discloses). The `skills[]` migration (item 3) is lower priority since it is openly disclosed as deferred rather than silently dropped, but should carry a tracked issue number before ratification so it doesn't quietly vanish.
 
 ## Context
 
-Claude Code ships two orchestration primitives GSD does not yet treat as first-class:
+Claude Code ships two orchestration primitives MSD does not yet treat as first-class:
 
-1. **`ultraplan`** (`/ultraplan <objective>`, `claude --teleport`) — hands a *planning* task to a Claude Code web session running in plan mode; the plan is drafted in the cloud, reviewed/commented in the browser, then approved back to the terminal (which archives the web session). GSD **already** wraps this as the BETA skill `gsd-ultraplan-phase` (`gsd-core/workflows/ultraplan-phase.md`), which constructs a plan prompt, triggers `/ultraplan`, and relies on the user manually running `/gsd:import --from <file>` to bring the plan back.
+1. **`ultraplan`** (`/ultraplan <objective>`, `claude --teleport`) — hands a *planning* task to a Claude Code web session running in plan mode; the plan is drafted in the cloud, reviewed/commented in the browser, then approved back to the terminal (which archives the web session). MSD **already** wraps this as the BETA skill `msd-ultraplan-phase` (`msd-core/workflows/ultraplan-phase.md`), which constructs a plan prompt, triggers `/ultraplan`, and relies on the user manually running `/msd:import --from <file>` to bring the plan back.
 
-2. **`ultracode`** (`/effort ultracode`, or an `ultracode:` prompt prefix) — sets `xhigh` reasoning **plus automatic Workflow orchestration**. It is the trigger for the **Workflow tool** (Agent SDK ≥ v0.3.149): a deterministic JavaScript orchestrator that fans subagents out with `agent()`, `parallel()` (barrier), `pipeline()` (no barrier), and `phase()`, supporting `isolation: 'worktree'`, a shared token `budget`, custom `agentType`, and `resumeFromRunId`. It can be activated per-session via `/effort`, `--settings`, or an Agent SDK control request (`"ultracode": true`). **GSD does not use the Workflow tool at all.**
+2. **`ultracode`** (`/effort ultracode`, or an `ultracode:` prompt prefix) — sets `xhigh` reasoning **plus automatic Workflow orchestration**. It is the trigger for the **Workflow tool** (Agent SDK ≥ v0.3.149): a deterministic JavaScript orchestrator that fans subagents out with `agent()`, `parallel()` (barrier), `pipeline()` (no barrier), and `phase()`, supporting `isolation: 'worktree'`, a shared token `budget`, custom `agentType`, and `resumeFromRunId`. It can be activated per-session via `/effort`, `--settings`, or an Agent SDK control request (`"ultracode": true`). **MSD does not use the Workflow tool at all.**
 
 ### Why this matters for the loop
 
-GSD's `execute-phase` is wave-based: plans carry a `wave` number, waves run sequentially, and plans *within* a wave run in parallel when their `files_modified` sets do not overlap. Today GSD realizes that by dispatching, one `Agent` call per message, a backgrounded `gsd-executor` in a worktree.
+MSD's `execute-phase` is wave-based: plans carry a `wave` number, waves run sequentially, and plans *within* a wave run in parallel when their `files_modified` sets do not overlap. Today MSD realizes that by dispatching, one `Agent` call per message, a backgrounded `msd-executor` in a worktree.
 
-On **Claude Code** this degrades. Backgrounded agents on Claude Code have no `Agent`/`Task` tool, so they cannot nest subagents (#853). The autonomous loop therefore falls back to **inline sequential execution** — and with it silently drops wave parallelism, the plan-checker, and the verifier — on the single runtime most GSD users run. The degradation is structural and outside GSD's control to fix at the agent layer.
+On **Claude Code** this degrades. Backgrounded agents on Claude Code have no `Agent`/`Task` tool, so they cannot nest subagents (#853). The autonomous loop therefore falls back to **inline sequential execution** — and with it silently drops wave parallelism, the plan-checker, and the verifier — on the single runtime most MSD users run. The degradation is structural and outside MSD's control to fix at the agent layer.
 
-The Workflow tool sidesteps #853 precisely because it is invoked **from the main loop**, not from a backgrounded agent: the script *is* the orchestrator and spawns the subagents itself. Its primitives map almost 1:1 onto GSD's existing wave model, and it adds three things GSD's hand-rolled fan-out lacks: determinism, a shared token budget, and resume.
+The Workflow tool sidesteps #853 precisely because it is invoked **from the main loop**, not from a backgrounded agent: the script *is* the orchestrator and spawns the subagents itself. Its primitives map almost 1:1 onto MSD's existing wave model, and it adds three things MSD's hand-rolled fan-out lacks: determinism, a shared token budget, and resume.
 
-Post ADR-857, GSD now has a home for exactly this kind of runtime-specific, preview-grade, toggleable feature: a **Capability** with `runtimeCompat`, a federated config slice, a `tier`, and loop-hook registration at the stable extension points. Before 857 there was nowhere clean to put runtime-gated loop behavior without forking core prose; after 857 it is a data manifest plus a registry regen.
+Post ADR-857, MSD now has a home for exactly this kind of runtime-specific, preview-grade, toggleable feature: a **Capability** with `runtimeCompat`, a federated config slice, a `tier`, and loop-hook registration at the stable extension points. Before 857 there was nowhere clean to put runtime-gated loop behavior without forking core prose; after 857 it is a data manifest plus a registry regen.
 
 ## Decision
 
-Introduce a **Claude orchestration Capability** — `capabilities/claude-orchestration/`, `role: feature`, `runtimeCompat: claude`, **default-off, BETA** — that adopts Claude Code's orchestration primitives as optional, runtime-gated GSD surfaces. It is **blocked on #857 being released** and ships only after the capability infrastructure is Accepted.
+Introduce a **Claude orchestration Capability** — `capabilities/claude-orchestration/`, `role: feature`, `runtimeCompat: claude`, **default-off, BETA** — that adopts Claude Code's orchestration primitives as optional, runtime-gated MSD surfaces. It is **blocked on #857 being released** and ships only after the capability infrastructure is Accepted.
 
 ### 1. Workflow tool as an optional loop execution backend (primary, NEW)
 
-When the active runtime exposes the Workflow tool, `execute-phase` may emit a generated **Workflow script** in place of manual one-agent-per-message dispatch. The translation preserves GSD's existing model:
+When the active runtime exposes the Workflow tool, `execute-phase` may emit a generated **Workflow script** in place of manual one-agent-per-message dispatch. The translation preserves MSD's existing model:
 
-| GSD execute-phase concept | Workflow primitive |
+| MSD execute-phase concept | Workflow primitive |
 |---|---|
 | Wave (barrier between waves) | `parallel()` barrier; or `pipeline()` when plans flow through stages without a cross-plan barrier |
-| Plan executor | `agent(brief, { agentType: 'gsd-executor', isolation: 'worktree' })` |
+| Plan executor | `agent(brief, { agentType: 'msd-executor', isolation: 'worktree' })` |
 | `files_modified` overlap forces sequential | overlap forces the plan into a later pipeline stage (same rule, declaratively) |
 | Cost discipline | the Workflow `budget` pool |
-| Resume / `gsd-undo` | `resumeFromRunId` keyed to the phase manifest |
+| Resume / `msd-undo` | `resumeFromRunId` keyed to the phase manifest |
 | Orchestrator-only STATE.md / ROADMAP.md writes | unchanged — only the orchestrator (the script's return) writes shared files; executors stay in their worktrees |
 
-Net effect on Claude Code: **wave parallelism, the plan-checker, and the verifier are restored** — the capability path is *not* a backgrounded agent, so #853 does not apply — and GSD gains determinism, a shared budget, and resume it does not have today.
+Net effect on Claude Code: **wave parallelism, the plan-checker, and the verifier are restored** — the capability path is *not* a backgrounded agent, so #853 does not apply — and MSD gains determinism, a shared budget, and resume it does not have today.
 
 ### 2. Registration at ADR-857 loop extension points
 
-The capability registers hooks at `execute:wave:pre`, `execute:wave:post`, and `execute:post`, resolved through `gsd_run loop render-hooks <point>`. Activation is gated by:
+The capability registers hooks at `execute:wave:pre`, `execute:wave:post`, and `execute:post`, resolved through `msd_run loop render-hooks <point>`. Activation is gated by:
 
 - **Runtime/tool detection** — the active runtime must actually expose the Workflow tool (Claude Code / Agent SDK ≥ the pinned minimum). Detection miss → no-op.
 - **Federated config** — a `claude_orchestration.*` slice with `execution_backend: auto | workflow | inline` (default `auto`, which selects `workflow` only when the tool is present, else `inline`).
@@ -63,7 +63,7 @@ When neither gate passes, the loop runs exactly as it does today. This is the ce
 
 ### 3. Fold `ultraplan` under the same capability
 
-The existing `gsd-ultraplan-phase` BETA skill and `commands/gsd/ultraplan-phase.md` become capability-owned at `plan:*`. Plan-offload (`ultraplan`) and execute-orchestration (`ultracode`/Workflow) then share one runtime gate, one federated config slice, and one BETA boundary — instead of `ultraplan` living as a stray BETA skill while a second preview surface is added elsewhere. This also lets a future iteration close `ultraplan`'s manual `/gsd:import --from` round-trip behind the same capability without touching core.
+The existing `msd-ultraplan-phase` BETA skill and `commands/msd/ultraplan-phase.md` become capability-owned at `plan:*`. Plan-offload (`ultraplan`) and execute-orchestration (`ultracode`/Workflow) then share one runtime gate, one federated config slice, and one BETA boundary — instead of `ultraplan` living as a stray BETA skill while a second preview surface is added elsewhere. This also lets a future iteration close `ultraplan`'s manual `/msd:import --from` round-trip behind the same capability without touching core.
 
 ### 4. (Stretch) Other fan-out points opt into the same backend
 
@@ -81,7 +81,7 @@ The capability must be byte-for-byte transparent when absent: identical artifact
 
 ### Maintenance posture
 
-The capability tracks two moving Claude-Code preview surfaces. Containment: one capability + BETA gate (mirroring today's `gsd-ultraplan-phase` BETA isolation), a pinned minimum Agent-SDK/Workflow-tool version in the runtime gate, and inline fallback on any detection miss. A preview-API change can degrade the capability to inline; it cannot break the core loop.
+The capability tracks two moving Claude-Code preview surfaces. Containment: one capability + BETA gate (mirroring today's `msd-ultraplan-phase` BETA isolation), a pinned minimum Agent-SDK/Workflow-tool version in the runtime gate, and inline fallback on any detection miss. A preview-API change can degrade the capability to inline; it cannot break the core loop.
 
 ### Relationship to cross-AI delegation and plan-review-convergence
 
@@ -89,7 +89,7 @@ These existing multi-model features (`execute-phase` `cross_ai_delegation`, the 
 
 ## Consequences
 
-- **Positive:** restores loop parallelism + plan-checker + verifier on Claude Code (undoing the #853 inline degradation); adds determinism, shared token budget, and resume to GSD execution; consolidates two Claude preview surfaces behind one gated capability; sets a reusable pattern for the other fan-out points.
+- **Positive:** restores loop parallelism + plan-checker + verifier on Claude Code (undoing the #853 inline degradation); adds determinism, shared token budget, and resume to MSD execution; consolidates two Claude preview surfaces behind one gated capability; sets a reusable pattern for the other fan-out points.
 - **Negative / cost:** another preview surface to track; a Workflow-script emitter and runtime/tool detection to maintain; BETA-grade until the upstream tool stabilizes.
 - **Neutral:** no effect on non-Claude runtimes by construction; no behavior change until explicitly enabled.
 
@@ -102,12 +102,12 @@ of this capability has shipped as `capabilities/claude-orchestration/` with the
 scope agreed in the Decision, refined to the lowest-risk first slice:
 
 - **Detection + emission** live as pure, fail-closed functions in
-  `gsd-core/bin/lib/claude-orchestration.cjs` (source `src/claude-orchestration.cts`):
+  `msd-core/bin/lib/claude-orchestration.cjs` (source `src/claude-orchestration.cts`):
   `detectWorkflowBackend` (gate ladder: enabled → Claude runtime →
   execution_backend ≠ inline → host dispatch nested+background → valid Agent SDK
   → SDK ≥ `claude_orchestration.min_agent_sdk_version`, default `0.3.149`) and
   `emitWorkflowScript` (waves → `parallel()` stage barriers, plans →
-  `agent({ agentType: 'gsd-executor', isolation: 'worktree' })`, `files_modified`
+  `agent({ agentType: 'msd-executor', isolation: 'worktree' })`, `files_modified`
   overlap → separate sequential stages, `resumeFromRunId` wired to the phase run
   id, shared `budget(tokens)` pool). All interpolated values are validated as
   script-safe identifiers or JSON-quoted (review Finding 1).
@@ -121,7 +121,7 @@ scope agreed in the Decision, refined to the lowest-risk first slice:
   `min_agent_sdk_version`); the keys live only in the registry, so uninstall
   removes them cleanly.
 - **ultraplan ownership** is declared in the manifest (`plan:post` contribution);
-  full install-profile migration of the `gsd-ultraplan-phase` skill into the
+  full install-profile migration of the `msd-ultraplan-phase` skill into the
   capability's `skills[]` is deferred to a follow-up (it triggers the CLUSTERS /
   profile membership gate and is a heavier, install-machinery change).
 
@@ -139,7 +139,7 @@ Decision §2 and the 2026-07-06 amendment above are **historical record and are 
 this section supersedes them on the single point of loop registration.
 
 `capabilities/claude-orchestration/capability.json` declared a contribution at `execute:wave:pre`
-with `into: "executor"`. `gsd-core/references/loop-hook-dispatch.md` defines a contribution as
+with `into: "executor"`. `msd-core/references/loop-hook-dispatch.md` defines a contribution as
 *"Inject `fragment.inline` verbatim into the context for the role named in `into`"*, so that
 fragment was injected into **executor** prompts whenever `claude_orchestration.enabled`.
 
@@ -149,7 +149,7 @@ chain. An executor can act on none of it.
 
 **Retargeting it to `into: "orchestrator"` would not have been a fix.** `ROLE_TO_AGENT` carries no
 `orchestrator` entry by design — the orchestrator IS the host, not an agent, and the host's
-procedure lives in `gsd-core/workflows/execute-phase.md`. A step's `agentRoles` enumerates agents a
+procedure lives in `msd-core/workflows/execute-phase.md`. A step's `agentRoles` enumerates agents a
 capability may inject context INTO. Adding `orchestrator` there would model the host as an
 injectable agent: the same category error pointed the other way, and it would have required
 carving an exception into the role partition ADR-894 §3's 2026-09-14 amendment had just made

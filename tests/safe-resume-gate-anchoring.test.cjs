@@ -5,8 +5,8 @@
  *
  * The gate keyed on the padded `{phase_number}-{plan_padded}` as a bare substring:
  * unanchored (any prior milestone's same-numbered plan matches) and padding-blind
- * (the commit protocol — agents/gsd-executor.md <task_commit_protocol>,
- * gsd-core/references/tdd.md:99 — specifies no padding rule, and both spellings are
+ * (the commit protocol — agents/msd-executor.md <task_commit_protocol>,
+ * msd-core/references/tdd.md:99 — specifies no padding rule, and both spellings are
  * live in this repository's history). Workflow text IS the deployed product here, so
  * the shape assertions are the faithful check; the behavioral fixture row runs the
  * actual pipeline against a crafted history.
@@ -24,7 +24,7 @@ const path = require('node:path');
 const { createTempGitProject, cleanup } = require('./helpers.cjs');
 const { gitOrThrow } = require('./helpers/git-fixture.cjs');
 
-const WORKFLOW = path.join(__dirname, '..', 'gsd-core', 'workflows', 'execute-phase.md');
+const WORKFLOW = path.join(__dirname, '..', 'msd-core', 'workflows', 'execute-phase.md');
 
 describe('#4003 — safe_resume_gate commit-scope greps', () => {
   test('safe_resume_gate greps an anchored, padding-tolerant plan scope', () => {
@@ -75,7 +75,7 @@ describe('#4003 — safe_resume_gate commit-scope greps', () => {
   });
 
   test('tdd.md gate-enforcement examples use the anchored padding-tolerant scope', () => {
-    const ref = fs.readFileSync(path.join(__dirname, '..', 'gsd-core', 'references', 'tdd.md'), 'utf8');
+    const ref = fs.readFileSync(path.join(__dirname, '..', 'msd-core', 'references', 'tdd.md'), 'utf8');
     assert.ok(!ref.includes('--grep="^test(${PHASE}-${PLAN})"'),
       'the padded-literal example grep must not remain');
     assert.ok(ref.includes('--grep="^test\\((0*${PHASE_N})-(0*${PLAN_N})\\):"'),
@@ -92,7 +92,7 @@ describe('#4003 — safe_resume_gate commit-scope greps', () => {
     // travels with them: negative shape against the host, positives against the
     // fragment that now owns the probes.
     const w = fs.readFileSync(WORKFLOW, 'utf8');
-    const frag = fs.readFileSync(path.join(__dirname, '..', 'gsd-core', 'workflows',
+    const frag = fs.readFileSync(path.join(__dirname, '..', 'msd-core', 'workflows',
       'execute-phase', 'steps', 'completion-reconciliation.md'), 'utf8');
     assert.ok(!w.includes('--grep="{phase_number}-{plan_padded}"') && !frag.includes('--grep="{phase_number}-{plan_padded}"'),
       'the raw padded placeholder substring grep must not remain');
@@ -107,7 +107,7 @@ describe('#4003 — safe_resume_gate commit-scope greps', () => {
     // Reproduces the report on a crafted history: an OLD milestone commit with the
     // same scope, a tag, then THIS plan's unpadded commits. The pipeline shape is
     // the workflow's: tag base (when present) + anchored, padding-tolerant ERE.
-    const repo = createTempGitProject('gsd-4003-gate-');
+    const repo = createTempGitProject('msd-4003-gate-');
     t.after(() => cleanup(repo));
     const g = (args) => gitOrThrow(args, { cwd: repo });
 
@@ -163,7 +163,7 @@ describe('#4379 — the TDD RED pathspec is language-agnostic', () => {
 
   // One seeded repo, one commit, reused by every row below.
   function seedRepo(t) {
-    const dir = createTempGitProject('gsd-4379-');
+    const dir = createTempGitProject('msd-4379-');
     t.after(() => cleanup(dir));
     const files = [
       'foo_test.go', 'pkg/bar_test.go',        // Go — incl. ROOT level

@@ -1,6 +1,6 @@
 # Run a long-running job asynchronously with the SLURM adapter
 
-> **How-To** (Diátaxis). When a GSD execute task is legitimately long-running
+> **How-To** (Diátaxis). When a MSD execute task is legitimately long-running
 > (HPC solver, model training, large simulation — over ~30–60 min), externalize
 > it instead of blocking the agent turn. This guide uses the default-off
 > `external-job` Capability's SLURM adapter (#1164 / #1105).
@@ -16,7 +16,7 @@ see the [operation policy reference](../reference/long-running-operations.md).
 - The `external-job` capability is enabled (`external_job.enabled: true` in
   `.planning/config.json`). It is **default-off**.
 - A SLURM cluster is reachable (`sbatch`, `squeue`, `sacct` on PATH).
-- You are inside a GSD project (a `.planning/` directory is present).
+- You are inside a MSD project (a `.planning/` directory is present).
 
 ## 1. Submit the job
 
@@ -29,13 +29,13 @@ node scripts/slurm-adapter.cjs submit \
   --plan 3.1 --phase 3 \
   --expected Artifacts/jobs/12345/result.h5,Artifacts/jobs/12345/metrics.json \
   --verify "python -m verify.py 12345" \
-  --resume "/gsd-execute-phase 3" \
+  --resume "/msd-execute-phase 3" \
   -- sbatch --parsable --output=Artifacts/jobs/%j/out.log ./train.sh
 ```
 
 What happens:
 - `sbatch` runs with a **bounded** subprocess timeout
-  (`GSD_SLURM_SUBMIT_TIMEOUT_MS`, default 30 s).
+  (`MSD_SLURM_SUBMIT_TIMEOUT_MS`, default 30 s).
 - The `--parsable` output is parsed for the job id.
 - A versioned manifest is written to `.planning/async-jobs/<job_id>.json`.
 - The adapter **refuses** to create a second non-terminal manifest for a
@@ -87,7 +87,7 @@ node scripts/slurm-adapter.cjs show --job 12345
 `show` prints the status and lists `submit_command`, `verification_command`,
 and `resume_command` for explicit confirmation. After you run the verification
 command yourself and confirm the `expected_artifacts` exist, write `SUMMARY.md`
-and close the plan (`/gsd-execute-phase 3` reconciles and lifts the deferral).
+and close the plan (`/msd-execute-phase 3` reconciles and lifts the deferral).
 
 ## 5. Handle terminal failure
 

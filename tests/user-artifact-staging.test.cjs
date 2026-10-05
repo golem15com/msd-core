@@ -3,12 +3,12 @@
 /**
  * User Artifact Staging Module — the module's own contract (#2875, epic
  * #2866 Phase 6, governed by ADR-3574 and
- * .gsd/phase/feat-2875-materialization-primitives/50-test-matrix.md).
+ * .msd/phase/feat-2875-materialization-primitives/50-test-matrix.md).
  *
  * Confinement rows (E1-E5) live in tests/install-write-confinement.test.cjs
  * (this suite's own file-count ratchet keeps them there — see 50-test-matrix.md
  * "Suites"). Call-site integration (Hermes/Claude dev-preferences migration,
- * the mainline gsd-core copy, and C7 production-reachability) lives in
+ * the mainline msd-core copy, and C7 production-reachability) lives in
  * tests/install-runtime-artifacts.test.cjs.
  *
  * Crash-window injection is by monkeypatching a real `node:fs` method via
@@ -22,7 +22,7 @@
  * captured reference (see that module's own doc comment).
  */
 
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
@@ -39,16 +39,16 @@ const {
   discardStagedUserArtifacts,
   recoverOrphanedUserArtifacts,
   parseOwnerPid,
-} = require('../gsd-core/bin/lib/user-artifact-staging.cjs');
-const { withInstallFs } = require('../gsd-core/bin/lib/install-fs-adapter.cjs');
-const { copyPreservingSymlink } = require('../gsd-core/bin/lib/installer-migrations.cjs');
+} = require('../msd-core/bin/lib/user-artifact-staging.cjs');
+const { withInstallFs } = require('../msd-core/bin/lib/install-fs-adapter.cjs');
+const { copyPreservingSymlink } = require('../msd-core/bin/lib/installer-migrations.cjs');
 
 function mktemp(prefix) {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
 }
 
 function stagingRootFor(configDir) {
-  return path.join(configDir, '.gsd-staging', 'user-artifacts');
+  return path.join(configDir, '.msd-staging', 'user-artifacts');
 }
 
 // ---------------------------------------------------------------------------
@@ -57,8 +57,8 @@ function stagingRootFor(configDir) {
 
 describe('user-artifact-staging: A. staging contract', () => {
   test('A1: one existing file stages before any wipe; record written after', (t) => {
-    const destDir = mktemp('gsd-uas-a1-dest-');
-    const configDir = mktemp('gsd-uas-a1-cfg-');
+    const destDir = mktemp('msd-uas-a1-dest-');
+    const configDir = mktemp('msd-uas-a1-cfg-');
     t.after(() => { cleanup(destDir); cleanup(configDir); });
 
     fs.writeFileSync(path.join(destDir, 'USER-PROFILE.md'), 'hello world\n', 'utf8');
@@ -72,8 +72,8 @@ describe('user-artifact-staging: A. staging contract', () => {
   });
 
   test('A2: file absent from destDir — not staged, no record entry, no throw', (t) => {
-    const destDir = mktemp('gsd-uas-a2-dest-');
-    const configDir = mktemp('gsd-uas-a2-cfg-');
+    const destDir = mktemp('msd-uas-a2-dest-');
+    const configDir = mktemp('msd-uas-a2-cfg-');
     t.after(() => { cleanup(destDir); cleanup(configDir); });
 
     const staged = stageUserArtifacts(destDir, ['does-not-exist.md'], stagingRootFor(configDir));
@@ -82,8 +82,8 @@ describe('user-artifact-staging: A. staging contract', () => {
   });
 
   test('A3: fileNames empty — empty staging, record still coherent', (t) => {
-    const destDir = mktemp('gsd-uas-a3-dest-');
-    const configDir = mktemp('gsd-uas-a3-cfg-');
+    const destDir = mktemp('msd-uas-a3-dest-');
+    const configDir = mktemp('msd-uas-a3-cfg-');
     t.after(() => { cleanup(destDir); cleanup(configDir); });
 
     const staged = stageUserArtifacts(destDir, [], stagingRootFor(configDir));
@@ -94,9 +94,9 @@ describe('user-artifact-staging: A. staging contract', () => {
   });
 
   test('A4: symlinked file — the link is recreated, the referent is never read', (t) => {
-    const destDir = mktemp('gsd-uas-a4-dest-');
-    const configDir = mktemp('gsd-uas-a4-cfg-');
-    const targetDir = mktemp('gsd-uas-a4-target-');
+    const destDir = mktemp('msd-uas-a4-dest-');
+    const configDir = mktemp('msd-uas-a4-cfg-');
+    const targetDir = mktemp('msd-uas-a4-target-');
     t.after(() => { cleanup(destDir); cleanup(configDir); cleanup(targetDir); });
 
     const targetFile = path.join(targetDir, 'secret.txt');
@@ -120,8 +120,8 @@ describe('user-artifact-staging: A. staging contract', () => {
   });
 
   test('A5: staged copy is byte-identical, including CRLF and a trailing newline', (t) => {
-    const destDir = mktemp('gsd-uas-a5-dest-');
-    const configDir = mktemp('gsd-uas-a5-cfg-');
+    const destDir = mktemp('msd-uas-a5-dest-');
+    const configDir = mktemp('msd-uas-a5-cfg-');
     t.after(() => { cleanup(destDir); cleanup(configDir); });
 
     const content = 'line one\r\nline two\r\nno-trailing-newline';
@@ -132,8 +132,8 @@ describe('user-artifact-staging: A. staging contract', () => {
   });
 
   test('A6: staging the same destDir twice does not corrupt the first record, and clears stale files from the prior batch', (t) => {
-    const destDir = mktemp('gsd-uas-a6-dest-');
-    const configDir = mktemp('gsd-uas-a6-cfg-');
+    const destDir = mktemp('msd-uas-a6-dest-');
+    const configDir = mktemp('msd-uas-a6-cfg-');
     t.after(() => { cleanup(destDir); cleanup(configDir); });
 
     fs.writeFileSync(path.join(destDir, 'USER-PROFILE.md'), 'v1');
@@ -178,8 +178,8 @@ describe('user-artifact-staging: A. staging contract', () => {
   });
 
   test('A7: crash between copy and record — treated as incomplete, not a recovery source', (t) => {
-    const destDir = mktemp('gsd-uas-a7-dest-');
-    const configDir = mktemp('gsd-uas-a7-cfg-');
+    const destDir = mktemp('msd-uas-a7-dest-');
+    const configDir = mktemp('msd-uas-a7-cfg-');
     t.after(() => { cleanup(destDir); cleanup(configDir); });
 
     fs.writeFileSync(path.join(destDir, 'USER-PROFILE.md'), 'content');
@@ -203,8 +203,8 @@ describe('user-artifact-staging: A. staging contract', () => {
   });
 
   test('A8: the record timestamp comes from the injected clock seam, never the real wall clock', (t) => {
-    const destDir = mktemp('gsd-uas-a8-dest-');
-    const configDir = mktemp('gsd-uas-a8-cfg-');
+    const destDir = mktemp('msd-uas-a8-dest-');
+    const configDir = mktemp('msd-uas-a8-cfg-');
     t.after(() => { cleanup(destDir); cleanup(configDir); });
 
     fs.writeFileSync(path.join(destDir, 'USER-PROFILE.md'), 'x');
@@ -216,8 +216,8 @@ describe('user-artifact-staging: A. staging contract', () => {
   });
 
   test('A9: restoreStagedUserArtifacts opts.rename restores a staged name under a DIFFERENT destination file name', (t) => {
-    const destDir = mktemp('gsd-uas-a9-dest-');
-    const configDir = mktemp('gsd-uas-a9-cfg-');
+    const destDir = mktemp('msd-uas-a9-dest-');
+    const configDir = mktemp('msd-uas-a9-cfg-');
     t.after(() => { cleanup(destDir); cleanup(configDir); });
 
     fs.writeFileSync(path.join(destDir, 'dev-preferences.md'), 'legacy content');
@@ -225,11 +225,11 @@ describe('user-artifact-staging: A. staging contract', () => {
     cleanup(destDir);
     fs.mkdirSync(destDir, { recursive: true });
 
-    restoreStagedUserArtifacts(destDir, staged, { rename: { 'dev-preferences.md': 'gsd-dev-preferences.md' } });
+    restoreStagedUserArtifacts(destDir, staged, { rename: { 'dev-preferences.md': 'msd-dev-preferences.md' } });
 
     assert.ok(!fs.existsSync(path.join(destDir, 'dev-preferences.md')), 'the OLD name must not be recreated');
     assert.equal(
-      fs.readFileSync(path.join(destDir, 'gsd-dev-preferences.md'), 'utf8'),
+      fs.readFileSync(path.join(destDir, 'msd-dev-preferences.md'), 'utf8'),
       'legacy content',
       'content lands under the renamed destination',
     );
@@ -246,8 +246,8 @@ describe('user-artifact-staging: A. staging contract', () => {
     // key ignored it and both calls still collided on sha256(destDir) alone)
     // — so this exact test body is the red-then-green proof: FAILS against
     // the code before the fix, PASSES after.
-    const destDir = mktemp('gsd-uas-a10-dest-');
-    const configDir = mktemp('gsd-uas-a10-cfg-');
+    const destDir = mktemp('msd-uas-a10-dest-');
+    const configDir = mktemp('msd-uas-a10-cfg-');
     t.after(() => { cleanup(destDir); cleanup(configDir); });
     const stagingRoot = stagingRootFor(configDir);
 
@@ -287,9 +287,9 @@ describe('user-artifact-staging: A. staging contract', () => {
 
 describe('user-artifact-staging: B. the crash window (F19)', () => {
   test('B1 (the F19 regression row): crash between wipe and restore, then recovery — byte-identical', (t) => {
-    const configDir = mktemp('gsd-uas-b1-cfg-');
+    const configDir = mktemp('msd-uas-b1-cfg-');
     t.after(() => cleanup(configDir));
-    const destDir = path.join(configDir, 'gsd-core');
+    const destDir = path.join(configDir, 'msd-core');
     fs.mkdirSync(destDir, { recursive: true });
     const stagingRoot = stagingRootFor(configDir);
 
@@ -323,9 +323,9 @@ describe('user-artifact-staging: B. the crash window (F19)', () => {
     // to demonstrate recoverOrphanedUserArtifacts has nothing to find: proof
     // that B1's green result comes from the staging fix, not from the test
     // being unable to fail.
-    const configDir = mktemp('gsd-uas-b2-cfg-');
+    const configDir = mktemp('msd-uas-b2-cfg-');
     t.after(() => cleanup(configDir));
-    const destDir = path.join(configDir, 'gsd-core');
+    const destDir = path.join(configDir, 'msd-core');
     fs.mkdirSync(destDir, { recursive: true });
     const stagingRoot = stagingRootFor(configDir);
 
@@ -358,10 +358,10 @@ describe('user-artifact-staging: B. the crash window (F19)', () => {
   });
 
   test('B4: crash before the record is written — nothing restored, half-staged dir left alone', (t) => {
-    const configDir = mktemp('gsd-uas-b4-cfg-');
+    const configDir = mktemp('msd-uas-b4-cfg-');
     t.after(() => cleanup(configDir));
     const stagingRoot = stagingRootFor(configDir);
-    const destDir = path.join(configDir, 'gsd-core');
+    const destDir = path.join(configDir, 'msd-core');
     fs.mkdirSync(destDir, { recursive: true });
     fs.writeFileSync(path.join(destDir, 'USER-PROFILE.md'), 'x');
 
@@ -384,9 +384,9 @@ describe('user-artifact-staging: B. the crash window (F19)', () => {
   });
 
   test('B5: crash after successful restore — staging already discarded, next run finds no orphan', (t) => {
-    const configDir = mktemp('gsd-uas-b5-cfg-');
+    const configDir = mktemp('msd-uas-b5-cfg-');
     t.after(() => cleanup(configDir));
-    const destDir = path.join(configDir, 'gsd-core');
+    const destDir = path.join(configDir, 'msd-core');
     fs.mkdirSync(destDir, { recursive: true });
     const stagingRoot = stagingRootFor(configDir);
 
@@ -409,9 +409,9 @@ describe('user-artifact-staging: B. the crash window (F19)', () => {
 
 describe('user-artifact-staging: C. recovery semantics', () => {
   test('C1: orphan exists, destDir file absent — restored', (t) => {
-    const configDir = mktemp('gsd-uas-c1-cfg-');
+    const configDir = mktemp('msd-uas-c1-cfg-');
     t.after(() => cleanup(configDir));
-    const destDir = path.join(configDir, 'gsd-core');
+    const destDir = path.join(configDir, 'msd-core');
     fs.mkdirSync(destDir, { recursive: true });
     const stagingRoot = stagingRootFor(configDir);
     fs.writeFileSync(path.join(destDir, 'USER-PROFILE.md'), 'c1');
@@ -427,9 +427,9 @@ describe('user-artifact-staging: C. recovery semantics', () => {
   });
 
   test('C2: orphan exists, destDir file present — NOT overwritten', (t) => {
-    const configDir = mktemp('gsd-uas-c2-cfg-');
+    const configDir = mktemp('msd-uas-c2-cfg-');
     t.after(() => cleanup(configDir));
-    const destDir = path.join(configDir, 'gsd-core');
+    const destDir = path.join(configDir, 'msd-core');
     fs.mkdirSync(destDir, { recursive: true });
     const stagingRoot = stagingRootFor(configDir);
     fs.writeFileSync(path.join(destDir, 'USER-PROFILE.md'), 'orphaned-content');
@@ -447,9 +447,9 @@ describe('user-artifact-staging: C. recovery semantics', () => {
   });
 
   test('C3: recorded destDir no longer exists — recreated, never throws', (t) => {
-    const configDir = mktemp('gsd-uas-c3-cfg-');
+    const configDir = mktemp('msd-uas-c3-cfg-');
     t.after(() => cleanup(configDir));
-    const destDir = path.join(configDir, 'legacy', 'gsd');
+    const destDir = path.join(configDir, 'legacy', 'msd');
     fs.mkdirSync(destDir, { recursive: true });
     const stagingRoot = stagingRootFor(configDir);
     fs.writeFileSync(path.join(destDir, 'dev-preferences.md'), 'c3');
@@ -466,9 +466,9 @@ describe('user-artifact-staging: C. recovery semantics', () => {
   });
 
   test('C4: recovery runs before the preserve step — recovered file is then protected by the ordinary cycle', (t) => {
-    const configDir = mktemp('gsd-uas-c4-cfg-');
+    const configDir = mktemp('msd-uas-c4-cfg-');
     t.after(() => cleanup(configDir));
-    const destDir = path.join(configDir, 'gsd-core');
+    const destDir = path.join(configDir, 'msd-core');
     fs.mkdirSync(destDir, { recursive: true });
     const stagingRoot = stagingRootFor(configDir);
     fs.writeFileSync(path.join(destDir, 'USER-PROFILE.md'), 'c4');
@@ -489,7 +489,7 @@ describe('user-artifact-staging: C. recovery semantics', () => {
   });
 
   test('C5: no staging root at all — no-op, no throw, no directory created', (t) => {
-    const configDir = mktemp('gsd-uas-c5-cfg-');
+    const configDir = mktemp('msd-uas-c5-cfg-');
     t.after(() => cleanup(configDir));
     const stagingRoot = stagingRootFor(configDir); // never created
     const result = recoverOrphanedUserArtifacts(stagingRoot, configDir);
@@ -498,7 +498,7 @@ describe('user-artifact-staging: C. recovery semantics', () => {
   });
 
   test('C6: corrupt/truncated record JSON — ignored, never a crash', (t) => {
-    const configDir = mktemp('gsd-uas-c6-cfg-');
+    const configDir = mktemp('msd-uas-c6-cfg-');
     t.after(() => cleanup(configDir));
     const stagingRoot = stagingRootFor(configDir);
     const entryDir = path.join(stagingRoot, 'deadbeefdeadbeef');
@@ -519,9 +519,9 @@ describe('user-artifact-staging: C. recovery semantics', () => {
     // would have computed a nonsense confinement root here. The explicit
     // parameter is what makes the confinement decision correct regardless of
     // where stagingRoot physically lives.
-    const configDir = mktemp('gsd-uas-c8-cfg-');
-    const unrelatedStagingParent = mktemp('gsd-uas-c8-unrelated-');
-    const outsideConfigDir = mktemp('gsd-uas-c8-outside-');
+    const configDir = mktemp('msd-uas-c8-cfg-');
+    const unrelatedStagingParent = mktemp('msd-uas-c8-unrelated-');
+    const outsideConfigDir = mktemp('msd-uas-c8-outside-');
     t.after(() => { cleanup(configDir); cleanup(unrelatedStagingParent); cleanup(outsideConfigDir); });
 
     const stagingRoot = path.join(unrelatedStagingParent, 'wherever', 'staging');
@@ -531,7 +531,7 @@ describe('user-artifact-staging: C. recovery semantics', () => {
     // destDir resolves under outsideConfigDir, NOT under configDir.
     fs.writeFileSync(
       path.join(entryDir, 'record.json'),
-      JSON.stringify({ destDir: path.join(outsideConfigDir, 'gsd-core'), names: ['USER-PROFILE.md'], timestamp: new Date().toISOString() }),
+      JSON.stringify({ destDir: path.join(outsideConfigDir, 'msd-core'), names: ['USER-PROFILE.md'], timestamp: new Date().toISOString() }),
     );
 
     const result = recoverOrphanedUserArtifacts(stagingRoot, configDir);
@@ -539,7 +539,7 @@ describe('user-artifact-staging: C. recovery semantics', () => {
     assert.equal(result.skipped.length, 1);
     assert.equal(result.skipped[0].reason, 'destDir-outside-confinement');
     assert.ok(
-      !fs.existsSync(path.join(outsideConfigDir, 'gsd-core', 'USER-PROFILE.md')),
+      !fs.existsSync(path.join(outsideConfigDir, 'msd-core', 'USER-PROFILE.md')),
       'must never write to the recorded destDir when it escapes the explicit configDir',
     );
   });
@@ -556,7 +556,7 @@ describe('user-artifact-staging: C. recovery semantics', () => {
   // whole function, and — because it threw BEFORE that entry was ever
   // cleaned up — permanently bricked install/uninstall on every future run.
   test('C13: an entry that cannot be recovered (a directory staged where a file is expected) never throws, and other entries still recover', (t) => {
-    const configDir = mktemp('gsd-uas-c13-cfg-');
+    const configDir = mktemp('msd-uas-c13-cfg-');
     t.after(() => cleanup(configDir));
     const stagingRoot = stagingRootFor(configDir);
 
@@ -598,9 +598,9 @@ describe('user-artifact-staging: C. recovery semantics', () => {
     // process's OWN real pid — genuinely alive for the whole test, standing
     // in for "run A still in flight"), then a peer recovery pass runs while
     // A's destDir is mid-wipe (removed, not yet restored).
-    const configDir = mktemp('gsd-uas-c14-cfg-');
+    const configDir = mktemp('msd-uas-c14-cfg-');
     t.after(() => cleanup(configDir));
-    const destDir = path.join(configDir, 'gsd-core');
+    const destDir = path.join(configDir, 'msd-core');
     fs.mkdirSync(destDir, { recursive: true });
     const stagingRoot = stagingRootFor(configDir);
 
@@ -628,9 +628,9 @@ describe('user-artifact-staging: C. recovery semantics', () => {
   });
 
   test('C15: a dead pid (ESRCH) is recovered normally — the liveness guard never blocks a genuine orphan', (t) => {
-    const configDir = mktemp('gsd-uas-c15-cfg-');
+    const configDir = mktemp('msd-uas-c15-cfg-');
     t.after(() => cleanup(configDir));
-    const destDir = path.join(configDir, 'gsd-core');
+    const destDir = path.join(configDir, 'msd-core');
     fs.mkdirSync(destDir, { recursive: true });
     const stagingRoot = stagingRootFor(configDir);
 
@@ -651,9 +651,9 @@ describe('user-artifact-staging: C. recovery semantics', () => {
   });
 
   test('C16: a missing/non-numeric runId (a legacy or hand-edited record) is never treated as live forever', (t) => {
-    const configDir = mktemp('gsd-uas-c16-cfg-');
+    const configDir = mktemp('msd-uas-c16-cfg-');
     t.after(() => cleanup(configDir));
-    const destDir = path.join(configDir, 'gsd-core');
+    const destDir = path.join(configDir, 'msd-core');
     fs.mkdirSync(destDir, { recursive: true });
     const stagingRoot = stagingRootFor(configDir);
 
@@ -680,9 +680,9 @@ describe('user-artifact-staging: C. recovery semantics', () => {
   });
 
   test('C17: an apparently-live pid past OWNER_LIVENESS_GRACE_MS is treated as orphaned regardless (the pid-reuse guard)', (t) => {
-    const configDir = mktemp('gsd-uas-c17-cfg-');
+    const configDir = mktemp('msd-uas-c17-cfg-');
     t.after(() => cleanup(configDir));
-    const destDir = path.join(configDir, 'gsd-core');
+    const destDir = path.join(configDir, 'msd-core');
     fs.mkdirSync(destDir, { recursive: true });
     const stagingRoot = stagingRootFor(configDir);
 
@@ -704,9 +704,9 @@ describe('user-artifact-staging: C. recovery semantics', () => {
   });
 
   test('C18: a fresh, apparently-live claim just inside the clock-seam-injected grace window is protected', (t) => {
-    const configDir = mktemp('gsd-uas-c18-cfg-');
+    const configDir = mktemp('msd-uas-c18-cfg-');
     t.after(() => cleanup(configDir));
-    const destDir = path.join(configDir, 'gsd-core');
+    const destDir = path.join(configDir, 'msd-core');
     fs.mkdirSync(destDir, { recursive: true });
     const stagingRoot = stagingRootFor(configDir);
 
@@ -741,9 +741,9 @@ describe('user-artifact-staging: C. recovery semantics', () => {
   // boundary itself (limit, exactly 300000ms elapsed) flips to "no longer
   // protected" — these three rows pin that exact flip.
   function ownerLivenessAtElapsed(t, elapsedMs) {
-    const configDir = mktemp(`gsd-uas-c19-${elapsedMs}-cfg-`);
+    const configDir = mktemp(`msd-uas-c19-${elapsedMs}-cfg-`);
     t.after(() => cleanup(configDir));
-    const destDir = path.join(configDir, 'gsd-core');
+    const destDir = path.join(configDir, 'msd-core');
     fs.mkdirSync(destDir, { recursive: true });
     const stagingRoot = stagingRootFor(configDir);
 
@@ -791,9 +791,9 @@ describe('user-artifact-staging: C. recovery semantics', () => {
 
 describe('user-artifact-staging: D. fs seam completeness', () => {
   test('D1: staging under an injected fake adapter resolves; no real path created', (t) => {
-    const configDir = mktemp('gsd-uas-d1-cfg-');
+    const configDir = mktemp('msd-uas-d1-cfg-');
     t.after(() => cleanup(configDir));
-    const destDir = path.join(configDir, 'gsd-core');
+    const destDir = path.join(configDir, 'msd-core');
     const stagingRoot = stagingRootFor(configDir);
 
     const store = new Map();
@@ -838,9 +838,9 @@ describe('user-artifact-staging: D. fs seam completeness', () => {
   });
 
   test('D3: staging touches zero real fs under a fake adapter (poison by path)', (t) => {
-    const configDir = mktemp('gsd-uas-d3-cfg-');
+    const configDir = mktemp('msd-uas-d3-cfg-');
     t.after(() => cleanup(configDir));
-    const destDir = path.join(configDir, 'gsd-core');
+    const destDir = path.join(configDir, 'msd-core');
     const stagingRoot = stagingRootFor(configDir);
 
     const store = new Map();
@@ -893,9 +893,9 @@ describe('user-artifact-staging: D. fs seam completeness', () => {
   });
 
   test('D4 (correctness, not error-handling): adapter throws mid-stage — the failure propagates', (t) => {
-    const configDir = mktemp('gsd-uas-d4-cfg-');
+    const configDir = mktemp('msd-uas-d4-cfg-');
     t.after(() => cleanup(configDir));
-    const destDir = path.join(configDir, 'gsd-core');
+    const destDir = path.join(configDir, 'msd-core');
     fs.mkdirSync(destDir, { recursive: true });
     fs.writeFileSync(path.join(destDir, 'USER-PROFILE.md'), 'must-survive');
     const stagingRoot = stagingRootFor(configDir);
@@ -905,7 +905,7 @@ describe('user-artifact-staging: D. fs seam completeness', () => {
     // in test bodies); restored explicitly right after use rather than left
     // to end-of-test auto-restore, matching D3's rationale above.
     const mkdirMock = t.mock.method(fs, 'mkdirSync', (p, ...rest) => {
-      if (String(p).includes('.gsd-staging')) {
+      if (String(p).includes('.msd-staging')) {
         throw Object.assign(new Error('simulated EACCES creating staging dir'), { code: 'EACCES' });
       }
       return originalMkdirSync.call(fs, p, ...rest);
@@ -922,8 +922,8 @@ describe('user-artifact-staging: D. fs seam completeness', () => {
   });
 
   test('D2 (regression): copyPreservingSymlink is unaffected for its existing ambient-fs migration caller', (t) => {
-    const srcDir = mktemp('gsd-uas-d2-src-');
-    const destDir = mktemp('gsd-uas-d2-dest-');
+    const srcDir = mktemp('msd-uas-d2-src-');
+    const destDir = mktemp('msd-uas-d2-dest-');
     t.after(() => { cleanup(srcDir); cleanup(destDir); });
 
     const srcFile = path.join(srcDir, 'a.txt');

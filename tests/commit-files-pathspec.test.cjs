@@ -1,5 +1,5 @@
 /**
- * Regression test for #2112: gsd-tools commit --files commits the entire
+ * Regression test for #2112: msd-tools commit --files commits the entire
  * index, not the declared paths.
  *
  * `cmdCommit` staged exactly the files named in --files but then ran a bare
@@ -18,7 +18,7 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const { spawnSync } = require('child_process');
-const { createTempGitProject, cleanup, runGsdTools } = require('./helpers.cjs');
+const { createTempGitProject, cleanup, runMsdTools } = require('./helpers.cjs');
 const { execFileSync } = require('node:child_process');
 const { gitOrThrow } = require('./helpers/git-fixture.cjs');
 // #3145: class-norm timeout, not a per-suite value — see helpers/timeouts.cjs.
@@ -44,9 +44,9 @@ describe('commit --files: pathspec honors declared scope (#2112)', () => {
     fs.writeFileSync(path.join(tmpDir, 'src-wip.txt'), 'work in progress\n');
     gitOrThrow(['add', 'src-wip.txt'], { cwd: tmpDir, timeoutMs: GIT_TIMEOUT_MS });
 
-    // GSD writes and commits a planning artifact, naming ONLY that file.
+    // MSD writes and commits a planning artifact, naming ONLY that file.
     fs.writeFileSync(path.join(tmpDir, '.planning', 'PLAN.md'), '# Plan\n');
-    runGsdTools(
+    runMsdTools(
       ['commit', 'docs(01): add PLAN.md', '--files', '.planning/PLAN.md'],
       tmpDir,
     );
@@ -77,7 +77,7 @@ describe('commit --files: pathspec honors declared scope (#2112)', () => {
     fs.writeFileSync(path.join(tmpDir, '.planning', 'PLAN.md'), '# Plan\n');
     fs.writeFileSync(path.join(tmpDir, '.planning', 'RESEARCH.md'), '# Research\n');
 
-    runGsdTools(
+    runMsdTools(
       ['commit', 'docs: artifacts', '--files', '.planning/PLAN.md', '.planning/RESEARCH.md'],
       tmpDir,
     );
@@ -103,7 +103,7 @@ describe('commit --files: pathspec honors declared scope (#2112)', () => {
     fs.writeFileSync(path.join(tmpDir, 'extra.txt'), 'extra\n');
     gitOrThrow(['add', 'extra.txt'], { cwd: tmpDir, timeoutMs: GIT_TIMEOUT_MS });
 
-    runGsdTools(['commit', 'docs: default commit'], tmpDir);
+    runMsdTools(['commit', 'docs: default commit'], tmpDir);
 
     // Default path (no --files) commits everything staged.
     const diffOutput = gitOrThrow(['diff', 'HEAD~1', 'HEAD', '--name-only'], {
@@ -127,7 +127,7 @@ describe('commit --files: pathspec honors declared scope (#2112)', () => {
     // Also create a valid file to commit.
     fs.writeFileSync(path.join(tmpDir, '.planning', 'PLAN.md'), '# Plan\n');
 
-    runGsdTools(
+    runMsdTools(
       ['commit', 'docs: add plan', '--files', '.planning/PLAN.md', '.planning/STATE.md'],
       tmpDir,
     );
@@ -157,7 +157,7 @@ describe('commit --files: pathspec honors declared scope (#2112)', () => {
     fs.writeFileSync(path.join(tmpDir, 'extra.txt'), 'extra\n');
     gitOrThrow(['add', 'extra.txt'], { cwd: tmpDir, timeoutMs: GIT_TIMEOUT_MS });
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['commit', 'docs: try', '--files', '.planning/STATE.md'],
       tmpDir,
     );
@@ -198,7 +198,7 @@ describe('commit --files: pathspec honors declared scope (#2112)', () => {
     fs.writeFileSync(path.join(tmpDir, '.planning', 'milestone.lock'), 'b\n');
     fs.unlinkSync(path.join(tmpDir, '.planning', 'state.json'));
 
-    const res = runGsdTools(
+    const res = runMsdTools(
       ['commit', 'docs: update milestone', '--files', '.planning/milestone.lock', '.planning/state.json'],
       tmpDir,
     );
@@ -232,7 +232,7 @@ describe('commit --files: pathspec honors declared scope (#2112)', () => {
     fs.writeFileSync(path.join(tmpDir, '.planning', 'PLAN.md'), '# Plan\n');
     fs.writeFileSync(path.join(tmpDir, '.planning', 'RESEARCH.md'), '# Research\n');
 
-    const res = runGsdTools(
+    const res = runMsdTools(
       ['commit', 'docs: artifacts only', '--files', '.planning/PLAN.md', '.planning/RESEARCH.md'],
       tmpDir,
     );
@@ -251,7 +251,7 @@ describe('commit --files: pathspec honors declared scope (#2112)', () => {
     gitOrThrow(['commit', '-m', 'add STATE.md'], { cwd: tmpDir, timeoutMs: GIT_TIMEOUT_MS });
     fs.unlinkSync(path.join(tmpDir, '.planning', 'STATE.md'));
 
-    const res = runGsdTools(
+    const res = runMsdTools(
       ['commit', 'docs: try', '--files', '.planning/STATE.md'],
       tmpDir,
     );
@@ -273,7 +273,7 @@ describe('commit --files: pathspec honors declared scope (#2112)', () => {
     fs.unlinkSync(path.join(tmpDir, '.planning', 'STATE.md'));
     fs.writeFileSync(path.join(tmpDir, '.planning', 'PLAN.md'), '# Plan\n');
 
-    const res = runGsdTools(['commit', 'docs: default mode'], tmpDir);
+    const res = runMsdTools(['commit', 'docs: default mode'], tmpDir);
     const parsed = JSON.parse(res.output);
 
     assert.strictEqual(parsed.committed, true, `expected a commit: ${res.output}`);
@@ -292,7 +292,7 @@ describe('commit --files: pathspec honors declared scope (#2112)', () => {
   test('#4454: --files naming two missing files reports both, in the order they were named', () => {
     fs.writeFileSync(path.join(tmpDir, '.planning', 'PLAN.md'), '# Plan\n');
 
-    const res = runGsdTools(
+    const res = runMsdTools(
       ['commit', 'docs: mixed missing', '--files', '.planning/PLAN.md', '.planning/GONE-A.md', '.planning/GONE-B.md'],
       tmpDir,
     );
@@ -312,7 +312,7 @@ describe('commit --files: pathspec honors declared scope (#2112)', () => {
     // → silently skipped as nothing_to_commit (#2523).
     fs.writeFileSync(path.join(tmpDir, '.planning', 'A.md'), 'a\n');
     const absPath = path.join(tmpDir, '.planning', 'A.md');
-    const res = runGsdTools(['commit', 'docs: abs path', '--files', absPath], tmpDir);
+    const res = runMsdTools(['commit', 'docs: abs path', '--files', absPath], tmpDir);
     const parsed = JSON.parse(res.output);
     assert.strictEqual(parsed.committed, true, `absolute path must commit, not nothing_to_commit: ${res.output}`);
 
@@ -327,7 +327,7 @@ describe('commit --files: pathspec honors declared scope (#2112)', () => {
     fs.writeFileSync(path.join(tmpDir, '.planning', 'REL.md'), 'r\n');
     fs.writeFileSync(path.join(tmpDir, '.planning', 'ABS.md'), 'a\n');
     const absPath = path.join(tmpDir, '.planning', 'ABS.md');
-    const res = runGsdTools(
+    const res = runMsdTools(
       ['commit', 'docs: mixed', '--files', '.planning/REL.md', absPath],
       tmpDir,
     );
@@ -358,13 +358,13 @@ describe('commit --files: pathspec honors declared scope (#2112)', () => {
     //
     // #2523's two substantive invariants are unchanged and still asserted below:
     // no commit is created, and the index is left clean.
-    const outsideDir = path.join(tmpDir, '..', `gsd-2523-outside-${process.pid}-${Date.now()}`);
+    const outsideDir = path.join(tmpDir, '..', `msd-2523-outside-${process.pid}-${Date.now()}`);
     fs.mkdirSync(outsideDir, { recursive: true });
     t.after(() => cleanup(outsideDir));
     const outsideFile = path.join(outsideDir, 'secret.md');
     fs.writeFileSync(outsideFile, 's\n');
 
-    const res = runGsdTools(
+    const res = runMsdTools(
       ['commit', 'docs: outside', '--files', path.resolve(outsideFile)],
       tmpDir,
     );
@@ -443,7 +443,7 @@ const STAGING_GIT_TIMEOUT_MS = 5000;
  */
 const MOCKED_GIT_SPAWN_TIMEOUT_MS = 30000;
 
-const LIB = path.join(__dirname, '..', 'gsd-core', 'bin', 'lib');
+const LIB = path.join(__dirname, '..', 'msd-core', 'bin', 'lib');
 
 /**
  * Run cmdCommit with `git add <file>` forced to fail for the paths in `failFor`,
@@ -451,7 +451,7 @@ const LIB = path.join(__dirname, '..', 'gsd-core', 'bin', 'lib');
  * executed (so "git commit never ran" is asserted directly, not inferred).
  */
 function commitWithFailingAdd({ cwd, files, failFor = [], stderr = 'fatal: injected staging failure', timeout = false, amend = false, gitVerb = 'add', matchArg = null }) {
-  const callsOut = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-2608-')), 'calls.json');
+  const callsOut = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'msd-2608-')), 'calls.json');
   // `timeout` is `false` | `true` (alias for `'posix'`) | `'posix'` | `'windows'` —
   // #3050: the shared isSpawnTimeout predicate only requires `error.code ===
   // 'ETIMEDOUT'`, NOT `signal === 'SIGTERM'` (Windows does not reliably report
@@ -500,7 +500,7 @@ cmdCommit(${JSON.stringify(cwd)}, 'docs: map existing codebase', ${JSON.stringif
     encoding: 'utf8',
     timeout: MOCKED_GIT_SPAWN_TIMEOUT_MS,
     killSignal: 'SIGKILL',
-    env: { ...process.env, GSD_TEST_MODE: '1' },
+    env: { ...process.env, MSD_TEST_MODE: '1' },
   });
 
   assert.ok(
@@ -560,7 +560,7 @@ cmdCommitToSubrepo(${JSON.stringify(cwd)}, 'feat: subrepo change', ${JSON.string
     encoding: 'utf8',
     timeout: MOCKED_GIT_SPAWN_TIMEOUT_MS,
     killSignal: 'SIGKILL',
-    env: { ...process.env, GSD_TEST_MODE: '1' },
+    env: { ...process.env, MSD_TEST_MODE: '1' },
   });
   assert.ok(run.stdout && run.stdout.trim(),
     `cmdCommitToSubrepo child produced no stdout (status=${run.status}): ${run.stderr}`);
@@ -1302,7 +1302,7 @@ describe('workflow call sites declare --files (#2269)', () => {
   // at "is this text executable", and both failed. The anchor flagged a fenced
   // block that deliberately SHOWS the unscoped form — a false positive against
   // content correct as written. The quoted-message tier could not see an
-  // UNQUOTED invocation (`gsd_run query commit fixup` reaches the identical
+  // UNQUOTED invocation (`msd_run query commit fixup` reaches the identical
   // cmdCommit), so trimming its --files clause reintroduced #2269 with nothing
   // to fail. Widening either proxy only moved the disagreement, which is the
   // same lesson hasScopedFiles already learned when it stopped approximating
@@ -1323,17 +1323,17 @@ describe('workflow call sites declare --files (#2269)', () => {
   //     <binary> [ query | -flag [value] ]* <commit-token> <at least one arg>
   //
   // That middle clause is what separates a command from a SENTENCE containing
-  // the same two words. `Update STATE.md using gsd-tools.cjs query (or legacy
-  // gsd-tools) commit mutations:` carries the binary and a commit token, and
+  // the same two words. `Update STATE.md using msd-tools.cjs query (or legacy
+  // msd-tools) commit mutations:` carries the binary and a commit token, and
   // `(or` is neither the query meta-prefix nor a flag — so it is prose, and no
   // markup had to be parsed to know that. The trailing-argument clause is what
-  // separates an invocation from a bare MENTION (`the `gsd_run query commit`
+  // separates an invocation from a bare MENTION (`the `msd_run query commit`
   // step`), which carries no argument at all.
   //
   // Each line is scanned WHOLE, and each of its inline code spans is scanned
   // too, and the results are UNIONED. Scanning the whole line reaches every
-  // executable shape regardless of markup — line-start, `cd … && gsd_run …`,
-  // `if …; then gsd_run …; fi`, four-space indented, fenced, prompt-prefixed.
+  // executable shape regardless of markup — line-start, `cd … && msd_run …`,
+  // `if …; then msd_run …; fi`, four-space indented, fenced, prompt-prefixed.
   // Scanning spans separately reaches the one case the whole-line pass cannot,
   // because a backtick glues to the token and stops the binary from matching:
   // an invocation written inline in prose. The union is additive by
@@ -1342,7 +1342,7 @@ describe('workflow call sites declare --files (#2269)', () => {
 
   // The scan's verdict must agree with the RUNTIME, and the runtime never sees
   // the line — it sees argv, after the shell has already tokenized it
-  // (routeCommit, gsd-core/bin/gsd-tools.cjs):
+  // (routeCommit, msd-core/bin/msd-tools.cjs):
   //
   //   const filesIndex = args.indexOf('--files');
   //   const files = filesIndex !== -1
@@ -1359,18 +1359,18 @@ describe('workflow call sites declare --files (#2269)', () => {
   // out for free rather than being encoded — `--files=x` is UNSCOPED (indexOf
   // needs the exact token) and `--files -weird.md` is SCOPED (the runtime
   // filters on '--', not '-').
-  const GSD_BINARY_RE = /^(?:.*\/)?gsd(?:_run|-tools(?:\.cjs)?)$/;
+  const MSD_BINARY_RE = /^(?:.*\/)?msd(?:_run|-tools(?:\.cjs)?)$/;
   const COMMIT_TOKENS = new Set(['commit', 'commit-to-subrepo']);
 
   // A SUBSHELL OPENER GLUES TO THE BINARY. `(` is not a tokenizer
   // metacharacter here — subshell grouping changes no argv, so it was never
-  // modelled — which leaves `(gsd_run` as one token that the anchor could not
-  // match. `(gsd_run query commit "docs: x")` is executable and scored zero
+  // modelled — which leaves `(msd_run` as one token that the anchor could not
+  // match. `(msd_run query commit "docs: x")` is executable and scored zero
   // candidates: a silent false negative, the one class this file cannot afford.
   //
   // BACKTICKS ARE DELIBERATELY NOT STRIPPED HERE, and the reason is the same
   // runtime fidelity the rest of the file is built on: to a SHELL a backtick is
-  // never part of a binary name, so `` `gsd_run `` is not a command — a
+  // never part of a binary name, so `` `msd_run `` is not a command — a
   // backticked invocation is reached by the code-span pass, which extracts the
   // command from inside the delimiters, and that is the correct route. Stripping
   // them in the anchor made the whole-line pass find the same invocation a
@@ -1378,25 +1378,25 @@ describe('workflow call sites declare --files (#2269)', () => {
   // the census for every backticked site in the tree.
   //
   // TRAILING punctuation is not stripped either: a sentence ending
-  // `… gsd_run query commit.` would then read as a command whose arguments are
+  // `… msd_run query commit.` would then read as a command whose arguments are
   // the rest of the paragraph — a false POSITIVE against ordinary prose, and
   // exactly the hostility the declaration marker exists to undo.
-  // Applied to EVERY command-name test, not just the gsd one: `(` glues to
-  // whatever binary follows it, so `(sh -c "gsd_run commit a"` hid the invoker
-  // from the -c pass exactly as `(gsd_run …` hid the binary from the anchor.
+  // Applied to EVERY command-name test, not just the msd one: `(` glues to
+  // whatever binary follows it, so `(sh -c "msd_run commit a"` hid the invoker
+  // from the -c pass exactly as `(msd_run …` hid the binary from the anchor.
   // One strip, one helper — a second copy is how the two drift apart.
   //
   // A COMMAND SUBSTITUTION GLUES THE SAME WAY, and it is the shape the tree
-  // actually uses: `$(gsd_run …)` is the dominant invocation idiom repo-wide —
+  // actually uses: `$(msd_run …)` is the dominant invocation idiom repo-wide —
   // 443 live occurrences across the six roots against 2287 backticked ones —
-  // and `$(` left `$(gsd_run` as one token that no command-name test could
-  // match, so `$(gsd_run query commit "docs: x")` scored ZERO candidates in
+  // and `$(` left `$(msd_run` as one token that no command-name test could
+  // match, so `$(msd_run query commit "docs: x")` scored ZERO candidates in
   // both directions. Same silent false negative `(` produced, on the shape a
   // contributor is most likely to reach for.
   //
   // WHAT PRECEDES THE OPENER IS NOT ENUMERABLE, so it is not enumerated. The
   // first cut of this rule keyed on an assignment prefix, because 437 of the
-  const isGsdBinary = (t) => GSD_BINARY_RE.test(bareCommandName(t));
+  const isMsdBinary = (t) => MSD_BINARY_RE.test(bareCommandName(t));
 
   // routeCommit's predicate, verbatim, over one invocation's tokens. Stops at
   // the first control operator so that a later command's --files can never
@@ -1437,13 +1437,13 @@ describe('workflow call sites declare --files (#2269)', () => {
   // The command shape from the header, over one operator-delimited segment.
   const isCommitInvocation = (tokens) => {
     // The binary may sit anywhere in the segment: an env-var prefix
-    // (`FOO=1 gsd_run …`), a `then`/`else` keyword, a shell prompt (`$ `), or
-    // an interpreter (`node gsd-tools.cjs …`, live in docs/CLI-TOOLS.md) all
+    // (`FOO=1 msd_run …`), a `then`/`else` keyword, a shell prompt (`$ `), or
+    // an interpreter (`node msd-tools.cjs …`, live in docs/CLI-TOOLS.md) all
     // precede it, and all are still the command being run.
-    const bi = tokens.findIndex((t) => !t.redir && isGsdBinary(t));
+    const bi = tokens.findIndex((t) => !t.redir && isMsdBinary(t));
     if (bi === -1) return false;
     // Between the binary and the command, only the optional `query` meta-prefix
-    // and flags-with-values may intervene. `gsd_run --cwd "$ROOT" query commit`
+    // and flags-with-values may intervene. `msd_run --cwd "$ROOT" query commit`
     // is live in onboard.md; a bare word here means this is a sentence.
     let i = bi + 1;
     while (i < tokens.length) {
@@ -1467,11 +1467,11 @@ describe('workflow call sites declare --files (#2269)', () => {
     // Testing "does any token on the line look like notation" instead was wrong
     // in both directions, and both were reachable:
     //
-    //   See [--files](#anchor) then run gsd_run query commit "docs: x"
+    //   See [--files](#anchor) then run msd_run query commit "docs: x"
     //       ^ notation belonging to no command at all — an ordinary markdown
     //         link, and docs/ is a scan root — silently disqualified the real
     //         invocation after it.
-    //   gsd_run query commit "docs: x" [--amend]
+    //   msd_run query commit "docs: x" [--amend]
     //                                  ^ a real, executable, unscoped call.
     //         `[--amend]` is a literal word to the shell, so this line RUNS and
     //         sweeps the index, and the guard was silent on exactly the defect
@@ -1545,7 +1545,7 @@ describe('workflow call sites declare --files (#2269)', () => {
   // inline code spans and each shell -c payload. See the header for why the
   // union rather than a choice.
   // A MARKDOWN BLOCKQUOTE MARKER IS THE ONE PIECE OF MARKUP THE TOKENIZER
-  // CANNOT IGNORE, because `>` is also a redirection: `> gsd_run query commit
+  // CANNOT IGNORE, because `>` is also a redirection: `> msd_run query commit
   // "docs: x"` reads as a redirection whose target is the binary, so the binary
   // sits inside a redir token and the command is never found. Every other
   // markup form the header promises immunity to survives tokenization as
@@ -1563,7 +1563,7 @@ describe('workflow call sites declare --files (#2269)', () => {
   const BLOCKQUOTE_RE = /^\s*(?:>\s+)+/;
   // THE PASSES COMPOSE, so they are applied to every VIEW of the line rather
   // than bolted on beside each other. The first cut ran the blockquote strip
-  // through segmentInvocations only, which left `> sh -c "gsd_run commit a"`
+  // through segmentInvocations only, which left `> sh -c "msd_run commit a"`
   // invisible: the raw view hides the invoker inside the redirection the `>`
   // opens, and the stripped view never reached the -c pass. Found by the
   // recognition property once the wrapper axis was added — a composition of two
@@ -1588,7 +1588,7 @@ describe('workflow call sites declare --files (#2269)', () => {
   // exact symbol, so an assertion cannot pass against a private copy while the
   // scan does something else. Backslash-continued lines are joined first —
   // several invocations pass --files on a continuation line (docs-update.md,
-  // code-review.md, gsd-code-fixer.md) and a per-physical-line walk would
+  // code-review.md, msd-code-fixer.md) and a per-physical-line walk would
   // false-flag them.
   const documentCandidates = (text) => {
     const logical = stripHtmlComments(text).replace(/\\\r?\n/g, ' ');
@@ -1614,7 +1614,7 @@ describe('workflow call sites declare --files (#2269)', () => {
     + '     backticked mention carrying no arguments is not scanned.\n'
     + '  3. A deliberate wrong-example          -> declare it on the\n'
     + '     invocation\'s own line, in shell-comment position:\n'
-    + '       # gsd-scan-ignore: #NNN <why this example shows the bad form>\n'
+    + '       # msd-scan-ignore: #NNN <why this example shows the bad form>\n'
     + '     The reason must name a tracking issue or an http(s):// URL.\n'
     + 'See CONTRIBUTING.md -> "Every commit invocation in shipped content must '
     + 'declare --files".';
@@ -1664,7 +1664,7 @@ describe('workflow call sites declare --files (#2269)', () => {
 
   // An invocation inside an HTML comment is not executable, and a guard that
   // flags it is hostile to documenting the very bug it protects against —
-  // `<!-- WRONG: gsd_run query commit "docs: x" (missing --files!) -->` is a
+  // `<!-- WRONG: msd_run query commit "docs: x" (missing --files!) -->` is a
   // plausible thing to write precisely BECAUSE this issue exists. Comment
   // spans are stripped before scanning, preserving newlines so the surrounding
   // lines keep their identity and a multi-line comment cannot fuse the text on
@@ -1683,20 +1683,20 @@ describe('workflow call sites declare --files (#2269)', () => {
     const bare = [
       // A prose --files inside the quoted commit message must NOT count as
       // a scope — this line is still an unscoped invocation.
-      'gsd_run query commit "docs: explain --files usage"',
+      'msd_run query commit "docs: explain --files usage"',
       // A trailing bare flag carries no value and still selects the
       // unscoped default path.
-      'gsd_run query commit "docs: plan" --files',
+      'msd_run query commit "docs: plan" --files',
       // --files followed by ANOTHER FLAG is the same unscoped default, because
       // routeCommit filters `--`-prefixed tokens out of the scope list:
       // args.slice(filesIndex + 1).filter(a => !a.startsWith('--')) === [].
       // Two live sites are one token-deletion from this shape —
-      // gsd-core/references/git-planning-commit.md and
-      // gsd-core/workflows/execute-plan.md both run
+      // msd-core/references/git-planning-commit.md and
+      // msd-core/workflows/execute-plan.md both run
       // `... commit "" --files .planning/codebase/*.md --amend`, so dropping
       // the glob (exactly the #2269 forgot-the-scope class) lands here.
-      'gsd_run query commit "docs: plan" --files --amend',
-      'gsd_run query commit "docs: plan" --files --no-verify',
+      'msd_run query commit "docs: plan" --files --amend',
+      'msd_run query commit "docs: plan" --files --no-verify',
       // The shell consumes redirections before argv exists, so a --files whose
       // only successors are redirections reaches routeCommit with files=[].
       // The first row is one token-deletion from a live site
@@ -1704,21 +1704,21 @@ describe('workflow call sites declare --files (#2269)', () => {
       // .planning/REQUIREMENTS.md >/dev/null 2>&1 || true`) — dropping the
       // value lands exactly here, and the scanner must not let `>/dev/null`
       // vouch as a value.
-      'gsd_run query commit "docs: revert" --files >/dev/null 2>&1 || true',
-      'gsd_run query commit "docs: plan" --files > out.md',
+      'msd_run query commit "docs: revert" --files >/dev/null 2>&1 || true',
+      'msd_run query commit "docs: plan" --files > out.md',
       // #4276 NEGATIVE CONTROL. Here the 2 is genuinely an IO number: the
       // shell consumes `2>&1` whole and --files reaches argv with no value.
       // This row is what stops the quoted-digit fix below from over-
       // correcting into "stop consuming IO numbers" — an implementation that
       // simply dropped the redirection branch would satisfy the scoped rows
       // and fail here.
-      'gsd_run query commit "docs: plan" --files 2>&1',
+      'msd_run query commit "docs: plan" --files 2>&1',
       // An unquoted # begins a comment: everything after it, --files included,
       // never reaches argv.
-      'gsd_run query commit "docs: plan" # --files a.md',
+      'msd_run query commit "docs: plan" # --files a.md',
       // A single & is a control operator (&& with one character deleted): the
       // --files on its far side belongs to echo, not to the commit.
-      'gsd_run query commit "docs: plan" & echo --files a.md',
+      'msd_run query commit "docs: plan" & echo --files a.md',
     ];
     for (const line of bare) {
       assert.ok(invocationCandidates(line).length > 0, `should be an invocation: ${line}`);
@@ -1730,41 +1730,41 @@ describe('workflow call sites declare --files (#2269)', () => {
 
     const scoped = [
       // The ordinary scoped shape.
-      'gsd_run query commit "docs: plan" --files .planning/PLAN.md',
+      'msd_run query commit "docs: plan" --files .planning/PLAN.md',
       // A quoted --files mention BEFORE the real flag must not blind the
       // scanner to the genuine scope that follows (quote parity is even
       // again after the closing quote).
-      'gsd_run query commit "docs: explain --files usage" --files .planning/PLAN.md',
+      'msd_run query commit "docs: explain --files usage" --files .planning/PLAN.md',
       // The negative control for the two --amend rows above: a real value
       // FOLLOWED by a flag is still scoped, and both live sites have this
       // shape today. Without this row the fix could over-correct to "any
       // --files near a flag is unscoped" and nothing would fail.
-      'gsd_run query commit "" --files .planning/codebase/*.md --amend',
+      'msd_run query commit "" --files .planning/codebase/*.md --amend',
       // The runtime filters on '--', not '-', so a single-dash token IS a
       // value and the scanner must agree.
-      'gsd_run query commit "docs: plan" --files -weird-name.md',
+      'msd_run query commit "docs: plan" --files -weird-name.md',
       // The live redirect-tail shape, value present: the redirections after
       // the value are consumed by the shell and must not hide the real scope.
-      'gsd_run query commit "docs(phase-{X}): revert premature Complete requirements after gaps found" --files .planning/REQUIREMENTS.md >/dev/null 2>&1 || true',
+      'msd_run query commit "docs(phase-{X}): revert premature Complete requirements after gaps found" --files .planning/REQUIREMENTS.md >/dev/null 2>&1 || true',
       // A # INSIDE a quoted message is literal text, not a comment — ship.md
       // commits with `PR #${PR_NUMBER}` in the message today.
-      'gsd_run query commit "docs: ship phase 4 — PR #42 [ci skip]" --files .planning/STATE.md',
+      'msd_run query commit "docs: ship phase 4 — PR #42 [ci skip]" --files .planning/STATE.md',
       // Mid-word # is literal too, as in the shell.
-      'gsd_run query commit docs:PR#42 --files .planning/STATE.md',
+      'msd_run query commit docs:PR#42 --files .planning/STATE.md',
       // #4276: a QUOTED digit run is not an IO number. POSIX recognizes one
       // only when the digits are bare, so the shell passes `"2"` as an
       // ordinary argument and this invocation IS scoped — on a file named
       // `2`, which is legal. Before the fix the tokenizer read the token's
       // characters without its quoting, ate the value as an IO number, and
       // reported a correct line as unscoped.
-      'gsd_run query commit "docs: plan" --files "2">out',
+      'msd_run query commit "docs: plan" --files "2">out',
       // Detached from the operator, and single-quoted, so neither the gluing
       // nor the quote style is what carries the fix.
-      'gsd_run query commit "docs: plan" --files \'2\' > out',
+      'msd_run query commit "docs: plan" --files \'2\' > out',
       // Partially quoted: `2"3"` is not a bare digit run either, and a mask
       // test that asked "any character unquoted?" instead of "every
       // character unquoted?" would get this one wrong.
-      'gsd_run query commit "docs: plan" --files 2"3">out',
+      'msd_run query commit "docs: plan" --files 2"3">out',
     ];
     for (const line of scoped) {
       assert.ok(invocationCandidates(line).length > 0, `should be an invocation: ${line}`);
@@ -1777,29 +1777,29 @@ describe('workflow call sites declare --files (#2269)', () => {
     // The query-less spelling reaches the same cmdCommit and must be in
     // scope, scoped or not. ingest-docs.md uses this form live.
     assert.ok(
-      invocationCandidates('gsd_run commit "docs: ingest" --files .planning/PROJECT.md').length === 1,
+      invocationCandidates('msd_run commit "docs: ingest" --files .planning/PROJECT.md').length === 1,
       'query-less invocation must be scanned (query is an optional meta-prefix)',
     );
     assert.strictEqual(
-      hasScopedFiles('gsd_run commit "docs: ingest"'), false,
+      hasScopedFiles('msd_run commit "docs: ingest"'), false,
       'a bare query-less invocation must be flagged as unscoped',
     );
     assert.ok(
-      invocationCandidates('gsd_run commit "docs: ingest"').length === 1,
+      invocationCandidates('msd_run commit "docs: ingest"').length === 1,
       'a bare query-less invocation must still be scanned',
     );
 
     // Flags may precede the command. onboard.md is a live instance; a regex
     // that anchors `commit` directly after the binary drops it silently.
     assert.ok(
-      invocationCandidates('gsd_run --cwd "$ROOT" query commit "docs: x" --files .planning/S.md').length === 1,
+      invocationCandidates('msd_run --cwd "$ROOT" query commit "docs: x" --files .planning/S.md').length === 1,
       'invocation with a flag before the command must stay in scope',
     );
 
     // Prose mention mid-sentence: the line-start anchor keeps it out of
     // the scan entirely.
     assert.deepEqual(
-      invocationCandidates('the `gsd_run query commit` step then records the artifact'),
+      invocationCandidates('the `msd_run query commit` step then records the artifact'),
       [],
       'a prose mention bears no argument and is not an invocation',
     );
@@ -1808,7 +1808,7 @@ describe('workflow call sites declare --files (#2269)', () => {
     // merely mention the word: `commit_docs` is a JSON key in new-project.md's
     // config-new-project payload, and the \b...\b anchors must exclude it.
     assert.deepEqual(
-      invocationCandidates('gsd_run query config-new-project \'{"commit_docs":true}\''),
+      invocationCandidates('msd_run query config-new-project \'{"commit_docs":true}\''),
       [],
       'a config payload mentioning commit_docs is not a commit invocation',
     );
@@ -1821,16 +1821,16 @@ describe('workflow call sites declare --files (#2269)', () => {
     // proved the approximation could not be patched into correctness.
     const unscoped = [
       // 1. An unrelated command's --files vouched for the commit. At runtime
-      //    `--files` never reaches gsd-tools argv at all — it is echo's
+      //    `--files` never reaches msd-tools argv at all — it is echo's
       //    argument — so cmdCommit takes the blanket-.planning/ default. This
       //    is #2269 verbatim, and the old separator lookahead could not see
-      //    it because the far side of `&&` is not a gsd binary.
-      'gsd_run query commit "docs: update ROADMAP.md" && echo done --files unused.md',
+      //    it because the far side of `&&` is not a msd binary.
+      'msd_run query commit "docs: update ROADMAP.md" && echo done --files unused.md',
       // 2. Same root cause with no shell chaining at all: the message is
       //    SINGLE-quoted, so a parity walk that counts only `"` reads the
       //    --files inside it as a real argument. The double-quoted twin was
       //    always caught, which is what made the hole so easy to miss.
-      "gsd_run query commit 'docs: explain --files usage'",
+      "msd_run query commit 'docs: explain --files usage'",
     ];
     for (const line of unscoped) {
       assert.ok(invocationCandidates(line).length > 0, `should be an invocation: ${line}`);
@@ -1846,7 +1846,7 @@ describe('workflow call sites declare --files (#2269)', () => {
     //    single-quoted message is ordinary text, but it flips a parity walk
     //    and takes a genuinely scoped invocation out of scope — a false
     //    NEGATIVE introduced by the fix for a false negative.
-    const scopedDespiteQuotes = "gsd_run query commit 'prints a \" sometimes' --files .planning/PLAN.md";
+    const scopedDespiteQuotes = "msd_run query commit 'prints a \" sometimes' --files .planning/PLAN.md";
     assert.ok(invocationCandidates(scopedDespiteQuotes).length === 1);
     assert.ok(
       invocationCandidates(scopedDespiteQuotes).every((c) => hasScopedFiles(c)),
@@ -1855,48 +1855,48 @@ describe('workflow call sites declare --files (#2269)', () => {
 
     // The single-quoted spellings of the shapes already pinned for `"`, so the
     // two dialects cannot drift apart again.
-    assert.strictEqual(hasScopedFiles("gsd_run query commit 'docs: plan' --files"), false);
-    assert.strictEqual(hasScopedFiles("gsd_run query commit 'docs: plan' --files --amend"), false);
-    assert.strictEqual(hasScopedFiles("gsd_run query commit 'docs: plan' --files .planning/PLAN.md"), true);
+    assert.strictEqual(hasScopedFiles("msd_run query commit 'docs: plan' --files"), false);
+    assert.strictEqual(hasScopedFiles("msd_run query commit 'docs: plan' --files --amend"), false);
+    assert.strictEqual(hasScopedFiles("msd_run query commit 'docs: plan' --files .planning/PLAN.md"), true);
     // Unquoted messages reach the same cmdCommit and must behave identically.
-    assert.strictEqual(hasScopedFiles('gsd_run query commit plan --files'), false);
-    assert.strictEqual(hasScopedFiles('gsd_run query commit plan --files .planning/PLAN.md'), true);
+    assert.strictEqual(hasScopedFiles('msd_run query commit plan --files'), false);
+    assert.strictEqual(hasScopedFiles('msd_run query commit plan --files .planning/PLAN.md'), true);
 
     // The tokenizer's two backslash-escape branches, hand-pinned — an escaped
     // quote inside a double-quoted message must not close it (so a --files
     // beyond it is inside or outside the message exactly as the shell says),
     // and an escaped space outside quotes joins the word instead of splitting.
     assert.strictEqual(
-      hasScopedFiles('gsd_run query commit "he said \\"hi\\"" --files x.md'), true,
+      hasScopedFiles('msd_run query commit "he said \\"hi\\"" --files x.md'), true,
       'an escaped quote must not close the message: the --files after it is real',
     );
     assert.strictEqual(
-      hasScopedFiles('gsd_run query commit "he said \\"hi --files x.md\\""'), false,
+      hasScopedFiles('msd_run query commit "he said \\"hi --files x.md\\""'), false,
       'an escaped quote must not close the message: the --files after it is still message text',
     );
     assert.strictEqual(
-      hasScopedFiles('gsd_run query commit docs:\\ plan --files x.md'), true,
+      hasScopedFiles('msd_run query commit docs:\\ plan --files x.md'), true,
       'an escaped space outside quotes joins the word, and the --files after it is real',
     );
     assert.strictEqual(
-      hasScopedFiles('gsd_run query commit "docs: plan" --files x\\ y.md'), true,
+      hasScopedFiles('msd_run query commit "docs: plan" --files x\\ y.md'), true,
       'an escaped space inside the value keeps it one token — still a value',
     );
     assert.strictEqual(
-      hasScopedFiles('gsd_run query commit docs:\\ plan --files'), false,
+      hasScopedFiles('msd_run query commit docs:\\ plan --files'), false,
       'an escaped space outside quotes must not manufacture a scope: the bare --files is still valueless',
     );
 
     // --files=x stays UNSCOPED without a special case: routeCommit does
     // args.indexOf('--files'), which the fused token cannot satisfy.
-    assert.strictEqual(hasScopedFiles('gsd_run query commit "docs: plan" --files=.planning/PLAN.md'), false);
+    assert.strictEqual(hasScopedFiles('msd_run query commit "docs: plan" --files=.planning/PLAN.md'), false);
     // And a flag BEFORE a real value is still scoped, because the runtime
     // filters the whole tail rather than inspecting only the next token.
-    assert.strictEqual(hasScopedFiles('gsd_run query commit "docs: plan" --files --amend .planning/PLAN.md'), true);
+    assert.strictEqual(hasScopedFiles('msd_run query commit "docs: plan" --files --amend .planning/PLAN.md'), true);
 
     // An operator glued to its neighbour still separates.
     assert.ok(
-      invocationCandidates('gsd_run query commit "a"&&gsd_run query commit "b" --files x.md')
+      invocationCandidates('msd_run query commit "a"&&msd_run query commit "b" --files x.md')
         .some((c) => !hasScopedFiles(c)),
       'an unspaced && must still split the invocation',
     );
@@ -1914,13 +1914,13 @@ describe('workflow call sites declare --files (#2269)', () => {
     // not a control for this — keep both, but do not mistake the second group
     // for coverage of the first.
     for (const line of [
-      'gsd_run query commit "|" --files .planning/PLAN.md',
-      "gsd_run query commit '|' --files .planning/PLAN.md",
-      'gsd_run query commit "&&" --files .planning/PLAN.md',
-      'gsd_run query commit ";" --files .planning/PLAN.md',
-      'gsd_run query commit "docs: a | b" --files .planning/PLAN.md',
-      "gsd_run query commit 'docs: a | b' --files .planning/PLAN.md",
-      'gsd_run query commit "docs: x && y" --files .planning/PLAN.md',
+      'msd_run query commit "|" --files .planning/PLAN.md',
+      "msd_run query commit '|' --files .planning/PLAN.md",
+      'msd_run query commit "&&" --files .planning/PLAN.md',
+      'msd_run query commit ";" --files .planning/PLAN.md',
+      'msd_run query commit "docs: a | b" --files .planning/PLAN.md',
+      "msd_run query commit 'docs: a | b' --files .planning/PLAN.md",
+      'msd_run query commit "docs: x && y" --files .planning/PLAN.md',
     ]) {
       const cands = invocationCandidates(line);
       assert.strictEqual(cands.length, 1, `a quoted operator must not split the invocation: ${line}`);
@@ -1933,18 +1933,18 @@ describe('workflow call sites declare --files (#2269)', () => {
     // the shape the scan's own strip step exists for; asserted on the helper
     // so it holds independently of which roots are scanned.
     const strip = stripHtmlComments;
-    const commented = '<!-- WRONG: gsd_run query commit "docs: message" (missing --files!) -->';
+    const commented = '<!-- WRONG: msd_run query commit "docs: message" (missing --files!) -->';
     assert.strictEqual(strip(commented).trim(), '', 'the commented invocation must be stripped');
 
     // A multi-line comment must not fuse the lines on either side of it.
-    const around = 'before\n<!-- gsd_run query commit "x"\nstill inside -->\nafter';
+    const around = 'before\n<!-- msd_run query commit "x"\nstill inside -->\nafter';
     const lines = strip(around).split('\n');
     assert.strictEqual(lines.length, 4, 'newlines must survive the strip');
     assert.strictEqual(lines[0], 'before');
     assert.strictEqual(lines[3], 'after');
 
     // A real invocation on the same line as a comment still scans.
-    const mixed = '<!-- note --> gsd_run query commit "docs: x"';
+    const mixed = '<!-- note --> msd_run query commit "docs: x"';
     const cands = invocationCandidates(strip(mixed).trim());
     assert.ok(cands.length === 1 && !hasScopedFiles(cands[0]), 'a live invocation beside a comment must still be scanned');
   });
@@ -1961,7 +1961,7 @@ describe('workflow call sites declare --files (#2269)', () => {
     // Measured against the pre-fix tree (200daa456^), the scan flags exactly
     // the 3 known offenders — and 0 of them with fences exempted. So intent
     // is DECLARED instead, with a reason, on the invocation's own line.
-    const declared = 'gsd_run query commit "docs: message"   # gsd-scan-ignore: #2269 counter-example';
+    const declared = 'msd_run query commit "docs: message"   # msd-scan-ignore: #2269 counter-example';
     assert.deepEqual(
       invocationCandidates(declared), [],
       'a declared counter-example must not be scored',
@@ -1970,7 +1970,7 @@ describe('workflow call sites declare --files (#2269)', () => {
     // Undeclared, the identical line stays an offender — it is byte-for-byte
     // what a real regression looks like, so silence here would be the false
     // confidence the guard exists to prevent.
-    const undeclared = 'gsd_run query commit "docs: message"';
+    const undeclared = 'msd_run query commit "docs: message"';
     const cands = invocationCandidates(undeclared);
     assert.strictEqual(cands.length, 1, 'an undeclared wrong-example is indistinguishable from a regression');
     assert.strictEqual(hasScopedFiles(cands[0]), false, 'and must be flagged');
@@ -1978,14 +1978,14 @@ describe('workflow call sites declare --files (#2269)', () => {
     // The marker requires a REASON. A bare token is not a declaration, and
     // accepting one would make the escape a silent opt-out for any line.
     assert.strictEqual(
-      invocationCandidates('gsd_run query commit "docs: x"   # gsd-scan-ignore:').length, 1,
+      invocationCandidates('msd_run query commit "docs: x"   # msd-scan-ignore:').length, 1,
       'a marker with no reason must not exempt the line',
     );
 
     // AND THE REASON MUST NAME A TRACKING ISSUE. Free text gives the exemption
     // no expiry and no ledger, which is the permanent-allow-test-rule shape;
     // ADR-456 already settled this for the sibling `allow-test-rule` marker.
-    const untracked = 'gsd_run query commit "docs: message"   # gsd-scan-ignore: just a note';
+    const untracked = 'msd_run query commit "docs: message"   # msd-scan-ignore: just a note';
     assert.strictEqual(
       invocationCandidates(untracked).length, 1,
       'a declaration with no #NNN must not exempt the line',
@@ -2007,7 +2007,7 @@ describe('workflow call sites declare --files (#2269)', () => {
     // contributor two conventions wearing one name.
     for (const ref of ['https://example.invalid/adr', 'http://example.invalid/adr']) {
       assert.deepEqual(
-        invocationCandidates(`gsd_run query commit "docs: message"   # gsd-scan-ignore: ${ref}`),
+        invocationCandidates(`msd_run query commit "docs: message"   # msd-scan-ignore: ${ref}`),
         [],
         `a URL reference is a tracking reference: ${ref}`,
       );
@@ -2017,7 +2017,7 @@ describe('workflow call sites declare --files (#2269)', () => {
     // it is the case that most needs the specific diagnosis. It still does not
     // exempt — but it is reported as a malformed declaration, not as a mystery
     // unscoped commit.
-    const bare = 'gsd_run query commit "docs: x"   # gsd-scan-ignore:';
+    const bare = 'msd_run query commit "docs: x"   # msd-scan-ignore:';
     assert.strictEqual(invocationCandidates(bare).length, 1, 'a bare marker exempts nothing');
     assert.deepEqual(
       documentUntrackedDeclarations(bare), [bare],
@@ -2026,7 +2026,7 @@ describe('workflow call sites declare --files (#2269)', () => {
     // The bypass class the token cross-check covers applies here too: a
     // reference living in an ARGUMENT reached argv, so it declares nothing.
     assert.strictEqual(
-      invocationCandidates('gsd_run query commit "docs: gsd-scan-ignore: #2269"').length, 1,
+      invocationCandidates('msd_run query commit "docs: msd-scan-ignore: #2269"').length, 1,
       'a tracking reference inside the message must not exempt the line',
     );
 
@@ -2036,14 +2036,14 @@ describe('workflow call sites declare --files (#2269)', () => {
     // that merely writes about this marker would silently stop being scanned.
     // That is strictly worse than the false positive the marker exists to fix
     // — a guard that can be talked out of firing by its own documentation.
-    const inMessage = 'gsd_run query commit "docs: explain gsd-scan-ignore: semantics"';
+    const inMessage = 'msd_run query commit "docs: explain msd-scan-ignore: semantics"';
     const imCands = invocationCandidates(inMessage);
     assert.strictEqual(imCands.length, 1, 'marker text inside the message must not exempt the line');
     assert.strictEqual(hasScopedFiles(imCands[0]), false, 'and the real offender is still flagged');
 
     // Same for a quoted --files value that happens to contain the token.
     assert.strictEqual(
-      invocationCandidates('gsd_run query commit "docs: x" --files "notes/gsd-scan-ignore: draft.md"').length,
+      invocationCandidates('msd_run query commit "docs: x" --files "notes/msd-scan-ignore: draft.md"').length,
       1,
       'marker text inside an argument must not exempt the line',
     );
@@ -2051,9 +2051,9 @@ describe('workflow call sites declare --files (#2269)', () => {
     // commentPortion is the seam, and it agrees with tokenize about where the
     // command ends — a `#` inside quotes or mid-word is literal (ship.md
     // commits with `PR #${PR_NUMBER}` in the message today).
-    assert.strictEqual(commentPortion('gsd_run query commit "PR #42" # real'), '# real');
-    assert.strictEqual(commentPortion('gsd_run query commit "PR #42 [ci skip]"'), '');
-    assert.strictEqual(commentPortion('gsd_run query commit docs:PR#42 --files a.md'), '');
+    assert.strictEqual(commentPortion('msd_run query commit "PR #42" # real'), '# real');
+    assert.strictEqual(commentPortion('msd_run query commit "PR #42 [ci skip]"'), '');
+    assert.strictEqual(commentPortion('msd_run query commit docs:PR#42 --files a.md'), '');
 
     // THE ESCAPED-SEPARATOR BYPASS. A backslash escapes the space, so the shell
     // keeps `docs: #` as ONE word and the `#` is literal — the command runs,
@@ -2061,7 +2061,7 @@ describe('workflow call sites declare --files (#2269)', () => {
     // comment and exempts the line, which is the guard being disarmed by text
     // the author controls. Word-start tracking is what closes it, and the
     // token cross-check below is what makes the closure structural.
-    const escaped = 'gsd_run query commit docs:\\ # gsd-scan-ignore: reason';
+    const escaped = 'msd_run query commit docs:\\ # msd-scan-ignore: reason';
     assert.strictEqual(
       commentPortion(escaped), '',
       'an escaped separator leaves the # mid-word, so there is no comment',
@@ -2075,12 +2075,12 @@ describe('workflow call sites declare --files (#2269)', () => {
     // executed it. Such a line is never a declaration, whatever commentPortion
     // makes of it.
     assert.ok(
-      tokenize(escaped).some((t) => /gsd-scan-ignore:/.test(t.value)),
+      tokenize(escaped).some((t) => /msd-scan-ignore:/.test(t.value)),
       'the bypass attempt leaves the marker in an argv token, which is what disqualifies it',
     );
     assert.ok(
-      !tokenize('gsd_run query commit "docs: x" # gsd-scan-ignore: demo')
-        .some((t) => /gsd-scan-ignore:/.test(t.value)),
+      !tokenize('msd_run query commit "docs: x" # msd-scan-ignore: demo')
+        .some((t) => /msd-scan-ignore:/.test(t.value)),
       'a genuine declaration is dropped by tokenize with the rest of the comment',
     );
 
@@ -2093,7 +2093,7 @@ describe('workflow call sites declare --files (#2269)', () => {
     // the CROSS-CHECK rather than the reference requirement — otherwise this
     // fixture would fail for the uninteresting reason and stop covering the
     // redirection case at all.
-    const redirected = 'gsd_run query commit x > #gsd-scan-ignore: #2269 y';
+    const redirected = 'msd_run query commit x > #msd-scan-ignore: #2269 y';
     const redirectedReason = declarationReason(commentPortion(redirected));
     assert.ok(
       redirectedReason !== null && ISSUE_REF_RE.test(redirectedReason),
@@ -2107,7 +2107,7 @@ describe('workflow call sites declare --files (#2269)', () => {
     // The marker never reaches argv: tokenize() ends the command at an
     // unquoted `#`, so a declared line is inert at runtime as well as here.
     assert.strictEqual(
-      hasScopedFiles('gsd_run query commit "docs: x" --files a.md   # gsd-scan-ignore: demo'), true,
+      hasScopedFiles('msd_run query commit "docs: x" --files a.md   # msd-scan-ignore: demo'), true,
       'the marker is a shell comment and must not disturb scope detection',
     );
   });
@@ -2121,36 +2121,36 @@ describe('workflow call sites declare --files (#2269)', () => {
     // so the assertions can only ever observe an empty result — which is
     // exactly why a synthetic corpus is the only thing that can fail on demand.
     const doc = [
-      'A scoped call: `gsd_run query commit "docs: a" --files .planning/A.md`',
-      'gsd_run query commit "docs: b"',
-      'gsd_run query commit "docs: c"   # gsd-scan-ignore: no issue here',
+      'A scoped call: `msd_run query commit "docs: a" --files .planning/A.md`',
+      'msd_run query commit "docs: b"',
+      'msd_run query commit "docs: c"   # msd-scan-ignore: no issue here',
     ].join('\n');
     const result = scanDocument('fixtures/demo.md', doc);
     assert.strictEqual(result.scanned.length, 3, 'every invocation is counted as scanned');
     assert.deepEqual(
       result.offenders,
-      ['fixtures/demo.md: gsd_run query commit "docs: b"',
+      ['fixtures/demo.md: msd_run query commit "docs: b"',
         // The excerpt stops at the `#`: tokenize ends the command there, so the
         // reported slice is the part that actually reaches argv.
-        'fixtures/demo.md: gsd_run query commit "docs: c"'],
+        'fixtures/demo.md: msd_run query commit "docs: c"'],
       'the unscoped invocations reach the offender list, with their label',
     );
     assert.deepEqual(
       result.untracked,
-      ['fixtures/demo.md: gsd_run query commit "docs: c"   # gsd-scan-ignore: no issue here'],
+      ['fixtures/demo.md: msd_run query commit "docs: c"   # msd-scan-ignore: no issue here'],
       'and the untracked declaration reaches its own list',
     );
 
     // The uncovered-file walk, likewise driven with a synthetic file list.
     const corpus = {
-      'gsd-core/workflows/a.md': 'gsd_run query commit "docs: a" --files x.md',
-      'docs/b.md': 'gsd_run query commit "docs: b" --files x.md',
-      'sdk/c.md': 'gsd_run query commit "docs: c" --files x.md',
+      'msd-core/workflows/a.md': 'msd_run query commit "docs: a" --files x.md',
+      'docs/b.md': 'msd_run query commit "docs: b" --files x.md',
+      'sdk/c.md': 'msd_run query commit "docs: c" --files x.md',
       'sdk/prose.md': 'no invocation here at all',
-      'CHANGELOG.md': 'gsd_run query commit "docs: shipped" --files x.md',
+      'CHANGELOG.md': 'msd_run query commit "docs: shipped" --files x.md',
     };
     assert.deepEqual(
-      uncoveredFiles(Object.keys(corpus), ['gsd-core/workflows', 'docs'],
+      uncoveredFiles(Object.keys(corpus), ['msd-core/workflows', 'docs'],
         new Map([['CHANGELOG.md', 'generated']]), (f) => corpus[f]),
       ['sdk/c.md'],
       'a candidate-bearing file under no scan root is uncovered; an excluded or '
@@ -2170,7 +2170,7 @@ describe('workflow call sites declare --files (#2269)', () => {
     // assertion that passes for a reason unrelated to the thing it names.
     assert.match(OFFENDER_HELP, /add --files/, 'the real regression needs its own remedy named');
     assert.match(OFFENDER_HELP, /wrap it in backticks/, 'a prose mention needs the backtick remedy named');
-    assert.match(OFFENDER_HELP, /gsd-scan-ignore:/, 'a wrong-example needs the declaration named');
+    assert.match(OFFENDER_HELP, /msd-scan-ignore:/, 'a wrong-example needs the declaration named');
     assert.match(OFFENDER_HELP, /#NNN|https:\/\//, 'and the tracking-reference requirement');
     assert.match(OFFENDER_HELP, /CONTRIBUTING\.md/, 'and where the convention is written down');
 
@@ -2180,7 +2180,7 @@ describe('workflow call sites declare --files (#2269)', () => {
     // while the message keeps pointing at it.
     const contributing = fs.readFileSync(path.join(__dirname, '..', 'CONTRIBUTING.md'), 'utf-8');
     assert.match(
-      contributing, /gsd-scan-ignore:/,
+      contributing, /msd-scan-ignore:/,
       'CONTRIBUTING.md must document the declaration marker — the failure message points there',
     );
   });
@@ -2192,8 +2192,8 @@ describe('workflow call sites declare --files (#2269)', () => {
     // candidate" class as the --files-value bug, so it is pinned rather than
     // left to be rediscovered.
     const masked = [
-      'gsd_run query commit "a" && gsd_run query commit "b" --files x.md',
-      'gsd_run query commit "a" ; gsd-tools query phase-list --files y.md',
+      'msd_run query commit "a" && msd_run query commit "b" --files x.md',
+      'msd_run query commit "a" ; msd-tools query phase-list --files y.md',
     ];
     for (const line of masked) {
       const cands = invocationCandidates(line);
@@ -2205,7 +2205,7 @@ describe('workflow call sites declare --files (#2269)', () => {
 
     // Both invocations scoped => nothing to flag.
     assert.strictEqual(
-      invocationCandidates('gsd_run query commit "a" --files a.md && gsd_run query commit "b" --files x.md')
+      invocationCandidates('msd_run query commit "a" --files a.md && msd_run query commit "b" --files x.md')
         .every((c) => hasScopedFiles(c)),
       true,
       'two scoped invocations on one line must both read as scoped',
@@ -2213,7 +2213,7 @@ describe('workflow call sites declare --files (#2269)', () => {
 
     // A binary inside a command substitution is NOT a second invocation: the
     // separator requirement is what keeps this from becoming a false offender.
-    const substitution = 'gsd_run query commit "$(gsd-tools query phase-list)" --files a.md';
+    const substitution = 'msd_run query commit "$(msd-tools query phase-list)" --files a.md';
     assert.deepEqual(
       invocationCandidates(substitution), [substitution],
       'a command substitution must not split the invocation',
@@ -2227,12 +2227,12 @@ describe('workflow call sites declare --files (#2269)', () => {
     // commit. Neither command below invokes cmdCommit, so the line must
     // contribute NO candidates rather than a red with the wrong message.
     assert.deepEqual(
-      invocationCandidates('gsd_run query state && git commit -m "x"'), [],
-      'a git commit on the far side of && is not a gsd invocation',
+      invocationCandidates('msd_run query state && git commit -m "x"'), [],
+      'a git commit on the far side of && is not a msd invocation',
     );
     assert.deepEqual(
-      invocationCandidates('gsd_run query state | grep commit'), [],
-      'a grep for the word commit is not a gsd invocation',
+      invocationCandidates('msd_run query state | grep commit'), [],
+      'a grep for the word commit is not a msd invocation',
     );
   });
 
@@ -2243,8 +2243,8 @@ describe('workflow call sites declare --files (#2269)', () => {
     // SCANNED, so trimming their --files clause fails the sweep instead of
     // silently reintroducing #2269.
     const live = [
-      'then commit ALL research artifacts the synthesizer owns with `gsd-tools query commit "docs: complete project research" --files .planning/research/` unless they are already committed.',
-      '6. Commit with `gsd-tools.cjs query commit "docs(${padded_phase}): generate context from ADR ingest" --files "${phase_dir}/${padded_phase}-CONTEXT.md"` and set `context_content`; continue to step 5.',
+      'then commit ALL research artifacts the synthesizer owns with `msd-tools query commit "docs: complete project research" --files .planning/research/` unless they are already committed.',
+      '6. Commit with `msd-tools.cjs query commit "docs(${padded_phase}): generate context from ADR ingest" --files "${phase_dir}/${padded_phase}-CONTEXT.md"` and set `context_content`; continue to step 5.',
     ];
     for (const line of live) {
       const cands = invocationCandidates(line);
@@ -2255,7 +2255,7 @@ describe('workflow call sites declare --files (#2269)', () => {
     // Trimming the --files clause off the embedded invocation must surface
     // it as unscoped — the regression class the anchored tier cannot see.
     const trimmed =
-      'then commit the artifacts with `gsd-tools query commit "docs: complete project research"` unless already committed.';
+      'then commit the artifacts with `msd-tools query commit "docs: complete project research"` unless already committed.';
     const trimmedCands = invocationCandidates(trimmed);
     assert.strictEqual(trimmedCands.length, 1, 'trimmed invocation must stay in the candidate set');
     assert.strictEqual(
@@ -2266,7 +2266,7 @@ describe('workflow call sites declare --files (#2269)', () => {
     // Bare mentions stay out of scope: no quoted message, not an executable
     // shape — the anchored tier's deliberate exclusion survives the widening.
     assert.deepEqual(
-      invocationCandidates('the `gsd_run query commit` step then records the artifact'),
+      invocationCandidates('the `msd_run query commit` step then records the artifact'),
       [],
       'a bare prose mention must yield no candidates',
     );
@@ -2274,7 +2274,7 @@ describe('workflow call sites declare --files (#2269)', () => {
     // Prose quotes BEFORE the invocation must not blind the parity walk —
     // the candidate substring starts at the invocation token, not column 0.
     const quotedProse =
-      'the "research summary" is committed via `gsd_run query commit "docs: x" --files .planning/S.md` at the end.';
+      'the "research summary" is committed via `msd_run query commit "docs: x" --files .planning/S.md` at the end.';
     const quotedCands = invocationCandidates(quotedProse);
     assert.strictEqual(quotedCands.length, 1);
     assert.ok(
@@ -2285,7 +2285,7 @@ describe('workflow call sites declare --files (#2269)', () => {
     // The config-payload negative from the anchored tier holds mid-line too:
     // commit_docs is a JSON key, not a commit invocation.
     assert.deepEqual(
-      invocationCandidates('set via `gsd_run query config-new-project \'{"commit_docs":true}\'` in step 2'),
+      invocationCandidates('set via `msd_run query config-new-project \'{"commit_docs":true}\'` in step 2'),
       [],
       'a config payload mentioning commit_docs must yield no candidates',
     );
@@ -2295,13 +2295,13 @@ describe('workflow call sites declare --files (#2269)', () => {
     // scan entirely — not merely mis-scored — and trimming its --files clause
     // reintroduced #2269 with nothing to fail.
     const singleQuoted =
-      "commit the artifacts with `gsd-tools query commit 'docs: complete research' --files .planning/research/` at the end.";
+      "commit the artifacts with `msd-tools query commit 'docs: complete research' --files .planning/research/` at the end.";
     const sqCands = invocationCandidates(singleQuoted);
     assert.strictEqual(sqCands.length, 1, `single-quoted mid-prose invocation must be scanned: ${singleQuoted}`);
     assert.ok(hasScopedFiles(sqCands[0]), 'and must read as scoped');
 
     const sqTrimmed =
-      "commit the artifacts with `gsd-tools query commit 'docs: complete research'` at the end.";
+      "commit the artifacts with `msd-tools query commit 'docs: complete research'` at the end.";
     const sqTrimmedCands = invocationCandidates(sqTrimmed);
     assert.strictEqual(sqTrimmedCands.length, 1, 'the trimmed single-quoted form must stay in the candidate set');
     assert.strictEqual(
@@ -2316,10 +2316,10 @@ describe('workflow call sites declare --files (#2269)', () => {
     // message needs no quotes) and entered no candidate set at all. Not
     // mis-scored — invisible. Both spellings are now scanned identically.
     for (const [line, want] of [
-      ['Then run `gsd_run query commit fixup --files .planning/STATE.md` to record it.', true],
-      ['Then run `gsd_run query commit fixup` to record it.', false],
-      ['Then run gsd_run query commit fixup to record it.', false],
-      ['gsd_run query commit fixup --files .planning/STATE.md', true],
+      ['Then run `msd_run query commit fixup --files .planning/STATE.md` to record it.', true],
+      ['Then run `msd_run query commit fixup` to record it.', false],
+      ['Then run msd_run query commit fixup to record it.', false],
+      ['msd_run query commit fixup --files .planning/STATE.md', true],
     ]) {
       const cands = invocationCandidates(line);
       assert.strictEqual(cands.length, 1, `must be scanned: ${line}`);
@@ -2333,8 +2333,8 @@ describe('workflow call sites declare --files (#2269)', () => {
     // is that `(or` is neither the `query` meta-prefix nor a flag, so the
     // command never reaches its command token.
     for (const prose of [
-      'Update STATE.md using gsd-tools.cjs query (or legacy gsd-tools) commit mutations:',
-      '- [ ] Artifacts generated sequentially via gsd-tools.cjs query (or gsd-tools.cjs) commit steps',
+      'Update STATE.md using msd-tools.cjs query (or legacy msd-tools) commit mutations:',
+      '- [ ] Artifacts generated sequentially via msd-tools.cjs query (or msd-tools.cjs) commit steps',
     ]) {
       assert.deepEqual(
         invocationCandidates(prose), [],
@@ -2346,13 +2346,13 @@ describe('workflow call sites declare --files (#2269)', () => {
     // clause: the span ends at the closing backtick, so the sentence after it
     // can never supply arguments.
     assert.deepEqual(
-      invocationCandidates('the `gsd_run query commit` step then records the artifact'), [],
+      invocationCandidates('the `msd_run query commit` step then records the artifact'), [],
       'a delimited mention bears no argument',
     );
 
     // A SUBSHELL OPENER glues to the binary — `(` changes no argv, so it is not
-    // a tokenizer metacharacter, which left `(gsd_run` as one unmatchable token.
-    const subshell = invocationCandidates('(gsd_run query commit "docs: x")');
+    // a tokenizer metacharacter, which left `(msd_run` as one unmatchable token.
+    const subshell = invocationCandidates('(msd_run query commit "docs: x")');
     assert.strictEqual(subshell.length, 1, 'a subshell-wrapped invocation is still an invocation');
     assert.strictEqual(hasScopedFiles(subshell[0]), false, 'and it is unscoped');
 
@@ -2360,21 +2360,21 @@ describe('workflow call sites declare --files (#2269)', () => {
     // the dominant live idiom (443 occurrences across the six roots). Pinned in
     // BOTH directions, because a guard that only proves it can flag is silent
     // about whether it can clear.
-    const cmdSubUnscoped = invocationCandidates('$(gsd_run query commit "docs: x")');
+    const cmdSubUnscoped = invocationCandidates('$(msd_run query commit "docs: x")');
     assert.strictEqual(cmdSubUnscoped.length, 1, 'a command substitution is still an invocation');
     assert.strictEqual(hasScopedFiles(cmdSubUnscoped[0]), false, 'and unscoped, it is an offender');
-    const cmdSubScoped = invocationCandidates('$(gsd_run query commit "docs: x" --files a.md)');
+    const cmdSubScoped = invocationCandidates('$(msd_run query commit "docs: x" --files a.md)');
     assert.strictEqual(cmdSubScoped.length, 1, 'the scoped direction is scanned too');
     assert.strictEqual(hasScopedFiles(cmdSubScoped[0]), true, 'and it passes');
 
     // THE ASSIGNMENT-CAPTURE FORM is the shape the tree actually writes —
-    // `VAR=$(gsd_run …)` — so a fix pinned only on the bare form above would
+    // `VAR=$(msd_run …)` — so a fix pinned only on the bare form above would
     // pass while missing every live site.
-    const captured = invocationCandidates('RESULT=$(gsd_run query commit "docs: x")');
+    const captured = invocationCandidates('RESULT=$(msd_run query commit "docs: x")');
     assert.strictEqual(captured.length, 1, 'an assignment-captured invocation is an invocation');
     assert.strictEqual(hasScopedFiles(captured[0]), false, 'and it is unscoped');
     assert.strictEqual(
-      hasScopedFiles(invocationCandidates('OUT=$(gsd_run query commit "docs: x" --files a.md)')[0]),
+      hasScopedFiles(invocationCandidates('OUT=$(msd_run query commit "docs: x" --files a.md)')[0]),
       true,
       'and its scoped direction passes',
     );
@@ -2382,7 +2382,7 @@ describe('workflow call sites declare --files (#2269)', () => {
     // The same glue in the INVOKER position — `V=$(bash -c "…")` IS the command
     // rather than a prefix to one, so the -c pass must not skip it as an
     // ordinary assignment.
-    const capturedInvoker = invocationCandidates('V=$(bash -c "gsd_run query commit fixup")');
+    const capturedInvoker = invocationCandidates('V=$(bash -c "msd_run query commit fixup")');
     assert.strictEqual(capturedInvoker.length, 1, 'an assignment-captured shell -c payload is reached');
     assert.strictEqual(hasScopedFiles(capturedInvoker[0]), false, 'and it is unscoped');
 
@@ -2390,8 +2390,8 @@ describe('workflow call sites declare --files (#2269)', () => {
     // assignment covers 437 of the 443 live substitution sites and misses these
     // six, which is why the rule is positional instead of an enumeration.
     for (const live of [
-      'for REVIEW_FLAG in $(gsd_run query commit "docs: x"); do :; done',
-      'PLAN_PRE_HOOKS_JSON=${PLAN_PRE_HOOKS_JSON:-$(gsd_run query commit "docs: x")}',
+      'for REVIEW_FLAG in $(msd_run query commit "docs: x"); do :; done',
+      'PLAN_PRE_HOOKS_JSON=${PLAN_PRE_HOOKS_JSON:-$(msd_run query commit "docs: x")}',
     ]) {
       const cands = invocationCandidates(live);
       assert.strictEqual(cands.length, 1, `a non-assignment substitution prefix is still reached: ${live}`);
@@ -2399,7 +2399,7 @@ describe('workflow call sites declare --files (#2269)', () => {
     }
     assert.strictEqual(
       hasScopedFiles(invocationCandidates(
-        'X=${Y:-$(gsd_run query commit "docs: x" --files a.md)}',
+        'X=${Y:-$(msd_run query commit "docs: x" --files a.md)}',
       )[0]),
       true,
       'and the scoped direction of the same shape passes',
@@ -2409,8 +2409,8 @@ describe('workflow call sites declare --files (#2269)', () => {
     // executable and both were invisible while the strip was anchored to a
     // leading opener.
     for (const glued of [
-      'echo pre$(gsd_run query commit "docs: x")',
-      'RESULT[0]=$(gsd_run query commit "docs: x")',
+      'echo pre$(msd_run query commit "docs: x")',
+      'RESULT[0]=$(msd_run query commit "docs: x")',
     ]) {
       assert.strictEqual(
         invocationCandidates(glued).length, 1,
@@ -2423,20 +2423,20 @@ describe('workflow call sites declare --files (#2269)', () => {
     // name, which no binary carries — the same reason the shell itself needs
     // `$( (` spaced before it will read a nested subshell here.
     assert.deepEqual(
-      invocationCandidates('$((gsd_run query commit "docs: x"))'), [],
+      invocationCandidates('$((msd_run query commit "docs: x"))'), [],
       'arithmetic expansion is not an invocation',
     );
 
     // A QUOTED OPENER IS DATA, NOT SYNTAX. The strip must not run on a token
-    // that carried a quote: in `printf %s '$(gsd_run' query commit fixup` the
-    // opener is single-quoted literal text and no gsd command executes, but
-    // quote removal leaves the token `$(gsd_run` and an unconditional strip
+    // that carried a quote: in `printf %s '$(msd_run' query commit fixup` the
+    // opener is single-quoted literal text and no msd command executes, but
+    // quote removal leaves the token `$(msd_run` and an unconditional strip
     // would fabricate an invocation out of a string argument. Both directions
     // of quoting reach it.
     for (const quoted of [
-      "printf %s '$(gsd_run' query commit fixup",
-      'echo "--files=x$(gsd_run" query commit fixup',
-      "printf %s '(gsd_run' query commit fixup",
+      "printf %s '$(msd_run' query commit fixup",
+      'echo "--files=x$(msd_run" query commit fixup',
+      "printf %s '(msd_run' query commit fixup",
     ]) {
       assert.deepEqual(
         invocationCandidates(quoted), [],
@@ -2445,14 +2445,14 @@ describe('workflow call sites declare --files (#2269)', () => {
     }
 
     // AND THE OTHER DIRECTION, which is the one that matters more. A quote
-    // elsewhere in the word protects only itself: `echo "pre"$(gsd_run …)` runs,
+    // elsewhere in the word protects only itself: `echo "pre"$(msd_run …)` runs,
     // and so does an invocation with an empty quote wedged into the binary name.
     // A per-TOKEN "was anything quoted" flag suppresses the strip on both and
     // turns this file's tolerable failure (a visible false positive) into its
     // intolerable one (a silent miss) — so the mask is per-character.
     for (const executable of [
-      'echo "pre"$(gsd_run query commit fixup)',
-      '$(gsd_""run query commit fixup)',
+      'echo "pre"$(msd_run query commit fixup)',
+      '$(msd_""run query commit fixup)',
     ]) {
       assert.strictEqual(
         invocationCandidates(executable).length, 1,
@@ -2465,18 +2465,18 @@ describe('workflow call sites declare --files (#2269)', () => {
     // It carries no `$(` at all, so the positional strip cannot reach it; this
     // is pinned because that is a property of the regex, not of the grammar.
     assert.deepEqual(
-      invocationCandidates('arr=(gsd_run query commit "docs: x")'), [],
+      invocationCandidates('arr=(msd_run query commit "docs: x")'), [],
       'an array literal is not a command',
     );
 
     // A SHELL INVOKED WITH -c runs its next argument as a command, so the
     // invocation lives inside a quoted token that no markup rule reaches.
-    const dashC = invocationCandidates('bash -c "gsd_run query commit fixup"');
+    const dashC = invocationCandidates('bash -c "msd_run query commit fixup"');
     assert.strictEqual(dashC.length, 1, 'a shell -c payload is a command, not a string');
     assert.strictEqual(hasScopedFiles(dashC[0]), false, 'and it is unscoped');
     for (const invoker of ['sh', 'ash', 'dash', 'ksh', 'zsh', 'csh', 'tcsh', 'fish', 'yash']) {
       assert.strictEqual(
-        invocationCandidates(`${invoker} -c "gsd_run query commit fixup --files a.md"`).length, 1,
+        invocationCandidates(`${invoker} -c "msd_run query commit fixup --files a.md"`).length, 1,
         `the invoker set must not be a guess at four spellings: ${invoker}`,
       );
     }
@@ -2484,20 +2484,20 @@ describe('workflow call sites declare --files (#2269)', () => {
     // THE INVOKER MUST BE THE COMMAND. Searching the segment for a shell name
     // anywhere made a line that merely PRINTS a command line a candidate.
     assert.deepEqual(
-      invocationCandidates('echo bash -c "gsd_run query commit fixup"'), [],
+      invocationCandidates('echo bash -c "msd_run query commit fixup"'), [],
       'echo prints the string, it does not run it',
     );
     // …while the things that may legitimately precede a command still may.
     for (const prefixed of [
-      'then sh -c "gsd_run query commit fixup"',
-      '$ bash -c "gsd_run query commit fixup"',
-      'FOO=1 bash -c "gsd_run query commit fixup"',
-      '(sh -c "gsd_run query commit fixup")',
+      'then sh -c "msd_run query commit fixup"',
+      '$ bash -c "msd_run query commit fixup"',
+      'FOO=1 bash -c "msd_run query commit fixup"',
+      '(sh -c "msd_run query commit fixup")',
       // Command modifiers pass straight through to what follows them.
-      'time bash -c "gsd_run query commit fixup"',
-      'exec sh -c "gsd_run query commit fixup"',
-      'nohup bash -c "gsd_run query commit fixup"',
-      'env FOO=1 bash -c "gsd_run query commit fixup"',
+      'time bash -c "msd_run query commit fixup"',
+      'exec sh -c "msd_run query commit fixup"',
+      'nohup bash -c "msd_run query commit fixup"',
+      'env FOO=1 bash -c "msd_run query commit fixup"',
     ]) {
       assert.strictEqual(
         invocationCandidates(prefixed).length, 1,
@@ -2510,7 +2510,7 @@ describe('workflow call sites declare --files (#2269)', () => {
     // command as a local shell running the payload.
     for (const notAShell of ['ssh', 'cash', 'josh', 'publish', 'wish', 'rsh']) {
       assert.deepEqual(
-        invocationCandidates(`${notAShell} -c "gsd_run query commit fixup"`), [],
+        invocationCandidates(`${notAShell} -c "msd_run query commit fixup"`), [],
         `not a shell, must not recurse into its argument: ${notAShell}`,
       );
     }
@@ -2518,7 +2518,7 @@ describe('workflow call sites declare --files (#2269)', () => {
     // The recursion is keyed on the INVOKER, never on "a quoted token that
     // parses as a command". The wider rule would flag a commit MESSAGE that
     // quotes an invocation — ordinary documentation, and a false positive.
-    const quotingMessage = 'gsd_run query commit "docs: run gsd_run query commit fixup first" --files a.md';
+    const quotingMessage = 'msd_run query commit "docs: run msd_run query commit fixup first" --files a.md';
     const qmCands = invocationCandidates(quotingMessage);
     assert.strictEqual(qmCands.length, 1, 'a message quoting a command is one invocation, not two');
     assert.ok(hasScopedFiles(qmCands[0]), 'and the real one is scoped');
@@ -2528,7 +2528,7 @@ describe('workflow call sites declare --files (#2269)', () => {
     // and the invented span then reads as an unscoped invocation — a false
     // offender against prose that merely displays a backtick.
     assert.deepEqual(
-      invocationCandidates('text \\`gsd_run query commit fixup\\` more'), [],
+      invocationCandidates('text \\`msd_run query commit fixup\\` more'), [],
       'escaped backticks are literal and must not open a span',
     );
 
@@ -2538,8 +2538,8 @@ describe('workflow call sites declare --files (#2269)', () => {
     // the escape consumes one of the two backticks and the survivor opens a
     // real span that pairs with the closing one. Previously: no span at all.
     assert.deepEqual(
-      codeSpans('text \\``gsd_run query commit fixup --files a.md` end'),
-      ['gsd_run query commit fixup --files a.md'],
+      codeSpans('text \\``msd_run query commit fixup --files a.md` end'),
+      ['msd_run query commit fixup --files a.md'],
       'an escaped first backtick leaves the rest of the run as a delimiter',
     );
 
@@ -2548,13 +2548,13 @@ describe('workflow call sites declare --files (#2269)', () => {
     // 1-run and the closer is a 2-run, and CommonMark pairs a run only with a
     // run of equal length. Pinned so the distinction is not re-litigated.
     assert.deepEqual(
-      codeSpans('text \\``gsd_run query commit fixup`` end'), [],
+      codeSpans('text \\``msd_run query commit fixup`` end'), [],
       'a 1-run opener does not pair with a 2-run closer',
     );
     // The unescaped twin is a real span and is scanned, so the assertion above
     // pins the escape rather than the absence of span handling.
     assert.strictEqual(
-      invocationCandidates('text `gsd_run query commit fixup` more').length, 1,
+      invocationCandidates('text `msd_run query commit fixup` more').length, 1,
       'the unescaped form is a real code span and is scanned',
     );
 
@@ -2562,7 +2562,7 @@ describe('workflow call sites declare --files (#2269)', () => {
     // UNDELIMITED prose mention that runs straight from the command into the
     // sentence does read as argument-bearing, and is flagged:
     assert.strictEqual(
-      invocationCandidates('see gsd_run query commit for the scoping rules').length, 1,
+      invocationCandidates('see msd_run query commit for the scoping rules').length, 1,
       'an undelimited prose mention is indistinguishable from an invocation with arguments',
     );
     // Nothing distinguishes those two without guessing at English, so the scan
@@ -2582,17 +2582,17 @@ describe('workflow call sites declare --files (#2269)', () => {
     // backticks, so an inline-code-span rule finds nothing. They are pinned
     // together because they failed together, for one reason: the scan was
     // asking about the markup instead of the command.
-    const scoped = 'if [ -f x ]; then gsd_run query commit "docs: m" --files a.md; fi';
+    const scoped = 'if [ -f x ]; then msd_run query commit "docs: m" --files a.md; fi';
     const scopedCands = invocationCandidates(scoped);
     assert.strictEqual(scopedCands.length, 1, `a conditional invocation must be scanned: ${scoped}`);
     assert.ok(hasScopedFiles(scopedCands[0]), 'and reads as scoped');
 
     for (const line of [
-      'if [ -f x ]; then gsd_run query commit "docs: m"; fi',
-      'cd "$ROOT" && gsd_run query commit "docs: m"',
-      '  && gsd_run query commit "docs: m"',
-      '    $ gsd_run query commit "docs: m"',
-      '    cd /x && gsd_run query commit "docs: m"',
+      'if [ -f x ]; then msd_run query commit "docs: m"; fi',
+      'cd "$ROOT" && msd_run query commit "docs: m"',
+      '  && msd_run query commit "docs: m"',
+      '    $ msd_run query commit "docs: m"',
+      '    cd /x && msd_run query commit "docs: m"',
     ]) {
       const cands = invocationCandidates(line);
       assert.strictEqual(cands.length, 1, `must yield one candidate: ${line}`);
@@ -2604,24 +2604,24 @@ describe('workflow call sites declare --files (#2269)', () => {
     // inverted its own state here and stopped scanning the rest of the file —
     // silently. Scanning by command shape has no state to invert, and this
     // pins that it does not regress into having one.
-    const nested = ['````markdown', '```bash', 'cd "$ROOT" && gsd_run query commit "docs: m"', '```', '````'].join('\n');
+    const nested = ['````markdown', '```bash', 'cd "$ROOT" && msd_run query commit "docs: m"', '```', '````'].join('\n');
     const nestedCands = documentCandidates(nested);
     assert.strictEqual(nestedCands.length, 1, 'an invocation inside nested fences of differing widths must be scanned');
     assert.strictEqual(hasScopedFiles(nestedCands[0]), false, 'and flagged as unscoped');
   });
 
   test('an interpreter prefix is still the line being the command', () => {
-    // `node gsd-tools.cjs commit …` executes exactly as `gsd-tools.cjs
+    // `node msd-tools.cjs commit …` executes exactly as `msd-tools.cjs
     // commit …` does, but it was invisible to BOTH tiers: tier 1 required the
     // binary to be the first word, and tier 2 requires backticks it does not
     // carry inside a fence. An unscoped one was therefore uncatchable.
-    const scoped = 'node gsd-tools.cjs commit "docs: x" --files .planning/STATE.md';
+    const scoped = 'node msd-tools.cjs commit "docs: x" --files .planning/STATE.md';
     assert.ok(invocationCandidates(scoped).length === 1, 'an interpreter-prefixed invocation must be scanned');
     const scopedCands = invocationCandidates(scoped);
     assert.strictEqual(scopedCands.length, 1);
     assert.ok(hasScopedFiles(scopedCands[0]), 'and must read as scoped');
 
-    const bare = 'node gsd-tools.cjs commit "docs: x"';
+    const bare = 'node msd-tools.cjs commit "docs: x"';
     const bareCands = invocationCandidates(bare);
     assert.strictEqual(bareCands.length, 1, 'the unscoped interpreter-prefixed form must be a candidate');
     assert.strictEqual(hasScopedFiles(bareCands[0]), false, 'and must be flagged — this is #2269');
@@ -2635,7 +2635,7 @@ describe('workflow call sites declare --files (#2269)', () => {
     // redirection. Both readings are right about the text and wrong about
     // what it IS: a synopsis is documentation, and flagging it would redden
     // CI on content that is correct as written.
-    const synopsis = 'node gsd-tools.cjs commit <message> [--files f1 f2] [--amend] [--no-verify] [--respect-staged]';
+    const synopsis = 'node msd-tools.cjs commit <message> [--files f1 f2] [--amend] [--no-verify] [--respect-staged]';
     assert.deepEqual(
       invocationCandidates(synopsis), [],
       'a usage synopsis must not enter the candidate set',
@@ -2644,7 +2644,7 @@ describe('workflow call sites declare --files (#2269)', () => {
     // The discrimination is the bracketed FLAG, never "contains a bracket":
     // 24 live invocations carry brackets inside their quoted message, and a
     // bracket-anywhere rule would drop every one of them from the scan.
-    const bracketedMessage = 'gsd_run query commit "docs: capture todo - [title]" --files .planning/todos/x.md';
+    const bracketedMessage = 'msd_run query commit "docs: capture todo - [title]" --files .planning/todos/x.md';
     const bmCands = invocationCandidates(bracketedMessage);
     assert.strictEqual(bmCands.length, 1, 'brackets inside the MESSAGE must not exempt a real invocation');
     assert.ok(hasScopedFiles(bmCands[0]), 'and it is scoped');
@@ -2652,7 +2652,7 @@ describe('workflow call sites declare --files (#2269)', () => {
     // A bracketed metavariable as the --files VALUE is a real invocation too
     // (pause-work.md carries `--files [handoff-path]` live) — only a bracketed
     // FLAG marks synopsis notation.
-    const metavarValue = 'gsd_run query commit "wip: [context-name] paused" --files [handoff-path]';
+    const metavarValue = 'msd_run query commit "wip: [context-name] paused" --files [handoff-path]';
     const mvCands = invocationCandidates(metavarValue);
     assert.strictEqual(mvCands.length, 1, 'a metavariable VALUE must not exempt a real invocation');
     assert.ok(hasScopedFiles(mvCands[0]), 'a bracketed value is still a value');
@@ -2663,7 +2663,7 @@ describe('workflow call sites declare --files (#2269)', () => {
     // Direction 1: notation belonging to no command at all disqualified the
     // real invocation that followed it. An ordinary markdown link does this,
     // and docs/ is a scan root.
-    const linkThenCall = 'See [--files](#anchor) then run gsd_run query commit "docs: x"';
+    const linkThenCall = 'See [--files](#anchor) then run msd_run query commit "docs: x"';
     const ltCands = invocationCandidates(linkThenCall);
     assert.strictEqual(ltCands.length, 1, 'notation before the binary belongs to no command');
     assert.strictEqual(hasScopedFiles(ltCands[0]), false, 'and the real invocation is still flagged');
@@ -2671,7 +2671,7 @@ describe('workflow call sites declare --files (#2269)', () => {
     // Direction 2 — the dangerous one. `[--amend]` is a literal word to the
     // shell, so this line RUNS, reaches routeCommit with files=[], and sweeps
     // the index: #2269 verbatim. It scored 0 candidates.
-    const callWithBracketedFlag = 'gsd_run query commit "docs: x" [--amend]';
+    const callWithBracketedFlag = 'msd_run query commit "docs: x" [--amend]';
     const cbCands = invocationCandidates(callWithBracketedFlag);
     assert.strictEqual(cbCands.length, 1, 'a real call carrying a bracketed token is still a call');
     assert.strictEqual(hasScopedFiles(cbCands[0]), false, 'and it is unscoped — this is the #2269 shape');
@@ -2679,14 +2679,14 @@ describe('workflow call sites declare --files (#2269)', () => {
     // A synopsis whose placeholder is a bracketed GROUP rather than an angle
     // metavariable is still notation: its first argument is the group.
     assert.deepEqual(
-      invocationCandidates('gsd-tools.cjs commit [--files f1 f2] [--amend]'), [],
+      invocationCandidates('msd-tools.cjs commit [--files f1 f2] [--amend]'), [],
       'a leading bracketed optional group is notation, not a call',
     );
 
     // The false negative the raw-text reading of a metavariable would have
     // introduced: inside a QUOTED message, `<Widget>` is ordinary text — one
     // token, no redirection — and the invocation is real.
-    const quotedMetavar = 'gsd_run query commit "docs: add <Widget> support"';
+    const quotedMetavar = 'msd_run query commit "docs: add <Widget> support"';
     const qmCands = invocationCandidates(quotedMetavar);
     assert.strictEqual(qmCands.length, 1, 'a metavariable inside the message is message text');
     assert.strictEqual(hasScopedFiles(qmCands[0]), false, 'and the invocation is still flagged');
@@ -2760,7 +2760,7 @@ describe('workflow call sites declare --files (#2269)', () => {
         fc.property(
           delimiter.chain((d) => fc.tuple(fc.constant(d), messageFor(d), messageFor(d))),
           ([d, a, b]) => {
-            const line = `gsd_run query commit ${d}${embedFor(d, `${a} --files ${b}`)}${d}`;
+            const line = `msd_run query commit ${d}${embedFor(d, `${a} --files ${b}`)}${d}`;
             assert.strictEqual(
               hasScopedFiles(line), false,
               `a --files inside the message must not count as scope: ${line}`,
@@ -2775,7 +2775,7 @@ describe('workflow call sites declare --files (#2269)', () => {
         fc.property(
           anyDelimiter.chain((d) => fc.tuple(fc.constant(d), messageFor(d), arg)),
           ([d, message, filePath]) => {
-            const line = `gsd_run query commit ${d}${embedFor(d, message)}${d} --files ${filePath}`;
+            const line = `msd_run query commit ${d}${embedFor(d, message)}${d} --files ${filePath}`;
             assert.strictEqual(
               hasScopedFiles(line), true,
               `a --files outside the message must count as scope: ${line}`,
@@ -2794,7 +2794,7 @@ describe('workflow call sites declare --files (#2269)', () => {
         fc.property(
           anyDelimiter.chain((d) => fc.tuple(fc.constant(d), messageFor(d), flagArg)),
           ([d, message, flag]) => {
-            const line = `gsd_run query commit ${d}${embedFor(d, message)}${d} --files ${flag}`;
+            const line = `msd_run query commit ${d}${embedFor(d, message)}${d} --files ${flag}`;
             assert.strictEqual(
               hasScopedFiles(line), false,
               `--files followed only by a flag must not count as scope: ${line}`,
@@ -2821,7 +2821,7 @@ describe('workflow call sites declare --files (#2269)', () => {
             fc.array(fc.oneof(arg, flagArg, fc.constant('--files')), { maxLength: 4 }),
           )),
           ([d, message, tail]) => {
-            const line = `gsd_run query commit ${d}${embedFor(d, message)}${d} ${tail.join(' ')}`;
+            const line = `msd_run query commit ${d}${embedFor(d, message)}${d} ${tail.join(' ')}`;
             // The argv the shell would hand routeCommit for that same line.
             const argv = ['commit', message, ...tail];
             assert.strictEqual(
@@ -2860,7 +2860,7 @@ describe('workflow call sites declare --files (#2269)', () => {
       '', '    ', '$ ', 'then ', 'FOO=1 ', 'node ', '(',
       'cd "$ROOT" && ', 'if [ -f x ]; then ', '- ', '> ',
     );
-    const binary = fc.constantFrom('gsd_run', 'gsd-tools', 'gsd-tools.cjs', './bin/gsd-tools.cjs');
+    const binary = fc.constantFrom('msd_run', 'msd-tools', 'msd-tools.cjs', './bin/msd-tools.cjs');
     const preCommand = fc.constantFrom('', 'query ', '--cwd "$ROOT" ', '--cwd "$ROOT" query ');
     const commandToken = fc.constantFrom('commit', 'commit-to-subrepo');
     // A message that always produces a token: with no delimiter an empty body
@@ -2945,12 +2945,12 @@ describe('workflow call sites declare --files (#2269)', () => {
     // reach a caller that never declares a scope. This scan keeps every
     // invocation on the scoped path (and catches future bare sites) —
     // across every directory that carries live invocations, not just
-    // gsd-core/workflows/: agents/, commands/, skills/, and
-    // gsd-core/references/ invoke the same seam.
+    // msd-core/workflows/: agents/, commands/, skills/, and
+    // msd-core/references/ invoke the same seam.
     //
     // docs/ is in the list because the claim above has to be TRUE, not
     // aspirational. It was not: docs/zh-CN/references/ carries 7 live
-    // invocations — the Chinese mirrors of three gsd-core/references/ files
+    // invocations — the Chinese mirrors of three msd-core/references/ files
     // that ARE scanned. Those mirrors are exactly where an unscoped example
     // survives unnoticed, since the locales already drift per-locale
     // (ja-JP/ko-KR/pt-BR have no references/ subtree at all). New files under
@@ -2958,8 +2958,8 @@ describe('workflow call sites declare --files (#2269)', () => {
     // the gap was only ever at the ROOT level — which is why it needed a root
     // rather than a rule.
     const scanRoots = [
-      'gsd-core/workflows',
-      'gsd-core/references',
+      'msd-core/workflows',
+      'msd-core/references',
       'agents',
       'commands',
       'skills',
@@ -2994,7 +2994,7 @@ describe('workflow call sites declare --files (#2269)', () => {
     assert.deepEqual(
       untracked,
       [],
-      'gsd-scan-ignore: declarations without a tracking reference. Add a #NNN issue '
+      'msd-scan-ignore: declarations without a tracking reference. Add a #NNN issue '
         + 'number or an http(s):// URL to the reason, per ADR-456:\n'
         + untracked.join('\n'),
     );
@@ -3081,12 +3081,12 @@ describe('workflow call sites declare --files (#2269)', () => {
     });
 
     test('the workflow commit shape excludes unrelated staged files (secure-phase step 7)', () => {
-      // Mirrors gsd-core/workflows/secure-phase.md step 7 after #2269. The
+      // Mirrors msd-core/workflows/secure-phase.md step 7 after #2269. The
       // --files scope is DERIVED from the workflow's own commit line rather
       // than hardcoded, so a revert of that line's --files (the #2269
       // regression) fails this behavioral test too, not only the scan above.
       const workflowRaw = fs.readFileSync(
-        path.join(__dirname, '..', 'gsd-core', 'workflows', 'secure-phase.md'),
+        path.join(__dirname, '..', 'msd-core', 'workflows', 'secure-phase.md'),
         'utf-8',
       );
       // Join backslash-continued lines first, exactly as the scan above does:
@@ -3141,7 +3141,7 @@ describe('workflow call sites declare --files (#2269)', () => {
       // used to pull in (the vector a caller cannot defend against).
       fs.writeFileSync(path.join(tmpDir, '.planning', 'scratch.md'), 'stray\n');
 
-      runGsdTools(
+      runMsdTools(
         [
           'commit',
           'docs(phase-1): add/update security threat verification',
@@ -3214,7 +3214,7 @@ cmdCommit(${JSON.stringify(cwd)}, 'docs: probe', ${JSON.stringify(files)}, false
 
   let tmpDir;
   beforeEach(() => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-3886-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-3886-'));
     fs.mkdirSync(path.join(tmpDir, '.planning'), { recursive: true });
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), '# State\n');
     // `GIT_TIMEOUT_MS` (15000ms, "plumbing READS") rather than the heavier

@@ -21,8 +21,8 @@ returns a typed result: `{ detected, signals[], terms }`. Run it on the phase
 scope (the concatenation of this phase's ROADMAP section + the PLAN body):
 
 ```bash
-SCOPE="$(cat "${PHASE_DIR}"/*-PLAN.md 2>/dev/null) $(gsd_run query roadmap.get-phase "${PHASE}" 2>/dev/null || true)"
-API_COVERAGE_JSON=$(printf '%s' "$SCOPE" | node gsd-core/bin/lib/api-coverage.cjs --json 2>/dev/null) || true
+SCOPE="$(cat "${PHASE_DIR}"/*-PLAN.md 2>/dev/null) $(msd_run query roadmap.get-phase "${PHASE}" 2>/dev/null || true)"
+API_COVERAGE_JSON=$(printf '%s' "$SCOPE" | node msd-core/bin/lib/api-coverage.cjs --json 2>/dev/null) || true
 [ -n "$API_COVERAGE_JSON" ] || API_COVERAGE_JSON='{"skipped":true,"reason":"probe_unavailable"}'
 ```
 
@@ -127,11 +127,11 @@ plan time; do not leave it for seal time.
 ## Tuning the vocabulary (optional)
 
 The trigger vocabulary is a curated, additive-only set in
-`gsd-core/bin/lib/api-coverage.cjs` (`DEFAULT_API_COVERAGE_TERMS`). To widen it
+`msd-core/bin/lib/api-coverage.cjs` (`DEFAULT_API_COVERAGE_TERMS`). To widen it
 for a project, override at the call site:
 
 ```bash
-printf '%s' "$SCOPE" | node gsd-core/bin/lib/api-coverage.cjs --json \
+printf '%s' "$SCOPE" | node msd-core/bin/lib/api-coverage.cjs --json \
   --verbs integrate,wrap,connect,embed --nouns api,sdk,rest,grpc,webhook,plugin
 ```
 

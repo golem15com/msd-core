@@ -33,7 +33,7 @@ const {
   applyAgentPathRewrites: _applyAgentPathRewrites,
   processAttribution: _processAttribution,
   normalizeAgentBodyForRuntime: _normalizeAgentBodyForRuntime,
-  readGsdCommandNames: _readGsdCommandNames,
+  readMsdCommandNames: _readMsdCommandNames,
   deriveAgentName: _deriveAgentName,
   applyAgentFrontmatterExtensions: _applyAgentFrontmatterExtensions,
   appendAgentTools: _appendAgentTools,
@@ -41,7 +41,7 @@ const {
   applyAgentPathRewrites: (content: string, runtime: string, pathPrefix: string) => string;
   processAttribution: (content: string, attribution: string | null | undefined) => string;
   normalizeAgentBodyForRuntime: (content: string, runtime: string, cmdNames: string[]) => string;
-  readGsdCommandNames: () => string[];
+  readMsdCommandNames: () => string[];
   // #2875 Part 2: single-sourced agent-name derivation + the frontmatter-
   // extensions step (effort/disallowedTools injection), driven by the
   // runtime descriptor's hostBehaviors.agentFrontmatterExtensions.
@@ -120,7 +120,7 @@ type ProfileName = keyof typeof PROFILES;
  * Returns string[] — empty array if no requires: field.
  *
  * No external YAML parser dependency — hand-parse the single line
- * since GSD enforces flow-style arrays for requires:.
+ * since MSD enforces flow-style arrays for requires:.
  */
 function parseRequires(content: string): string[] {
   const fmMatch = content.match(/^---\r?\n([\s\S]*?)\r?\n---/m);
@@ -141,26 +141,26 @@ function parseRequires(content: string): string[] {
 
 /**
  * Parse agent references from a skill file's body text.
- * Scans the full content for `gsd-<stem>` patterns that correspond to
- * real agent files. Returns all unique `gsd-*` stems found in the body.
+ * Scans the full content for `msd-<stem>` patterns that correspond to
+ * real agent files. Returns all unique `msd-*` stems found in the body.
  *
  * The caller is responsible for filtering by which agents actually exist —
- * this function returns all syntactically valid `gsd-*` matches.
+ * this function returns all syntactically valid `msd-*` matches.
  */
 function parseCallsAgents(content: string): string[] {
-  // Match word-boundary gsd-<stem> patterns; stems are lowercase letters and hyphens.
-  // We use a regex that matches `gsd-` followed by one or more lowercase-alpha-or-hyphen chars.
-  // This catches `gsd-planner`, `gsd-plan-checker`, etc. in prose and code.
-  const matches = content.match(/\bgsd-[a-z][a-z-]*/g);
+  // Match word-boundary msd-<stem> patterns; stems are lowercase letters and hyphens.
+  // We use a regex that matches `msd-` followed by one or more lowercase-alpha-or-hyphen chars.
+  // This catches `msd-planner`, `msd-plan-checker`, etc. in prose and code.
+  const matches = content.match(/\bmsd-[a-z][a-z-]*/g);
   if (!matches) return [];
   // Deduplicate
   return [...new Set(matches)];
 }
 
 /**
- * Load the requires: dependency graph from a commands/gsd directory.
+ * Load the requires: dependency graph from a commands/msd directory.
  * Also derives calls_agents for each skill by scanning the body text for
- * `gsd-*` agent name references. Agent stems are stored under the special
+ * `msd-*` agent name references. Agent stems are stored under the special
  * key `_calls_agents_<stem>` so they don't conflict with skill stems.
  *
  * #3798: command bodies are thin delegators — the actual `subagent_type=`
@@ -168,19 +168,19 @@ function parseCallsAgents(content: string): string[] {
  * (`@…/workflows/<name>.md`). The agent derivation therefore ALSO reads every
  * workflow file the command references (plus the workflow's steps/ fragments
  * when it is split per the progressive-disclosure pattern) and unions their
- * `gsd-*` tokens into the same `_calls_agents_<stem>` set. Without this,
+ * `msd-*` tokens into the same `_calls_agents_<stem>` set. Without this,
  * tiered profiles omitted agents their own installed skills spawn
- * (gsd-verifier at execute-phase's verify_phase_goal was the filed repro).
+ * (msd-verifier at execute-phase's verify_phase_goal was the filed repro).
  * Over-inclusion fails safe: a tiered profile installing one extra agent
  * costs bytes, never a broken spawn.
  */
-const DEFAULT_COMMANDS_DIR = path.resolve(__dirname, '..', '..', '..', 'commands', 'gsd');
+const DEFAULT_COMMANDS_DIR = path.resolve(__dirname, '..', '..', '..', 'commands', 'msd');
 const DEFAULT_WORKFLOWS_DIR = path.resolve(__dirname, '..', '..', 'workflows');
 
 /**
- * Collect the `gsd-*` agent tokens from every workflow file a command body
+ * Collect the `msd-*` agent tokens from every workflow file a command body
  * references. References are the `workflows/<name>.md` path suffixes the
- * delegating commands embed (`@…/gsd-core/workflows/<name>.md`). A
+ * delegating commands embed (`@…/msd-core/workflows/<name>.md`). A
  * split workflow (workflows/<name>/steps/*.md) contributes its fragments as
  * well, because the parent dispatches into them and the spawns live there.
  */
@@ -197,7 +197,7 @@ function workflowAgentRefs(content: string, workflowsDir: string): string[] {
     // Split workflow: union EVERY fragment under the workflow's directory
     // (steps/, modes/, templates/…) — the parent dispatches into these per
     // the progressive-disclosure pattern, and spawns live in all of them
-    // (#3798 review: modes/ carried gsd-advisor-researcher's spawn while the
+    // (#3798 review: modes/ carried msd-advisor-researcher's spawn while the
     // parent only named it incidentally in prose).
     const fragDir = path.join(workflowsDir, name.slice(0, -3));
     const walk = (dir: string): void => {
@@ -448,14 +448,14 @@ function ensureExitCleanup(): void {
 }
 
 /**
- * Stage a filtered copy of commands/gsd for a resolved profile.
+ * Stage a filtered copy of commands/msd for a resolved profile.
  * In full mode (skills === '*') returns srcDir unchanged (no-op).
  */
 function stageSkillsForProfile(srcDir: string, resolvedProfile: ResolvedProfile): string {
   if (resolvedProfile.skills === '*') return srcDir;
   if (!installFs().existsSync(srcDir)) return srcDir;
 
-  const stageDir = mkInstallTempDir('gsd-profile-skills-');
+  const stageDir = mkInstallTempDir('msd-profile-skills-');
   try {
     const entries = installFs().readdirSync(srcDir, { withFileTypes: true });
     for (const entry of entries) {
@@ -479,13 +479,13 @@ function stageSkillsForProfile(srcDir: string, resolvedProfile: ResolvedProfile)
 /**
  * Stage a filtered copy of the agents directory for a resolved profile.
  * For 'full', returns srcAgentsDir unchanged.
- * For tiered profiles, copies only agents whose full stem (e.g. 'gsd-planner')
+ * For tiered profiles, copies only agents whose full stem (e.g. 'msd-planner')
  * is in resolvedProfile.agents — which is populated by resolveProfile() from
  * the _calls_agents_* entries in the manifest.
  *
  * ⚠️ RAW STAGER — ITS OUTPUT IS NOT EMISSION-READY (#2995). This stager performs a
  * plain `fs.copyFileSync` and — under the default `full` profile — short-circuits
- * and returns the real source directory unstaged. It does NOT strip `gsd:section`
+ * and returns the real source directory unstaged. It does NOT strip `msd:section`
  * markers. It is still called, by `bin/install.js`'s `_stageAgents`, whose output
  * feeds the inline agent loop and `installCodexConfig`; both of those compose the
  * content themselves before writing, so the raw output never reaches disk. What
@@ -500,14 +500,14 @@ function stageAgentsForProfile(srcAgentsDir: string, resolvedProfile: ResolvedPr
   if (resolvedProfile.skills === '*') return srcAgentsDir;
   if (!installFs().existsSync(srcAgentsDir)) return srcAgentsDir;
 
-  const stageDir = mkInstallTempDir('gsd-profile-agents-');
+  const stageDir = mkInstallTempDir('msd-profile-agents-');
   try {
     if (resolvedProfile.agents instanceof Set && resolvedProfile.agents.size > 0) {
       const entries = installFs().readdirSync(srcAgentsDir, { withFileTypes: true });
       for (const entry of entries) {
         if (!entry.isFile()) continue;
         if (!entry.name.endsWith('.md')) continue;
-        // Agent stem is the full filename without extension, e.g. "gsd-planner"
+        // Agent stem is the full filename without extension, e.g. "msd-planner"
         const stem = entry.name.slice(0, -3);
         if (!resolvedProfile.agents.has(stem)) continue;
         installFs().copyFileSync(
@@ -570,7 +570,7 @@ function buildNamespaceBundleMap(srcCommandsDir: string): NamespaceBundleMap {
 /**
  * Rewrite a converted namespace-router SKILL.md so its routing table points at
  * nested sub-skill files instead of bare Skill-tool names (#69). Each table row
- * whose final cell carries a `gsd-<stem>` token (optionally with `--flag`
+ * whose final cell carries a `msd-<stem>` token (optionally with `--flag`
  * suffixes) is rewritten to `Read \`skills/<stem>/SKILL.md\`` (flags preserved
  * as a note), the `Invoke` column header becomes `Read`, and the
  * "Invoke … using the Skill tool" trailer becomes a file-read instruction.
@@ -595,7 +595,7 @@ function transformRouterBodyToNested(converted: string): string {
     const lastIdx = cells.length - 2;
     if (lastIdx < 1) return line;
     const cell = cells[lastIdx];
-    const m = cell.match(/gsd-([a-z0-9-]+)((?:\s+--[a-z0-9-]+)*)/i);
+    const m = cell.match(/msd-([a-z0-9-]+)((?:\s+--[a-z0-9-]+)*)/i);
     if (!m) return line;
     const stem = m[1];
     const flags = m[2].trim();
@@ -684,18 +684,18 @@ function capabilityClusterStems(registry: CapabilityRegistry | undefined): Set<s
 /**
  * #2322 HIGH-3: filesystem marker written into every staged THIRD-PARTY
  * capability skill directory (alongside SKILL.md) so a later prune pass
- * (surface.cts pruneSkillDirs) can identify the directory as GSD-capability-
+ * (surface.cts pruneSkillDirs) can identify the directory as MSD-capability-
  * owned even after the owning capability has been uninstalled/unsurfaced and
  * no longer appears in ANY registry view. Without a persisted marker, an
  * orphaned capability skill directory has no first-party manifest entry (the
- * skill manifest only ever knows gsd-core's own bundled stems) and
+ * skill manifest only ever knows msd-core's own bundled stems) and
  * pruneSkillDirs' conservative unknown-directory branch would preserve it
  * FOREVER — uninstalling a malicious capability would never actually remove
  * its already-staged instructions from the agent's context. A directory
  * WITHOUT this marker is presumed genuinely user-created (data-loss
  * protection is unchanged for that case).
  */
-const CAPABILITY_SKILL_MARKER = '.gsd-capability-skill';
+const CAPABILITY_SKILL_MARKER = '.msd-capability-skill';
 
 /**
  * Look up an installed third-party capability's already-authored SKILL.md for
@@ -717,7 +717,7 @@ const CAPABILITY_SKILL_MARKER = '.gsd-capability-skill';
  * undeclared/unregistered sibling directory unreachable by construction.
  *
  * The install-root path convention (`<capabilitiesRoot>/<capId>/skills/<stem>/
- * SKILL.md` under `GSD_HOME || homedir()`) mirrors capability-loader.cts
+ * SKILL.md` under `MSD_HOME || homedir()`) mirrors capability-loader.cts
  * (global overlay root) and capability-source.cts's `stageValidated` finalDir.
  *
  * Total/non-throwing (#2322 requirement 5): no registry, an unowned stem, a
@@ -728,7 +728,7 @@ const CAPABILITY_SKILL_MARKER = '.gsd-capability-skill';
  * staged (fail closed — never a fallback scan).
  *
  * NOTE: the content returned here is staged AS-IS (no per-file `converter`
- * runs on it — unlike gsd-core's flat command `.md`, an installed capability
+ * runs on it — unlike msd-core's flat command `.md`, an installed capability
  * skill is already a complete SKILL.md), but it is NOT immune from the LATER
  * runtime-targeted body rewrite pass `applySurface` runs over the ENTIRE
  * staged directory (`rewriteStagedSkillBodies`, surface.cts): a `~/.claude/`
@@ -746,8 +746,8 @@ function readInstalledCapabilitySkill(stem: string, registry: CapabilityRegistry
   // re-validate its path-segment shape before using it as a literal path
   // component in case a future registry composer ever stops guaranteeing that.
   if (!isSafeCapabilitySkillStem(capId)) return null;
-  const home = process.env['GSD_HOME'] || os.homedir();
-  const capDir = path.join(home, '.gsd', 'capabilities', capId);
+  const home = process.env['MSD_HOME'] || os.homedir();
+  const capDir = path.join(home, '.msd', 'capabilities', capId);
   const relSkillPath = path.join('skills', stem, 'SKILL.md');
   // Defense-in-depth: isSafeCapabilitySkillStem already rejects separators/
   // '..'/absolute stems, but re-confirm the resolved read path stays under
@@ -799,12 +799,12 @@ function stageSkillsForRuntimeAsSkills(
     }
   }
 
-  // #2322: stems actually staged from gsd-core's OWN bundled commands/gsd dir
+  // #2322: stems actually staged from msd-core's OWN bundled commands/msd dir
   // this call, so the third-party fill-in pass below can enforce "first-party
   // ALWAYS wins on collision" without re-deriving membership.
   const firstPartyStems = new Set<string>();
 
-  const stageDir = mkInstallTempDir('gsd-profile-runtime-skills-');
+  const stageDir = mkInstallTempDir('msd-profile-runtime-skills-');
   try {
     const entries = installFs().readdirSync(srcCommandsDir, { withFileTypes: true });
     for (const entry of entries) {
@@ -850,7 +850,7 @@ function stageSkillsForRuntimeAsSkills(
     // (see readInstalledCapabilitySkill — NEVER scan-and-first-match). The
     // registry union (#2045) already puts every accepted-capability stem into
     // a concrete resolvedProfile.skills Set, but srcCommandsDir only ever
-    // holds gsd-core's own bundled commands — so any stem with no first-party
+    // holds msd-core's own bundled commands — so any stem with no first-party
     // file here was silently dropped (registry says surfaced:true, nothing on
     // disk) unless we fill it in from the capability's own install dir.
     //
@@ -918,10 +918,10 @@ function stageSkillsForRuntimeAsSkills(
  * gap the agents-bypass closure needed): the install root, threaded through
  * so the frontmatter-extensions step and (via the converter's own closure in
  * `convertedAgentsKind`) model-override resolution can read
- * `.planning/config.json` / `~/.gsd/defaults.json` exactly as the inline loop
+ * `.planning/config.json` / `~/.msd/defaults.json` exactly as the inline loop
  * did with its own `targetDir` variable. Optional — a caller with no
  * `targetDir` in scope (e.g. the feat-1173 synthetic-descriptor seam tests)
- * degrades to `null`, matching `readGsdEffectiveEffortConfig(null)`'s own
+ * degrades to `null`, matching `readMsdEffectiveEffortConfig(null)`'s own
  * global-only-config contract. `projectDir` separates project config discovery
  * from that artifact destination for global installs (#4032).
  */
@@ -940,7 +940,7 @@ interface AgentCtx {
  * Analogous to `stageCommandsForRuntimeFlat` but for agent `.md` files. Each
  * source `.md` is passed through `converter` and written as a flat `${name}.md`
  * file in the staging directory. Agent filenames are kept verbatim (no prefix
- * added here — the prefix is already embedded in agent stems, e.g. `gsd-planner.md`).
+ * added here — the prefix is already embedded in agent stems, e.g. `msd-planner.md`).
  *
  * This is used by the descriptor-driven `dispatchKindEntry` when an `agents` kind
  * entry carries a non-null converter (ADR-457 / #1173). When `converter` is null,
@@ -986,7 +986,7 @@ function stageAgentsForRuntimeWithConverter(
 ): string {
   if (!installFs().existsSync(srcAgentsDir)) return srcAgentsDir;
 
-  const stageDir = mkInstallTempDir('gsd-profile-runtime-agents-');
+  const stageDir = mkInstallTempDir('msd-profile-runtime-agents-');
   let entries: fs.Dirent[];
   try {
     // #2284/#2875: readdirSync-ing the shipped agents/ source is isolated in
@@ -994,7 +994,7 @@ function stageAgentsForRuntimeWithConverter(
     // corrupted install, or — as the #2284 test suite demonstrates — the
     // fail-closed injection harness) produces the SAME "refusing to install"
     // fail-closed wording every other agents-dir-unreadable path in this
-    // codebase uses (bin/install.js's `_resolveAvailableGsdRoles` /
+    // codebase uses (bin/install.js's `_resolveAvailableMsdRoles` /
     // `_assertRoleResolvable`), instead of an unrelated raw fs error message
     // escaping uncaught. Hermes's role-dispatch validation depends on the
     // SAME shipped agents/ directory being readable; before this runtime also
@@ -1010,8 +1010,8 @@ function stageAgentsForRuntimeWithConverter(
   }
   try {
     // Resolve cmdNames once per staging call (not per file) for performance.
-    const cmdNames = agentCtx ? _readGsdCommandNames() : [];
-    const agentTools = installModelOverrideResolver.readGsdEffectiveAgentTools(agentCtx?.projectDir ?? agentCtx?.targetDir ?? null);
+    const cmdNames = agentCtx ? _readMsdCommandNames() : [];
+    const agentTools = installModelOverrideResolver.readMsdEffectiveAgentTools(agentCtx?.projectDir ?? agentCtx?.targetDir ?? null);
     for (const entry of entries) {
       if (!entry.isFile()) continue;
       if (!entry.name.endsWith('.md')) continue;
@@ -1024,7 +1024,7 @@ function stageAgentsForRuntimeWithConverter(
       }
       const agentSourcePath = path.join(srcAgentsDir, entry.name);
       let content = installFs().readFileSync(agentSourcePath, 'utf8');
-      // #2995: strip gsd:section markers FIRST — before path rewrites, attribution,
+      // #2995: strip msd:section markers FIRST — before path rewrites, attribution,
       // and the per-runtime converter. Byte-identical (no-op) for an unmarked agent;
       // throws loudly naming the file for a malformed marker, never emitting a
       // half-composed agent.
@@ -1075,18 +1075,18 @@ function stageAgentsForRuntimeWithConverter(
  *
  * The `_copyStaged` commands branch in install.js will add the prefix when
  * copying staged files to the destination directory, so staged files must be
- * named with just the stem (e.g. `help.md` not `gsd-help.md`).
+ * named with just the stem (e.g. `help.md` not `msd-help.md`).
  *
  * The `converter` receives `(content, ${prefix}${stem})` so it can embed the
- * full command name (e.g. 'gsd-help') into the document body if needed.
+ * full command name (e.g. 'msd-help') into the document body if needed.
  *
  * Used by the `convertedCommandsKind` layout descriptor in
  * runtime-artifact-layout.cts (#785 — Cursor 1.6 slash commands).
  *
- * @param srcCommandsDir  source commands directory (e.g. commands/gsd/)
+ * @param srcCommandsDir  source commands directory (e.g. commands/msd/)
  * @param resolvedProfile profile filter — '*' for all, Set for subset
  * @param converter       (content, commandName) → string  pure converter
- * @param prefix          command name prefix (for converter arg), e.g. 'gsd-'
+ * @param prefix          command name prefix (for converter arg), e.g. 'msd-'
  */
 function stageCommandsForRuntimeFlat(
   srcCommandsDir: string,
@@ -1096,7 +1096,7 @@ function stageCommandsForRuntimeFlat(
 ): string {
   if (!installFs().existsSync(srcCommandsDir)) return srcCommandsDir;
 
-  const stageDir = mkInstallTempDir('gsd-profile-runtime-commands-');
+  const stageDir = mkInstallTempDir('msd-profile-runtime-commands-');
   try {
     const entries = installFs().readdirSync(srcCommandsDir, { withFileTypes: true });
     for (const entry of entries) {
@@ -1124,7 +1124,7 @@ function stageCommandsForRuntimeFlat(
 // Profile marker persistence
 // ---------------------------------------------------------------------------
 
-const PROFILE_MARKER_NAME = '.gsd-profile';
+const PROFILE_MARKER_NAME = '.msd-profile';
 
 /**
  * Read the active profile from a runtime config directory.
@@ -1200,7 +1200,7 @@ interface ResolveEffectiveProfileOpts {
 function resolveEffectiveProfile({ requestedProfileName, targetDir }: ResolveEffectiveProfileOpts): string {
   // 1. Explicit flag overrides everything
   if (requestedProfileName != null) return requestedProfileName;
-  // 2. Marker-driven (gsd update path)
+  // 2. Marker-driven (msd update path)
   const marker = readActiveProfile(targetDir);
   if (marker && marker !== 'full') return marker;
   // 3. Default
@@ -1246,7 +1246,7 @@ function shouldInstallSkill(skillBaseName: string, resolvedProfileOrMode: Resolv
 }
 
 /**
- * Stage a filtered copy of the source commands/gsd directory.
+ * Stage a filtered copy of the source commands/msd directory.
  * Back-compat wrapper: maps 'minimal' → core profile, 'full' → full.
  *
  * @deprecated Use stageSkillsForProfile with a resolved profile instead.
@@ -1255,7 +1255,7 @@ function stageSkillsForMode(srcDir: string, mode: string): string {
   if (!isMinimalMode(mode)) return srcDir;
   if (!fs.existsSync(srcDir)) return srcDir;
 
-  const stageDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-minimal-skills-'));
+  const stageDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-minimal-skills-'));
   try {
     const entries = fs.readdirSync(srcDir, { withFileTypes: true });
     for (const entry of entries) {

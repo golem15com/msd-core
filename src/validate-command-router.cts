@@ -1,11 +1,11 @@
 /**
  * Manifest-backed validate subcommand router.
- * Keeps gsd-tools.cjs thin while preserving existing command semantics.
+ * Keeps msd-tools.cjs thin while preserving existing command semantics.
  *
  * Phase 6: validate.consistency, validate.health, validate.agents are
  * dispatched via executeForCjs when the SDK is available. CJS fallback
  * retained when:
- * - GSD_WORKSTREAM is active (workstream-scoped requests fall through to CJS).
+ * - MSD_WORKSTREAM is active (workstream-scoped requests fall through to CJS).
  * - SDK is unavailable (build not present).
  *
  * CJS-only subcommands:
@@ -20,7 +20,7 @@
  */
 
 import { VALIDATE_SUBCOMMANDS } from './command-aliases.cjs';
-import { formatGsdSlash, resolveRuntime } from './runtime-slash.cjs';
+import { formatMsdSlash, resolveRuntime } from './runtime-slash.cjs';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 import cjsCommandRouterAdapter = require('./cjs-command-router-adapter.cjs');
 const { routeCjsCommandFamily } = cjsCommandRouterAdapter;
@@ -56,7 +56,7 @@ function routeValidateCommand({ verify, args, cwd, raw, output: outputFn, error 
     handlers: {
       consistency: () => verify.cmdValidateConsistency(cwd, raw),
       // Keep health on CJS for now so fix hints are rendered via runtime-slash
-      // helpers (codex expects $gsd-* command shape).
+      // helpers (codex expects $msd-* command shape).
       health: () => {
         const repairFlag = args.includes('--repair');
         const backfillFlag = args.includes('--backfill');
@@ -75,7 +75,7 @@ function routeValidateCommand({ verify, args, cwd, raw, output: outputFn, error 
           error('--context-window <integer> is required for `validate context`');
           return;
         }
-        const threadCmd = String(formatGsdSlash('thread', resolveRuntime(cwd)));
+        const threadCmd = String(formatMsdSlash('thread', resolveRuntime(cwd)));
         const RECOMMENDATIONS: Record<string, string | null> = {
           [STATES.HEALTHY]: null,
           [STATES.WARNING]: `Context is approaching the fracture zone — consider ${threadCmd} to continue in a fresh window.`,

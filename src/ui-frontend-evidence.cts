@@ -94,7 +94,7 @@ const UI_FRAMEWORK_DEPS: ReadonlySet<string> = new Set([
   '@ionic/angular',
 ]);
 
-/** Directories never walked — dependencies, VCS data, build output, GSD planning state. */
+/** Directories never walked — dependencies, VCS data, build output, MSD planning state. */
 const SKIP_DIRS: ReadonlySet<string> = new Set([
   'node_modules',
   '.git',

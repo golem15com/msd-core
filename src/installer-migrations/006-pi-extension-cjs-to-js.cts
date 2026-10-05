@@ -1,23 +1,23 @@
 /**
- * Installer migration: retire pi's stale `extensions/gsd.cjs` after #2470
- * renamed the installed native extension to `extensions/gsd.js`.
+ * Installer migration: retire pi's stale `extensions/msd.cjs` after #2470
+ * renamed the installed native extension to `extensions/msd.js`.
  *
  * What old artifact is being retired?
- *   `extensions/gsd.cjs` — the pre-#2470 dest filename for pi's native
+ *   `extensions/msd.cjs` — the pre-#2470 dest filename for pi's native
  *   extension. pi auto-discovers extensions by scanning `<agentDir>/extensions/`
  *   and keeping only names accepted by its own predicate
  *   (`isExtensionFile()` in @earendil-works/pi-coding-agent:
  *   `name.endsWith(".ts") || name.endsWith(".js")`). A `.cjs` file is skipped
- *   SILENTLY — no `/gsd` command, no error, no log line. The file is therefore
+ *   SILENTLY — no `/msd` command, no error, no log line. The file is therefore
  *   permanently inert, not merely redundant.
  *
- * How do we prove it is GSD-owned?
+ * How do we prove it is MSD-owned?
  *   The installer records the native plugin in the install manifest as
  *   `<nativePlugin.dir>/<nativePlugin.file>` (bin/install.js, the
  *   `_hostBehaviors(runtime).nativePlugin` manifest block), so a pre-#2470 pi
- *   install carries `extensions/gsd.cjs` as a manifest-managed entry. Only a
+ *   install carries `extensions/msd.cjs` as a manifest-managed entry. Only a
  *   manifest-managed classification produces an action here; an unmanifested
- *   `gsd.cjs` is treated as a user's own file and preserved.
+ *   `msd.cjs` is treated as a user's own file and preserved.
  *
  * What happens if the user modified it?
  *   `backup-and-remove` instead of `remove-managed`, so a patched extension is
@@ -30,13 +30,13 @@
  * What runtime and scope does it affect?
  *   pi only, global and local. No other runtime ever installed this path:
  *   OpenCode and Kilo — the only other runtimes declaring
- *   `hostBehaviors.nativePlugin` — both ship `plugins/gsd-core.js`.
+ *   `hostBehaviors.nativePlugin` — both ship `plugins/msd-core.js`.
  *
  * Is the action safe in non-interactive install?
  *   Yes. Both emitted action types are non-interactive and journaled; neither
  *   requires a user choice, and unknown files never produce an action.
  *
- * Why not `move-managed`? The installer materializes the new `extensions/gsd.js`
+ * Why not `move-managed`? The installer materializes the new `extensions/msd.js`
  * from the package payload in the same run, so moving the stale file onto that
  * path would just be overwritten. Retiring the old path is the accurate
  * description of the change.
@@ -77,22 +77,22 @@ interface InstallerMigration {
 }
 
 /** Pre-#2470 dest filename for pi's native extension. */
-const STALE_PI_EXTENSION = 'extensions/gsd.cjs';
+const STALE_PI_EXTENSION = 'extensions/msd.cjs';
 
 const OWNERSHIP_EVIDENCE =
-  'pre-#2470 pi installs record the native extension at extensions/gsd.cjs in ' +
-  'gsd-file-manifest.json (installer nativePlugin manifest entry)';
+  'pre-#2470 pi installs record the native extension at extensions/msd.cjs in ' +
+  'msd-file-manifest.json (installer nativePlugin manifest entry)';
 
 const REASON =
   'pi cannot auto-discover a .cjs extension (isExtensionFile accepts only .ts/.js), ' +
-  'so this file is inert; superseded by extensions/gsd.js (#2470)';
+  'so this file is inert; superseded by extensions/msd.js (#2470)';
 
 const migration: InstallerMigration = {
   id: '2026-07-20-pi-extension-cjs-to-js',
-  title: 'Retire pi\'s undiscoverable extensions/gsd.cjs',
+  title: 'Retire pi\'s undiscoverable extensions/msd.cjs',
   description:
-    'Remove the stale extensions/gsd.cjs left by pre-#2470 pi installs, superseded by ' +
-    'extensions/gsd.js — the suffix pi\'s extension auto-discovery actually accepts.',
+    'Remove the stale extensions/msd.cjs left by pre-#2470 pi installs, superseded by ' +
+    'extensions/msd.js — the suffix pi\'s extension auto-discovery actually accepts.',
   introducedIn: '1.7.1',
   runtimes: ['pi'],
   scopes: ['global', 'local'],
@@ -119,7 +119,7 @@ const migration: InstallerMigration = {
         },
       ];
     }
-    // 'unknown' (never GSD-managed), 'missing', and 'managed-missing' all plan
+    // 'unknown' (never MSD-managed), 'missing', and 'managed-missing' all plan
     // nothing: unknown files are preserved by policy, and an absent file needs
     // no retirement.
     return [];

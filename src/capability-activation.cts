@@ -50,7 +50,7 @@ function _readRawConfigKey(
         _warnedRawConfigPaths.add(filePath);
         try {
           process.stderr.write(
-            `gsd-tools: warning: failed to parse ${filePath} as JSON — skipping for activation resolution\n`,
+            `msd-tools: warning: failed to parse ${filePath} as JSON — skipping for activation resolution\n`,
           );
         } catch { /* stderr might be closed */ }
       }

@@ -1,7 +1,7 @@
 /**
  * Capability ledger module — ADR-1244 Phase 3 (Decision D4).
  *
- * Manages a per-runtime install manifest (`.gsd-capabilities.json`) that records
+ * Manages a per-runtime install manifest (`.msd-capabilities.json`) that records
  * what each capability install wrote. Serves as the atomic commit point and
  * reconciliation basis for Phase 4 upgrade/remove operations.
  *
@@ -29,7 +29,7 @@ import crypto from 'node:crypto';
 // Constants
 // ---------------------------------------------------------------------------
 
-const LEDGER_FILE_NAME = '.gsd-capabilities.json';
+const LEDGER_FILE_NAME = '.msd-capabilities.json';
 const LEDGER_SCHEMA_VERSION = '1';
 
 // ---------------------------------------------------------------------------
@@ -473,7 +473,7 @@ function readLedgerStrict(runtimeDir: string): LedgerFile | null {
       if (typeof ver === 'string' && ver !== LEDGER_SCHEMA_VERSION) {
         throw new CorruptLedgerError(
           `Capability ledger at ${filePath} uses unsupported ledger schema version "${ver}" ` +
-          `(this build supports version "${LEDGER_SCHEMA_VERSION}"). Upgrade GSD to a build that ` +
+          `(this build supports version "${LEDGER_SCHEMA_VERSION}"). Upgrade MSD to a build that ` +
           `understands this ledger, or move the file aside to start fresh.`,
           filePath,
         );

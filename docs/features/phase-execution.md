@@ -4,7 +4,7 @@ title: Phase Execution
 group: Core Features
 ---
 
-**Command:** `/gsd-execute-phase <N>`
+**Command:** `/msd-execute-phase <N>`
 
 **Purpose:** Execute all plans in a phase using wave-based parallelization with fresh context windows per executor.
 

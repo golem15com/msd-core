@@ -4,7 +4,7 @@
 /**
  * lint-example-parser-parity.cjs — asserts examples/dynamic-context-management/
  * context-predicates.cjs (reference prototype, ADR-1671) and production's
- * src/context-predicates.cts (compiled to gsd-core/bin/lib/context-predicates.cjs)
+ * src/context-predicates.cts (compiled to msd-core/bin/lib/context-predicates.cjs)
  * agree on parsing behavior, and that the example's own committed
  * CONTEXT-INDEX.json has not silently drifted from a fresh parse.
  *
@@ -55,7 +55,7 @@ const path = require('node:path');
 const { ExitError, runMain } = require('./lib/cli-exit.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
-const PROD_PREDICATES_PATH = path.join(ROOT, 'gsd-core', 'bin', 'lib', 'context-predicates.cjs');
+const PROD_PREDICATES_PATH = path.join(ROOT, 'msd-core', 'bin', 'lib', 'context-predicates.cjs');
 const EXAMPLE_DIR = path.join(ROOT, 'examples', 'dynamic-context-management');
 const EXAMPLE_PREDICATES_PATH = path.join(EXAMPLE_DIR, 'context-predicates.cjs');
 const DEFAULT_EXAMPLE_INDEX_PATH = path.join(EXAMPLE_DIR, 'CONTEXT-INDEX.json');
@@ -361,7 +361,7 @@ function main() {
     for (const d of diagnostics) process.stderr.write(`  - ${d}\n`);
     process.stderr.write(
       '\nexamples/dynamic-context-management/context-predicates.cjs and ' +
-        'src/context-predicates.cts (gsd-core/bin/lib/context-predicates.cjs) must agree; ' +
+        'src/context-predicates.cts (msd-core/bin/lib/context-predicates.cjs) must agree; ' +
         'the committed examples/dynamic-context-management/CONTEXT-INDEX.json must match a ' +
         'fresh parse of CONTEXT.md on every line-number-independent fact (run:\n' +
         '  node examples/dynamic-context-management/gen-context-index.cjs --write\n' +

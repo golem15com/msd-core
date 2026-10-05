@@ -4,7 +4,7 @@ title: AI Integration Phase Wizard
 group: v1.35.0 Features
 ---
 
-**Command:** `/gsd-ai-integration-phase [N]`
+**Command:** `/msd-ai-integration-phase [N]`
 
 **Purpose:** Guide developers through selecting, integrating, and planning evaluation for AI/LLM capabilities in a project phase. Produces a structured `AI-SPEC.md` that feeds into planning and verification.
 

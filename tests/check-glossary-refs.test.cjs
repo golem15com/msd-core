@@ -44,7 +44,7 @@ function allRuntimesSentence(count, members) {
  * so a failing assertion cannot leak it.
  */
 function makeRepo(t, { contextBody, runtimes = REAL_RUNTIMES }) {
-  const root = createTempDir('gsd-glossary-refs-');
+  const root = createTempDir('msd-glossary-refs-');
   t.after(() => cleanup(root));
 
   fs.mkdirSync(path.join(root, 'src'), { recursive: true });
@@ -128,11 +128,11 @@ test('allRuntimes count and membership drift is caught', (t) => {
   assert.match(res.stderr, /zcode/);
 });
 
-test('a reference to a nonexistent gsd-core/bin/lib/*.cjs path is skipped (generated, gitignored)', (t) => {
+test('a reference to a nonexistent msd-core/bin/lib/*.cjs path is skipped (generated, gitignored)', (t) => {
   const context = [
     '# Context',
     '',
-    'Generated router lives at `gsd-core/bin/lib/does-not-exist.cjs`.',
+    'Generated router lives at `msd-core/bin/lib/does-not-exist.cjs`.',
     '',
     `${allRuntimesSentence(17, REAL_RUNTIMES)}.`,
     '',

@@ -13,18 +13,18 @@ const { throwIfFailed } = require('./helpers/git-fixture.cjs');
 const { PROBE_TIMEOUT_MS } = require('./helpers/timeouts.cjs');
 
 const REPO_ROOT = path.join(__dirname, '..');
-const COMMAND_PATH = path.join(REPO_ROOT, 'commands', 'gsd', 'progress.md');
-const WORKFLOW_PATH = path.join(REPO_ROOT, 'gsd-core', 'workflows', 'next.md');
-const FULL_MD_PATH = path.join(REPO_ROOT, 'gsd-core', 'workflows', 'help', 'modes', 'full.md');
+const COMMAND_PATH = path.join(REPO_ROOT, 'commands', 'msd', 'progress.md');
+const WORKFLOW_PATH = path.join(REPO_ROOT, 'msd-core', 'workflows', 'next.md');
+const FULL_MD_PATH = path.join(REPO_ROOT, 'msd-core', 'workflows', 'help', 'modes', 'full.md');
 const COMMANDS_DOC_PATH = path.join(REPO_ROOT, 'docs', 'COMMANDS.md');
 const HOW_TO_PATH = path.join(REPO_ROOT, 'docs', 'how-to', 'run-phases-autonomously.md');
-const TOOLS = path.join(REPO_ROOT, 'gsd-core', 'bin', 'gsd-tools.cjs');
+const TOOLS = path.join(REPO_ROOT, 'msd-core', 'bin', 'msd-tools.cjs');
 
 function read(filePath) {
   return fs.readFileSync(filePath, 'utf8');
 }
 
-describe('ADR-15: /gsd:progress --next --auto --converge (#1190)', () => {
+describe('ADR-15: /msd:progress --next --auto --converge (#1190)', () => {
   test('progress command advertises --converge, --auto, and notes --cross-ai alias', () => {
     const command = read(COMMAND_PATH);
 
@@ -64,7 +64,7 @@ describe('ADR-15: /gsd:progress --next --auto --converge (#1190)', () => {
     );
     assert.match(
       workflow,
-      /gsd config-set workflow\.plan_review_convergence true/,
+      /msd config-set workflow\.plan_review_convergence true/,
       'workflow should print the enable command instead of silently downgrading',
     );
   });
@@ -74,8 +74,8 @@ describe('ADR-15: /gsd:progress --next --auto --converge (#1190)', () => {
 
     assert.match(
       workflow,
-      /\/gsd:plan-review-convergence/,
-      'next workflow should reference /gsd:plan-review-convergence for the converge route',
+      /\/msd:plan-review-convergence/,
+      'next workflow should reference /msd:plan-review-convergence for the converge route',
     );
     assert.match(
       workflow,
@@ -84,14 +84,14 @@ describe('ADR-15: /gsd:progress --next --auto --converge (#1190)', () => {
     );
     assert.match(
       workflow,
-      /gsd:plan-phase/,
+      /msd:plan-phase/,
       'local planning path should remain available for default next runs',
     );
     // Args-forwarding contract: Route 3 invocation must pass ${CONVERGENCE_ARGS} to the convergence
     // command — not just route to the command name but actually forward the built args variable.
     assert.match(
       workflow,
-      /\/gsd:plan-review-convergence[^\n]*\$\{CONVERGENCE_ARGS\}/,
+      /\/msd:plan-review-convergence[^\n]*\$\{CONVERGENCE_ARGS\}/,
       'Route 3 convergence invocation must include ${CONVERGENCE_ARGS} on the same line as the command',
     );
   });
@@ -101,7 +101,7 @@ describe('ADR-15: /gsd:progress --next --auto --converge (#1190)', () => {
     // Non-lane convergence controls remain hand-written literals in the workflow.
     const convergenceControls = ['--all', '--text'];
     // Reviewer lane flags that were formerly hand-enumerated in the workflow text.
-    // They must now be DERIVED at runtime via `gsd_run review-lane flags`, not listed.
+    // They must now be DERIVED at runtime via `msd_run review-lane flags`, not listed.
     const formerlyHardcodedLaneFlags = [
       '--codex',
       '--qwen',
@@ -120,7 +120,7 @@ describe('ADR-15: /gsd:progress --next --auto --converge (#1190)', () => {
     assert.match(workflow, /CONVERGENCE_ARGS/, 'workflow should build convergence pass-through args');
     assert.match(
       workflow,
-      /gsd_run review-lane flags/,
+      /msd_run review-lane flags/,
       'workflow should derive reviewer flags from the review-lane roster instead of hand-listing them',
     );
     for (const flag of convergenceControls) {
@@ -161,25 +161,25 @@ describe('ADR-15: /gsd:progress --next --auto --converge (#1190)', () => {
     );
     assert.match(
       workflow,
-      /\/gsd:progress --next --auto/,
-      'workflow should re-invoke /gsd:progress --next --auto for chaining',
+      /\/msd:progress --next --auto/,
+      'workflow should re-invoke /msd:progress --next --auto for chaining',
     );
     // Forwarding contract: the --auto re-invocation must explicitly state that --converge/--cross-ai
     // and reviewer flags are forwarded — not just re-invoke --auto alone.
     assert.match(
       workflow,
-      /\/gsd:progress --next --auto[^\n]*(forwarding|--converge)/,
+      /\/msd:progress --next --auto[^\n]*(forwarding|--converge)/,
       'workflow --auto re-invocation should document forwarding --converge/--cross-ai and reviewer flags',
     );
   });
 
-  test('full.md documents --converge, --auto, and --cross-ai for /gsd:progress', () => {
+  test('full.md documents --converge, --auto, and --cross-ai for /msd:progress', () => {
     const fullMd = read(FULL_MD_PATH);
 
     assert.match(
       fullMd,
-      /\/gsd:progress --next --auto --converge/,
-      'full.md should show /gsd:progress --next --auto --converge usage',
+      /\/msd:progress --next --auto --converge/,
+      'full.md should show /msd:progress --next --auto --converge usage',
     );
     assert.match(
       fullMd,
@@ -198,20 +198,20 @@ describe('ADR-15: /gsd:progress --next --auto --converge (#1190)', () => {
 
     assert.match(
       commandsDoc,
-      /\/gsd-progress --next --auto --converge/,
-      'COMMANDS.md should show /gsd-progress --next --auto --converge usage example',
+      /\/msd-progress --next --auto --converge/,
+      'COMMANDS.md should show /msd-progress --next --auto --converge usage example',
     );
     assert.match(commandsDoc, /--converge/, 'COMMANDS.md should document --converge for progress');
     assert.match(commandsDoc, /--cross-ai/, 'COMMANDS.md should document --cross-ai alias for progress');
   });
 
-  test('how-to shows /gsd-progress --next --auto --converge usage', () => {
+  test('how-to shows /msd-progress --next --auto --converge usage', () => {
     const howTo = read(HOW_TO_PATH);
 
     assert.match(
       howTo,
-      /\/gsd-progress --next --auto --converge/,
-      'how-to should show /gsd-progress --next --auto --converge usage',
+      /\/msd-progress --next --auto --converge/,
+      'how-to should show /msd-progress --next --auto --converge usage',
     );
   });
 });

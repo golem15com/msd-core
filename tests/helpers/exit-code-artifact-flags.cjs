@@ -9,7 +9,7 @@
  * Any call that supplies `--out` without also supplying matching overrides
  * for the other four would, under `--write`, clobber the real committed
  * `scripts/lib/exit-code-registry.cjs`, `hooks/lib/exit-code-registry.js`,
- * `src/exit-code-registry.d.cts`, and `gsd-core/bin/shared/exit-codes.sh` —
+ * `src/exit-code-registry.d.cts`, and `msd-core/bin/shared/exit-codes.sh` —
  * dangerous since test files in this repo run in parallel.
  *
  * `ensureScriptsOut` derives co-located, per-call-unique secondary/hooks/

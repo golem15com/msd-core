@@ -3,7 +3,7 @@
 // content tests the deployed contract. Per CONTRIBUTING.md exception matrix.
 
 /**
- * GSD Tools Tests - #4040 partial-init routing contract
+ * MSD Tools Tests - #4040 partial-init routing contract
  *
  * Validates that the progress / resume-project / new-project workflows route
  * an interrupted bootstrap (`init_incomplete` from the init.progress /
@@ -25,7 +25,7 @@ const fs = require('fs');
 const path = require('path');
 
 describe('#4040 partial-init routing', () => {
-  const workflowsDir = path.join(__dirname, '..', 'gsd-core', 'workflows');
+  const workflowsDir = path.join(__dirname, '..', 'msd-core', 'workflows');
   const progressMd = () => fs.readFileSync(path.join(workflowsDir, 'progress.md'), 'utf8');
   const resumeMd = () => fs.readFileSync(path.join(workflowsDir, 'resume-project.md'), 'utf8');
   const newProjectMd = () => fs.readFileSync(path.join(workflowsDir, 'new-project.md'), 'utf8');
@@ -47,7 +47,7 @@ describe('#4040 partial-init routing', () => {
     );
     assert.ok(
       recoverySlice.includes('new-project'),
-      'the recovery branch must route to /gsd:new-project to resume initialization'
+      'the recovery branch must route to /msd:new-project to resume initialization'
     );
   });
 

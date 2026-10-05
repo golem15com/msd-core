@@ -1,6 +1,6 @@
 # プランニングアーティファクト リファレンス
 
-`.planning/` ディレクトリはプロジェクトの GSD Core 共有メモリです。すべてのワークフローはここから読み取り、書き込み、意思決定の監査可能な証跡を残します。このページではすべてのファイル、その目的、どのコマンドが生成・使用するかをマッピングします。[ドキュメントインデックス](../../README.md) も参照してください。
+`.planning/` ディレクトリはプロジェクトの MSD Core 共有メモリです。すべてのワークフローはここから読み取り、書き込み、意思決定の監査可能な証跡を残します。このページではすべてのファイル、その目的、どのコマンドが生成・使用するかをマッピングします。[ドキュメントインデックス](../../README.md) も参照してください。
 
 ---
 
@@ -50,32 +50,32 @@
 | | |
 |---|---|
 | **用途** | プロジェクトの正規アイデンティティ: 概要、対象ユーザー、コアバリュー、要件、制約、主要な意思決定。プロダクトの進化に伴いプロジェクトライフサイクル全体を通じて更新されます。 |
-| **生成元** | `/gsd-new-project`（初回作成、`/gsd-onboard` のハンドオフを含む）; 意思決定が検証されると `/gsd-complete-milestone` によって更新されます。 |
-| **参照先** | すべてのプランニングワークフロー; `gsd-phase-researcher`、`gsd-planner`（コンテキスト）; `discuss-phase`（過去の意思決定）; `gsd-plan-checker`（プロジェクト制約）。 |
+| **生成元** | `/msd-new-project`（初回作成、`/msd-onboard` のハンドオフを含む）; 意思決定が検証されると `/msd-complete-milestone` によって更新されます。 |
+| **参照先** | すべてのプランニングワークフロー; `msd-phase-researcher`、`msd-planner`（コンテキスト）; `discuss-phase`（過去の意思決定）; `msd-plan-checker`（プロジェクト制約）。 |
 
 ### `ROADMAP.md`
 
 | | |
 |---|---|
 | **用途** | マイルストーンおよびフェーズ一覧。ゴール、要件 ID、成功基準、フェーズごとの正規リファレンスを含みます。プロジェクトが何をどの順序で構築するかに関する唯一の信頼できる情報源です。 |
-| **生成元** | `/gsd-new-project`（初回作成、`/gsd-onboard` のハンドオフを含む）; `/gsd-phase --insert` および `/gsd-complete-milestone` によって更新されます。 |
-| **参照先** | `/gsd-discuss-phase`、`/gsd-plan-phase`、`/gsd-execute-phase`; フェーズ情報を必要とするすべてのオーケストレーションコマンド; `gsd-planner`、`gsd-plan-checker`、`gsd-phase-researcher`。 |
+| **生成元** | `/msd-new-project`（初回作成、`/msd-onboard` のハンドオフを含む）; `/msd-phase --insert` および `/msd-complete-milestone` によって更新されます。 |
+| **参照先** | `/msd-discuss-phase`、`/msd-plan-phase`、`/msd-execute-phase`; フェーズ情報を必要とするすべてのオーケストレーションコマンド; `msd-planner`、`msd-plan-checker`、`msd-phase-researcher`。 |
 
 ### `REQUIREMENTS.md`
 
 | | |
 |---|---|
 | **用途** | 番号付きのチェック可能な受け入れ基準。各要件はロードマップフェーズにマッピングされる ID（例: `AUTH-01`）を持ちます。フェーズが実行されると要件を完了済みとしてマークします。 |
-| **生成元** | `/gsd-new-project`（初回作成、`/gsd-onboard` のハンドオフを含む）; `execute-phase` によって要件が完了済みとしてマークされます。 |
-| **参照先** | `gsd-planner`（プランはすべてのフェーズ要件 ID に対処しなければならない）; `gsd-plan-checker` ディメンション1（要件カバレッジ）; `discuss-phase`（過去の要件）。 |
+| **生成元** | `/msd-new-project`（初回作成、`/msd-onboard` のハンドオフを含む）; `execute-phase` によって要件が完了済みとしてマークされます。 |
+| **参照先** | `msd-planner`（プランはすべてのフェーズ要件 ID に対処しなければならない）; `msd-plan-checker` ディメンション1（要件カバレッジ）; `discuss-phase`（過去の要件）。 |
 
 ### `STATE.md`
 
 | | |
 |---|---|
 | **用途** | 現在地を追跡するリビングドキュメント — 現在のフェーズとプラン、進捗指標、蓄積された意思決定、セッション継続性ノート。すべてのワークフロー実行の開始時に読み込まれます。重要なアクションのたびに更新されます。 |
-| **生成元** | `/gsd-new-project`（初回作成、`/gsd-onboard` のハンドオフを含む）; すべてのフェーズワークフロー、`/gsd-pause-work`、`/gsd-resume-work` によって継続的に更新されます。 |
-| **参照先** | すべてのオーケストレーションワークフロー; `/gsd-progress`; `/gsd-quick` 経由のアドホックタスク実行; `gsd-planner` および `gsd-phase-researcher`（プロジェクトの意思決定）。 |
+| **生成元** | `/msd-new-project`（初回作成、`/msd-onboard` のハンドオフを含む）; すべてのフェーズワークフロー、`/msd-pause-work`、`/msd-resume-work` によって継続的に更新されます。 |
+| **参照先** | すべてのオーケストレーションワークフロー; `/msd-progress`; `/msd-quick` 経由のアドホックタスク実行; `msd-planner` および `msd-phase-researcher`（プロジェクトの意思決定）。 |
 
 完全なフィールドリファレンスは [STATE.md スキーマ](state-md.md) を参照してください。
 
@@ -84,8 +84,8 @@
 | | |
 |---|---|
 | **用途** | ワークフロー設定: モデルプロファイル、リサーチおよびプランチェッカーのトグル、Git ブランチング戦略、Nyquist バリデーション、並列化設定、エージェントごとのモデルオーバーライド。 |
-| **生成元** | `/gsd-new-project`（初回作成）; `/gsd-settings`（インタラクティブ編集）。 |
-| **参照先** | すべてのワークフローとサブエージェント — `gsd-tools query config-get` 経由で初期化時に読み込まれます。 |
+| **生成元** | `/msd-new-project`（初回作成）; `/msd-settings`（インタラクティブ編集）。 |
+| **参照先** | すべてのワークフローとサブエージェント — `msd-tools query config-get` 経由で初期化時に読み込まれます。 |
 
 完全なスキーマは [CONFIGURATION](../../CONFIGURATION.md) を参照してください。
 
@@ -93,17 +93,17 @@
 
 | | |
 |---|---|
-| **用途** | ブラウンフィールドオンボーディングの索引。アーティファクト状態、コードベースマッピングの完了状況、初回セットアップ後に推奨される次の GSD コマンドを記録します。 |
-| **生成元** | `PROJECT.md`、`REQUIREMENTS.md`、`ROADMAP.md`、`STATE.md` がすべて存在した後の `/gsd-onboard`。 |
-| **参照先** | 初回セットアップを確認する人間、および既存オンボーディング状態を確認する今後の `/gsd-onboard` 実行。 |
+| **用途** | ブラウンフィールドオンボーディングの索引。アーティファクト状態、コードベースマッピングの完了状況、初回セットアップ後に推奨される次の MSD コマンドを記録します。 |
+| **生成元** | `PROJECT.md`、`REQUIREMENTS.md`、`ROADMAP.md`、`STATE.md` がすべて存在した後の `/msd-onboard`。 |
+| **参照先** | 初回セットアップを確認する人間、および既存オンボーディング状態を確認する今後の `/msd-onboard` 実行。 |
 
 ### `MILESTONES.md`（オプション）
 
 | | |
 |---|---|
 | **用途** | 完了したマイルストーンの履歴記録。各マイルストーンのクローズ時に追記されます。何がいつリリースされたかのアーカイブスナップショットを提供します。 |
-| **生成元** | `/gsd-complete-milestone`。 |
-| **参照先** | `/gsd-audit-milestone`; 人間によるレビュー。 |
+| **生成元** | `/msd-complete-milestone`。 |
+| **参照先** | `/msd-audit-milestone`; 人間によるレビュー。 |
 
 ### `DECISIONS-INDEX.md`（オプション）
 
@@ -118,8 +118,8 @@
 | | |
 |---|---|
 | **用途** | 作業が中断されたときに書き込まれる機械可読な一時停止状態。再開ポイント、進行中のコンテキスト、継続指示を含みます。再開時に一度だけ使用されます。 |
-| **生成元** | `/gsd-pause-work`。 |
-| **参照先** | `/gsd-resume-work`。 |
+| **生成元** | `/msd-pause-work`。 |
+| **参照先** | `/msd-resume-work`。 |
 
 ---
 
@@ -132,8 +132,8 @@
 | | |
 |---|---|
 | **用途** | プランニング開始前に収集された実装上の意思決定。フェーズ境界（`<domain>`）、`D-NN` 識別子付きのロックされた意思決定（`<decisions>`）、正規のドキュメント参照（`<canonical_refs>`）、既存のコードのインサイト（`<code_context>`）、具体的な参考例（`<specifics>`）、延期されたアイデア（`<deferred>`）を含みます。 |
-| **生成元** | `/gsd-discuss-phase`（インタラクティブなディスカッションまたは PRD/ADR エクスプレスパス）。 |
-| **参照先** | `gsd-phase-researcher`（調査すべき内容）; `gsd-planner`（ロックされた意思決定）; `gsd-plan-checker` ディメンション7（コンテキスト準拠）。 |
+| **生成元** | `/msd-discuss-phase`（インタラクティブなディスカッションまたは PRD/ADR エクスプレスパス）。 |
+| **参照先** | `msd-phase-researcher`（調査すべき内容）; `msd-planner`（ロックされた意思決定）; `msd-plan-checker` ディメンション7（コンテキスト準拠）。 |
 
 完全なフィールドリファレンスは [CONTEXT.md スキーマ](context-md.md) を参照してください。
 
@@ -142,7 +142,7 @@
 | | |
 |---|---|
 | **用途** | discuss-phase セッションの人間可読な監査証跡: 議論された領域、提示されたオプション、行われた選択、延期されたアイデア、Claude の裁量に任せられた項目。自動化されたワークフローには使用されません。 |
-| **生成元** | `/gsd-discuss-phase`（`git_commit` ステップ）。 |
+| **生成元** | `/msd-discuss-phase`（`git_commit` ステップ）。 |
 | **参照先** | 人間によるレビュー; 振り返り。 |
 
 ### `<NN>-RESEARCH.md`
@@ -150,32 +150,32 @@
 | | |
 |---|---|
 | **用途** | プランニング前に生成される技術リサーチの所見。「このフェーズをうまくプランニングするために何を知る必要があるか？」という問いに答えます — ドメイン分析、パターン、リスク、Architectural Responsibility Map、Validation Architecture セクション（Nyquist ゲートで使用）をカバーします。 |
-| **生成元** | `/gsd-plan-phase`（`gsd-phase-researcher` エージェント経由）。 |
-| **参照先** | `gsd-planner`（プランニングインプット）; `gsd-plan-checker` ディメンション7c（ティア準拠）、ディメンション8（Nyquist）、ディメンション11（リサーチ解決）; `gsd-pattern-mapper`（ファイルリストのソース）。 |
+| **生成元** | `/msd-plan-phase`（`msd-phase-researcher` エージェント経由）。 |
+| **参照先** | `msd-planner`（プランニングインプット）; `msd-plan-checker` ディメンション7c（ティア準拠）、ディメンション8（Nyquist）、ディメンション11（リサーチ解決）; `msd-pattern-mapper`（ファイルリストのソース）。 |
 
 ### `<NN>-VALIDATION.md`
 
 | | |
 |---|---|
 | **用途** | RESEARCH.md の `## Validation Architecture` セクションから導出された Nyquist インスパイアのバリデーション戦略。プランが遵守しなければならない自動テストカバレッジ要件を指定します。 |
-| **生成元** | `/gsd-plan-phase`（ステップ5.5、`workflow.nyquist_validation` が有効で RESEARCH.md に Validation Architecture セクションが含まれる場合）。 |
-| **参照先** | `gsd-plan-checker` ディメンション8（チェック8e ゲート — Nyquist チェック進行前に存在しなければならない）; `gsd-verifier`。 |
+| **生成元** | `/msd-plan-phase`（ステップ5.5、`workflow.nyquist_validation` が有効で RESEARCH.md に Validation Architecture セクションが含まれる場合）。 |
+| **参照先** | `msd-plan-checker` ディメンション8（チェック8e ゲート — Nyquist チェック進行前に存在しなければならない）; `msd-verifier`。 |
 
 ### `<NN>-PATTERNS.md`
 
 | | |
 |---|---|
-| **用途** | `gsd-pattern-mapper` によって生成されたコードベースアナログマップ。このフェーズで作成または変更される各ファイルに対して、最も近い既存のアナログを特定し、ファイルの役割とデータフローを分類し、具体的なコード抜粋を抽出します。プランナーを一貫したパターンに向けます。 |
-| **生成元** | `/gsd-plan-phase`（`gsd-pattern-mapper` エージェント経由、オプション; `workflow.pattern_mapper: false` の場合はスキップ）。 |
-| **参照先** | `gsd-planner`（パターンガイダンス）; `gsd-plan-checker` ディメンション12（パターン準拠）。 |
+| **用途** | `msd-pattern-mapper` によって生成されたコードベースアナログマップ。このフェーズで作成または変更される各ファイルに対して、最も近い既存のアナログを特定し、ファイルの役割とデータフローを分類し、具体的なコード抜粋を抽出します。プランナーを一貫したパターンに向けます。 |
+| **生成元** | `/msd-plan-phase`（`msd-pattern-mapper` エージェント経由、オプション; `workflow.pattern_mapper: false` の場合はスキップ）。 |
+| **参照先** | `msd-planner`（パターンガイダンス）; `msd-plan-checker` ディメンション12（パターン準拠）。 |
 
 ### `<NN>-<PP>-PLAN.md`
 
 | | |
 |---|---|
 | **用途** | フェーズ内の単一作業単位の実行可能プラン。YAML フロントマター（ウェーブ、依存関係、ファイル、要件、`must_haves`）、目的、コンテキスト参照、`<read_first>`、`<action>`、`<verify>`、`<acceptance_criteria>` フィールドを持つ XML 構造化タスク、検証基準を含みます。 |
-| **生成元** | `/gsd-plan-phase`（`gsd-planner` エージェント経由）。プランごとに1ファイル — 例: `03-02-PLAN.md` はフェーズ3、プラン2。 |
-| **参照先** | `/gsd-execute-phase`（エグゼキューターエージェントがプランを読んでタスクを実行）; `gsd-plan-checker`（実行前の品質レビュー）; `gsd-verifier`（実行後の検証のために `must_haves` を読む）。 |
+| **生成元** | `/msd-plan-phase`（`msd-planner` エージェント経由）。プランごとに1ファイル — 例: `03-02-PLAN.md` はフェーズ3、プラン2。 |
+| **参照先** | `/msd-execute-phase`（エグゼキューターエージェントがプランを読んでタスクを実行）; `msd-plan-checker`（実行前の品質レビュー）; `msd-verifier`（実行後の検証のために `must_haves` を読む）。 |
 
 完全なフィールドリファレンスは [PLAN.md スキーマ](plan-md.md) を参照してください。
 
@@ -185,30 +185,30 @@
 |---|---|
 | **用途** | プラン完了後に書き込まれる実行記録。構築された内容、プランからの逸脱、受け入れ基準に対するセルフチェック、フェーズの依存グラフを記録します。 |
 | **生成元** | `execute-phase` エグゼキューターエージェント（各プランの実行終了時に書き込まれます）。 |
-| **参照先** | `/gsd-progress`（フェーズステータス）; `gsd-planner`（後続のプランが以前のプラン出力への真の依存を持つ場合）; `milestone-summary`。 |
+| **参照先** | `/msd-progress`（フェーズステータス）; `msd-planner`（後続のプランが以前のプラン出力への真の依存を持つ場合）; `milestone-summary`。 |
 
 ### `<NN>-VERIFICATION.md`
 
 | | |
 |---|---|
 | **用途** | フェーズゴール検証レポート。実行後に実際のコードベースに対してすべてのプランの `must_haves.truths`、`must_haves.artifacts`、`must_haves.key_links` を確認します。`status: passed | gaps_found | human_needed` を記録します。 |
-| **生成元** | `/gsd-verify-work`（または `/gsd-execute-phase` 内の検証ステップ）。 |
-| **参照先** | `plan-phase` クローズドフェーズゲート（`status: passed` の VERIFICATION.md はフェーズを `Complete` としてマークし、`--force` なしの再プランニングをブロックする）; `/gsd-progress`; 人間によるレビュー。 |
+| **生成元** | `/msd-verify-work`（または `/msd-execute-phase` 内の検証ステップ）。 |
+| **参照先** | `plan-phase` クローズドフェーズゲート（`status: passed` の VERIFICATION.md はフェーズを `Complete` としてマークし、`--force` なしの再プランニングをブロックする）; `/msd-progress`; 人間によるレビュー。 |
 
 ### `<NN>-UAT.md`
 
 | | |
 |---|---|
 | **用途** | 永続的な UAT セッション追跡。ライブ UAT セッション全体を通じて各テストケース、期待される観察可能な動作、結果、開発者のレスポンスを記録します。YAML フロントマター（`status`、`phase`、`source`、タイムスタンプ）を持ちます。 |
-| **生成元** | `/gsd-audit-uat`（インタラクティブな UAT セッション）。 |
-| **参照先** | `/gsd-audit-uat`（以前の UAT セッションの再開）。 |
+| **生成元** | `/msd-audit-uat`（インタラクティブな UAT セッション）。 |
+| **参照先** | `/msd-audit-uat`（以前の UAT セッションの再開）。 |
 
 ### `.continue-here.md`
 
 | | |
 |---|---|
 | **用途** | フェーズの作業が一時停止されたときに書き込まれる人間可読な再開指示。再開エージェントのためのコンテキストを含みます: 重要なアンチパターン、ブロッキング問題、必要な参照、再開するための正確なコマンド。 |
-| **生成元** | `/gsd-pause-work`。 |
+| **生成元** | `/msd-pause-work`。 |
 | **参照先** | フェーズで開始するすべてのワークフロー — `discuss-phase` と `plan-phase` は両方ともエントリ時にこのファイルを確認し、処理を進める前にエージェントが `blocking` アンチパターンへの理解を示すことを要求します。 |
 
 ---

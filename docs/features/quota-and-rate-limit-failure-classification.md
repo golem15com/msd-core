@@ -4,7 +4,7 @@ title: Quota and Rate-Limit Failure Classification
 group: v1.42.1 Features
 ---
 
-**Command:** `/gsd-execute-phase`
+**Command:** `/msd-execute-phase`
 
 **Purpose:** Treat provider quota and rate-limit failures as wait-and-resume conditions, not normal executor failures.
 

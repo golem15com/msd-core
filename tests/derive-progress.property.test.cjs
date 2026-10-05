@@ -3,7 +3,7 @@
 /**
  * Property-based tests for deriveProgressFromRoadmap column-invariance (#2137).
  *
- * Module: gsd-core/bin/lib/phase-lifecycle.cjs
+ * Module: msd-core/bin/lib/phase-lifecycle.cjs
  * Exported: deriveProgressFromRoadmap(roadmapContent)
  *
  * The #2137 fix re-reads the `## Progress` table by HEADER NAME (locate the
@@ -34,7 +34,7 @@ const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fc = require('./helpers/fast-check-setup.cjs');
 
-const { deriveProgressFromRoadmap } = require('../gsd-core/bin/lib/phase-lifecycle.cjs');
+const { deriveProgressFromRoadmap } = require('../msd-core/bin/lib/phase-lifecycle.cjs');
 
 // A header name for an INJECTED (unrelated) column. It must not collide with the
 // reader's column-name lookups: not exactly `phase` / `status` / `completed`

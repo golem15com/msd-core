@@ -33,7 +33,7 @@ accident of who wrote it.
 | `validatePath` / `requireSafePath` | `src/security.cts` | **yes** — `realpathSync`, dangling-symlink discrimination |
 | `isWithinRoot` / `isPathContained` | `src/planning-inspect.cts` | split: `isWithinRoot` is pure-string, the `isPathContained` wrapper realpaths |
 | `ensureInsideConfig` | `src/installer-migrations.cts` | — |
-| `isInsideDir` / `hasSymlinkedAncestor` | `gsd-core/bin/gsd-tools.cjs` | yes, via a separate ancestor check |
+| `isInsideDir` / `hasSymlinkedAncestor` | `msd-core/bin/msd-tools.cjs` | yes, via a separate ancestor check |
 | `isWithinRoot` | `scripts/check-glossary-refs.cjs` | — |
 | `isPathConfined` / `assertDescriptorConfined` | `src/external-descriptor-trust.cts` | **no — deliberately lexical only** |
 | `assertDestWithinConfigHome` | `src/runtime-artifact-install-plan.cts` | the install-time twin of the row above |
@@ -157,7 +157,7 @@ Rejections are loud and USAGE-shaped. Containment never silently normalizes a pa
 
 ### Observable contract — what may not change
 
-The compiled `security.cjs` ships (`files` includes `gsd-core`, and there is no `exports` field),
+The compiled `security.cjs` ships (`files` includes `msd-core`, and there is no `exports` field),
 so a deep `require` is *possible*, but it is undocumented and third-party capabilities interact
 through declarative manifests rather than by importing our modules. The realistic dependent
 population for the JS shape is our own call sites.
@@ -183,7 +183,7 @@ user-visible break, not an internal refactor. Six test files reference `validate
   their own `realpathSync` and it degrades differently by design. Phase 3 decides per call site
   whether it collapses onto `assertWithinRoot` or becomes a thin wrapper — bound by decision 6:
   the containment decision routes through the canonical predicate either way.
-- **Non-TypeScript consumers** (`gsd-core/bin/gsd-tools.cjs`, `scripts/check-glossary-refs.cjs`)
+- **Non-TypeScript consumers** (`msd-core/bin/msd-tools.cjs`, `scripts/check-glossary-refs.cjs`)
   reach the predicate through the compiled module; where that is not viable for a given consumer,
   Phase 3 records why rather than leaving a copy in place.
 - **The `configHome` family** — `isPathConfined` / `assertDescriptorConfined`

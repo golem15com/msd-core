@@ -26,7 +26,7 @@ the true answer is "nobody looked." Now it says which one happened.
 |---|---|---|---|
 | `scope_unavailable` | The seal-time gate found no phase scope at all | No plan body (`.planning/phases/<N>/*-PLAN.md`) *and* no ROADMAP section for the phase | Add the plan or roadmap section, or write a reasoned `No external API integration: <reason>` declaration to `COVERAGE.md` |
 | `phase_unresolved` | The `assumption-delta scan` query could not resolve a phase section to scan | No `ROADMAP.md`, an unknown phase number, or a phase section with no body | If you expected a real scan, fix the phase reference or roadmap section; otherwise no action — the checkpoint correctly stays silent |
-| `probe_unavailable` | The detector process itself produced no output | The probe crashed, was not found, or its stdout was empty for a reason unrelated to input content | Check that `gsd-core/bin/lib/api-coverage.cjs` or `gsd-core/bin/lib/assumption-delta.cjs` runs standalone; re-run the checkpoint once the probe itself is healthy |
+| `probe_unavailable` | The detector process itself produced no output | The probe crashed, was not found, or its stdout was empty for a reason unrelated to input content | Check that `msd-core/bin/lib/api-coverage.cjs` or `msd-core/bin/lib/assumption-delta.cjs` runs standalone; re-run the checkpoint once the probe itself is healthy |
 | `no_input` | The detector ran but stdin was empty or whitespace-only | The phase scope resolved to nothing (empty plan body and empty roadmap section) | Same as `scope_unavailable` — give the detector something to read |
 | `stdin_error` | The detector could not read stdin at all | A pipe/read failure upstream of the detector, not an empty-input case | Re-run; if it recurs, the caller constructing `$SCOPE` is the thing to fix, not the detector |
 
@@ -35,7 +35,7 @@ the true answer is "nobody looked." Now it says which one happened.
 1. Confirm the reason directly:
 
    ```bash
-   gsd_run check api-coverage.verify-pre <phase> --raw
+   msd_run check api-coverage.verify-pre <phase> --raw
    ```
 
    Look for `"scope_unavailable": true` in the output. That confirms this is
@@ -45,7 +45,7 @@ the true answer is "nobody looked." Now it says which one happened.
 
    ```bash
    ls .planning/phases/<N>/*-PLAN.md 2>/dev/null
-   gsd_run query roadmap.get-phase <phase>
+   msd_run query roadmap.get-phase <phase>
    ```
 
    If both come back empty, the gate is correct — there is genuinely nothing
@@ -64,12 +64,12 @@ the true answer is "nobody looked." Now it says which one happened.
 
      This is the same reasoned overrule the gate already accepts when a
      detector *does* find (or falsely flags) a signal — see
-     [`gsd-core/references/api-coverage.md`](../../gsd-core/references/api-coverage.md#declaring-no-external-api-integration-2365).
+     [`msd-core/references/api-coverage.md`](../../msd-core/references/api-coverage.md#declaring-no-external-api-integration-2365).
 
 4. Re-run the gate to confirm it clears:
 
    ```bash
-   gsd_run check api-coverage.verify-pre <phase> --raw
+   msd_run check api-coverage.verify-pre <phase> --raw
    ```
 
 **Turning the gate off does not answer the question.** Setting
@@ -111,6 +111,6 @@ is a request for more scope, not a clean bill of health.
 
 ## Related
 
-- [`gsd-core/references/api-coverage.md`](../../gsd-core/references/api-coverage.md) — the full API-coverage gate reference, including the seal-time outcome table
+- [`msd-core/references/api-coverage.md`](../../msd-core/references/api-coverage.md) — the full API-coverage gate reference, including the seal-time outcome table
 - [Resolve unreachable-guard findings](resolve-unreachable-guard-findings.md) — the same "nothing to report vs. could not look" distinction, one layer down
 - [Consume the planning snapshot](consume-the-planning-snapshot.md) — the `scope` field's version of this same rule

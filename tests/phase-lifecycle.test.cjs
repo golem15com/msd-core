@@ -3,7 +3,7 @@
 /**
  * Behavioral tests for phase-lifecycle.cjs
  *
- * Module: gsd-core/bin/lib/phase-lifecycle.cjs
+ * Module: msd-core/bin/lib/phase-lifecycle.cjs
  * Exports: deriveProgressFromRoadmap, clampPercent, progressBarFilledCells, renderProgressBar
  *
  * ADR-2143 (epic #2143) migrated deriveProgressFromRoadmap from position-based
@@ -26,7 +26,7 @@ const {
   clampPercent,
   progressBarFilledCells,
   renderProgressBar,
-} = require('../gsd-core/bin/lib/phase-lifecycle.cjs');
+} = require('../msd-core/bin/lib/phase-lifecycle.cjs');
 const fc = require('./helpers/fast-check-setup.cjs');
 
 describe('deriveProgressFromRoadmap', () => {

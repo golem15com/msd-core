@@ -25,8 +25,8 @@ const { renderGithubReleaseNotes } = require('./github-release-notes.cjs');
 const {
   compareSemverCore,
   isStableTripletSemver,
-} = require('../../gsd-core/bin/lib/semver-compare.cjs');
-const { packageName, repoSlug: defaultRepoSlug } = require('../../gsd-core/bin/lib/package-identity.cjs');
+} = require('../../msd-core/bin/lib/semver-compare.cjs');
+const { packageName, repoSlug: defaultRepoSlug } = require('../../msd-core/bin/lib/package-identity.cjs');
 
 function parseArgs(argv) {
   const opts = {
@@ -324,7 +324,7 @@ function resolveChangelogPath(opts) {
  *   1  — I/O error or missing required flags.
  *
  * Fix for #3496: provides a deterministic range-aware helper so the
- * `/gsd-update` show_changes_and_confirm step no longer relies on
+ * `/msd-update` show_changes_and_confirm step no longer relies on
  * vague/manual extraction that can silently skip intermediate versions.
  */
 function cmdExtract(opts) {

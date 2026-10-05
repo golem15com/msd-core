@@ -21,7 +21,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const SHIP_MD = path.join(__dirname, '..', 'gsd-core', 'workflows', 'ship.md');
+const SHIP_MD = path.join(__dirname, '..', 'msd-core', 'workflows', 'ship.md');
 
 function extractStep(name) {
   const content = fs.readFileSync(SHIP_MD, 'utf8');

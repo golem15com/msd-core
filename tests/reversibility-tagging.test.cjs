@@ -12,21 +12,21 @@ const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { runGsdTools, createTempProject, cleanup } = require('./helpers.cjs');
-const { escapeRegex } = require('../gsd-core/bin/lib/pattern.cjs');
-const { scanFencedBlocks, collectSection } = require('../gsd-core/bin/lib/markdown-sectionizer.cjs');
+const { runMsdTools, createTempProject, cleanup } = require('./helpers.cjs');
+const { escapeRegex } = require('../msd-core/bin/lib/pattern.cjs');
+const { scanFencedBlocks, collectSection } = require('../msd-core/bin/lib/markdown-sectionizer.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
-const PLANNER = path.join(ROOT, 'agents', 'gsd-planner.md');
+const PLANNER = path.join(ROOT, 'agents', 'msd-planner.md');
 const PLAN_MD_DOC = path.join(ROOT, 'docs', 'reference', 'plan-md.md');
-const REVERSIBILITY_REF = path.join(ROOT, 'gsd-core', 'references', 'planner-reversibility.md');
-const ANTIPATTERNS_REF = path.join(ROOT, 'gsd-core', 'references', 'planner-antipatterns.md');
-const THINKING_MODELS = path.join(ROOT, 'gsd-core', 'references', 'thinking-models-planning.md');
-const PLAN_PHASE_WORKFLOW = path.join(ROOT, 'gsd-core', 'workflows', 'plan-phase.md');
-const PLAN_PHASE_CMD = path.join(ROOT, 'commands', 'gsd', 'plan-phase.md');
-const HELP_FULL = path.join(ROOT, 'gsd-core', 'workflows', 'help', 'modes', 'full.md');
+const REVERSIBILITY_REF = path.join(ROOT, 'msd-core', 'references', 'planner-reversibility.md');
+const ANTIPATTERNS_REF = path.join(ROOT, 'msd-core', 'references', 'planner-antipatterns.md');
+const THINKING_MODELS = path.join(ROOT, 'msd-core', 'references', 'thinking-models-planning.md');
+const PLAN_PHASE_WORKFLOW = path.join(ROOT, 'msd-core', 'workflows', 'plan-phase.md');
+const PLAN_PHASE_CMD = path.join(ROOT, 'commands', 'msd', 'plan-phase.md');
+const HELP_FULL = path.join(ROOT, 'msd-core', 'workflows', 'help', 'modes', 'full.md');
 const DISCUSS_CONTEXT_TEMPLATE = path.join(
-  ROOT, 'gsd-core', 'workflows', 'discuss-phase', 'templates', 'context.md',
+  ROOT, 'msd-core', 'workflows', 'discuss-phase', 'templates', 'context.md',
 );
 
 /** The canonical three-level taxonomy. Single source of truth for this suite. */
@@ -111,11 +111,11 @@ describe('#1951 discuss-phase: decisions carry a reversibility rating', () => {
 
 // ─── Acceptance #2 + #3: planner checkpoint-insertion rules ─────────────────
 
-describe('#1951 gsd-planner: one-way inserts a checkpoint, reversible does not', () => {
+describe('#1951 msd-planner: one-way inserts a checkpoint, reversible does not', () => {
   test('planner @-references the reversibility reference file', () => {
     assert.ok(
       read(PLANNER).includes('planner-reversibility.md'),
-      'gsd-planner.md must @-reference planner-reversibility.md (progressive disclosure)',
+      'msd-planner.md must @-reference planner-reversibility.md (progressive disclosure)',
     );
   });
 
@@ -123,7 +123,7 @@ describe('#1951 gsd-planner: one-way inserts a checkpoint, reversible does not',
     const planner = read(PLANNER);
     assert.ok(
       planner.length < LARGE_CAP,
-      `gsd-planner.md is ${planner.length} chars, must be < ${LARGE_CAP} (LF-normalized). `
+      `msd-planner.md is ${planner.length} chars, must be < ${LARGE_CAP} (LF-normalized). `
       + 'Crossing the cap means EXTRACT to a reference file, not bump.',
     );
   });
@@ -133,7 +133,7 @@ describe('#1951 gsd-planner: one-way inserts a checkpoint, reversible does not',
     assert.match(
       planner,
       /one-way[^\n]*checkpoint:decision|checkpoint:decision[^\n]*one-way/,
-      'gsd-planner.md must state that a one-way rating inserts a checkpoint:decision',
+      'msd-planner.md must state that a one-way rating inserts a checkpoint:decision',
     );
   });
 
@@ -251,7 +251,7 @@ describe('#1951 --no-reversibility-gates override', () => {
     const argHint = (md.match(/^argument-hint:.*$/m) || [''])[0];
     assert.ok(
       argHint.includes('--no-reversibility-gates'),
-      'commands/gsd/plan-phase.md argument-hint must list --no-reversibility-gates',
+      'commands/msd/plan-phase.md argument-hint must list --no-reversibility-gates',
     );
   });
 
@@ -259,7 +259,7 @@ describe('#1951 --no-reversibility-gates override', () => {
     assert.match(
       read(PLAN_PHASE_CMD),
       /- `--no-reversibility-gates` —/,
-      'commands/gsd/plan-phase.md must document --no-reversibility-gates in its flag list',
+      'commands/msd/plan-phase.md must document --no-reversibility-gates in its flag list',
     );
   });
 
@@ -360,7 +360,7 @@ function verifyPlan(tmpDir, content) {
   const rel = path.join('.planning', 'phases', '01-test', '01-01-PLAN.md');
   fs.mkdirSync(path.join(tmpDir, '.planning', 'phases', '01-test'), { recursive: true });
   fs.writeFileSync(path.join(tmpDir, rel), content);
-  const result = runGsdTools(`verify plan-structure ${rel}`, tmpDir);
+  const result = runMsdTools(`verify plan-structure ${rel}`, tmpDir);
   assert.ok(result.success, `verify plan-structure failed to run: ${result.error}`);
   return JSON.parse(result.output);
 }
@@ -413,7 +413,7 @@ describe('#1951 cmdVerifyPlanStructure accepts <reversibility> (additive)', () =
 // so. It warns rather than errors: <reversibility> stays additive and the plan
 // stays valid.
 
-// Each verifyPlan() spawns gsd-tools, which is the dominant cost of this file
+// Each verifyPlan() spawns msd-tools, which is the dominant cost of this file
 // (measured 5.6s, the 18x-under-median entry that motivated adding it to
 // tests/test-timings.json). Assertions are grouped per distinct plan shape so
 // the suite spawns once per shape rather than once per assertion.
@@ -449,14 +449,14 @@ describe('#1951 ungated one-way rating is flagged', () => {
   // /reversibilit/ warning at all. The gate warning's text contains both
   // "reversibility" and "one-way", so that assertion strictly subsumes a
   // separate never-flagged-as-ungated check — which would only re-spawn
-  // gsd-tools twice to prove the same thing.
+  // msd-tools twice to prove the same thing.
 });
 
 // ─── Parity: one taxonomy, not two ──────────────────────────────────────────
 //
 // DEFECT.GENERATIVE-FIX-DIVERGENCE. thinking-models-planning.md #4 shipped a
 // BINARY REVERSIBLE/IRREVERSIBLE classification before this feature existed.
-// Two overlapping taxonomies in files both loaded by gsd-planner is the exact
+// Two overlapping taxonomies in files both loaded by msd-planner is the exact
 // divergence class this guard exists to prevent.
 
 describe('#1951 taxonomy parity: a single three-level vocabulary', () => {
@@ -560,7 +560,7 @@ describe('#1951 rationale is treated as untrusted data', () => {
 // ─── No content loss from the planner extraction ────────────────────────────
 //
 // Making room under the agent cap relocated the checkpoint DO/DON'T guidance
-// into planner-antipatterns.md (already @-referenced by gsd-planner.md, so the
+// into planner-antipatterns.md (already @-referenced by msd-planner.md, so the
 // planner still loads it). Guard that the relocation preserved the guidance
 // rather than dropping it.
 
@@ -579,10 +579,10 @@ describe('#1951 planner checkpoint guidance survived the extraction', () => {
     }
   });
 
-  test('gsd-planner.md still reaches that guidance via its @-reference', () => {
+  test('msd-planner.md still reaches that guidance via its @-reference', () => {
     assert.ok(
       read(PLANNER).includes('planner-antipatterns.md'),
-      'gsd-planner.md must keep the @-reference that loads the relocated guidance',
+      'msd-planner.md must keep the @-reference that loads the relocated guidance',
     );
   });
 });

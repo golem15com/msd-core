@@ -1,4 +1,4 @@
-name = "gsd-analyst"
+name = "msd-analyst"
 description = "Summarizes structured data for the sprint report"
 model_verbosity = "low"
 developer_instructions = '''

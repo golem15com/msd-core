@@ -13,11 +13,11 @@
  * back `undefined`. This leaf has NO runtime dependency on anything in that
  * cycle, so both sides can depend on it directly.
  *
- * Design: .gsd/phase/refactor-3309-health-diagnostic-rule-table/40-design.md
- * Test matrix: .gsd/phase/refactor-3309-health-diagnostic-rule-table/50-test-matrix.md
+ * Design: .msd/phase/refactor-3309-health-diagnostic-rule-table/40-design.md
+ * Test matrix: .msd/phase/refactor-3309-health-diagnostic-rule-table/50-test-matrix.md
  *
  * ADR-457 build-at-publish: source in src/health-diagnostic-types.cts,
- * compiled to gsd-core/bin/lib/health-diagnostic-types.cjs (gitignored).
+ * compiled to msd-core/bin/lib/health-diagnostic-types.cjs (gitignored).
  */
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports -- type-only; erased at compile time, no runtime require emitted
@@ -79,7 +79,7 @@ interface Rule {
   severity: Severity;
   /**
    * Short, static, human-readable summary of what this rule checks — the
-   * source of `gsd-core/workflows/health.md`'s generated `<error_codes>`
+   * source of `msd-core/workflows/health.md`'s generated `<error_codes>`
    * table (`scripts/gen-health-docs.cjs`). Deliberately distinct from a
    * fired `Diagnostic`'s `message`, which is dynamic/per-instance (e.g.
    * W001's message names the specific PROJECT.md section that is missing);

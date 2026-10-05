@@ -1,6 +1,6 @@
 /**
  * Manifest-backed phases subcommand router.
- * Keeps gsd-tools.cjs thin while preserving current CJS semantics.
+ * Keeps msd-tools.cjs thin while preserving current CJS semantics.
  *
  * Unsupported in this router (treated as unknown):
  * - archive: `phases archive` is excluded (#2684) — it is an internal

@@ -7,7 +7,7 @@ const { ExitError, runMain } = require('./lib/cli-exit.cjs');
 const { FAMILIES, ALIAS_TABLE } = require('./lib/alias-drift-families.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
-const aliasesPath = path.join(ROOT, 'gsd-core', 'bin', 'lib', `${ALIAS_TABLE}.cjs`);
+const aliasesPath = path.join(ROOT, 'msd-core', 'bin', 'lib', `${ALIAS_TABLE}.cjs`);
 
 function fail(message) {
   process.stderr.write(`${message}\n`);
@@ -40,7 +40,7 @@ function main() {
   const families = FAMILIES.map((family) => ({
     commandAliases: family.commandAliases,
     subcommands: family.subcommands,
-    routerPath: path.join(ROOT, 'gsd-core', 'bin', 'lib', `${family.router}.cjs`),
+    routerPath: path.join(ROOT, 'msd-core', 'bin', 'lib', `${family.router}.cjs`),
   }));
 
   for (const family of families) {

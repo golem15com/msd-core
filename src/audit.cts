@@ -3,8 +3,8 @@
  *
  * Scans all .planning/ artifact categories for items with open/unresolved state.
  * Returns structured JSON for workflow consumption.
- * Called by: gsd-tools.cjs audit-open
- * Used by: /gsd:complete-milestone pre-close gate
+ * Called by: msd-tools.cjs audit-open
+ * Used by: /msd:complete-milestone pre-close gate
  *
  * ADR-457 build-at-publish: the hand-written bin/lib/audit.cjs collapsed
  * to a TypeScript source of truth. Behaviour is preserved byte-for-behaviour
@@ -205,7 +205,7 @@ interface AuditResult {
   };
 }
 
-// The SCOPE BOUNDARY convention's filename (`agents/gsd-executor.md`), shared
+// The SCOPE BOUNDARY convention's filename (`agents/msd-executor.md`), shared
 // verbatim with the #2287 phase-boundary reader in `uat.cts`.
 const DEFERRED_ITEMS_FILENAME = 'deferred-items.md';
 
@@ -1234,9 +1234,9 @@ function scanContextQuestions(planDir: string, cwd: string): ScanOutcome<Context
  * across both .planning/phases (active) and .planning/milestones/vX.Y-phases
  * (archived).
  *
- * The SCOPE BOUNDARY convention (`agents/gsd-executor.md`) has a phase agent
+ * The SCOPE BOUNDARY convention (`agents/msd-executor.md`) has a phase agent
  * log an out-of-scope discovery here rather than fix it. #2287 made that file
- * readable at the PHASE boundary (`/gsd-progress` check 7, `audit-uat`); this
+ * readable at the PHASE boundary (`/msd-progress` check 7, `audit-uat`); this
  * scanner closes the remaining reader gap one boundary up, so an entry still
  * unresolved at MILESTONE close surfaces in the pre-close audit alongside the
  * other eight categories and the existing `[R]/[A]/[C]` prompt applies to it.

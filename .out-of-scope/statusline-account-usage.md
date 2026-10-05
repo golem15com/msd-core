@@ -1,6 +1,6 @@
 # Statusline Account / Usage Segment (credential-reading, external API)
 
-GSD's statusline does not read credentials or call external network APIs to
+MSD's statusline does not read credentials or call external network APIs to
 display account-level resource state (5-hour / 7-day rate-limit utilization,
 usage windows, plan quotas).
 
@@ -9,7 +9,7 @@ usage windows, plan quotas).
 The statusline draws its data boundary at **local, read-only** sources — see
 [`docs/adr/2164-statusline-scope-boundary.md`](../docs/adr/2164-statusline-scope-boundary.md).
 It refines the stdin payload Claude Code already sends (model, context meter,
-GSD-state) and may add a new *local* source (e.g. `git`), but it does not:
+MSD-state) and may add a new *local* source (e.g. `git`), but it does not:
 
 - read Claude Code's OAuth credentials (`.credentials.json`, or the macOS login
   Keychain via `security`), or
@@ -27,10 +27,10 @@ Reasons:
 - **Scope.** Surfacing account/rate-limit state is a platform (Claude Code)
   concern. This matches the prior in
   [`temporal-context.md`](./temporal-context.md): *"Statusline / TUI re-entry is
-  platform-level, not GSD-level."*
+  platform-level, not MSD-level."*
 
 **Revisit if** a documented, first-party usage API — or a platform-provided
-value delivered to the hook without GSD reading credentials — becomes
+value delivered to the hook without MSD reading credentials — becomes
 available. That would move usage display out of the excluded tier.
 
 ## Prior requests

@@ -5,7 +5,7 @@
  *
  * RuleTester unit tests for the `local/no-unbounded-spawn` ESLint rule
  * (eslint-rules/no-unbounded-spawn.cjs). Covers matrix sections A, B, C, D of
- * .gsd/phase/chore-3143-no-unbounded-spawn-guard/50-test-matrix.md.
+ * .msd/phase/chore-3143-no-unbounded-spawn-guard/50-test-matrix.md.
  *
  * All spawn/exec call shapes below are TEST DATA (fixture code strings
  * handed to RuleTester) — none of them are real invocations, and they never
@@ -209,7 +209,7 @@ describe('no-unbounded-spawn: A — detection', () => {
 
 // ─── ceiling escape (allow-spawn-timeout-ceiling) — #3145 matrix section A ──
 //
-// Rows A1-A13 of .gsd/phase/chore-3145-bound-installer-runtime/50-test-matrix.md.
+// Rows A1-A13 of .msd/phase/chore-3145-bound-installer-runtime/50-test-matrix.md.
 // (Distinct from the "A — detection" section above, which is #3143's matrix.)
 
 describe('no-unbounded-spawn: ceiling escape (allow-spawn-timeout-ceiling)', () => {

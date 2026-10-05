@@ -2,7 +2,7 @@
  * UI-consideration-probe adapter unit tests (#1867).
  *
  * Asserts the LOCKED export surface of the THIRD probe-core adapter against the
- * BUILT artifact (`gsd-core/bin/lib/ui-consideration-probe.cjs`), which
+ * BUILT artifact (`msd-core/bin/lib/ui-consideration-probe.cjs`), which
  * `npm run build:lib` (run by pretest) emits from `src/ui-consideration-probe.cts`.
  *
  * The adapter mirrors `edge-probe` on the UI element/state axis: a closed 8-id
@@ -15,7 +15,7 @@
  * typed return of the built module, never on stdout or file-content substrings.
  */
 'use strict';
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
@@ -26,11 +26,11 @@ const { PROBE_TIMEOUT_MS } = require('./helpers/timeouts.cjs');
 const { throwIfFailed } = require('./helpers/git-fixture.cjs');
 const { cleanup, createTempDir } = require('./helpers.cjs');
 
-const BUILT_SCRIPT = path.join(__dirname, '..', 'gsd-core', 'bin', 'lib', 'ui-consideration-probe.cjs');
+const BUILT_SCRIPT = path.join(__dirname, '..', 'msd-core', 'bin', 'lib', 'ui-consideration-probe.cjs');
 const uc = require(BUILT_SCRIPT);
 // The LIFT-01 primitives are probe-core's (there is no adapter-owned lift function — the lift is
 // plan-phase workflow prose); LIFT-01 correctness is proven at the shared primitive level here.
-const core = require(path.join(__dirname, '..', 'gsd-core', 'bin', 'lib', 'probe-core.cjs'));
+const core = require(path.join(__dirname, '..', 'msd-core', 'bin', 'lib', 'probe-core.cjs'));
 
 const TAXONOMY_IDS = ['empty', 'loading', 'error', 'populated', 'partial', 'overflow', 'zero-one-many', 'long-text'];
 

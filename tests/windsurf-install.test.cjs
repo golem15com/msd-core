@@ -1,11 +1,11 @@
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 const { describe, test, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const os = require('os');
 const path = require('path');
 
-const { getGlobalConfigDir } = require('../gsd-core/bin/lib/runtime-homes.cjs');
+const { getGlobalConfigDir } = require('../msd-core/bin/lib/runtime-homes.cjs');
 
 describe('getGlobalConfigDir (Windsurf)', () => {
   let originalWindsurfConfigDir;

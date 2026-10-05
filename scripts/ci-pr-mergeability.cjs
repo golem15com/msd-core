@@ -136,7 +136,7 @@ function usage() {
     '  PR_NUMBER            the pull request number',
     '  GITHUB_OUTPUT        path to append verdict=/mergeable= step outputs to',
     '  GITHUB_STEP_SUMMARY  path to append a human-readable summary to',
-    '  GSD_PR_MERGEABILITY_BASE_DELAY_MS  optional numeric override of the base backoff, for tests',
+    '  MSD_PR_MERGEABILITY_BASE_DELAY_MS  optional numeric override of the base backoff, for tests',
   ].join('\n');
 }
 
@@ -187,7 +187,7 @@ async function main(argv = process.argv.slice(2)) {
   const prNumberRaw = process.env.PR_NUMBER;
   const prNumber = Number.parseInt(prNumberRaw, 10);
 
-  const overrideDelay = Number(process.env.GSD_PR_MERGEABILITY_BASE_DELAY_MS);
+  const overrideDelay = Number(process.env.MSD_PR_MERGEABILITY_BASE_DELAY_MS);
   const baseDelayMs = Number.isFinite(overrideDelay) && overrideDelay >= 0 ? overrideDelay : BASE_DELAY_MS;
 
   const fetchPr = async (number) => {
@@ -195,7 +195,7 @@ async function main(argv = process.argv.slice(2)) {
     const headers = {
       accept: 'application/vnd.github+json',
       'x-github-api-version': '2022-11-28',
-      'user-agent': 'gsd-core-ci-pr-mergeability',
+      'user-agent': 'msd-core-ci-pr-mergeability',
     };
     if (token) headers.authorization = `Bearer ${token}`;
     const response = await fetch(url, { headers, signal: AbortSignal.timeout(10000) });

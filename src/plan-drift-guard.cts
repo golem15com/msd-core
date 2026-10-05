@@ -7,7 +7,7 @@
  * Design constraints:
  *   - Pure module: no I/O, no require() calls, no side effects.
  *   - All inputs are validated; unknown values throw a TypeError.
- *   - Consumed by the `gsd-tools drift-guard` CLI seam and by tests.
+ *   - Consumed by the `msd-tools drift-guard` CLI seam and by tests.
  *
  * Authority ladder (rung values determine MISSING severity):
  *   grep=0  intel=1  treesitter=2  lsp=3  scip=4
@@ -164,8 +164,8 @@ export interface PhaseStatusResult {
 /**
  * Frozen map from lowercased phase-status text to a shared ordinal rank,
  * covering the union of the STATE.md "Current Position" vocabulary
- * (gsd-core/templates/state.md) and the FULL ROADMAP.md "## Progress" table
- * Status column vocabulary declared by gsd-core/templates/roadmap.md:133 —
+ * (msd-core/templates/state.md) and the FULL ROADMAP.md "## Progress" table
+ * Status column vocabulary declared by msd-core/templates/roadmap.md:133 —
  * `Not started | In progress | Complete | Deferred`.
  *
  * The two vocabularies overlap on 'in progress', which is rank 1 in both —
@@ -234,7 +234,7 @@ function resolvePhaseStatusRank(value: string | null | undefined): number | null
  * mere lag. This is the issue's canonical example: complete in STATE.md but
  * in progress in ROADMAP.md.
  *
- * 'Deferred' is a second declared-intent rank-0 status (gsd-core/templates/
+ * 'Deferred' is a second declared-intent rank-0 status (msd-core/templates/
  * roadmap.md:133's full vocabulary: `Not started | In progress | Complete |
  * Deferred`) that is NOT ordinary lag from rank 0: it is an explicit
  * decision to STOP work, not merely "hasn't started yet". If exactly one

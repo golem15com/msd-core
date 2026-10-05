@@ -4,30 +4,30 @@
  *
  * Single source of truth for the concrete-skill → namespace-router map and the
  * nested SKILL.md path layout. The map is DERIVED at require-time by parsing
- * each commands/gsd/ns-*.md router's `requires:` frontmatter list with the
+ * each commands/msd/ns-*.md router's `requires:` frontmatter list with the
  * production parser (install-profiles.parseRequires) — never hand-maintained.
  */
 
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { parseRequires } = require('../../gsd-core/bin/lib/install-profiles.cjs');
+const { parseRequires } = require('../../msd-core/bin/lib/install-profiles.cjs');
 
-const COMMANDS_GSD = path.join(__dirname, '..', '..', 'commands', 'gsd');
+const COMMANDS_MSD = path.join(__dirname, '..', '..', 'commands', 'msd');
 
 // Router stems (ns-*.md basenames), discovered from disk and sorted.
 const ROUTER_STEMS = fs
-  .readdirSync(COMMANDS_GSD)
+  .readdirSync(COMMANDS_MSD)
   .filter((f) => f.startsWith('ns-') && f.endsWith('.md'))
   .map((f) => f.replace(/\.md$/, ''))
   .sort();
 
 /**
- * Read a router's `requires:` child list from commands/gsd/<routerStem>.md
+ * Read a router's `requires:` child list from commands/msd/<routerStem>.md
  * using the production frontmatter parser.
  */
 function routerChildren(routerStem) {
-  const srcFile = path.join(COMMANDS_GSD, `${routerStem}.md`);
+  const srcFile = path.join(COMMANDS_MSD, `${routerStem}.md`);
   return parseRequires(fs.readFileSync(srcFile, 'utf8'));
 }
 
@@ -47,8 +47,8 @@ for (const routerStem of ROUTER_STEMS) {
 /**
  * Nested SKILL.md path for a concrete skill stem:
  *   <skillsRoot>/<prefix><router>/skills/<stem>/SKILL.md
- * prefix is '' for runtimes that nest under a skills/gsd parent dir (hermes),
- * or 'gsd-' for flat-prefixed runtimes (claude, cline, qwen, …).
+ * prefix is '' for runtimes that nest under a skills/msd parent dir (hermes),
+ * or 'msd-' for flat-prefixed runtimes (claude, cline, qwen, …).
  */
 function nestedSkillPath(skillsRoot, prefix, stem) {
   const router = CHILD_ROUTER[stem];
@@ -57,7 +57,7 @@ function nestedSkillPath(skillsRoot, prefix, stem) {
 }
 
 module.exports = {
-  COMMANDS_GSD,
+  COMMANDS_MSD,
   ROUTER_STEMS,
   CHILD_ROUTER,
   routerChildren,

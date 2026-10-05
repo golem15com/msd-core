@@ -10,4 +10,4 @@ group: v1.34.0 Features
 
 **Requirements:**
 - REQ-ADAPTIVE-01: `adaptive` preset MUST assign model tiers based on agent role (planner → quality tier, executor → balanced tier, etc.)
-- REQ-ADAPTIVE-02: `adaptive` MUST be selectable via `/gsd-config --profile adaptive`
+- REQ-ADAPTIVE-02: `adaptive` MUST be selectable via `/msd-config --profile adaptive`

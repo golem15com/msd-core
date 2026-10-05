@@ -134,7 +134,7 @@ test('release.yml rc/finalize unit-suite lanes are sharded and complete (#4335)'
       );
       assert.ok(
         reports,
-        `\`${lane.gateJob}\` never runs the coverage report+gate script — the gsd-core/bin/lib `
+        `\`${lane.gateJob}\` never runs the coverage report+gate script — the msd-core/bin/lib `
         + 'coverage floor would be gone',
       );
     });

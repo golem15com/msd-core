@@ -7,8 +7,8 @@
  * parallel surfaces:
  *   (A) the Node surface — `getProjectInstructionFile` in runtime-name-policy.cjs,
  *       consumed by profile-output.cjs (the generate-claude-md handler).
- *   (B) the bash surface — `gsd-tools query project-instruction-file --runtime <r>`,
- *       consumed by gsd-core/workflows/new-project.md to set $INSTRUCTION_FILE.
+ *   (B) the bash surface — `msd-tools query project-instruction-file --runtime <r>`,
+ *       consumed by msd-core/workflows/new-project.md to set $INSTRUCTION_FILE.
  *
  * Per DEFECT.GENERATIVE-FIX, any shared mapping between two surfaces MUST
  * carry a parity assertion that fails when they diverge. This test is that
@@ -32,15 +32,15 @@ const { PROBE_TIMEOUT_MS } = require('./helpers/timeouts.cjs');
 const ROOT = path.join(__dirname, '..');
 const RUNTIME_NAME_POLICY_PATH = path.join(
   ROOT,
-  'gsd-core',
+  'msd-core',
   'bin',
   'lib',
   'runtime-name-policy.cjs',
 );
-const GSD_TOOLS_PATH = path.join(ROOT, 'gsd-core', 'bin', 'gsd-tools.cjs');
+const MSD_TOOLS_PATH = path.join(ROOT, 'msd-core', 'bin', 'msd-tools.cjs');
 const NEW_PROJECT_WORKFLOW_PATH = path.join(
   ROOT,
-  'gsd-core',
+  'msd-core',
   'workflows',
   'new-project.md',
 );
@@ -66,7 +66,7 @@ const RUNTIMES = [
 
 function queryInstructionFile(runtime) {
   const args = [
-    GSD_TOOLS_PATH,
+    MSD_TOOLS_PATH,
     'query',
     'project-instruction-file',
     '--runtime',
@@ -74,14 +74,14 @@ function queryInstructionFile(runtime) {
   ];
   const r = runNode(args, {
     cwd: ROOT,
-    env: { ...process.env, GSD_RUNTIME: '' },
+    env: { ...process.env, MSD_RUNTIME: '' },
     timeoutMs: PROBE_TIMEOUT_MS,
   });
   throwIfFailed(r, `node ${args.join(' ')}`);
   return r.stdout.trim();
 }
 
-describe('bug #1529: getProjectInstructionFile ↔ gsd-tools query parity', () => {
+describe('bug #1529: getProjectInstructionFile ↔ msd-tools query parity', () => {
   for (const runtime of RUNTIMES) {
     const label = runtime === '' ? '<empty>' : runtime;
     test(`Node function and CLI query agree for runtime=${label}`, () => {
@@ -90,7 +90,7 @@ describe('bug #1529: getProjectInstructionFile ↔ gsd-tools query parity', () =
       assert.strictEqual(
         fromQuery,
         fromFunction,
-        `gsd-tools query project-instruction-file --runtime ${label} returned "${fromQuery}" but getProjectInstructionFile() returned "${fromFunction}"; the two surfaces drifted.`,
+        `msd-tools query project-instruction-file --runtime ${label} returned "${fromQuery}" but getProjectInstructionFile() returned "${fromFunction}"; the two surfaces drifted.`,
       );
     });
   }
@@ -106,15 +106,15 @@ describe('bug #1529: getProjectInstructionFile ↔ gsd-tools query parity', () =
       'getProjectInstructionFile("gemini") must refuse, not silently agree with the CLI on AGENTS.md',
     );
 
-    const args = [GSD_TOOLS_PATH, 'query', 'project-instruction-file', '--runtime', 'gemini'];
+    const args = [MSD_TOOLS_PATH, 'query', 'project-instruction-file', '--runtime', 'gemini'];
     const r = runNode(args, {
       cwd: ROOT,
-      env: { ...process.env, GSD_RUNTIME: '' },
+      env: { ...process.env, MSD_RUNTIME: '' },
       timeoutMs: PROBE_TIMEOUT_MS,
     });
     assert.notStrictEqual(
       r.exitCode, 0,
-      'gsd-tools query project-instruction-file --runtime gemini must exit non-zero, not silently print AGENTS.md',
+      'msd-tools query project-instruction-file --runtime gemini must exit non-zero, not silently print AGENTS.md',
     );
     // The CLI must emit the same clean single-line error routeSkillsRoot emits
     // for an unknown runtime — never a raw stack trace.
@@ -136,15 +136,15 @@ describe('bug #1529: getProjectInstructionFile ↔ gsd-tools query parity', () =
 describe('bug #1529: new-project.md workflow uses the shared policy query', () => {
   // allow-test-rule: structural-regression-guard (#1529)
   // the workflow's bash block MUST invoke the
-  // shared `gsd_run query project-instruction-file` query rather than a hardcoded
+  // shared `msd_run query project-instruction-file` query rather than a hardcoded
   // codex-only `if/else` branch; there is no typed IR for "this bash block calls a
-  // specific gsd-tools query instead of a hardcoded mapping".
+  // specific msd-tools query instead of a hardcoded mapping".
   const workflow = fs.readFileSync(NEW_PROJECT_WORKFLOW_PATH, 'utf8');
 
   test('workflow derives INSTRUCTION_FILE from the shared query', () => {
     assert.ok(
-      /INSTRUCTION_FILE=\$\(gsd_run query project-instruction-file --runtime "\$RUNTIME"\)/.test(workflow),
-      'new-project.md must derive INSTRUCTION_FILE via `gsd_run query project-instruction-file --runtime "$RUNTIME"` (the shared policy adapter)',
+      /INSTRUCTION_FILE=\$\(msd_run query project-instruction-file --runtime "\$RUNTIME"\)/.test(workflow),
+      'new-project.md must derive INSTRUCTION_FILE via `msd_run query project-instruction-file --runtime "$RUNTIME"` (the shared policy adapter)',
     );
   });
 

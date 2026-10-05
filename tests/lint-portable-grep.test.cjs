@@ -2,7 +2,7 @@
 
 /**
  * Tests for scripts/lint-portable-grep.cjs — the ratchet that bans GNU-only
- * `grep -P`/`--perl-regexp` in gsd workflow / agent / reference / command
+ * `grep -P`/`--perl-regexp` in msd workflow / agent / reference / command
  * markdown (#4112 macOS regression: a `grep -oP` left behind after the
  * `pause-work.md` `$((` shell-syntax fix silently resolved phase/spike/sketch
  * detection to "" on stock macOS's BSD grep).

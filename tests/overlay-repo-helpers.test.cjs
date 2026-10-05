@@ -54,7 +54,7 @@ describe('placeVanishableLeaf: vanish tolerance', () => {
   });
 
   test('a leaf replaced once mid-walk is placed by the single retry', () => {
-    const srcPath = path.join(os.tmpdir(), 'gsd-3108-fixture-does-not-exist');
+    const srcPath = path.join(os.tmpdir(), 'msd-3108-fixture-does-not-exist');
     let calls = 0;
     const attempt = () => {
       calls += 1;
@@ -76,7 +76,7 @@ describe('placeVanishableLeaf: vanish tolerance', () => {
   });
 
   test('a leaf that leaves the tree is skipped, not fatal', () => {
-    const srcPath = path.join(os.tmpdir(), 'gsd-3108-fixture-gone');
+    const srcPath = path.join(os.tmpdir(), 'msd-3108-fixture-gone');
     let calls = 0;
     const attempt = () => {
       calls += 1;
@@ -99,7 +99,7 @@ describe('placeVanishableLeaf: vanish tolerance', () => {
   // throws an uncaught ENOENT instead of returning false when the leaf
   // vanishes AGAIN during the retry.
   test('a leaf that vanishes again during the retry is skipped, not a bare ENOENT', () => {
-    const srcPath = path.join(os.tmpdir(), 'gsd-3108-fixture-double-vanish');
+    const srcPath = path.join(os.tmpdir(), 'msd-3108-fixture-double-vanish');
     let calls = 0;
     const attempt = () => {
       calls += 1;
@@ -131,7 +131,7 @@ describe('placeVanishableLeaf: vanish tolerance', () => {
   });
 
   test('a non-ENOENT error on the retry still propagates', () => {
-    const srcPath = path.join(os.tmpdir(), 'gsd-3108-fixture-retry-eacces');
+    const srcPath = path.join(os.tmpdir(), 'msd-3108-fixture-retry-eacces');
     let calls = 0;
     const attempt = () => {
       calls += 1;
@@ -164,7 +164,7 @@ describe('placeVanishableLeaf: vanish tolerance', () => {
   // dest whose parent directory does not exist — the actual mechanism,
   // rather than a source-existence mock that cannot tell the two apart.
   test('a dest-side ENOENT is not mistaken for a vanished source', () => {
-    const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-3108-dest-side-'));
+    const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-3108-dest-side-'));
     const src = path.join(tmpBase, 'real-source-leaf.txt');
     const dest = path.join(tmpBase, 'missing-parent-dir', 'leaf.txt');
     fs.writeFileSync(src, 'content\n');
@@ -180,8 +180,8 @@ describe('placeVanishableLeaf: vanish tolerance', () => {
   // and the retry is still treated as a vanished source (returns false),
   // never a throw.
   test('an ENOENT with the dest parent present is treated as a vanished source', () => {
-    const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-3108-dest-present-'));
-    const srcPath = path.join(os.tmpdir(), 'gsd-3108-fixture-dest-present-src');
+    const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-3108-dest-present-'));
+    const srcPath = path.join(os.tmpdir(), 'msd-3108-fixture-dest-present-src');
     const destPath = path.join(tmpBase, 'leaf.txt');
     let calls = 0;
     const attempt = () => {
@@ -203,7 +203,7 @@ describe('placeVanishableLeaf: vanish tolerance', () => {
   });
 
   test('a real vanished source is still tolerated after the fix', () => {
-    const srcPath = path.join(os.tmpdir(), 'gsd-3108-fixture-real-double-vanish');
+    const srcPath = path.join(os.tmpdir(), 'msd-3108-fixture-real-double-vanish');
     let calls = 0;
     const attempt = () => {
       calls += 1;
@@ -227,7 +227,7 @@ describe('placeVanishableLeaf: vanish tolerance', () => {
   });
 
   test('linkOrCopyFile throws (not skips) when the source is real but the dest parent is missing', () => {
-    const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-3108-linkorcopy-'));
+    const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-3108-linkorcopy-'));
     const src = path.join(tmpBase, 'real-source-leaf.txt');
     const dest = path.join(tmpBase, 'missing-parent-dir', 'leaf.txt');
     fs.writeFileSync(src, 'content\n');
@@ -265,7 +265,7 @@ describe('isHooksDistStale: extension-agnostic staleness predicate', () => {
   }
 
   function mkTmpDir() {
-    return createTempDir('gsd-3108-hooks-dist-');
+    return createTempDir('msd-3108-hooks-dist-');
   }
 
   function rmTmpDir(dir) {
@@ -294,7 +294,7 @@ describe('isHooksDistStale: extension-agnostic staleness predicate', () => {
 
   test('an absent hooks/dist triggers the build', () => {
     const isHooksDistStale = loadPredicate();
-    const dir = path.join(os.tmpdir(), 'gsd-3108-hooks-dist-absent-does-not-exist');
+    const dir = path.join(os.tmpdir(), 'msd-3108-hooks-dist-absent-does-not-exist');
     assert.strictEqual(isHooksDistStale(dir), true);
   });
 
@@ -356,7 +356,7 @@ describe('isHooksDistStale: extension-agnostic staleness predicate', () => {
   });
 
   // Deliverable — fails today: HOOKS_SUBDIRS_TO_COPY entries (e.g. `lib`,
-  // which carries gsd-graphify-rebuild.sh, #3579) are not checked at all, so
+  // which carries msd-graphify-rebuild.sh, #3579) are not checked at all, so
   // a dist with every top-level file but no `lib/` reads as fully populated —
   // the exact blindness the old `.js`-count predicate had, one level down.
   test('a hooks/dist missing the lib subdirectory is not considered populated', () => {
@@ -382,7 +382,7 @@ describe('isHooksDistStale: extension-agnostic staleness predicate', () => {
   });
 
   // Deliverable — presence in the top-level readdir Set alone is not
-  // enough: an empty `lib/` (missing e.g. gsd-graphify-rebuild.sh) is the
+  // enough: an empty `lib/` (missing e.g. msd-graphify-rebuild.sh) is the
   // exact missing-file-class case the subdir check exists to catch, and a
   // bare membership check cannot see it.
   test('an empty lib subdirectory is not considered populated', () => {
@@ -624,7 +624,7 @@ describe('placeVanishableLeaf: property coverage', () => {
           ([vanishCount, presentAtFinalAttempt]) => vanishCount !== 0 || presentAtFinalAttempt === true,
         ),
         ([vanishCount, presentAtFinalAttempt]) => {
-          const srcPath = path.join(os.tmpdir(), `gsd-3108-fc-fixture-${vanishCount}-${presentAtFinalAttempt}`);
+          const srcPath = path.join(os.tmpdir(), `msd-3108-fc-fixture-${vanishCount}-${presentAtFinalAttempt}`);
           let calls = 0;
           // Throws ENOENT on every call up to and including `vanishCount`,
           // succeeds thereafter. placeVanishableLeaf only ever calls
@@ -710,7 +710,7 @@ describe('buildOverlayRepo: non-regular files are skipped (#3900)', () => {
     // opts.root (also from this fix): a tiny synthetic root, so the test does
     // not pay a full repo walk — the walker is the same either way.
     const net = require('node:net');
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-3900-root-'));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-3900-root-'));
     const server = net.createServer();
     await new Promise((resolve) => server.listen(path.join(root, 'daemon.sock'), resolve));
     try {
@@ -734,7 +734,7 @@ describe('buildOverlayRepo: non-regular files are skipped (#3900)', () => {
   });
 
   test('regular files still copy (control, synthetic root)', () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-3900-ctrl-'));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-3900-ctrl-'));
     try {
       fs.writeFileSync(path.join(root, 'note.txt'), 'x');
       const overlay = buildOverlayRepo({}, { root });

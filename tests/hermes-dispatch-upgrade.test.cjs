@@ -22,7 +22,7 @@ const {
   negotiateHostCapabilities,
   shouldFlattenDispatch,
   degradationFor,
-} = require('../gsd-core/bin/lib/host-integration.cjs');
+} = require('../msd-core/bin/lib/host-integration.cjs');
 
 const HERMES_CAP = JSON.parse(
   fs.readFileSync(path.join(__dirname, '..', 'capabilities', 'hermes', 'capability.json'), 'utf8'),

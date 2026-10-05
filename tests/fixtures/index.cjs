@@ -7,7 +7,7 @@ const { gitOrThrow, GIT_FIXTURE_TIMEOUT_MS } = require('../helpers/git-fixture.c
  * Create a temp test fixture directory with canonical planning layout.
  *
  * @param {object} [options]
- * @param {string} [options.prefix='gsd-test-']
+ * @param {string} [options.prefix='msd-test-']
  * @param {boolean} [options.git=false] - initialize git repo with initial commit
  * @param {boolean} [options.planning=true] - create .planning/phases layout
  * @param {boolean} [options.projectDoc=true] - write .planning/PROJECT.md
@@ -15,7 +15,7 @@ const { gitOrThrow, GIT_FIXTURE_TIMEOUT_MS } = require('../helpers/git-fixture.c
  */
 function createFixture(options = {}) {
   const {
-    prefix = 'gsd-test-',
+    prefix = 'msd-test-',
     git = false,
     planning = true,
     projectDoc = git,

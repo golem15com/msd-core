@@ -1,5 +1,5 @@
 /**
- * TypeScript type definitions for GSD project config — model_policy block.
+ * TypeScript type definitions for MSD project config — model_policy block.
  *
  * These types reflect the model_policy config shape consumed by
  * resolveModelPolicy in model-resolver.cjs and validated by config-schema.cjs.
@@ -7,7 +7,7 @@
  *
  * See feat #49 (model_policy presets) and config-schema.manifest.json.
  * Added under ADR-457: TS sources in src/ compile to CJS artifacts in
- * gsd-core/bin/lib/ at publish time.
+ * msd-core/bin/lib/ at publish time.
  *
  * Resolution precedence (highest → lowest):
  *   1. model_overrides[agent]
@@ -18,7 +18,7 @@
  */
 
 /**
- * A single tier entry mapping a GSD tier (opus | sonnet | haiku) to a
+ * A single tier entry mapping a MSD tier (opus | sonnet | haiku) to a
  * concrete model ID. The optional `reasoning_effort` field is forwarded to
  * runtimes that accept it (e.g. opencode).
  */
@@ -28,7 +28,7 @@ export interface TierEntry {
 }
 
 /**
- * The three standard GSD tiers for one runtime target. All fields are
+ * The three standard MSD tiers for one runtime target. All fields are
  * optional so callers can supply a partial override (e.g. only `opus`).
  */
 export interface RuntimeTiers {
@@ -55,7 +55,7 @@ export interface ModelPolicyConfig {
 }
 
 /**
- * Minimal subset of the GSD project config that includes `model_policy`.
+ * Minimal subset of the MSD project config that includes `model_policy`.
  * Extend this interface when migrating further config keys to TypeScript.
  */
 export interface ProjectConfig {

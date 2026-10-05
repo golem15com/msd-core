@@ -1,13 +1,13 @@
 'use strict';
 // hooks/lib/dispatch-identity.js — the ONE canonical owner of the
-// `[gsd:dispatch phase="…" plan="…"]` marker format and its prose fallback
+// `[msd:dispatch phase="…" plan="…"]` marker format and its prose fallback
 // (#4594, epic #4630 Phase 1). See
-// `.gsd/phase/fix-4594-dispatch-identity-seam/40-design.md` for the full
+// `.msd/phase/fix-4594-dispatch-identity-seam/40-design.md` for the full
 // rationale (behavior table, negative space, rejected alternatives).
 //
 // COLD-LOAD CONSTRAINT (load-bearing, not a style choice): this module MUST
 // require NOTHING — no `fs`, no `path`, and above all nothing under
-// `gsd-core/bin/lib/` or `ensure-runtime-build`. The guard hooks that consume
+// `msd-core/bin/lib/` or `ensure-runtime-build`. The guard hooks that consume
 // this module must load on a raw plugin-marketplace install where the
 // compiled lib is absent and the self-healing build seam has not run — a
 // hook that dies at module load is worse than one carrying a mirror. See
@@ -16,10 +16,10 @@
 
 // DISPATCH_PHASE_TOKEN_SOURCE is a DELIBERATE MIRROR of
 // `CASE_FLEXIBLE_PHASE_NUMBER_TOKEN_SOURCE` in `src/phase-id.cts`
-// (ADR-2121 owns the phase-token grammar; `gsd-core/bin/lib/phase-id.cjs` is
+// (ADR-2121 owns the phase-token grammar; `msd-core/bin/lib/phase-id.cjs` is
 // its compiled form). It cannot be an `require()`-based import: importing the
 // compiled lib here would violate the cold-load constraint above (either a
-// direct dependency on `gsd-core/bin/lib/` or a forced self-heal via
+// direct dependency on `msd-core/bin/lib/` or a forced self-heal via
 // `ensure-runtime-build`), which is exactly the failure mode this module
 // exists to avoid for the guard hooks that consume it.
 //
@@ -34,7 +34,7 @@
 // into a loud, in-CI failure.
 const DISPATCH_PHASE_TOKEN_SOURCE = '\\d+[A-Za-z]?(?:\\.\\d+)*';
 
-// Bounded marker grammar: `[gsd:dispatch key="value" key2="value2"]`.
+// Bounded marker grammar: `[msd:dispatch key="value" key2="value2"]`.
 // - Key names bounded to {1,31} — no key we emit or expect is anywhere near
 //   that long; this is purely a backstop against pathological input.
 // - Values bounded to {0,200} and forbidden from containing `"`, `]`, or any
@@ -42,7 +42,7 @@ const DISPATCH_PHASE_TOKEN_SOURCE = '\\d+[A-Za-z]?(?:\\.\\d+)*';
 //   sibling key — enforced structurally by the negated character class, not
 //   by a separate validation pass.
 // Global flag so `findMarker` can scan forward through a large prompt.
-const MARKER_RE = /\[gsd:dispatch((?:\s+[A-Za-z][A-Za-z0-9_-]{0,31}="[^"\]\r\n]{0,200}")*)\s*\]/g;
+const MARKER_RE = /\[msd:dispatch((?:\s+[A-Za-z][A-Za-z0-9_-]{0,31}="[^"\]\r\n]{0,200}")*)\s*\]/g;
 const MARKER_KV_RE = /([A-Za-z][A-Za-z0-9_-]{0,31})="([^"\]\r\n]{0,200})"/g;
 
 // Prose fallback frame: `execute plan <token> of phase <PHASE TOKEN>`.
@@ -60,7 +60,7 @@ const PROSE_RE = new RegExp(
 );
 
 /**
- * Render the `[gsd:dispatch phase="…" plan="…"]` marker for a producer to
+ * Render the `[msd:dispatch phase="…" plan="…"]` marker for a producer to
  * embed verbatim in a dispatch description/prompt. Never throws.
  *
  * Emits only keys whose value is a non-empty string not containing `"`, `]`,
@@ -79,7 +79,7 @@ function renderDispatchIdentityMarker(input) {
     }
   }
   if (parts.length === 0) return '';
-  return `[gsd:dispatch ${parts.join(' ')}]`;
+  return `[msd:dispatch ${parts.join(' ')}]`;
 }
 
 function emptyResult() {

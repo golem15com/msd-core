@@ -15,9 +15,9 @@
  * `commands/` before this fix.
  *
  * Consequence proven by probe (see tests/installer-migrations.test.cjs): a
- * pre-existing, unmanifested file at `commands/gsd-<name>.md` that predates
- * any GSD install is silently destroyed by ordinary OpenCode command
- * materialization (which unconditionally removes every `gsd-*.md` file under
+ * pre-existing, unmanifested file at `commands/msd-<name>.md` that predates
+ * any MSD install is silently destroyed by ordinary OpenCode command
+ * materialization (which unconditionally removes every `msd-*.md` file under
  * its destination before writing the fresh set) with a clean exit code — no
  * report, no backup, no prompt. The identical scenario under the
  * already-covered legacy `command/` surface instead halts the install with a
@@ -39,7 +39,7 @@
  * scoping below.
  *
  * Classification mirrors 000-first-time-baseline.cts exactly (record-baseline
- * for manifest-proven files, prompt-user for stale-GSD-looking unmanifested
+ * for manifest-proven files, prompt-user for stale-MSD-looking unmanifested
  * files, baseline-preserve-user for everything else) — this migration only
  * widens the surface scanned, not the classification policy.
  */
@@ -115,8 +115,8 @@ function scanCommandsSurface(configDir: string): string[] {
   return [...relPaths];
 }
 
-function isStaleGsdLookingPath(relPath: string): boolean {
-  return /^gsd[-_]/.test(path.posix.basename(relPath));
+function isStaleMsdLookingPath(relPath: string): boolean {
+  return /^msd[-_]/.test(path.posix.basename(relPath));
 }
 
 function baselineActionRank(action: BaselineAction): number {
@@ -153,15 +153,15 @@ const migration: InstallerMigration = {
       }
 
       const currentHash = artifact.currentHash ?? null;
-      if (isStaleGsdLookingPath(relPath)) {
+      if (isStaleMsdLookingPath(relPath)) {
         actions.push({
           type: 'prompt-user',
           relPath,
-          reason: 'GSD-looking file is not proven manifest-managed and needs explicit user choice',
-          classification: 'stale-gsd-looking',
+          reason: 'MSD-looking file is not proven manifest-managed and needs explicit user choice',
+          classification: 'stale-msd-looking',
           originalHash: artifact.originalHash ?? null,
           currentHash,
-          prompt: 'Choose whether to remove this stale-looking GSD artifact or keep it as user-owned.',
+          prompt: 'Choose whether to remove this stale-looking MSD artifact or keep it as user-owned.',
           choices: ['keep', 'remove'],
         });
         continue;

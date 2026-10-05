@@ -4,7 +4,7 @@ title: Work Verification
 group: Core Features
 ---
 
-**Command:** `/gsd-verify-work [N]`
+**Command:** `/msd-verify-work [N]`
 
 **Purpose:** User acceptance testing — walk the user through testing each deliverable and auto-diagnose failures.
 

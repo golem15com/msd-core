@@ -6,14 +6,14 @@
  * Two contracts are under test, and both are SHARED FORMATS spread across surfaces
  * with no generator — the `DEFECT.GENERATIVE-FIX-DIVERGENCE` class:
  *
- *   1. The gsd-ui-checker DIMENSION ROSTER, asserted independently on twelve surfaces
+ *   1. The msd-ui-checker DIMENSION ROSTER, asserted independently on twelve surfaces
  *      (eight English, four translated). Adding Dimension 7 is only correct if every
  *      one of them moves together; a count-only guard would miss a relabel, and a
  *      guard that reads only the real tree never executes its own failure branch.
  *      Every parity assertion below is therefore paired with a synthetic MUTATION case.
  *
- *   2. The PROVENANCE-LINE GRAMMAR, emitted by `gsd-core/templates/UI-SPEC.md`
- *      (`## Component Inventory`) and consumed by `agents/gsd-ui-checker.md`
+ *   2. The PROVENANCE-LINE GRAMMAR, emitted by `msd-core/templates/UI-SPEC.md`
+ *      (`## Component Inventory`) and consumed by `agents/msd-ui-checker.md`
  *      (Dimension 7). One format, two surfaces, opposite directions — the two must
  *      quote it byte-identically or the checker keys on a shape the template never emits.
  *
@@ -44,17 +44,17 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const fc = require('fast-check');
-const { splitTableRow } = require('../gsd-core/bin/lib/markdown-table.cjs');
+const { splitTableRow } = require('../msd-core/bin/lib/markdown-table.cjs');
 
 const ROOT = path.join(__dirname, '..');
 
 // ─── Shipped surfaces ─────────────────────────────────────────────────────────
 
 const SURFACE = Object.freeze({
-  CHECKER: 'agents/gsd-ui-checker.md',
-  RESEARCHER: 'agents/gsd-ui-researcher.md',
-  TEMPLATE: 'gsd-core/templates/UI-SPEC.md',
-  WORKFLOW: 'gsd-core/workflows/ui-phase.md',
+  CHECKER: 'agents/msd-ui-checker.md',
+  RESEARCHER: 'agents/msd-ui-researcher.md',
+  TEMPLATE: 'msd-core/templates/UI-SPEC.md',
+  WORKFLOW: 'msd-core/workflows/ui-phase.md',
   FEATURES: 'docs/FEATURES.md',
   HOWTO: 'docs/how-to/design-a-ui-phase.md',
   FEATURES_JA: 'docs/ja-JP/FEATURES.md',
@@ -64,7 +64,7 @@ const SURFACE = Object.freeze({
   FEATURES_KO: 'docs/ko-KR/FEATURES.md',
   HOWTO_KO: 'docs/ko-KR/how-to/design-a-ui-phase.md',
   HOWTO_PT: 'docs/pt-BR/how-to/design-a-ui-phase.md',
-  PROBE_REFERENCE: 'gsd-core/references/ui-consideration-probe.md',
+  PROBE_REFERENCE: 'msd-core/references/ui-consideration-probe.md',
 });
 
 function readShipped(rel) {
@@ -329,7 +329,7 @@ const featuresRegion = (rel) => sectionContaining(readShipped(rel), 'REQ-UI-03')
 
 // ─── Suites ───────────────────────────────────────────────────────────────────
 
-describe('#2845 — gsd-ui-checker dimension roster', () => {
+describe('#2845 — msd-ui-checker dimension roster', () => {
   test('the checker declares a contiguous 1..7 roster whose 7th is Inventory Provenance', () => {
     assert.equal(CANONICAL.length, EXPECTED_DIMENSIONS);
     assert.deepEqual(CANONICAL.map((d) => d.n), [1, 2, 3, 4, 5, 6, 7]);
@@ -369,7 +369,7 @@ describe('#2845 — cross-surface dimension-count parity (12 surfaces)', () => {
     const countSurfaces = COUNT_SURFACES.map((rel) => ({
       name: rel,
       // FEATURES.md is a whole-product doc; scope it to the UI Design Contract section
-      // so gsd-plan-checker's own dimension counts elsewhere are not swept in.
+      // so msd-plan-checker's own dimension counts elsewhere are not swept in.
       counts: parseDeclaredCounts(
         rel.endsWith('FEATURES.md') ? featuresRegion(rel) : readShipped(rel),
       ),
@@ -485,7 +485,7 @@ describe('#2845 — parsers are total and newline-agnostic', () => {
 });
 
 describe('#2845 — a back-reference is not a count claim (regression: `next` red on dacae9273)', () => {
-  // The how-to gained "Dimension 7 is a rule gsd-ui-checker follows, the same as the
+  // The how-to gained "Dimension 7 is a rule msd-ui-checker follows, the same as the
   // other six dimensions" — correct prose — and the guard read "six dimensions" as that
   // document claiming the checker has six. `next` went red on documentation that was
   // right.
@@ -516,7 +516,7 @@ describe('#2845 — a back-reference is not a count claim (regression: `next` re
     assert.deepEqual(parseDeclaredCounts('System MUST validate against 7 dimensions'), [7]);
     assert.deepEqual(parseDeclaredCounts('All 7 dimensions evaluated'), [7]);
     assert.deepEqual(parseDeclaredCounts('**7 Validation Dimensions:**'), [7]);
-    assert.deepEqual(parseDeclaredCounts('gsd-ui-checker seven quality dimensions'), [7]);
+    assert.deepEqual(parseDeclaredCounts('msd-ui-checker seven quality dimensions'), [7]);
   });
 
   test('the exclusion is anchored to the whole word, not a substring', () => {

@@ -4,7 +4,7 @@
  * truth). Behaviour is preserved byte-for-behaviour from the prior hand-written
  * .cjs; only types are added.
  *
- * Owns reviewer-selection policy projection for /gsd:review:
+ * Owns reviewer-selection policy projection for /msd:review:
  * explicit flags > --all > review.default_reviewers > all detected.
  *
  * Reviewer instances (#1517): a bounded config surface
@@ -32,7 +32,7 @@
  * shipped after Phase 5a's 1.9.0. A declared `reviewer` body is now the ONLY
  * route onto the roster. A manifest still carrying the key contributes no lane
  * and is told so: `collectReviewerWarnings`
- * (`gsd-core/bin/lib/capability-validator.cjs`) emits a removal notice on both
+ * (`msd-core/bin/lib/capability-validator.cjs`) emits a removal notice on both
  * the build-time registry generation and the third-party overlay load path.
  *
  * Before this phase the five non-runtime reviewers (`gemini`, `coderabbit`,
@@ -98,7 +98,7 @@ export function deriveReviewerSlugs(registry: ReviewerCapabilityRegistry): strin
  *
  * A malformed registry yields an EMPTY roster rather than a crash. That is a
  * visible degradation, not a silent one: under ADR-2782 D4 an explicitly
- * requested reviewer that is unavailable is an ERROR, so `/gsd:review --claude`
+ * requested reviewer that is unavailable is an ERROR, so `/msd:review --claude`
  * against an empty roster fails loudly instead of quietly reviewing with nobody.
  *
  * Unreachable through the checked-in registry today (it is generated, JSON-sourced

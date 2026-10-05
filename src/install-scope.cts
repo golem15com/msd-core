@@ -5,7 +5,7 @@
  * `resolveScope()` turns a bare `'global' | 'local'` string — previously
  * re-derived at 12 `isGlobal ? 'global' : 'local'` sites in `bin/install.js`
  * plus several downstream consumers — into ONE resolved value produced by
- * ONE module. See `.gsd/phase/feat-2870-install-scope-module/40-design.md`
+ * ONE module. See `.msd/phase/feat-2870-install-scope-module/40-design.md`
  * for the full behavior table and rationale; the summary that matters for
  * future readers is captured in the comments below.
  *

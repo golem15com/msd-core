@@ -6,7 +6,7 @@
  * internal conditions), W017 (orphan), W027 (NEW — split-off stale-worktree
  * subject).
  *
- * Design: .gsd/phase/refactor-3309-health-diagnostic-rule-table/40-design.md
+ * Design: .msd/phase/refactor-3309-health-diagnostic-rule-table/40-design.md
  *
  * Fixture provenance (§8.5 + CONTRIBUTING "Fixture provenance (#2371)"): every
  * fixture here is built via the REAL `buildPlanningSnapshot(cwd)` against a
@@ -27,7 +27,7 @@
  *
  * TDD RED: `src/health-diagnostic-rules/worktree-health.cts` does not exist
  * yet at the start of this batch — this file's
- * `require('../../gsd-core/bin/lib/health-diagnostic-rules/worktree-health.cjs')`
+ * `require('../../msd-core/bin/lib/health-diagnostic-rules/worktree-health.cjs')`
  * throws MODULE_NOT_FOUND until this batch's implementation lands.
  */
 
@@ -39,12 +39,12 @@ const childProcess = require('node:child_process');
 
 const { createTempDir, cleanup } = require('../helpers.cjs');
 
-const worktreeHealth = require('../../gsd-core/bin/lib/health-diagnostic-rules/worktree-health.cjs');
+const worktreeHealth = require('../../msd-core/bin/lib/health-diagnostic-rules/worktree-health.cjs');
 const { RULES } = worktreeHealth;
 
-const { buildPlanningSnapshot } = require('../../gsd-core/bin/lib/planning-snapshot.cjs');
-const { SEVERITY, REMEDY_ACTION, REMEDY_RISK } = require('../../gsd-core/bin/lib/health-diagnostic.cjs');
-const { inspectWorktreeHealth } = require('../../gsd-core/bin/lib/worktree-safety.cjs');
+const { buildPlanningSnapshot } = require('../../msd-core/bin/lib/planning-snapshot.cjs');
+const { SEVERITY, REMEDY_ACTION, REMEDY_RISK } = require('../../msd-core/bin/lib/health-diagnostic.cjs');
+const { inspectWorktreeHealth } = require('../../msd-core/bin/lib/worktree-safety.cjs');
 
 function planningDirOf(cwd) {
   return path.join(cwd, '.planning');
@@ -124,7 +124,7 @@ describe('RULES (worktree-health group)', () => {
 
 describe('W020 — worktree health scan degraded', () => {
   test('fires the git_timed_out-specific scan-degraded message when git worktree list times out', (t) => {
-    const cwd = createTempDir('gsd-3309-w020-timeout-');
+    const cwd = createTempDir('msd-3309-w020-timeout-');
     t.after(() => cleanup(cwd));
     fs.mkdirSync(planningDirOf(cwd), { recursive: true });
     mockGitWorktreeListTimeout(t);
@@ -156,7 +156,7 @@ describe('W020 — worktree health scan degraded', () => {
   // failures with distinct messages/remedies (verify.cts:2204-2219) — this
   // asserts the git_list_failed-specific one.
   test('fires the git_list_failed-specific message when git worktree list fails outright (not a timeout)', (t) => {
-    const cwd = createTempDir('gsd-3309-w020-failed-');
+    const cwd = createTempDir('msd-3309-w020-failed-');
     t.after(() => cleanup(cwd));
     fs.mkdirSync(planningDirOf(cwd), { recursive: true });
     mockGitWorktreeListFailed(t);
@@ -182,7 +182,7 @@ describe('W020 — worktree health scan degraded', () => {
   });
 
   test('fires once per unverified finding — exact port of verify.cts:2256-2263', (t) => {
-    const cwd = createTempDir('gsd-3309-w020-unverified-');
+    const cwd = createTempDir('msd-3309-w020-unverified-');
     t.after(() => cleanup(cwd));
     fs.mkdirSync(planningDirOf(cwd), { recursive: true });
 
@@ -216,7 +216,7 @@ describe('W020 — worktree health scan degraded', () => {
   });
 
   test('does not fire when the scan succeeds and no finding is unverified', (t) => {
-    const cwd = createTempDir('gsd-3309-w020-clean-');
+    const cwd = createTempDir('msd-3309-w020-clean-');
     t.after(() => cleanup(cwd));
     fs.mkdirSync(planningDirOf(cwd), { recursive: true });
     mockGitWorktreeListOk(t, buildPorcelain(['/fake/main-repo']));
@@ -230,7 +230,7 @@ describe('W020 — worktree health scan degraded', () => {
 
 describe('W017 — orphan git worktree', () => {
   test('fires once per orphan finding (path no longer exists on disk)', (t) => {
-    const cwd = createTempDir('gsd-3309-w017-1-');
+    const cwd = createTempDir('msd-3309-w017-1-');
     t.after(() => cleanup(cwd));
     fs.mkdirSync(planningDirOf(cwd), { recursive: true });
 
@@ -254,7 +254,7 @@ describe('W017 — orphan git worktree', () => {
   });
 
   test('does not fire for stale or unverified findings — isolates from W020/W027', (t) => {
-    const cwd = createTempDir('gsd-3309-w017-2-');
+    const cwd = createTempDir('msd-3309-w017-2-');
     t.after(() => cleanup(cwd));
     fs.mkdirSync(planningDirOf(cwd), { recursive: true });
 
@@ -273,7 +273,7 @@ describe('W017 — orphan git worktree', () => {
 
 describe('W027 — stale git worktree', () => {
   test('fires once per stale finding; message/remedy check for uncommitted work BEFORE any removal and present --force only as an explicit opt-in (#3280)', (t) => {
-    const cwd = createTempDir('gsd-3309-w027-1-');
+    const cwd = createTempDir('msd-3309-w027-1-');
     t.after(() => cleanup(cwd));
     fs.mkdirSync(planningDirOf(cwd), { recursive: true });
 
@@ -331,7 +331,7 @@ describe('W027 — stale git worktree', () => {
   });
 
   test('#3280: neither message nor remedy reads as an unconditional forced removal', (t) => {
-    const cwd = createTempDir('gsd-3280-w027-unconditional-');
+    const cwd = createTempDir('msd-3280-w027-unconditional-');
     t.after(() => cleanup(cwd));
     fs.mkdirSync(planningDirOf(cwd), { recursive: true });
 
@@ -359,7 +359,7 @@ describe('W027 — stale git worktree', () => {
   });
 
   test('does not fire for orphan or unverified findings — isolates from W017/W020', (t) => {
-    const cwd = createTempDir('gsd-3309-w027-2-');
+    const cwd = createTempDir('msd-3309-w027-2-');
     t.after(() => cleanup(cwd));
     fs.mkdirSync(planningDirOf(cwd), { recursive: true });
 
@@ -377,7 +377,7 @@ describe('W027 — stale git worktree', () => {
   // called with `cwd` itself listed as entry index 1 (not the dropped
   // index-0 "main" entry) and made stale. W027 must NOT fire for it.
   test('excludes the active session\'s own (stale) worktree — matches snapshot.cwd exactly', (t) => {
-    const cwd = createTempDir('gsd-3309-w027-3-');
+    const cwd = createTempDir('msd-3309-w027-3-');
     t.after(() => cleanup(cwd));
     fs.mkdirSync(planningDirOf(cwd), { recursive: true });
     fs.utimesSync(cwd, new Date(), new Date(Date.now() - 2 * 60 * 60 * 1000));
@@ -398,7 +398,7 @@ describe('W027 — stale git worktree', () => {
   });
 
   test('excludes the active session\'s own (stale) worktree when cwd is NESTED under the worktree path — mirrors verify.cts:2239-2241\'s startsWith check', (t) => {
-    const cwd = createTempDir('gsd-3309-w027-4-');
+    const cwd = createTempDir('msd-3309-w027-4-');
     t.after(() => cleanup(cwd));
     const worktreePath = path.join(cwd, 'wt-active');
     const nestedCwd = path.join(worktreePath, 'sub', 'dir');
@@ -419,7 +419,7 @@ describe('W027 — stale git worktree', () => {
   });
 
   test('a DIFFERENT stale worktree (not the active cwd, not an ancestor of it) still fires', (t) => {
-    const cwd = createTempDir('gsd-3309-w027-5-');
+    const cwd = createTempDir('msd-3309-w027-5-');
     t.after(() => cleanup(cwd));
     fs.mkdirSync(planningDirOf(cwd), { recursive: true });
 
@@ -452,7 +452,7 @@ describe('W027 — stale git worktree', () => {
     const FIXED_NOW_MS = 2 * 60 * 60 * 1000; // arbitrary pinned "now" (epoch + 2h)
 
     function probeAtAge(t, ageMs) {
-      const cwd = createTempDir('gsd-3280-w027-boundary-');
+      const cwd = createTempDir('msd-3280-w027-boundary-');
       t.after(() => cleanup(cwd));
       const wtPath = path.join(cwd, 'wt-boundary');
       fs.mkdirSync(wtPath, { recursive: true });
@@ -584,7 +584,7 @@ describe('W027 — #3663 isActiveWorktreePath casing/separator normalization', (
       t.skip('win32 folds casing by design (#3663); the posix case-sensitivity pin has no meaning there');
       return;
     }
-    const cwd = createTempDir('gsd-3663-w027-posix-case-');
+    const cwd = createTempDir('msd-3663-w027-posix-case-');
     t.after(() => cleanup(cwd));
     fs.mkdirSync(planningDirOf(cwd), { recursive: true });
 
@@ -595,7 +595,7 @@ describe('W027 — #3663 isActiveWorktreePath casing/separator normalization', (
     // case). On POSIX the two spellings are different directories, so the
     // stale finding MUST still be reported — folding here would be a
     // criterion-2 regression.
-    const stalePath = cwd.replace('gsd-3663-w027-posix-case-', 'gsd-3663-w027-posix-Case-');
+    const stalePath = cwd.replace('msd-3663-w027-posix-case-', 'msd-3663-w027-posix-Case-');
     fs.mkdirSync(stalePath, { recursive: true });
     fs.utimesSync(stalePath, new Date(), new Date(Date.now() - 2 * 60 * 60 * 1000));
     mockGitWorktreeListOk(t, buildPorcelain(['/fake/main-repo', stalePath]));

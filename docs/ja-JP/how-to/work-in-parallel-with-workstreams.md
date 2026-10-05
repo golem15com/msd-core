@@ -2,7 +2,7 @@
 
 **目標:** バックエンド API、フロントエンドダッシュボード、インフラなど、異なるマイルストーン領域を並行して作業する際に、各領域の計画状態が互いに干渉しないようにする。
 
-**前提条件:** GSD Core プロジェクトが有効な状態（`.planning/ROADMAP.md` が存在する）であること。存在しない場合は、まず `/gsd-new-project` を実行してください。
+**前提条件:** MSD Core プロジェクトが有効な状態（`.planning/ROADMAP.md` が存在する）であること。存在しない場合は、まず `/msd-new-project` を実行してください。
 
 ---
 
@@ -28,24 +28,24 @@
         └── phases/
 ```
 
-ワークストリームがアクティブな間、すべての GSD コマンド（`/gsd-progress`、`/gsd-discuss-phase`、`/gsd-plan-phase`、`/gsd-execute-phase`）はそのワークストリームのディレクトリを読み書き対象とします。ワークストリームを切り替えると、ソースツリーに触れることなく、これらすべてのコマンドが別のサブツリーを対象とするようになります。
+ワークストリームがアクティブな間、すべての MSD コマンド（`/msd-progress`、`/msd-discuss-phase`、`/msd-plan-phase`、`/msd-execute-phase`）はそのワークストリームのディレクトリを読み書き対象とします。ワークストリームを切り替えると、ソースツリーに触れることなく、これらすべてのコマンドが別のサブツリーを対象とするようになります。
 
 ---
 
 ## ワークストリームを作成する
 
 ```bash
-/gsd-workstreams create backend-api
+/msd-workstreams create backend-api
 ```
 
-GSD は `.planning/workstreams/backend-api/` 以下にワークストリームディレクトリを作成し、`STATE.md` と `ROADMAP.md` の雛形を生成します。ワークストリームは自動的にアクティブ化されません。明示的に切り替えを行う必要があります。
+MSD は `.planning/workstreams/backend-api/` 以下にワークストリームディレクトリを作成し、`STATE.md` と `ROADMAP.md` の雛形を生成します。ワークストリームは自動的にアクティブ化されません。明示的に切り替えを行う必要があります。
 
 ---
 
 ## ワークストリームを一覧表示する
 
 ```bash
-/gsd-workstreams list
+/msd-workstreams list
 ```
 
 すべてのワークストリームと、現在のセッションでアクティブなワークストリームを表示します。
@@ -55,26 +55,26 @@ GSD は `.planning/workstreams/backend-api/` 以下にワークストリーム�
 ## ワークストリームに切り替える
 
 ```bash
-/gsd-workstreams switch backend-api
+/msd-workstreams switch backend-api
 ```
 
-これ以降、すべての GSD ワークフローコマンドは `backend-api` コンテキストで動作します。切り替えはセッションスコープで行われます。同じリポジトリで複数の Claude Code ターミナルが開いている場合、各セッションで異なるアクティブワークストリームを保持でき、互いに干渉しません。
+これ以降、すべての MSD ワークフローコマンドは `backend-api` コンテキストで動作します。切り替えはセッションスコープで行われます。同じリポジトリで複数の Claude Code ターミナルが開いている場合、各セッションで異なるアクティブワークストリームを保持でき、互いに干渉しません。
 
 切り替え後は、通常のフェーズワークフローを進めてください。
 
 ```bash
-/gsd-discuss-phase 1
-/gsd-plan-phase 1
-/gsd-execute-phase 1
-/gsd-verify-work 1
+/msd-discuss-phase 1
+/msd-plan-phase 1
+/msd-execute-phase 1
+/msd-verify-work 1
 ```
 
 別の領域を作業する場合は、2 つ目のターミナルでワークストリームを切り替えます。
 
 ```bash
-/gsd-workstreams switch frontend-dash
-/gsd-discuss-phase 1
-/gsd-plan-phase 1
+/msd-workstreams switch frontend-dash
+/msd-discuss-phase 1
+/msd-plan-phase 1
 ```
 
 ---
@@ -82,7 +82,7 @@ GSD は `.planning/workstreams/backend-api/` 以下にワークストリーム�
 ## すべてのワークストリームの進捗を確認する
 
 ```bash
-/gsd-workstreams progress
+/msd-workstreams progress
 ```
 
 すべてのワークストリームのフェーズ状態、現在位置、残作業をクロスワークストリームでまとめて表示します。切り替えなしで確認できます。
@@ -90,7 +90,7 @@ GSD は `.planning/workstreams/backend-api/` 以下にワークストリーム�
 特定のワークストリームの詳細なステータスを確認する場合は：
 
 ```bash
-/gsd-workstreams status backend-api
+/msd-workstreams status backend-api
 ```
 
 ---
@@ -100,10 +100,10 @@ GSD は `.planning/workstreams/backend-api/` 以下にワークストリーム�
 コンテキストリセットや新しいセッションの後に、作業位置を復元します。
 
 ```bash
-/gsd-workstreams resume backend-api
+/msd-workstreams resume backend-api
 ```
 
-このコマンドはワークストリームをアクティブ化し、最後の既知の位置を復元します。手動で切り替えてから `/gsd-resume-work` を実行するのと同等です。
+このコマンドはワークストリームをアクティブ化し、最後の既知の位置を復元します。手動で切り替えてから `/msd-resume-work` を実行するのと同等です。
 
 ---
 
@@ -112,10 +112,10 @@ GSD は `.planning/workstreams/backend-api/` 以下にワークストリーム�
 ワークストリームのマイルストーン作業が完了したら：
 
 ```bash
-/gsd-workstreams complete backend-api
+/msd-workstreams complete backend-api
 ```
 
-GSD はワークストリームをアーカイブ済みとしてマークし、アクティブ一覧から除外します。計画成果物は監査目的のため `.planning/workstreams/backend-api/` 以下に保持されます。
+MSD はワークストリームをアーカイブ済みとしてマークし、アクティブ一覧から除外します。計画成果物は監査目的のため `.planning/workstreams/backend-api/` 以下に保持されます。
 
 ---
 
@@ -124,8 +124,8 @@ GSD はワークストリームをアーカイブ済みとしてマークし、�
 セッションのアクティブコンテキストを変更せず、特定のワークストリームに対して 1 つのコマンドだけを実行したい場合は、`--ws` フラグを使用します。
 
 ```bash
-/gsd-progress --ws frontend-dash
-/gsd-plan-phase 2 --ws backend-api
+/msd-progress --ws frontend-dash
+/msd-plan-phase 2 --ws backend-api
 ```
 
 `--ws` は解決順序で最高優先度を持ち、セッションスコープのポインタは変更しません。
@@ -145,7 +145,7 @@ GSD はワークストリームをアーカイブ済みとしてマークし、�
 
 - **複数のリポジトリ**（例：`hr-ui` と `ZeymoAPI`）にまたがって作業している
 - フィーチャーごとに**独立した git ワークツリー**やクローンが必要（独立したブランチ、ロックファイル、ビルド成果物）
-- 各ワークスペースで `/gsd-new-project` を独立して実行し、メインリポジトリの `.planning/` のサブディレクトリではなく、完全に独立した `.planning/` ルートを持ちたい
+- 各ワークスペースで `/msd-new-project` を独立して実行し、メインリポジトリの `.planning/` のサブディレクトリではなく、完全に独立した `.planning/` ルートを持ちたい
 
 ---
 

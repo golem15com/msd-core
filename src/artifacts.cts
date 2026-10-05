@@ -1,11 +1,11 @@
 /**
- * Canonical GSD artifact registry (ADR-457 build-at-publish: the hand-written
+ * Canonical MSD artifact registry (ADR-457 build-at-publish: the hand-written
  * bin/lib/artifacts.cjs collapsed to a TypeScript source of truth). Behaviour
  * is preserved byte-for-behaviour from the prior hand-written .cjs; only types
  * are added.
  *
- * Enumerates the file names that gsd workflows officially produce at the
- * .planning/ root level. Used by gsd-health (W019) to flag unrecognized files
+ * Enumerates the file names that msd workflows officially produce at the
+ * .planning/ root level. Used by msd-health (W019) to flag unrecognized files
  * so stale or misnamed artifacts don't silently mislead agents or reviewers.
  *
  * Add entries here whenever a new workflow produces a .planning/ root file.
@@ -35,7 +35,7 @@ export const CANONICAL_EXACT: ReadonlySet<string> = new Set([
 // Pattern-match canonical file names (regex tests on the basename)
 // Each pattern includes the name of the workflow that produces it as a comment.
 export const CANONICAL_PATTERNS: ReadonlyArray<RegExp> = [
-  /^v\d+\.\d+(?:\.\d+)?-MILESTONE-AUDIT\.md$/i, // gsd-complete-milestone (pre-archive)
+  /^v\d+\.\d+(?:\.\d+)?-MILESTONE-AUDIT\.md$/i, // msd-complete-milestone (pre-archive)
   /^v\d+\.\d+(?:\.\d+)?-.*\.md$/i,               // other version-stamped planning docs
 ];
 

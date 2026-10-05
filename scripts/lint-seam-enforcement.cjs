@@ -7,10 +7,10 @@
  * registered in eslint.config.mjs and its source file exists, or the named
  * test file exists on disk. Deliberately resolves-only (maintainer decision,
  * chat, 2026-08-27): it does not verify the mechanism's surface actually
- * covers the seam's files — see .gsd/phase/feat-3626-context-seam-claim-gate/40-design.md.
+ * covers the seam's files — see .msd/phase/feat-3626-context-seam-claim-gate/40-design.md.
  *
- * Design:      .gsd/phase/feat-3626-context-seam-claim-gate/40-design.md
- * Test matrix: .gsd/phase/feat-3626-context-seam-claim-gate/50-test-matrix.md
+ * Design:      .msd/phase/feat-3626-context-seam-claim-gate/40-design.md
+ * Test matrix: .msd/phase/feat-3626-context-seam-claim-gate/50-test-matrix.md
  *
  * Usage:
  *   node scripts/lint-seam-enforcement.cjs [path-to-context-md]

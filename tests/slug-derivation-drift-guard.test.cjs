@@ -1,5 +1,5 @@
 'use strict';
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 /**
  * Unit coverage for the SLUG-DERIVATION drift guard
@@ -13,7 +13,7 @@ process.env.GSD_TEST_MODE = '1';
  * repo's rule that a drift guard must be shown capable of failing, not just
  * shown to pass on an already-clean tree.
  *
- * .gsd/phase/feat-3987-guard-slug-and-swallow/50-test-matrix.md rows T1-T12
+ * .msd/phase/feat-3987-guard-slug-and-swallow/50-test-matrix.md rows T1-T12
  * map onto the describe blocks below.
  */
 
@@ -30,12 +30,12 @@ const {
   stripComments,
   SCAN_EXT,
 } = require(path.join(ROOT, 'scripts', 'lint-slug-derivation-drift.cjs'));
-const { generateSlugInternal } = require(path.join(ROOT, 'gsd-core', 'bin', 'lib', 'core-utils.cjs'));
-const { getPhaseDirFromPhaseId } = require(path.join(ROOT, 'gsd-core', 'bin', 'lib', 'phase-id.cjs'));
+const { generateSlugInternal } = require(path.join(ROOT, 'msd-core', 'bin', 'lib', 'core-utils.cjs'));
+const { getPhaseDirFromPhaseId } = require(path.join(ROOT, 'msd-core', 'bin', 'lib', 'phase-id.cjs'));
 const { slugify: qaSmellRatchetSlugify } = require(path.join(ROOT, 'scripts', 'qa-smell-ratchet.cjs'));
 const { createTempDir, cleanup } = require('./helpers.cjs');
 const { QUICK_SPAWN_TIMEOUT_MS } = require('./helpers/timeouts.cjs');
-const { splitLines } = require(path.join(ROOT, 'gsd-core', 'bin', 'lib', 'text-lines.cjs'));
+const { splitLines } = require(path.join(ROOT, 'msd-core', 'bin', 'lib', 'text-lines.cjs'));
 const { MAX_REGEX_LITERAL_LEN, resetRegexScanStats, getRegexScanStats } = require(path.join(ROOT, 'scripts', 'lib', 'drift-scan.cjs'));
 
 // ─── T1: the real deleted #3883 shape (POSITIVE) ──────────────────────────
@@ -335,7 +335,7 @@ describe('buildLogicalStatements — statement scoping mechanics', () => {
 
 describe('scanRepo — PROVE-IT-CAN-FAIL: the guard reds on a fresh synthetic violation', () => {
   test('a freshly written violation in a temp tree is reported with its file and line', (t) => {
-    const root = createTempDir('gsd-slug-derivation-drift-');
+    const root = createTempDir('msd-slug-derivation-drift-');
     t.after(() => cleanup(root));
     fs.mkdirSync(path.join(root, 'src'), { recursive: true });
     fs.writeFileSync(
@@ -350,7 +350,7 @@ describe('scanRepo — PROVE-IT-CAN-FAIL: the guard reds on a fresh synthetic vi
   });
 
   test('a clean temp tree with no re-derivations reports zero violations', (t) => {
-    const root = createTempDir('gsd-slug-derivation-drift-');
+    const root = createTempDir('msd-slug-derivation-drift-');
     t.after(() => cleanup(root));
     fs.mkdirSync(path.join(root, 'src'), { recursive: true });
     fs.writeFileSync(path.join(root, 'src', 'clean.cts'), 'const x = 1;\n');
@@ -358,12 +358,12 @@ describe('scanRepo — PROVE-IT-CAN-FAIL: the guard reds on a fresh synthetic vi
     assert.deepEqual(scanRepo(root), []);
   });
 
-  test('gsd-core/bin/lib and bin/install.js are never visited — a scan-dir outside src/scripts/tests/eslint-rules is not scanned', (t) => {
-    const root = createTempDir('gsd-slug-derivation-drift-');
+  test('msd-core/bin/lib and bin/install.js are never visited — a scan-dir outside src/scripts/tests/eslint-rules is not scanned', (t) => {
+    const root = createTempDir('msd-slug-derivation-drift-');
     t.after(() => cleanup(root));
-    fs.mkdirSync(path.join(root, 'gsd-core', 'bin', 'lib'), { recursive: true });
+    fs.mkdirSync(path.join(root, 'msd-core', 'bin', 'lib'), { recursive: true });
     fs.writeFileSync(
-      path.join(root, 'gsd-core', 'bin', 'lib', 'core-utils.cjs'),
+      path.join(root, 'msd-core', 'bin', 'lib', 'core-utils.cjs'),
       "function slugify(name) { return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }\n",
     );
     fs.mkdirSync(path.join(root, 'bin'), { recursive: true });
@@ -377,7 +377,7 @@ describe('scanRepo — PROVE-IT-CAN-FAIL: the guard reds on a fresh synthetic vi
 
   test('SELF_TEST_FILE exemption is scoped to its exact path — a DIFFERENT tests/ file with the same fixture text IS still flagged', (t) => {
     const { SELF_TEST_FILE } = require(path.join(ROOT, 'scripts', 'lint-slug-derivation-drift.cjs'));
-    const root = createTempDir('gsd-slug-derivation-drift-');
+    const root = createTempDir('msd-slug-derivation-drift-');
     t.after(() => cleanup(root));
     const fixtureLine = "function slugify(name) { return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }\n";
 
@@ -413,7 +413,7 @@ test('T8: scanRepo(repoRoot) against the real repo returns EMPTY after the Task-
 describe('CLI (main()) — the process.exitCode/stderr surface scanRepo alone does not cover', () => {
   test('a violation drives exit code 1, a stderr banner, and a sanitized file:line report line', (t) => {
     const { spawnSync } = require('node:child_process');
-    const tmpRoot = createTempDir('gsd-slug-derivation-drift-cli-');
+    const tmpRoot = createTempDir('msd-slug-derivation-drift-cli-');
     t.after(() => cleanup(tmpRoot));
 
     fs.mkdirSync(path.join(tmpRoot, 'scripts', 'lib'), { recursive: true });
@@ -454,7 +454,7 @@ describe('CLI (main()) — the process.exitCode/stderr surface scanRepo alone do
 
   test('a clean tree exits 0 with the "ok" stdout line, not the violation banner', (t) => {
     const { spawnSync } = require('node:child_process');
-    const tmpRoot = createTempDir('gsd-slug-derivation-drift-cli-clean-');
+    const tmpRoot = createTempDir('msd-slug-derivation-drift-cli-clean-');
     t.after(() => cleanup(tmpRoot));
 
     fs.mkdirSync(path.join(tmpRoot, 'scripts', 'lib'), { recursive: true });

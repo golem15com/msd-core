@@ -3,12 +3,12 @@
 /**
  * Failing-first tests for #3034 (opt-in parallel reviewer lanes).
  *
- * Design:      .gsd/phase/feat-3034-parallel-reviewer-lanes/40-design.md
- * Test matrix: .gsd/phase/feat-3034-parallel-reviewer-lanes/50-test-matrix.md
+ * Design:      .msd/phase/feat-3034-parallel-reviewer-lanes/40-design.md
+ * Test matrix: .msd/phase/feat-3034-parallel-reviewer-lanes/50-test-matrix.md
  *
  * The unit under test is the real, shipped `<step name="invoke_reviewers">`
- * fenced bash block in gsd-core/workflows/review.md — extracted and EXECUTED
- * (never re-typed), with the single I/O seam `gsd_run` replaced by a shell
+ * fenced bash block in msd-core/workflows/review.md — extracted and EXECUTED
+ * (never re-typed), with the single I/O seam `msd_run` replaced by a shell
  * function stub. The feature this file exercises (an opt-in
  * `review.parallel_lanes` config key that backgrounds lane dispatch and
  * joins before aggregation) does not exist yet, so several tests below are
@@ -25,15 +25,15 @@ const {
   createTempProject,
   cleanup,
   readFileNormalized,
-  runGsdTools,
+  runMsdTools,
 } = require('./helpers.cjs');
 const { runHook } = require('./helpers/process-seam.cjs');
 const { HOOK_FANOUT_TIMEOUT_MS } = require('./helpers/timeouts.cjs');
-const { toPosixPath } = require('../gsd-core/bin/lib/shell-command-projection.cjs');
-const { scanFencedBlocks } = require('../gsd-core/bin/lib/markdown-sectionizer.cjs');
+const { toPosixPath } = require('../msd-core/bin/lib/shell-command-projection.cjs');
+const { scanFencedBlocks } = require('../msd-core/bin/lib/markdown-sectionizer.cjs');
 
 const REPO_ROOT = path.join(__dirname, '..');
-const REVIEW_MD_PATH = path.join(REPO_ROOT, 'gsd-core', 'workflows', 'review.md');
+const REVIEW_MD_PATH = path.join(REPO_ROOT, 'msd-core', 'workflows', 'review.md');
 
 const SELECTED_3 = 'codex,gemini,claude';
 
@@ -89,7 +89,7 @@ function extractInvokeReviewersBash() {
 
 // ─── stub preamble ─────────────────────────────────────────────────────────
 //
-// The ONLY I/O seam the extracted block calls is `gsd_run`. Everything else
+// The ONLY I/O seam the extracted block calls is `msd_run`. Everything else
 // executed by runDispatch() is the real shipped shell text. `barrier` is the
 // positive, deterministic concurrency proof this suite uses in place of any
 // elapsed-time assertion (CLAUDE.md bans wall-clock assertions).
@@ -158,7 +158,7 @@ const STUB_PREAMBLE = [
   '  return 0',
   '}',
   '',
-  'gsd_run() {',
+  'msd_run() {',
   '  if [ "$1" = "query" ] && [ "$2" = "config-get" ] && [ "$3" = "review.parallel_lanes" ]; then',
   '    if [ "$STUB_CONFIG_GET_FAILS" = "1" ]; then',
   '      return 1',
@@ -184,7 +184,7 @@ const STUB_PREAMBLE = [
   '    local out base slug',
   '    out="$(arg_after --output-prompt "$@")"',
   '    base="$(basename "$out")"',
-  '    slug="${base#gsd-review-prompt-}"',
+  '    slug="${base#msd-review-prompt-}"',
   '    slug="${slug%.md}"',
   '    if in_list "$slug" "$STUB_BUDGET_FAIL"; then',
   '      return 2',
@@ -205,7 +205,7 @@ const STUB_PREAMBLE = [
   '    if [ -n "$dep" ]; then',
   '      wait_for_file "$RUN_DIR/done-$dep"',
   '    fi',
-  '    echo "stub review body for $slug" > "$RUN_DIR/gsd-review-$slug.md"',
+  '    echo "stub review body for $slug" > "$RUN_DIR/msd-review-$slug.md"',
   '    pad=""',
   '    if [ "$STUB_PAD_BYTES" -gt 0 ] 2>/dev/null; then',
   '      pad="$(head -c "$STUB_PAD_BYTES" /dev/zero | tr "\\0" "x")"',
@@ -263,14 +263,14 @@ function buildEnv(opts, runDir, tracePath, barrierDir) {
 }
 
 /**
- * Runs the real extracted invoke_reviewers bash block with the gsd_run stub
+ * Runs the real extracted invoke_reviewers bash block with the msd_run stub
  * spliced in front of it. `{run_dir}` is replaced globally with a real temp
  * directory. Returns the dispatch outcome plus the artifacts it produced.
  */
 function runDispatch(t, opts) {
-  const scriptDir = createTempDir('gsd-3034-script-');
-  const runDir = createTempDir('gsd-3034-rundir-');
-  const barrierDir = createTempDir('gsd-3034-barrier-');
+  const scriptDir = createTempDir('msd-3034-script-');
+  const runDir = createTempDir('msd-3034-rundir-');
+  const barrierDir = createTempDir('msd-3034-barrier-');
   t.after(() => {
     cleanup(scriptDir);
     cleanup(runDir);
@@ -297,7 +297,7 @@ function runDispatch(t, opts) {
     timeoutMs: HOOK_FANOUT_TIMEOUT_MS,
   });
 
-  const jsonlPath = path.join(runDir, 'gsd-review-lane-results.jsonl');
+  const jsonlPath = path.join(runDir, 'msd-review-lane-results.jsonl');
   const jsonl = fs.existsSync(jsonlPath) ? fs.readFileSync(jsonlPath, 'utf-8') : '';
   const lines = jsonl.split('\n').filter((l) => l.trim() !== '');
   const trace = fs.existsSync(tracePath)
@@ -412,8 +412,8 @@ describe('#3034 single-lane boundary', () => {
     assert.equal(parallel.lines.length, 1);
     assert.deepEqual(slugOrder(serial.lines), slugOrder(parallel.lines));
 
-    const serialMd = fs.readFileSync(path.join(serial.runDir, 'gsd-review-codex.md'), 'utf-8');
-    const parallelMd = fs.readFileSync(path.join(parallel.runDir, 'gsd-review-codex.md'), 'utf-8');
+    const serialMd = fs.readFileSync(path.join(serial.runDir, 'msd-review-codex.md'), 'utf-8');
+    const parallelMd = fs.readFileSync(path.join(parallel.runDir, 'msd-review-codex.md'), 'utf-8');
     assert.equal(serialMd, parallelMd);
   });
 });
@@ -451,7 +451,7 @@ describe('#3034 lane failure does not abort sibling lanes', () => {
     const result = runDispatch(t, { selected: SELECTED_3, parallel: 'true', failSlugs: ['gemini'] });
     assert.equal(result.lines.length, 3, 'a failing lane still contributes its stub result line');
     assert.ok(
-      fs.existsSync(path.join(result.runDir, 'gsd-review-gemini.md')),
+      fs.existsSync(path.join(result.runDir, 'msd-review-gemini.md')),
       'the failing lane\'s diagnostic stub .md must be preserved',
     );
     assert.deepEqual(slugOrder(result.lines), ['codex', 'gemini', 'claude']);
@@ -470,7 +470,7 @@ describe('#3034 budget-too-small skip', () => {
   test('budgetSkipEmitsNoResultLine', (t) => {
     const result = runDispatch(t, { selected: SELECTED_3, parallel: 'true', budgetFailSlugs: ['gemini'] });
     assert.deepEqual(slugOrder(result.lines), ['codex', 'claude'], 'the budget-skipped lane contributes no result line');
-    const stub = fs.readFileSync(path.join(result.runDir, 'gsd-review-gemini.md'), 'utf-8');
+    const stub = fs.readFileSync(path.join(result.runDir, 'msd-review-gemini.md'), 'utf-8');
     assert.match(stub, /skipped/);
     assert.match(stub, /prompt budget/);
   });
@@ -520,7 +520,7 @@ describe('#3034 review.parallel_lanes config key', () => {
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
 
-    const setResult = runGsdTools('config-set review.parallel_lanes true', tmpDir);
+    const setResult = runMsdTools('config-set review.parallel_lanes true', tmpDir);
     assert.ok(setResult.success, `config-set failed: ${setResult.error}`);
 
     const configPath = path.join(tmpDir, '.planning', 'config.json');
@@ -528,7 +528,7 @@ describe('#3034 review.parallel_lanes config key', () => {
     assert.equal(config.review?.parallel_lanes, true);
     assert.equal(typeof config.review?.parallel_lanes, 'boolean');
 
-    const getResult = runGsdTools('config-get review.parallel_lanes --raw', tmpDir);
+    const getResult = runMsdTools('config-get review.parallel_lanes --raw', tmpDir);
     assert.ok(getResult.success, `config-get failed: ${getResult.error}`);
     assert.equal((getResult.output || '').trim(), 'true');
   });
@@ -537,7 +537,7 @@ describe('#3034 review.parallel_lanes config key', () => {
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
 
-    const setResult = runGsdTools('config-set review.parallel_lanes false', tmpDir);
+    const setResult = runMsdTools('config-set review.parallel_lanes false', tmpDir);
     assert.ok(setResult.success, `config-set failed: ${setResult.error}`);
 
     const configPath = path.join(tmpDir, '.planning', 'config.json');
@@ -553,7 +553,7 @@ describe('#3034 review.parallel_lanes config key', () => {
     // Missing trailing "s" — proves the whitelist is load-bearing and the
     // two tests above are not vacuous (they'd pass even for an unregistered
     // key if config-set accepted anything).
-    const result = runGsdTools('config-set review.parallel_lane true', tmpDir);
+    const result = runMsdTools('config-set review.parallel_lane true', tmpDir);
     assert.equal(result.success, false, 'an unregistered near-miss key must be rejected');
   });
 });
@@ -572,9 +572,9 @@ describe('#3034 serial and parallel dispatch produce equivalent artifacts', () =
     );
 
     for (const slug of ['codex', 'gemini', 'claude']) {
-      const serialMd = fs.readFileSync(path.join(serial.runDir, `gsd-review-${slug}.md`), 'utf-8');
-      const parallelMd = fs.readFileSync(path.join(parallel.runDir, `gsd-review-${slug}.md`), 'utf-8');
-      assert.equal(serialMd, parallelMd, `gsd-review-${slug}.md must be byte-identical between the two paths`);
+      const serialMd = fs.readFileSync(path.join(serial.runDir, `msd-review-${slug}.md`), 'utf-8');
+      const parallelMd = fs.readFileSync(path.join(parallel.runDir, `msd-review-${slug}.md`), 'utf-8');
+      assert.equal(serialMd, parallelMd, `msd-review-${slug}.md must be byte-identical between the two paths`);
     }
   });
 });
@@ -661,7 +661,7 @@ function extractWriteReviewsGateBash() {
 function extractWriteReviewsCommitBash() {
   return extractBashFenceContaining(
     extractStepBody('write_reviews'),
-    ['gsd_run query commit', 'REVIEWS.md'],
+    ['msd_run query commit', 'REVIEWS.md'],
     'write_reviews commit block',
   );
 }
@@ -682,7 +682,7 @@ function extractPresentResultsPreserveAndCleanupBash() {
  * Runs the real extracted write_reviews gate+commit blocks and the real
  * present_results preserve+cleanup block, in the documented order, against
  * a fixture run dir. `opts.jsonlLines` seeds the aggregate JSONL (omit/empty
- * for "every lane failed"); `opts.lanes` seeds per-slug `gsd-review-<slug>.md`
+ * for "every lane failed"); `opts.lanes` seeds per-slug `msd-review-<slug>.md`
  * / `.md`'s sibling `.err`. See the seam-choice comment above this describe
  * block for what is real bash vs. harness glue.
  *
@@ -732,13 +732,13 @@ function preservedPath(result, name) {
 }
 
 function runWriteReviewsFlow(t, opts) {
-  const scriptDir = createTempDir('gsd-3352-script-');
-  const runDir = createTempDir('gsd-3352-rundir-');
+  const scriptDir = createTempDir('msd-3352-script-');
+  const runDir = createTempDir('msd-3352-rundir-');
   // #4351: an explicit phaseDir lets a caller run this flow TWICE against the
   // SAME phase directory, which is the only way to observe a second run
   // clobbering the first run's preserved evidence. Omitted (every pre-existing
   // caller) it mints a fresh one exactly as before.
-  const phaseDir = opts.phaseDir || createTempDir('gsd-3352-phasedir-');
+  const phaseDir = opts.phaseDir || createTempDir('msd-3352-phasedir-');
   t.after(() => {
     cleanup(scriptDir);
     cleanup(runDir);
@@ -761,16 +761,16 @@ function runWriteReviewsFlow(t, opts) {
 
   if (opts.jsonlLines && opts.jsonlLines.length > 0) {
     fs.writeFileSync(
-      path.join(runDir, 'gsd-review-lane-results.jsonl'),
+      path.join(runDir, 'msd-review-lane-results.jsonl'),
       opts.jsonlLines.map((l) => JSON.stringify(l)).join('\n') + '\n',
     );
   }
   for (const [slug, files] of Object.entries(opts.lanes || {})) {
     if (files.md !== undefined && files.md !== null) {
-      fs.writeFileSync(path.join(runDir, `gsd-review-${slug}.md`), files.md);
+      fs.writeFileSync(path.join(runDir, `msd-review-${slug}.md`), files.md);
     }
     if (files.err !== undefined && files.err !== null) {
-      fs.writeFileSync(path.join(runDir, `gsd-review-${slug}.err`), files.err);
+      fs.writeFileSync(path.join(runDir, `msd-review-${slug}.err`), files.err);
     }
   }
 
@@ -787,7 +787,7 @@ function runWriteReviewsFlow(t, opts) {
   // path in the first place: `{run_dir}` is created by `mktemp -d` running
   // INSIDE the bash block itself (always POSIX-style, even under Git Bash on
   // Windows), and `{phase_dir}` is the `phase_dir` field from
-  // `gsd_run query init.review`, which gsd-core/bin/lib/init.cjs already
+  // `msd_run query init.review`, which msd-core/bin/lib/init.cjs already
   // pipes through this exact same `toPosixPath()` before it is ever
   // serialized (see the `phase_dir: ... toPosixPath(...)` call sites there).
   // Splicing a native `C:\Users\...` string directly into unquoted bash
@@ -810,7 +810,7 @@ function runWriteReviewsFlow(t, opts) {
     'set -u',
     `SELECTED_REVIEWERS='${opts.selected}'`,
     `TRACE='${tracePath}'`,
-    'gsd_run() { printf "%s\\n" "$*" >> "$TRACE"; }',
+    'msd_run() { printf "%s\\n" "$*" >> "$TRACE"; }',
     substitute(gateBlock),
     'echo "GATE:TOTAL_LANE_FAILURE=$TOTAL_LANE_FAILURE"',
     'echo "GATE:ALL_LANES_SKIPPED=$ALL_LANES_SKIPPED"',
@@ -833,7 +833,7 @@ function runWriteReviewsFlow(t, opts) {
   // its OWN current working directory (unlike POSIX, where rm -rf on your
   // cwd succeeds). Setting cwd to runDir here was a harness artifact with no
   // production analogue (review.md never `cd`s into $RUN_DIR — see
-  // gsd-core/workflows/review.md's use of $RUN_DIR, always by absolute
+  // msd-core/workflows/review.md's use of $RUN_DIR, always by absolute
   // path), and it silently defeated `rm -rf "$RUN_DIR"` under Git-Bash on
   // windows-latest: the directory's *contents* were removed but the
   // still-open-as-cwd directory entry itself survived, so
@@ -977,15 +977,15 @@ describe('#3352 per-lane evidence survives cleanup (R3)', () => {
     assert.equal(result.runDirExists, false, 'the run dir must still be destroyed');
     assert.equal(result.diagDirExists, true, 'diagnostics must have been preserved somewhere under phase_dir');
 
-    const codexMd = preservedPath(result, 'gsd-review-codex.md');
-    const codexErr = preservedPath(result, 'gsd-review-codex.err');
-    const claudeErr = preservedPath(result, 'gsd-review-claude.err');
+    const codexMd = preservedPath(result, 'msd-review-codex.md');
+    const codexErr = preservedPath(result, 'msd-review-codex.err');
+    const claudeErr = preservedPath(result, 'msd-review-claude.err');
     assert.ok(fs.existsSync(codexMd), 'codex .md evidence must be preserved');
     assert.equal(fs.readFileSync(codexMd, 'utf-8'), LANE_FAILURE_MD('codex'));
     assert.ok(fs.existsSync(codexErr), 'codex non-empty .err evidence must be preserved');
     assert.ok(fs.existsSync(claudeErr), 'claude non-empty .err evidence must be preserved');
 
-    const geminiErr = preservedPath(result, 'gsd-review-gemini.err');
+    const geminiErr = preservedPath(result, 'msd-review-gemini.err');
     assert.equal(fs.existsSync(geminiErr), false, 'an empty .err must not be copied as if it were real evidence');
   });
 });
@@ -1042,14 +1042,14 @@ describe('#3885 failed preservation leaves run_dir intact (no silent swallow)', 
     // The original per-lane evidence is still readable at its original
     // location, uncorrupted, because it was never moved or destroyed.
     assert.equal(
-      fs.readFileSync(path.join(result.runDir, 'gsd-review-codex.md'), 'utf-8'),
+      fs.readFileSync(path.join(result.runDir, 'msd-review-codex.md'), 'utf-8'),
       LANE_FAILURE_MD('codex'),
     );
   });
 });
 
 describe('#4097 the run\'s own input copies are not preserved as diagnostics', () => {
-  // The preserve+cleanup glob assumes every `gsd-review-*.md` in RUN_DIR is
+  // The preserve+cleanup glob assumes every `msd-review-*.md` in RUN_DIR is
   // lane OUTPUT. But the workflow itself writes the run's assembled INPUTS
   // into RUN_DIR under the same prefix at prompt-assembly time (review.md's
   // section-copy fence): the combined prompt, instructions, roadmap, one copy
@@ -1059,19 +1059,19 @@ describe('#4097 the run\'s own input copies are not preserved as diagnostics', (
   // handful of reviewer reports and `.err` sidecars) and grow the phase
   // directory on every review run (#4097).
   const INPUT_COPIES_4097 = {
-    'gsd-review-prompt.md': 'combined reviewer prompt\n',
-    'gsd-review-instructions.md': 'instructions section\n',
-    'gsd-review-roadmap.md': 'roadmap section\n',
-    'gsd-review-project.md': 'PROJECT.md copy\n',
-    'gsd-review-context.md': 'CONTEXT.md concatenation\n',
-    'gsd-review-research.md': 'RESEARCH.md concatenation\n',
-    'gsd-review-requirements.md': 'REQUIREMENTS.md copy\n',
-    'gsd-review-plan-12.6-01.md': 'plan 12.6-01 duplicate\n',
-    'gsd-review-plan-12.6-02.md': 'plan 12.6-02 duplicate\n',
+    'msd-review-prompt.md': 'combined reviewer prompt\n',
+    'msd-review-instructions.md': 'instructions section\n',
+    'msd-review-roadmap.md': 'roadmap section\n',
+    'msd-review-project.md': 'PROJECT.md copy\n',
+    'msd-review-context.md': 'CONTEXT.md concatenation\n',
+    'msd-review-research.md': 'RESEARCH.md concatenation\n',
+    'msd-review-requirements.md': 'REQUIREMENTS.md copy\n',
+    'msd-review-plan-12.6-01.md': 'plan 12.6-01 duplicate\n',
+    'msd-review-plan-12.6-02.md': 'plan 12.6-02 duplicate\n',
     // Per-lane trimmed prompt written by prepare_trimmed_prompt_for_reviewer
-    // — also a run input, also matched by the issue's `gsd-review-prompt*`
+    // — also a run input, also matched by the issue's `msd-review-prompt*`
     // exclusion prefix.
-    'gsd-review-prompt-claude.md': 'budget-trimmed prompt for lane claude\n',
+    'msd-review-prompt-claude.md': 'budget-trimmed prompt for lane claude\n',
   };
 
   test('inputCopiesAreNotSweptIntoDiagnostics_4097', (t) => {
@@ -1092,11 +1092,11 @@ describe('#4097 the run\'s own input copies are not preserved as diagnostics', (
     // Only the lane's own output belongs in the diagnostics folder.
     assert.deepEqual(
       preserved,
-      ['gsd-review-claude.err', 'gsd-review-claude.md'],
+      ['msd-review-claude.err', 'msd-review-claude.md'],
       `diagnostics must hold exactly the lane report and stderr sidecar, not the run's input copies; got: ${preserved.join(', ')}`,
     );
     assert.equal(
-      fs.readFileSync(preservedPath(result, 'gsd-review-claude.md'), 'utf-8'),
+      fs.readFileSync(preservedPath(result, 'msd-review-claude.md'), 'utf-8'),
       '# Claude review\nok\n',
       'the lane report must be preserved byte-identically',
     );
@@ -1151,7 +1151,7 @@ describe('#3352 preserved evidence is never swept into the commit (N6)', () => {
     );
     // The commit step's --files value is a single path, never a glob: a
     // directory glob would expand to MULTIPLE argv tokens by the time
-    // `gsd_run` sees them, so more than one path after "--files" is itself
+    // `msd_run` sees them, so more than one path after "--files" is itself
     // the defect this row guards against.
     const filesIdx = commitArgs.indexOf('--files ');
     const afterFiles = commitArgs.slice(filesIdx + '--files '.length).trim();
@@ -1162,7 +1162,7 @@ describe('#3352 preserved evidence is never swept into the commit (N6)', () => {
 // ─── #4351: repeated runs must accumulate evidence, never clobber it ────────
 //
 // The preserve block copies lane output into `.review-diagnostics/` using each
-// file's SOURCE basename (`gsd-review-<slug>.md` / `.err`). A lane slug is
+// file's SOURCE basename (`msd-review-<slug>.md` / `.err`). A lane slug is
 // stable across runs, so before this fix the destination path was stable across
 // runs too — and `cp` over an existing file is a SUCCESS, so a second review of
 // the same phase destroyed the first run's evidence with no error and no
@@ -1172,7 +1172,7 @@ describe('#3352 preserved evidence is never swept into the commit (N6)', () => {
 // which is the only arrangement that can observe the overwrite.
 describe('#4351 repeated review runs accumulate evidence instead of clobbering it', () => {
   test('twoRunsOnOnePhaseBothPreserved_4351', (t) => {
-    const sharedPhaseDir = createTempDir('gsd-4351-phasedir-');
+    const sharedPhaseDir = createTempDir('msd-4351-phasedir-');
     t.after(() => cleanup(sharedPhaseDir));
 
     const first = runWriteReviewsFlow(t, {
@@ -1202,7 +1202,7 @@ describe('#4351 repeated review runs accumulate evidence instead of clobbering i
     );
 
     const reports = runDirs
-      .map((dir) => path.join(dir, 'gsd-review-codex.md'))
+      .map((dir) => path.join(dir, 'msd-review-codex.md'))
       .filter((p) => fs.existsSync(p))
       .map((p) => readFileNormalized(p));
     assert.deepEqual(
@@ -1215,7 +1215,7 @@ describe('#4351 repeated review runs accumulate evidence instead of clobbering i
   test('identicalLaneFailureTwiceLeavesTwoStubs_4351', (t) => {
     // The 2nd acceptance criterion, and the worst case for a flat layout: the
     // SAME lane failing the SAME way twice produces byte-identical basenames.
-    const sharedPhaseDir = createTempDir('gsd-4351-phasedir-err-');
+    const sharedPhaseDir = createTempDir('msd-4351-phasedir-err-');
     t.after(() => cleanup(sharedPhaseDir));
 
     const opts = {
@@ -1228,7 +1228,7 @@ describe('#4351 repeated review runs accumulate evidence instead of clobbering i
     const second = runWriteReviewsFlow(t, opts);
 
     const stubs = preservedRunDirs(second)
-      .map((dir) => path.join(dir, 'gsd-review-claude.err'))
+      .map((dir) => path.join(dir, 'msd-review-claude.err'))
       .filter((p) => fs.existsSync(p));
     assert.equal(
       stubs.length, 2,
@@ -1254,7 +1254,7 @@ describe('#4351 repeated review runs accumulate evidence instead of clobbering i
     assert.equal(runDirs.length, 1, 'one run must create exactly one subdirectory');
     assert.deepEqual(
       fs.readdirSync(runDirs[0]).sort(),
-      ['gsd-review-codex.err', 'gsd-review-codex.md'],
+      ['msd-review-codex.err', 'msd-review-codex.md'],
       'lane basenames must be unchanged inside the run subdirectory',
     );
     const flat = fs.readdirSync(result.diagDir)

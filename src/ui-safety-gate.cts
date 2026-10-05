@@ -20,16 +20,16 @@
  *                                    matchedToken: string|null, matchedLine: string|null }
  *
  * CLI usage — reads phase-section text from STDIN to avoid ARG_MAX limits:
- *   echo "$PHASE_SECTION" | node gsd-core/bin/lib/ui-safety-gate.cjs
+ *   echo "$PHASE_SECTION" | node msd-core/bin/lib/ui-safety-gate.cjs
  *   echo $?   → 0 if UI tokens found, 1 if not (real input, none found),
  *              NO_INPUT (registry, src/cli-exit.cts) if stdin was empty or
  *              whitespace-only, UNAVAILABLE (registry) if stdin read failed
  *              (ADR-3889 Phase 3, #3907)
  *
  *
- * Canonical location: gsd-core/bin/lib/ui-safety-gate.cjs (#448)
- * This path is deployed by the GSD installer to $RUNTIME_DIR/gsd-core/bin/lib/.
- * The former root-level copy of this file (outside gsd-core/) was removed in
+ * Canonical location: msd-core/bin/lib/ui-safety-gate.cjs (#448)
+ * This path is deployed by the MSD installer to $RUNTIME_DIR/msd-core/bin/lib/.
+ * The former root-level copy of this file (outside msd-core/) was removed in
  * #3907 as dead code: no installer reference, no workflow invocation, and no
  * fallback chain in shipped content ever pointed at it. Do not re-create it.
  */

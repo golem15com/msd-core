@@ -28,9 +28,9 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 
-const HARNESS_PATH = 'gsd-core/workflows/execute-phase.md';
-const WORKTREE_PATH = 'gsd-core/workflows/execute-phase/steps/executor-isolation-dispatch.md';
-const TDD_STEP_FRAGMENT_PATH = 'gsd-core/workflows/execute-phase/steps/tdd-applicability-resolution.md';
+const HARNESS_PATH = 'msd-core/workflows/execute-phase.md';
+const WORKTREE_PATH = 'msd-core/workflows/execute-phase/steps/executor-isolation-dispatch.md';
+const TDD_STEP_FRAGMENT_PATH = 'msd-core/workflows/execute-phase/steps/tdd-applicability-resolution.md';
 
 // #4272-phase-6 byte-ceiling extraction (two commits ago): the harness
 // backend's TDD_APPLICABLE assignment + phase.tdd-applicable call moved OUT
@@ -46,18 +46,18 @@ const BACKENDS = {
   'executor-isolation-dispatch.md': { referenceFile: WORKTREE_PATH, assignmentFile: WORKTREE_PATH },
 };
 
-// #4268: the two backends' `gsd_run query phase.tdd-applicable` calls differ
+// #4268: the two backends' `msd_run query phase.tdd-applicable` calls differ
 // today ONLY in their variable-name prefix (`TDD_APPLICABLE_RAW=$(...)` vs
 // `_TDD_APPLICABLE_RAW=$(...)`), and nothing asserts the command-substitution
 // CONTENT itself stays byte-identical — a one-word divergence (e.g. dropping
 // `2>/dev/null` or changing `--pick applicable` in only one backend) ships
-// green. This extracts the call starting at `gsd_run query
+// green. This extracts the call starting at `msd_run query
 // phase.tdd-applicable` through the end of the line, stripping only the
 // trailing `)` that closes the `$( ... )` command substitution — i.e.
 // everything up to and including the variable-name-and-`=$(` prefix is
 // discarded, exactly per #4268.
 function extractQueryCall(line) {
-  const start = line.indexOf('gsd_run query phase.tdd-applicable');
+  const start = line.indexOf('msd_run query phase.tdd-applicable');
   if (start === -1) return null;
   let call = line.slice(start);
   if (call.endsWith(')')) call = call.slice(0, -1);
@@ -65,11 +65,11 @@ function extractQueryCall(line) {
 }
 
 describe('#4266 — TDD_APPLICABLE is actually computed in both backends', () => {
-  // A backend may assign TDD_APPLICABLE directly from the `gsd_run query
-  // phase.tdd-applicable` call (harness: `TDD_APPLICABLE=$(gsd_run query
+  // A backend may assign TDD_APPLICABLE directly from the `msd_run query
+  // phase.tdd-applicable` call (harness: `TDD_APPLICABLE=$(msd_run query
   // phase.tdd-applicable ...)`) or via an intermediate raw/rc pair mirroring
   // the existing ISOLATION resolution pattern (worktree: `_TDD_APPLICABLE_RAW
-  // =$(gsd_run query phase.tdd-applicable ...)` ... `TDD_APPLICABLE=
+  // =$(msd_run query phase.tdd-applicable ...)` ... `TDD_APPLICABLE=
   // "$_TDD_APPLICABLE_RAW"`) — either shape is fine as long as the assignment
   // exists AND is fed by a real phase.tdd-applicable call within a small
   // preceding window, not a bare/silent default.
@@ -99,8 +99,8 @@ describe('#4266 — TDD_APPLICABLE is actually computed in both backends', () =>
   for (const [name, cfg] of Object.entries(BACKENDS)) {
     test(`${name}'s phase.tdd-applicable call is plan-scoped, not phase-scoped`, () => {
       const text = read(cfg.assignmentFile);
-      const callLine = text.split('\n').find((l) => l.includes('phase.tdd-applicable') && l.includes('gsd_run query'));
-      assert.ok(callLine, `${name} must carry a gsd_run query phase.tdd-applicable call`);
+      const callLine = text.split('\n').find((l) => l.includes('phase.tdd-applicable') && l.includes('msd_run query'));
+      assert.ok(callLine, `${name} must carry a msd_run query phase.tdd-applicable call`);
       assert.ok(
         callLine.includes('{phase_dir}') && callLine.includes('{plan_file}'),
         `${name}'s phase.tdd-applicable call must pass the per-plan {phase_dir}/{plan_file} path, got: ${callLine.trim()}`,
@@ -230,7 +230,7 @@ describe('#4266 — TDD_APPLICABLE is actually computed in both backends', () =>
   test('RED-first: the predicate-equality comparison actually has teeth on a one-token divergence', () => {
     // Prove the comparison catches a divergence BEFORE trusting it against
     // the real files — a deliberately mutated in-memory pair, no file edits.
-    const original = 'gsd_run query phase.tdd-applicable "{phase_dir}/{plan_file}" --pick applicable 2>/dev/null';
+    const original = 'msd_run query phase.tdd-applicable "{phase_dir}/{plan_file}" --pick applicable 2>/dev/null';
     const mutated = original.replace('--pick applicable', '--pick other');
     assert.notEqual(mutated, original, 'sanity: the mutated fixture must actually differ from the original');
     assert.throws(
@@ -240,24 +240,24 @@ describe('#4266 — TDD_APPLICABLE is actually computed in both backends', () =>
     );
   });
 
-  test('both backends\' gsd_run query phase.tdd-applicable command-substitution calls are byte-identical', () => {
+  test('both backends\' msd_run query phase.tdd-applicable command-substitution calls are byte-identical', () => {
     // #4268 Standards review: both real backend files also carry this exact
     // substring inside an unrelated FATAL echo message a few lines after the
-    // real assignment line (`echo "FATAL: ... 'gsd_run query
+    // real assignment line (`echo "FATAL: ... 'msd_run query
     // phase.tdd-applicable' failed. ..."`). A bare `.includes()` match
     // happened to work only because `.find()` hits the assignment line
     // first in document order. Anchor on `=$(` immediately before the call —
-    // only the real `..._RAW=$(gsd_run query phase.tdd-applicable ...)`
-    // assignment line has that shape; the FATAL message's `'gsd_run query
+    // only the real `..._RAW=$(msd_run query phase.tdd-applicable ...)`
+    // assignment line has that shape; the FATAL message's `'msd_run query
     // phase.tdd-applicable' failed` is preceded by a quote, not `=$(`.
     const harnessLine = read(BACKENDS['execute-phase.md'].assignmentFile)
       .split('\n')
-      .find((l) => l.includes('=$(gsd_run query phase.tdd-applicable'));
+      .find((l) => l.includes('=$(msd_run query phase.tdd-applicable'));
     const worktreeLine = read(BACKENDS['executor-isolation-dispatch.md'].assignmentFile)
       .split('\n')
-      .find((l) => l.includes('=$(gsd_run query phase.tdd-applicable'));
-    assert.ok(harnessLine, 'execute-phase.md backend must carry a gsd_run query phase.tdd-applicable call');
-    assert.ok(worktreeLine, 'executor-isolation-dispatch.md backend must carry a gsd_run query phase.tdd-applicable call');
+      .find((l) => l.includes('=$(msd_run query phase.tdd-applicable'));
+    assert.ok(harnessLine, 'execute-phase.md backend must carry a msd_run query phase.tdd-applicable call');
+    assert.ok(worktreeLine, 'executor-isolation-dispatch.md backend must carry a msd_run query phase.tdd-applicable call');
 
     const harnessCall = extractQueryCall(harnessLine);
     const worktreeCall = extractQueryCall(worktreeLine);

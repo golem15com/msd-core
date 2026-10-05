@@ -8,8 +8,8 @@
  * #2874 (epic #2866 Phase 5), governed by ADR-58
  * (docs/adr/58-runtime-install-policy-module.md).
  *
- * (a) command-roster.cts's `readGsdCommandNames` reads the PACKAGE'S OWN
- *     `commands/gsd/` tree — not an install destination — so it must stay on
+ * (a) command-roster.cts's `readMsdCommandNames` reads the PACKAGE'S OWN
+ *     `commands/msd/` tree — not an install destination — so it must stay on
  *     real `node:fs`, unrouted, even while a fake install adapter is active
  *     for the surrounding call (mirrors findInstallSourceRoot /
  *     findAgentsSourceRoot's documented precedent in
@@ -22,7 +22,7 @@
  *     staged it, never with real fs.
  */
 
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
@@ -33,27 +33,27 @@ const crypto = require('node:crypto');
 
 const { createTempDir, cleanup } = require('./helpers.cjs');
 
-const commandRoster = require('../gsd-core/bin/lib/command-roster.cjs');
+const commandRoster = require('../msd-core/bin/lib/command-roster.cjs');
 const {
   withInstallFs,
-} = require('../gsd-core/bin/lib/install-fs-adapter.cjs');
+} = require('../msd-core/bin/lib/install-fs-adapter.cjs');
 const {
   findInstallSourceRoot,
   resolveRuntimeArtifactLayout,
-} = require('../gsd-core/bin/lib/runtime-artifact-layout.cjs');
+} = require('../msd-core/bin/lib/runtime-artifact-layout.cjs');
 const {
   stageSkillsForRuntimeAsSkills,
   cleanupStagedSkills,
   STAGED_DIRS,
-} = require('../gsd-core/bin/lib/install-profiles.cjs');
+} = require('../msd-core/bin/lib/install-profiles.cjs');
 
-const REAL_COMMANDS_DIR = path.join(__dirname, '..', 'commands', 'gsd');
+const REAL_COMMANDS_DIR = path.join(__dirname, '..', 'commands', 'msd');
 
 /**
  * A minimal in-memory fake install adapter. Every method that
  * `stageSkillsForRuntimeAsSkills` (nested=false path) can reach is
  * implemented against one flat Map store — deliberately NOT seeded with
- * anything under the real `commands/gsd/` tree, so a call that accidentally
+ * anything under the real `commands/msd/` tree, so a call that accidentally
  * routes a package-source read through this fake would either throw or
  * return the wrong (empty) stems instead of the real package's own names.
  */
@@ -126,7 +126,7 @@ function createFakeFs(seed = []) {
 
 // ─── (a) command-roster reads the package's OWN source, unrouted ───────────
 
-describe('command-roster readGsdCommandNames — package-source read stays unrouted', () => {
+describe('command-roster readMsdCommandNames — package-source read stays unrouted', () => {
   test('returns the real package command stems even while a poisoning fake adapter is active', () => {
     const expectedStems = fs.readdirSync(REAL_COMMANDS_DIR)
       .filter((f) => f.endsWith('.md'))
@@ -135,7 +135,7 @@ describe('command-roster readGsdCommandNames — package-source read stays unrou
     assert.ok(expectedStems.length > 0, 'REAL_COMMANDS_DIR must contain real .md command files (fixture drift)');
 
     // A fake whose readdirSync/existsSync ALWAYS throw or lie — if
-    // readGsdCommandNames routed its read through installFs(), this would
+    // readMsdCommandNames routed its read through installFs(), this would
     // either throw (poisoned) or return the wrong (empty) set instead of the
     // real package's own stems.
     const poisonFs = {
@@ -148,12 +148,12 @@ describe('command-roster readGsdCommandNames — package-source read stays unrou
       rmSync: () => { throw new Error('leak (a): installFs().rmSync reached'); },
     };
 
-    const actualStems = withInstallFs(poisonFs, () => commandRoster.readGsdCommandNames()).sort();
+    const actualStems = withInstallFs(poisonFs, () => commandRoster.readMsdCommandNames()).sort();
 
     assert.deepStrictEqual(
       actualStems,
       expectedStems,
-      'readGsdCommandNames must return the real package command stems, reading real fs directly, ' +
+      'readMsdCommandNames must return the real package command stems, reading real fs directly, ' +
       'not the injected (poisoning) fake install adapter',
     );
   });
@@ -161,20 +161,20 @@ describe('command-roster readGsdCommandNames — package-source read stays unrou
 
 describe('runtime artifact source identity — destination probes stay routed', () => {
   test('#4132: installed provider admission streams hashes before reading corpus content', (t) => {
-    const configDir = createTempDir('gsd-installed-provider-');
+    const configDir = createTempDir('msd-installed-provider-');
     t.after(() => cleanup(configDir));
-    const installedCommands = path.join(configDir, 'gsd-core', 'commands', 'gsd');
-    const installedAgents = path.join(configDir, 'gsd-core', 'agents');
+    const installedCommands = path.join(configDir, 'msd-core', 'commands', 'msd');
+    const installedAgents = path.join(configDir, 'msd-core', 'agents');
     const commandPath = path.join(installedCommands, 'help.md');
-    const agentPath = path.join(installedAgents, 'gsd-planner.md');
-    const manifestPath = path.join(configDir, 'gsd-file-manifest.json');
+    const agentPath = path.join(installedAgents, 'msd-planner.md');
+    const manifestPath = path.join(configDir, 'msd-file-manifest.json');
     fs.mkdirSync(installedCommands, { recursive: true });
     fs.mkdirSync(installedAgents, { recursive: true });
     fs.writeFileSync(commandPath, '# installed command\n');
     fs.writeFileSync(agentPath, '# installed agent\n');
     fs.writeFileSync(manifestPath, JSON.stringify({ files: {
-      'gsd-core/commands/gsd/help.md': crypto.createHash('sha256').update(fs.readFileSync(commandPath)).digest('hex'),
-      'gsd-core/agents/gsd-planner.md': crypto.createHash('sha256').update(fs.readFileSync(agentPath)).digest('hex'),
+      'msd-core/commands/msd/help.md': crypto.createHash('sha256').update(fs.readFileSync(commandPath)).digest('hex'),
+      'msd-core/agents/msd-planner.md': crypto.createHash('sha256').update(fs.readFileSync(agentPath)).digest('hex'),
     } }));
 
     const corpusPaths = new Set([commandPath, agentPath].map((candidate) => path.resolve(candidate)));
@@ -227,13 +227,13 @@ describe('runtime artifact source identity — destination probes stay routed', 
     assert.deepStrictEqual(streamedHashes, corpusPaths, 'commands and agents hashes must stream through readSync');
     assert.deepStrictEqual(hashedBeforeRead, corpusPaths, 'commands and agents hashes must use the streaming fd path');
     assert.ok(readCalls.includes(path.resolve(manifestPath)), 'provider admission must still read the install manifest');
-    assert.match(fs.readFileSync(path.join(stagedSkills, 'gsd-help', 'SKILL.md'), 'utf8'), /installed command/);
-    assert.match(fs.readFileSync(path.join(stagedAgents, 'gsd-planner.md'), 'utf8'), /installed agent/);
+    assert.match(fs.readFileSync(path.join(stagedSkills, 'msd-help', 'SKILL.md'), 'utf8'), /installed command/);
+    assert.match(fs.readFileSync(path.join(stagedAgents, 'msd-planner.md'), 'utf8'), /installed agent/);
   });
 
   test('#4132: an installed-root alias is resolved through installFs without routing the package root', () => {
-    const configDir = path.join(os.tmpdir(), `gsd-fake-config-${crypto.randomUUID()}`);
-    const installedCommands = path.join(configDir, 'gsd-core', 'commands', 'gsd');
+    const configDir = path.join(os.tmpdir(), `msd-fake-config-${crypto.randomUUID()}`);
+    const installedCommands = path.join(configDir, 'msd-core', 'commands', 'msd');
     const probes = [];
     const missing = (p) => {
       const error = new Error(`ENOENT: no such file or directory, '${p}'`);
@@ -253,7 +253,7 @@ describe('runtime artifact source identity — destination probes stay routed', 
 
     assert.throws(
       () => withInstallFs(fakeFs, () => findInstallSourceRoot(configDir)),
-      /install or upgrade gsd-core/,
+      /install or upgrade msd-core/,
     );
     assert.deepStrictEqual(
       probes,
@@ -263,20 +263,20 @@ describe('runtime artifact source identity — destination probes stay routed', 
   });
 
   test('#4132: an unreadable physical root cannot prove a marker is independent', () => {
-    const configDir = path.join(os.tmpdir(), `gsd-fake-config-${crypto.randomUUID()}`);
-    const installedCommands = path.join(configDir, 'gsd-core', 'commands', 'gsd');
-    const markerCommands = path.join(configDir, 'independent', 'commands', 'gsd');
+    const configDir = path.join(os.tmpdir(), `msd-fake-config-${crypto.randomUUID()}`);
+    const installedCommands = path.join(configDir, 'msd-core', 'commands', 'msd');
+    const markerCommands = path.join(configDir, 'independent', 'commands', 'msd');
     const fakeFs = createFakeFs([
       [configDir, { type: 'dir' }],
-      [path.join(configDir, 'gsd-core'), { type: 'dir' }],
-      [path.join(configDir, 'gsd-core', 'commands'), { type: 'dir' }],
+      [path.join(configDir, 'msd-core'), { type: 'dir' }],
+      [path.join(configDir, 'msd-core', 'commands'), { type: 'dir' }],
       [installedCommands, { type: 'dir' }],
       [path.join(installedCommands, 'help.md'), { type: 'file', content: '# unverified installed command\n' }],
       [path.join(configDir, 'independent'), { type: 'dir' }],
       [path.join(configDir, 'independent', 'commands'), { type: 'dir' }],
       [markerCommands, { type: 'dir' }],
       [path.join(markerCommands, 'help.md'), { type: 'file', content: '# marker command\n' }],
-      [path.join(configDir, '.gsd-source'), { type: 'file', content: markerCommands + '\n' }],
+      [path.join(configDir, '.msd-source'), { type: 'file', content: markerCommands + '\n' }],
     ]);
     fakeFs.realpathSync = (p) => {
       if ([installedCommands, markerCommands].includes(path.normalize(String(p)))) {
@@ -289,7 +289,7 @@ describe('runtime artifact source identity — destination probes stay routed', 
 
     assert.throws(
       () => withInstallFs(fakeFs, () => findInstallSourceRoot(configDir)),
-      /install or upgrade gsd-core/,
+      /install or upgrade msd-core/,
     );
   });
 });
@@ -298,7 +298,7 @@ describe('runtime artifact source identity — destination probes stay routed', 
 
 describe('install-profiles cleanupStagedSkills — deferred cleanup does not leak past the restore', () => {
   test('a fake-adapter install followed by the exit handler performs zero real fs.rmSync calls', (t) => {
-    const fakeSrcDir = path.join(os.tmpdir(), `gsd-fake-src-${crypto.randomUUID()}`);
+    const fakeSrcDir = path.join(os.tmpdir(), `msd-fake-src-${crypto.randomUUID()}`);
     const fakeFs = createFakeFs([
       [fakeSrcDir, { type: 'dir' }],
       [path.join(fakeSrcDir, 'alpha.md'), { type: 'file', content: '# alpha\n' }],
@@ -315,7 +315,7 @@ describe('install-profiles cleanupStagedSkills — deferred cleanup does not lea
     const converter = (content, _skillName) => content;
     const stagedDir = withInstallFs(
       fakeFs,
-      () => stageSkillsForRuntimeAsSkills(fakeSrcDir, { skills: '*' }, converter, 'gsd-'),
+      () => stageSkillsForRuntimeAsSkills(fakeSrcDir, { skills: '*' }, converter, 'msd-'),
     );
 
     assert.ok(STAGED_DIRS.has(stagedDir), 'stageSkillsForRuntimeAsSkills must register the staged dir for cleanup');
@@ -331,12 +331,12 @@ describe('install-profiles cleanupStagedSkills — deferred cleanup does not lea
   });
 
   test('negative proof: a REAL install still cleans up its own staged dirs', (t) => {
-    const srcDir = createTempDir('gsd-real-src-');
+    const srcDir = createTempDir('msd-real-src-');
     t.after(() => cleanup(srcDir));
     fs.writeFileSync(path.join(srcDir, 'alpha.md'), '# alpha\n');
 
     const converter = (content, _skillName) => content;
-    const stagedDir = stageSkillsForRuntimeAsSkills(srcDir, { skills: '*' }, converter, 'gsd-');
+    const stagedDir = stageSkillsForRuntimeAsSkills(srcDir, { skills: '*' }, converter, 'msd-');
     t.after(() => { if (fs.existsSync(stagedDir)) cleanup(stagedDir); });
 
     assert.ok(fs.existsSync(stagedDir), 'real staged dir must exist on real fs before cleanup');

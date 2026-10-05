@@ -4,7 +4,7 @@ title: Pause-Work Expansion
 group: v1.32 Features
 ---
 
-**Part of:** `/gsd-pause-work`
+**Part of:** `/msd-pause-work`
 
 **Purpose:** Support non-phase contexts with richer handoff data for broader pause-work applicability.
 

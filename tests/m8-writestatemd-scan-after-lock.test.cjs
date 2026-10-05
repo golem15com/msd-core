@@ -35,10 +35,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 
-const stateMod = require('../gsd-core/bin/lib/state.cjs');
+const stateMod = require('../msd-core/bin/lib/state.cjs');
 const { writeStateMd } = stateMod;
-const { rebuildStateTransaction } = require('../gsd-core/bin/lib/state-transition.cjs');
-const { extractFrontmatter } = require('../gsd-core/bin/lib/frontmatter.cjs');
+const { rebuildStateTransaction } = require('../msd-core/bin/lib/state-transition.cjs');
+const { extractFrontmatter } = require('../msd-core/bin/lib/frontmatter.cjs');
 const { cleanup } = require('./helpers.cjs');
 
 // ADR-3473 §8.6: writeStateMd's third argument is now a transaction. Both
@@ -82,7 +82,7 @@ describe('M8: writeStateMd scans disk AFTER acquiring the lock (scan-in-lock)', 
   let phaseDir;
 
   beforeEach(() => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-m8-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-m8-'));
     const planningDir = path.join(tmpDir, '.planning');
     phaseDir = path.join(planningDir, 'phases', '01-init');
     fs.mkdirSync(phaseDir, { recursive: true });

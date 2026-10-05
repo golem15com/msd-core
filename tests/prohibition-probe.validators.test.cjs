@@ -8,20 +8,20 @@
 //           (resolution: null; the checkable content is `statement`). The prior config required a
 //           non-empty `resolution` and threw on 100% of the fixtures.
 //   WR-01 — dispositionForProhibition must NEVER return a silent green for a judgment-tier item,
-//           regardless of enforcement evidence (ADR-550 D4 / gsd-verifier.md).
+//           regardless of enforcement evidence (ADR-550 D4 / msd-verifier.md).
 //
 // Fixture-driven on purpose: the validators are exercised against the SAME expected.json files the
 // docs-fixtures parity test pins, so the validator and the corpus can never silently diverge.
 'use strict';
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const fs = require('node:fs');
 
-const PROBE_CORE_LIB = path.join(__dirname, '..', 'gsd-core', 'bin', 'lib', 'probe-core.cjs');
-const FIXTURES_DIR = path.join(__dirname, '..', 'gsd-core', 'references', 'prohibition-probe-fixtures');
+const PROBE_CORE_LIB = path.join(__dirname, '..', 'msd-core', 'bin', 'lib', 'probe-core.cjs');
+const FIXTURES_DIR = path.join(__dirname, '..', 'msd-core', 'references', 'prohibition-probe-fixtures');
 
 function loadFixtureItems() {
   const out = [];

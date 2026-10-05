@@ -5,7 +5,7 @@
  *
  * Proves the Host-Integration Interface is PUBLISHED: an external developer can
  * author + wire a new host-plugin against the SDK surface ONLY (no imports of
- * gsd-core internal paths). This test imports exclusively from the SDK entry —
+ * msd-core internal paths). This test imports exclusively from the SDK entry —
  * if a host-plugin author needs a symbol that ISN'T here, the SDK is incomplete.
  */
 
@@ -13,7 +13,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
 // EXTERNAL-AUTHOR CONTRACT: import ONLY from the published SDK entry.
-const SDK = require('../gsd-core/bin/lib/host-integration-sdk.cjs');
+const SDK = require('../msd-core/bin/lib/host-integration-sdk.cjs');
 
 test('SDK exports the full public surface a host-plugin author needs', () => {
   assert.equal(typeof SDK.PROTOCOL_VERSION, 'number');

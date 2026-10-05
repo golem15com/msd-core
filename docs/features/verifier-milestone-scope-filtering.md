@@ -4,7 +4,7 @@ title: Verifier Milestone Scope Filtering
 group: v1.32 Features
 ---
 
-**Part of:** `/gsd-execute-phase` (verifier step)
+**Part of:** `/msd-execute-phase` (verifier step)
 
 **Purpose:** Distinguish between genuine gaps and items deferred to later phases, reducing false negatives in verification.
 

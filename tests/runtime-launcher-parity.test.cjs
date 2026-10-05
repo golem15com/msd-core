@@ -1,28 +1,28 @@
 'use strict';
 /**
- * Parity test for bug #373: space-safe gsd_run launcher
+ * Parity test for bug #373: space-safe msd_run launcher
  *
  * Asserts:
- * (A) No retired GSD_SDK token remains in any workflow .md file.
- * (B) Each workflow .md that uses gsd_run contains EXACTLY ONE canonical preamble
+ * (A) No retired MSD_SDK token remains in any workflow .md file.
+ * (B) Each workflow .md that uses msd_run contains EXACTLY ONE canonical preamble
  *     (byte-equal to _runtime-launcher.snippet.sh), and it appears before the first
- *     gsd_run call. NOT every bash block — exactly one per file (define once, use
+ *     msd_run call. NOT every bash block — exactly one per file (define once, use
  *     across blocks — original footprint).
  * (C) Space-safe behavioral: a RUNTIME_DIR path with spaces in it resolves
- *     and calls gsd-tools.cjs correctly (no word-split, no {}).
- * (D) Loud guard behavioral: missing gsd-tools.cjs exits non-zero and emits
+ *     and calls msd-tools.cjs correctly (no word-split, no {}).
+ * (D) Loud guard behavioral: missing msd-tools.cjs exits non-zero and emits
  *     "not found" to stderr.
- * (E) PATH fallback behavioral: when no local gsd-tools.cjs, the elif branch
- *     resolves to the gsd_run binary on PATH (#3668).
- * (F) Regression locks: the snippet file contains no /gsd-tools substring; and
- *     no line in workflows/do.md matches /\/gsd[:-][a-z]/ (dispatcher-parity
+ * (E) PATH fallback behavioral: when no local msd-tools.cjs, the elif branch
+ *     resolves to the msd_run binary on PATH (#3668).
+ * (F) Regression locks: the snippet file contains no /msd-tools substring; and
+ *     no line in workflows/do.md matches /\/msd[:-][a-z]/ (dispatcher-parity
  *     scanner must not read the preamble as a slash-command stub).
- * (H) Codex shim fallback: when PATH has no gsd_run, $HOME/.codex/gsd-core/bin
- *     can satisfy gsd_run for Codex shim-only installs.
+ * (H) Codex shim fallback: when PATH has no msd_run, $HOME/.codex/msd-core/bin
+ *     can satisfy msd_run for Codex shim-only installs.
  */
 
 // allow-test-rule: structural-regression-guard
-// structural parity/drift guard — asserts literal presence/absence of the canonical gsd_run launcher and the retired $GSD_SDK / `/gsd-tools` tokens across workflow markdown; there is no typed IR for "this source file does not contain substring X".
+// structural parity/drift guard — asserts literal presence/absence of the canonical msd_run launcher and the retired $MSD_SDK / `/msd-tools` tokens across workflow markdown; there is no typed IR for "this source file does not contain substring X".
 
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -32,9 +32,9 @@ const os = require('node:os');
 const { runHook: runHookSeam } = require('./helpers/process-seam.cjs');
 const { throwIfFailed } = require('./helpers/git-fixture.cjs');
 const { cleanup, TEST_ENV_BASE } = require('./helpers.cjs');
-const { escapeRegex } = require('../gsd-core/bin/lib/pattern.cjs');
+const { escapeRegex } = require('../msd-core/bin/lib/pattern.cjs');
 
-const WORKFLOWS_DIR = path.join(__dirname, '..', 'gsd-core', 'workflows');
+const WORKFLOWS_DIR = path.join(__dirname, '..', 'msd-core', 'workflows');
 const AGENTS_DIR = path.join(__dirname, '..', 'agents');
 const SNIPPET_FILE = path.join(WORKFLOWS_DIR, '_runtime-launcher.snippet.sh');
 
@@ -96,7 +96,7 @@ const NODE_BIN = process.platform === 'win32' ? 'node.exe' : 'node';
 /**
  * Put an executable link to this interpreter in `dir` under `name`, and return
  * `dir` so a caller can prepend it to a PATH. Callers use it for both halves of
- * a fixture: the node the launcher needs, and the gsd_run sentinel it must not
+ * a fixture: the node the launcher needs, and the msd_run sentinel it must not
  * reach. The content never matters, only that the name resolves.
  *
  * Windows symlinks need elevation, so a hard link is used there instead: it
@@ -131,12 +131,12 @@ function plantExecutable(dir, name) {
 }
 
 /**
- * Every filename the launcher's `command -v gsd_run` arm could resolve.
+ * Every filename the launcher's `command -v msd_run` arm could resolve.
  *
  * The arm runs under bash, so this models bash's lookup, not cmd.exe's. The
  * Cygwin/msys rule is that `.exe` may be omitted from a command while ".bat and
- * .com ... you cannot omit the extension" — so `gsd_run.exe` is reachable for a
- * bare `gsd_run` and `gsd_run.cmd`/`.ps1` are not, whatever PATHEXT says.
+ * .com ... you cannot omit the extension" — so `msd_run.exe` is reachable for a
+ * bare `msd_run` and `msd_run.cmd`/`.ps1` are not, whatever PATHEXT says.
  *
  * Matching PATHEXT instead would drop more directories than bash can reach, and
  * that is not free: buildIsolatedPath() restores node to the isolated PATH but
@@ -144,25 +144,25 @@ function plantExecutable(dir, name) {
  * a wider chance of removing the directory bash itself lives in and failing the
  * fixture with ENOENT instead of an assertion.
  */
-const GSD_RUN_NAMES = process.platform === 'win32'
-  ? ['gsd_run', 'gsd_run.exe']
-  : ['gsd_run'];
+const MSD_RUN_NAMES = process.platform === 'win32'
+  ? ['msd_run', 'msd_run.exe']
+  : ['msd_run'];
 
-/** True when `dir` holds a gsd_run the launcher's PATH arm could resolve. */
-function hasGsdRun(dir) {
-  return GSD_RUN_NAMES.some((name) => {
+/** True when `dir` holds a msd_run the launcher's PATH arm could resolve. */
+function hasMsdRun(dir) {
+  return MSD_RUN_NAMES.some((name) => {
     try { fs.accessSync(path.join(dir, name), fs.constants.X_OK); return true; }
     catch { return false; }
   });
 }
 
 /**
- * Build a PATH the launcher's `command -v gsd_run` arm cannot resolve anything
+ * Build a PATH the launcher's `command -v msd_run` arm cannot resolve anything
  * from, while a bare `node` lookup still succeeds — the precondition every
  * runtime-home fallback fixture needs.
  *
- * Directories holding a resolvable gsd_run are dropped (#4205: the arm probes
- * `gsd_run`, not `gsd-tools`), then a dedicated dir carrying only node is
+ * Directories holding a resolvable msd_run are dropped (#4205: the arm probes
+ * `msd_run`, not `msd-tools`), then a dedicated dir carrying only node is
  * prepended. The prepend is unconditional because dropping the directory node
  * itself lives in is a normal outcome, not an exotic one: fnm, nvm, Homebrew
  * and Windows global installs all co-locate the two.
@@ -170,24 +170,24 @@ function hasGsdRun(dir) {
  * The caller cleans up `result.nodeBinDir` (pass it to `cleanup()` in a
  * `t.after` or `finally` block).
  *
- * @param {string} [basePath] PATH to filter. Callers planting a leaked gsd_run
+ * @param {string} [basePath] PATH to filter. Callers planting a leaked msd_run
  *   pass their own string rather than mutating `process.env.PATH`.
  * @returns {{ isolatedPath: string, nodeBinDir: string }}
  */
 function buildIsolatedPath(basePath = process.env.PATH) {
   // Only absolute directories survive. An empty element means "the current
   // directory" to a POSIX shell and `.` says so explicitly, so either one puts
-  // the child's cwd on PATH — and hasGsdRun cannot see what it would admit,
-  // since `path.join('.', 'gsd_run')` probes the *runner's* cwd instead of the
+  // the child's cwd on PATH — and hasMsdRun cannot see what it would admit,
+  // since `path.join('.', 'msd_run')` probes the *runner's* cwd instead of the
   // child's. Joining the survivors (rather than the filtered string) also keeps
   // a fully-filtered PATH from ending in a delimiter, which means the same
   // thing. Dropping a relative entry can only tighten the isolation, never
   // loosen it.
   const filteredDirs = (basePath ?? '')
     .split(path.delimiter)
-    .filter((p) => path.isAbsolute(p) && !hasGsdRun(p));
+    .filter((p) => path.isAbsolute(p) && !hasMsdRun(p));
 
-  const nodeBinDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-node-'));
+  const nodeBinDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-node-'));
   try {
     linkExecutable(nodeBinDir, NODE_BIN);
   } catch (err) {
@@ -301,7 +301,7 @@ function collectAgentFiles() {
 
 /**
  * A workflow/agent file "delegates to the shared resolver" when it pulls the
- * canonical gsd_run preamble in from gsd-core/references/gsd-run-resolver.md via
+ * canonical msd_run preamble in from msd-core/references/msd-run-resolver.md via
  * an @-include instead of inlining the snippet (see onboard.md / issue #1990).
  *
  * Such files are exempt from the inline-preamble parity checks (B / G / H and the
@@ -312,55 +312,55 @@ function collectAgentFiles() {
  *   (2) the "resolver reference stays byte-equal to the snippet" guard (B2) below.
  */
 function delegatesToResolverReference(content) {
-  return content.includes('references/gsd-run-resolver.md');
+  return content.includes('references/msd-run-resolver.md');
 }
 
 /**
  * Write the identity-proving LOCAL install stub shared by the #4834 fixtures:
- * a `gsd-tools.cjs` at `<dir>/.claude/gsd-core/bin/` that answers
+ * a `msd-tools.cjs` at `<dir>/.claude/msd-core/bin/` that answers
  * `runtime-identity --raw` like a real same-package install and prints
  * `LOCAL:<args>` for every other verb. Returns the bin dir.
  */
 function writeIdentityLocalStub(homeDir) {
-  const localBin = path.join(homeDir, '.claude', 'gsd-core', 'bin');
+  const localBin = path.join(homeDir, '.claude', 'msd-core', 'bin');
   fs.mkdirSync(localBin, { recursive: true });
   fs.writeFileSync(
-    path.join(localBin, 'gsd-tools.cjs'),
+    path.join(localBin, 'msd-tools.cjs'),
     '#!/usr/bin/env node\n' +
       'const a = process.argv.slice(2);\n' +
       'if (a[0] === "runtime-identity" && a[1] === "--raw") {\n' +
-      '  console.log(\'{"packageName":"@opengsd/gsd-core","version":"1.14.0-test"}\');\n' +
+      '  console.log(\'{"packageName":"@golem15/msd-core","version":"1.14.0-test"}\');\n' +
       '} else {\n' +
       '  console.log("LOCAL:" + a.join(","));\n' +
       '}\n',
   );
-  fs.chmodSync(path.join(localBin, 'gsd-tools.cjs'), 0o755);
+  fs.chmodSync(path.join(localBin, 'msd-tools.cjs'), 0o755);
   return localBin;
 }
 
 /**
- * Write a FOREIGN/older `gsd_run` stub (no `runtime-identity` verb) into
+ * Write a FOREIGN/older `msd_run` stub (no `runtime-identity` verb) into
  * `dir` — the #4834 hijacker. Returns `dir` for PATH construction.
  */
-function writeForeignGsdRun(dir) {
+function writeForeignMsdRun(dir) {
   fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, 'gsd_run'), '#!/bin/sh\necho "FOREIGN:$*"\n');
-  fs.chmodSync(path.join(dir, 'gsd_run'), 0o755);
+  fs.writeFileSync(path.join(dir, 'msd_run'), '#!/bin/sh\necho "FOREIGN:$*"\n');
+  fs.chmodSync(path.join(dir, 'msd_run'), 0o755);
   return dir;
 }
 
 describe('runtime-launcher-parity (#373)', () => {
   // ─── (#3146) Deliberate bootstrap-only preamble placement is preserved ────
   test('sync preserves a deliberate bootstrap-only preamble placement (#3146)', () => {
-    // gsd-core/workflows/explore.md deliberately places the preamble in a
-    // Step 1 block that DEFINES gsd_run but never CALLS it — its own comment
+    // msd-core/workflows/explore.md deliberately places the preamble in a
+    // Step 1 block that DEFINES msd_run but never CALLS it — its own comment
     // explains why: "Placed in Step 1 rather than Step 3 so declining the
     // research offer cannot leave Step 5's commit call unbootstrapped."
     // transformFile strips all blocks before re-inserting the preamble, so a
-    // naive "first block that CALLS gsd_run" target would silently relocate
+    // naive "first block that CALLS msd_run" target would silently relocate
     // the preamble into the second block, breaking define-before-use. This
     // fixture reproduces that shape with two blocks: the first containing
-    // ONLY the preamble (no gsd_run call), the second containing a gsd_run
+    // ONLY the preamble (no msd_run call), the second containing a msd_run
     // call.
     const preamble = expectedPreamble();
     const preambleText = preamble.join('\n');
@@ -371,7 +371,7 @@ describe('runtime-launcher-parity (#373)', () => {
       preambleText + '\n' +
       '```\n\n' +
       '```bash\n' +
-      'gsd_run query something\n' +
+      'msd_run query something\n' +
       '```\n';
 
     const { transformFile } = require('../scripts/sync-runtime-launcher.cjs');
@@ -381,27 +381,27 @@ describe('runtime-launcher-parity (#373)', () => {
     // and idempotent); otherwise the transformed content.
     const finalContent = result === null ? fixture : result;
 
-    const markerIdx = finalContent.indexOf('_GSD_SHIM_NAME=');
-    const useIdx = finalContent.indexOf('gsd_run query something');
+    const markerIdx = finalContent.indexOf('_MSD_SHIM_NAME=');
+    const useIdx = finalContent.indexOf('msd_run query something');
 
     assert.ok(markerIdx >= 0, 'expected the preamble marker to be present in the transformed fixture');
-    assert.ok(useIdx >= 0, 'expected the gsd_run call to be present in the transformed fixture');
+    assert.ok(useIdx >= 0, 'expected the msd_run call to be present in the transformed fixture');
     assert.ok(
       markerIdx < useIdx,
-      `expected preamble (index ${markerIdx}) to remain in the FIRST block, before the gsd_run call ` +
+      `expected preamble (index ${markerIdx}) to remain in the FIRST block, before the msd_run call ` +
         `(index ${useIdx}) — the sync script must not relocate a deliberately-placed bootstrap-only preamble`,
     );
   });
 
-  // ─── (A) No retired GSD_SDK token ────────────────────────────────────────
-  test('(A) no GSD_SDK token in any workflow .md file', () => {
+  // ─── (A) No retired MSD_SDK token ────────────────────────────────────────
+  test('(A) no MSD_SDK token in any workflow .md file', () => {
     const files = collectWorkflowFiles();
     assert.ok(files.length > 0, 'expected at least one workflow .md file');
 
     const offending = [];
     for (const f of files) {
       const content = fs.readFileSync(f, 'utf8');
-      if (content.includes('GSD_SDK')) {
+      if (content.includes('MSD_SDK')) {
         offending.push(path.relative(WORKFLOWS_DIR, f));
       }
     }
@@ -409,7 +409,7 @@ describe('runtime-launcher-parity (#373)', () => {
     assert.deepStrictEqual(
       offending,
       [],
-      'Found GSD_SDK (retired token) in workflow files — run `node scripts/sync-runtime-launcher.cjs` to fix:\n' +
+      'Found MSD_SDK (retired token) in workflow files — run `node scripts/sync-runtime-launcher.cjs` to fix:\n' +
         offending.join('\n'),
     );
   });
@@ -422,12 +422,12 @@ describe('runtime-launcher-parity (#373)', () => {
   test('(A2) every ${VAR:-default} arm in the snippet is covered by TEST_ENV_BASE, SNIPPET_SCRUB, or a caller-supplied var', () => {
     // RUNTIME_DIR: an external input the snippet reads, never assigns — every
     // fixture that sources the snippet sets it in-script before doing so.
-    // GSD_TOOLS: the snippet assigns this one itself, before this arm's
-    // ${GSD_TOOLS:-} check runs.
+    // MSD_TOOLS: the snippet assigns this one itself, before this arm's
+    // ${MSD_TOOLS:-} check runs.
     // Any addition here must justify, in a comment like the two above, why the
     // var is genuinely caller-supplied/self-assigned — not a real coverage gap
     // silenced by exemption. When in doubt, add a SNIPPET_SCRUB entry instead.
-    const CALLER_OR_SELF_ASSIGNED = new Set(['RUNTIME_DIR', 'GSD_TOOLS']);
+    const CALLER_OR_SELF_ASSIGNED = new Set(['RUNTIME_DIR', 'MSD_TOOLS']);
     const snippetContent = fs.readFileSync(SNIPPET_FILE, 'utf8');
     const covered = new Set([...Object.keys(TEST_ENV_BASE), ...Object.keys(SNIPPET_SCRUB), ...CALLER_OR_SELF_ASSIGNED]);
     const extracted = [...new Set(
@@ -451,7 +451,7 @@ describe('runtime-launcher-parity (#373)', () => {
   });
 
   // ─── (B) Exactly ONE canonical preamble per using file ───────────────────
-  test('(B) each workflow .md using gsd_run contains exactly ONE canonical preamble, before the first gsd_run call', () => {
+  test('(B) each workflow .md using msd_run contains exactly ONE canonical preamble, before the first msd_run call', () => {
     const preamble = expectedPreamble();
     const preambleStr = preamble.join('\n');
     const files = collectWorkflowFiles();
@@ -473,9 +473,9 @@ describe('runtime-launcher-parity (#373)', () => {
         allBlockLines.push(...blk.lines);
       }
 
-      // Does this file use gsd_run at all?
-      const fileHasGsdRun = allBlockLines.some((l) => /\bgsd_run\b/.test(l));
-      if (!fileHasGsdRun) continue;
+      // Does this file use msd_run at all?
+      const fileHasMsdRun = allBlockLines.some((l) => /\bmsd_run\b/.test(l));
+      if (!fileHasMsdRun) continue;
 
       // Count preamble occurrences across all shell content of this file
       // Flatten all block lines with a separator so multi-block boundary doesn't create false match
@@ -497,18 +497,18 @@ describe('runtime-launcher-parity (#373)', () => {
         continue;
       }
 
-      // Verify preamble appears BEFORE the first gsd_run call (in document order)
-      // Find the line index of the preamble start vs the first gsd_run call in the flat content
+      // Verify preamble appears BEFORE the first msd_run call (in document order)
+      // Find the line index of the preamble start vs the first msd_run call in the flat content
       const preamblePos = allContent.indexOf(preambleStr);
-      const firstGsdRunPos = allContent.search(/\bgsd_run\b/);
+      const firstMsdRunPos = allContent.search(/\bmsd_run\b/);
 
-      // The first gsd_run WITHIN the preamble itself (the function definition) is fine.
-      // We need to verify that no gsd_run CALL (i.e. gsd_run used as a command, not in a
+      // The first msd_run WITHIN the preamble itself (the function definition) is fine.
+      // We need to verify that no msd_run CALL (i.e. msd_run used as a command, not in a
       // function definition body) appears before the preamble starts.
-      // Simple check: preamble starts at or before the first gsd_run occurrence
-      if (preamblePos > firstGsdRunPos) {
+      // Simple check: preamble starts at or before the first msd_run occurrence
+      if (preamblePos > firstMsdRunPos) {
         violations.push(
-          `${rel}: preamble appears AFTER the first gsd_run reference — it must precede all gsd_run calls.`,
+          `${rel}: preamble appears AFTER the first msd_run reference — it must precede all msd_run calls.`,
         );
       }
     }
@@ -516,21 +516,21 @@ describe('runtime-launcher-parity (#373)', () => {
     assert.deepStrictEqual(
       violations,
       [],
-      'Files with gsd_run calls have wrong preamble count or ordering:\n' +
+      'Files with msd_run calls have wrong preamble count or ordering:\n' +
         violations.join('\n---\n'),
     );
   });
 
   // ─── (B2) Shared resolver reference stays byte-equal to the snippet ───────
-  // Workflows may delegate to gsd-core/references/gsd-run-resolver.md instead of
+  // Workflows may delegate to msd-core/references/msd-run-resolver.md instead of
   // inlining the preamble (see delegatesToResolverReference). That delegation is
   // only safe if the reference's bash block is byte-equal to the canonical
   // snippet — otherwise a delegating workflow (e.g. onboard.md) would silently
   // ship a drifted resolver. This guard replaces the inline-preamble checks for
   // those files.
-  test('(B2) references/gsd-run-resolver.md preamble is byte-equal to the canonical snippet', () => {
+  test('(B2) references/msd-run-resolver.md preamble is byte-equal to the canonical snippet', () => {
     const preambleStr = expectedPreamble().join('\n');
-    const refPath = path.join(__dirname, '..', 'gsd-core', 'references', 'gsd-run-resolver.md');
+    const refPath = path.join(__dirname, '..', 'msd-core', 'references', 'msd-run-resolver.md');
     const refContent = fs.readFileSync(refPath, 'utf8');
     const refPreamble = extractShellBlocks(refContent)
       .map((b) => b.lines.join('\n'))
@@ -539,31 +539,31 @@ describe('runtime-launcher-parity (#373)', () => {
     assert.equal(
       refPreamble,
       preambleStr,
-      'gsd-core/references/gsd-run-resolver.md must contain the canonical gsd_run preamble ' +
+      'msd-core/references/msd-run-resolver.md must contain the canonical msd_run preamble ' +
         'byte-equal to _runtime-launcher.snippet.sh. Re-copy the snippet into the reference so ' +
         'workflows that delegate to it via @-include ship the current resolver.',
     );
   });
 
   // ─── (C) Space-safe behavioral test ──────────────────────────────────────
-  test('(C) gsd_run works with a RUNTIME_DIR path containing spaces', () => {
+  test('(C) msd_run works with a RUNTIME_DIR path containing spaces', () => {
     // Create temp dir whose path contains a space
-    const base = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd 373 '));
+    const base = fs.mkdtempSync(path.join(os.tmpdir(), 'msd 373 '));
     try {
-      const binDir = path.join(base, 'gsd-core', 'bin');
+      const binDir = path.join(base, 'msd-core', 'bin');
       fs.mkdirSync(binDir, { recursive: true });
 
-      // Stub gsd-tools.cjs that prints its argv
-      const stub = path.join(binDir, 'gsd-tools.cjs');
+      // Stub msd-tools.cjs that prints its argv
+      const stub = path.join(binDir, 'msd-tools.cjs');
       fs.writeFileSync(stub, '#!/usr/bin/env node\nconsole.log("STUB:" + process.argv.slice(2).join(","));\n');
       fs.chmodSync(stub, 0o755);
 
-      // Build a shell script: set RUNTIME_DIR, source preamble, run gsd_run
+      // Build a shell script: set RUNTIME_DIR, source preamble, run msd_run
       const snippet = fs.readFileSync(SNIPPET_FILE, 'utf8');
       const scriptContent =
         `export RUNTIME_DIR=${JSON.stringify(base)}\n` +
         snippet +
-        `\ngsd_run query state.json\n`;
+        `\nmsd_run query state.json\n`;
 
       const scriptPath = path.join(base, 'test-space.sh');
       fs.writeFileSync(scriptPath, scriptContent);
@@ -579,27 +579,27 @@ describe('runtime-launcher-parity (#373)', () => {
   });
 
   // ─── (D) Loud guard: missing runtime is fatal ─────────────────────────────
-  test('(D) missing gsd-tools.cjs and no PATH gsd_run causes loud non-zero exit with "not found" on stderr', (t) => {
-    // Create temp dir with a space in the name, but NO gsd-tools.cjs.
-    // We ensure gsd_run is not on PATH by prepending a dir that has no
-    // gsd_run binary (system binaries remain on PATH so bash/node work).
-    const base = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd 373 notools '));
-    // Place a no-op dir first in PATH; no gsd_run stub there.
+  test('(D) missing msd-tools.cjs and no PATH msd_run causes loud non-zero exit with "not found" on stderr', (t) => {
+    // Create temp dir with a space in the name, but NO msd-tools.cjs.
+    // We ensure msd_run is not on PATH by prepending a dir that has no
+    // msd_run binary (system binaries remain on PATH so bash/node work).
+    const base = fs.mkdtempSync(path.join(os.tmpdir(), 'msd 373 notools '));
+    // Place a no-op dir first in PATH; no msd_run stub there.
     const noToolsBin = path.join(base, 'nobin');
     fs.mkdirSync(noToolsBin, { recursive: true });
     try {
       const snippet = fs.readFileSync(SNIPPET_FILE, 'utf8');
-      // The script must also unset any GSD_TOOLS env var that might leak in
+      // The script must also unset any MSD_TOOLS env var that might leak in
       const scriptContent =
-        `unset GSD_TOOLS\n` +
+        `unset MSD_TOOLS\n` +
         `export RUNTIME_DIR=${JSON.stringify(base)}\n` +
         snippet +
-        `\ngsd_run query state.json\n`;
+        `\nmsd_run query state.json\n`;
 
       const scriptPath = path.join(base, 'test-guard.sh');
       fs.writeFileSync(scriptPath, scriptContent);
 
-      // noToolsBin first (no gsd_run stub there), then a PATH no gsd_run is
+      // noToolsBin first (no msd_run stub there), then a PATH no msd_run is
       // resolvable from.
       const isolated = buildIsolatedPath();
       t.after(() => cleanup(isolated.nodeBinDir));
@@ -615,14 +615,14 @@ describe('runtime-launcher-parity (#373)', () => {
       const threw = r.exitCode !== 0;
       const stderrOutput = r.stderr || '';
 
-      assert.ok(threw, 'Expected the script to exit non-zero when gsd-tools.cjs is missing and gsd_run is not on PATH');
+      assert.ok(threw, 'Expected the script to exit non-zero when msd-tools.cjs is missing and msd_run is not on PATH');
       // Match the launcher's own diagnostic, not a bare "not found": when node
       // itself is missing from the isolated PATH, bash's own
       // `bash: node: command not found` satisfies the loose form and a
       // regressed guard passes.
       assert.ok(
-        stderrOutput.includes('ERROR: gsd-tools.cjs not found'),
-        `Expected stderr to contain "ERROR: gsd-tools.cjs not found", got: ${stderrOutput.trim()}`,
+        stderrOutput.includes('ERROR: msd-tools.cjs not found'),
+        `Expected stderr to contain "ERROR: msd-tools.cjs not found", got: ${stderrOutput.trim()}`,
       );
     } finally {
       cleanup(base);
@@ -630,14 +630,14 @@ describe('runtime-launcher-parity (#373)', () => {
   });
 
   // ─── (E) PATH fallback behavioral (#3668, identity-gated since #4834) ─────
-  test('(E) PATH fallback: uses installed gsd_run when no local gsd-tools.cjs present', () => {
-    // Create a temp dir with NO local gsd-core/bin/gsd-tools.cjs.
-    // Place an executable gsd_run stub on a dedicated PATH dir.
-    // RUNTIME_DIR points somewhere that has no gsd-tools.cjs.
+  test('(E) PATH fallback: uses installed msd_run when no local msd-tools.cjs present', () => {
+    // Create a temp dir with NO local msd-core/bin/msd-tools.cjs.
+    // Place an executable msd_run stub on a dedicated PATH dir.
+    // RUNTIME_DIR points somewhere that has no msd-tools.cjs.
     //
-    // #3146: the PATH-fallback target changed from `gsd-tools` to `gsd_run`.
+    // #3146: the PATH-fallback target changed from `msd-tools` to `msd_run`.
     // The predecessor package `get-shit-done-cc` publishes a colliding
-    // `gsd-tools` bin, so the launcher resolves `gsd_run`, which only this
+    // `msd-tools` bin, so the launcher resolves `msd_run`, which only this
     // package publishes.
     //
     // #4834: the PATH arm is gated on runtime-identity proof, so the stub must
@@ -646,33 +646,33 @@ describe('runtime-launcher-parity (#373)', () => {
     // pins that side). HOME is pinned to an empty fake home so the reorder
     // (config homes ahead of PATH) cannot resolve through the runner's real
     // $HOME before the PATH arm is reached.
-    const base = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd 373 pathfb '));
-    const emptyHome = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd 373 pathfb home '));
+    const base = fs.mkdtempSync(path.join(os.tmpdir(), 'msd 373 pathfb '));
+    const emptyHome = fs.mkdtempSync(path.join(os.tmpdir(), 'msd 373 pathfb home '));
     try {
       const pathBinDir = path.join(base, 'bin');
       fs.mkdirSync(pathBinDir, { recursive: true });
 
-      // Stub installed gsd_run binary: proves identity, then prints a marker
-      const stubPath = path.join(pathBinDir, 'gsd_run');
+      // Stub installed msd_run binary: proves identity, then prints a marker
+      const stubPath = path.join(pathBinDir, 'msd_run');
       fs.writeFileSync(
         stubPath,
         '#!/bin/sh\n' +
           'if [ "$1" = "runtime-identity" ] && [ "$2" = "--raw" ]; then\n' +
-          '  echo \'{"packageName":"@opengsd/gsd-core","version":"installed-test"}\'\n' +
+          '  echo \'{"packageName":"@golem15/msd-core","version":"installed-test"}\'\n' +
           'else\n' +
           '  echo "installed:$*"\n' +
           'fi\n',
       );
       fs.chmodSync(stubPath, 0o755);
 
-      // RUNTIME_DIR points to base — no gsd-core/bin/gsd-tools.cjs there
+      // RUNTIME_DIR points to base — no msd-core/bin/msd-tools.cjs there
       const snippet = fs.readFileSync(SNIPPET_FILE, 'utf8');
       const scriptContent =
-        `unset GSD_TOOLS\n` +
+        `unset MSD_TOOLS\n` +
         `export RUNTIME_DIR=${JSON.stringify(base)}\n` +
         snippet +
-        `\nprintf "GSD_TOOLS=%s\\n" "$GSD_TOOLS"\n` +
-        `gsd_run query state.json\n`;
+        `\nprintf "MSD_TOOLS=%s\\n" "$MSD_TOOLS"\n` +
+        `msd_run query state.json\n`;
 
       const scriptPath = path.join(base, 'test-pathfb.sh');
       fs.writeFileSync(scriptPath, scriptContent);
@@ -684,22 +684,22 @@ describe('runtime-launcher-parity (#373)', () => {
         },
       });
 
-      // The PATH fallback must have resolved GSD_TOOLS to the stub binary.
+      // The PATH fallback must have resolved MSD_TOOLS to the stub binary.
       // Normalize backslashes → forward slashes so the assertion works on Windows
       // (git-bash emits POSIX paths while Node's os.tmpdir() returns the Windows form).
-      // Assert by suffix (/bin/gsd_run, no .cjs extension) rather than absolute prefix
+      // Assert by suffix (/bin/msd_run, no .cjs extension) rather than absolute prefix
       // because the prefix differs between Windows and POSIX.
       // Use .+ (not \S*) to tolerate paths that contain spaces.
       const normStdout = stdout.replace(/\\/g, '/');
       assert.match(
         normStdout,
-        /GSD_TOOLS=.+\/bin\/gsd_run(?:\s|$)/m,
-        `Expected GSD_TOOLS to resolve to the installed PATH stub (suffix /bin/gsd_run), got: ${stdout.trim()}`,
+        /MSD_TOOLS=.+\/bin\/msd_run(?:\s|$)/m,
+        `Expected MSD_TOOLS to resolve to the installed PATH stub (suffix /bin/msd_run), got: ${stdout.trim()}`,
       );
       assert.doesNotMatch(
         normStdout,
-        /GSD_TOOLS=.+\.cjs/m,
-        `Expected GSD_TOOLS NOT to point to a .cjs file in PATH fallback, got: ${stdout.trim()}`,
+        /MSD_TOOLS=.+\.cjs/m,
+        `Expected MSD_TOOLS NOT to point to a .cjs file in PATH fallback, got: ${stdout.trim()}`,
       );
       // The stub must have been invoked with the query arguments
       assert.ok(
@@ -712,27 +712,27 @@ describe('runtime-launcher-parity (#373)', () => {
     }
   });
 
-  // ─── (K) foreign PATH gsd_run cannot hijack a local install (#4834) ───────
-  test('(K) a foreign gsd_run on PATH cannot hijack a runtime-config-home install (#4834)', (t) => {
+  // ─── (K) foreign PATH msd_run cannot hijack a local install (#4834) ───────
+  test('(K) a foreign msd_run on PATH cannot hijack a runtime-config-home install (#4834)', (t) => {
     // The issue's shape: a local install (here at the $HOME/.claude config
     // home, the same arm 3 the installed-copy path bakes an absolute prefix
-    // into) plus an older foreign gsd_run earlier on PATH. The PATH arm must
+    // into) plus an older foreign msd_run earlier on PATH. The PATH arm must
     // prove identity before it may win; a tool without the runtime-identity
     // verb falls through so the local install resolves instead.
-    const fakeHome = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-4834-home-'));
-    const fakeRuntime = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-4834-rt-'));
-    const foreignBin = writeForeignGsdRun(fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-4834-foreign-')));
+    const fakeHome = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-4834-home-'));
+    const fakeRuntime = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-4834-rt-'));
+    const foreignBin = writeForeignMsdRun(fs.mkdtempSync(path.join(os.tmpdir(), 'msd-4834-foreign-')));
     writeIdentityLocalStub(fakeHome);
     t.after(() => { cleanup(fakeHome); cleanup(fakeRuntime); cleanup(foreignBin); });
 
     const snippet = fs.readFileSync(SNIPPET_FILE, 'utf8');
     const scriptContent =
-      `unset GSD_TOOLS\n` +
+      `unset MSD_TOOLS\n` +
       `export RUNTIME_DIR=${JSON.stringify(fakeRuntime)}\n` +
       `export HOME=${JSON.stringify(fakeHome)}\n` +
       snippet +
-      `\nprintf "GSD_TOOLS=%s\\n" "$GSD_TOOLS"\n` +
-      `gsd_run query git.base-branch --is-protected master\n`;
+      `\nprintf "MSD_TOOLS=%s\\n" "$MSD_TOOLS"\n` +
+      `msd_run query git.base-branch --is-protected master\n`;
 
     const scriptPath = path.join(fakeRuntime, 'test-4834-hijack.sh');
     fs.writeFileSync(scriptPath, scriptContent);
@@ -747,8 +747,8 @@ describe('runtime-launcher-parity (#373)', () => {
 
     const normStdout = stdout.replace(/\\/g, '/');
     assert.ok(
-      normStdout.includes('.claude/gsd-core/bin/'),
-      `Expected GSD_TOOLS to resolve into the local install at .claude/gsd-core/bin/, got:\n${stdout.trim()}`,
+      normStdout.includes('.claude/msd-core/bin/'),
+      `Expected MSD_TOOLS to resolve into the local install at .claude/msd-core/bin/, got:\n${stdout.trim()}`,
     );
     // The issue's downstream contract: the LOCAL tool is what answers
     // `query git.base-branch --is-protected` (a real 1.14.0 tool then honors
@@ -765,7 +765,7 @@ describe('runtime-launcher-parity (#373)', () => {
 
   // ─── (K2) end-to-end: the resolved local tool honors the override (#4834) ──
   test('(K2) end-to-end: the resolved local tool honors git.allow_default_branch_commits (#4834)', (t) => {
-    // The issue's console repro with the REAL gsd-tools: a foreign gsd_run
+    // The issue's console repro with the REAL msd-tools: a foreign msd_run
     // first on PATH, the real binary installed at the config home, a temp
     // project on its default branch `master`. With the override set, the
     // launcher must reach the real local tool and report `master` as NOT
@@ -774,23 +774,23 @@ describe('runtime-launcher-parity (#373)', () => {
     // #4834 the FOREIGN tool answered here, predating the override, and the
     // executor's pre-commit guard refused the commit.
     const { createTempGitProject, cleanup: cleanupDir } = require('./helpers.cjs');
-    const project = createTempGitProject('gsd-4834-k2-');
-    const projectControl = createTempGitProject('gsd-4834-k2c-');
-    const fakeHome = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-4834-k2-home-'));
-    const foreignBin = writeForeignGsdRun(fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-4834-k2-path-')));
-    const fakeRuntime = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-4834-k2-rt-'));
+    const project = createTempGitProject('msd-4834-k2-');
+    const projectControl = createTempGitProject('msd-4834-k2c-');
+    const fakeHome = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-4834-k2-home-'));
+    const foreignBin = writeForeignMsdRun(fs.mkdtempSync(path.join(os.tmpdir(), 'msd-4834-k2-path-')));
+    const fakeRuntime = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-4834-k2-rt-'));
     t.after(() => {
       cleanupDir(project); cleanupDir(projectControl);
       cleanup(fakeHome); cleanup(foreignBin); cleanup(fakeRuntime);
     });
 
-    // Install the REAL tool in the full install shape: gsd-tools.cjs resolves
+    // Install the REAL tool in the full install shape: msd-tools.cjs resolves
     // ensure-runtime-build.cjs and lib/ beside itself, and lib modules reach
     // repo-root-relative `scripts/` helpers (`../../../scripts/...` from
-    // bin/lib) — so the fixture root plays the repo root: gsd-core/bin plus
+    // bin/lib) — so the fixture root plays the repo root: msd-core/bin plus
     // the tracked scripts tree beside it.
     const fixtureRoot = path.join(fakeHome, '.claude');
-    fs.cpSync(path.join(__dirname, '..', 'gsd-core', 'bin'), path.join(fixtureRoot, 'gsd-core', 'bin'), { recursive: true });
+    fs.cpSync(path.join(__dirname, '..', 'msd-core', 'bin'), path.join(fixtureRoot, 'msd-core', 'bin'), { recursive: true });
     fs.cpSync(path.join(__dirname, '..', 'scripts'), path.join(fixtureRoot, 'scripts'), { recursive: true });
 
     fs.writeFileSync(
@@ -807,12 +807,12 @@ describe('runtime-launcher-parity (#373)', () => {
       const scriptPath = path.join(cwd, 'test-4834-e2e.sh');
       fs.writeFileSync(
         scriptPath,
-        `unset GSD_TOOLS\n` +
+        `unset MSD_TOOLS\n` +
           `export RUNTIME_DIR=${JSON.stringify(fakeRuntime)}\n` +
           `export HOME=${JSON.stringify(fakeHome)}\n` +
           `cd ${JSON.stringify(cwd)}\n` +
           snippet +
-          `\ngsd_run query git.base-branch --is-protected master\n`,
+          `\nmsd_run query git.base-branch --is-protected master\n`,
       );
       const { isolatedPath, nodeBinDir: nodeDir } = buildIsolatedPath();
       t.after(() => cleanup(nodeDir));
@@ -843,23 +843,23 @@ describe('runtime-launcher-parity (#373)', () => {
   });
 
   // ─── (D2) identity-gated PATH arm fails closed (#4834) ────────────────────
-  test('(D2) a foreign gsd_run on PATH with no local install still hard-errors (#4834)', (t) => {
+  test('(D2) a foreign msd_run on PATH with no local install still hard-errors (#4834)', (t) => {
     // Without the gate, the foreign tool is accepted silently (warning only)
     // and the verb runs against it. With the gate, resolution falls through
     // every remaining arm and lands in the hard error — the fail-closed
     // terminal the #3146 design names.
-    const fakeHome = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-4834-nohome-'));
-    const fakeRuntime = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-4834-nort-'));
-    const foreignBin = writeForeignGsdRun(fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-4834-nofx-')));
+    const fakeHome = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-4834-nohome-'));
+    const fakeRuntime = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-4834-nort-'));
+    const foreignBin = writeForeignMsdRun(fs.mkdtempSync(path.join(os.tmpdir(), 'msd-4834-nofx-')));
     t.after(() => { cleanup(fakeHome); cleanup(fakeRuntime); cleanup(foreignBin); });
 
     const snippet = fs.readFileSync(SNIPPET_FILE, 'utf8');
     const scriptContent =
-      `unset GSD_TOOLS\n` +
+      `unset MSD_TOOLS\n` +
       `export RUNTIME_DIR=${JSON.stringify(fakeRuntime)}\n` +
       `export HOME=${JSON.stringify(fakeHome)}\n` +
       snippet +
-      `\ngsd_run ping test\n`;
+      `\nmsd_run ping test\n`;
 
     const scriptPath = path.join(fakeRuntime, 'test-4834-allfail.sh');
     fs.writeFileSync(scriptPath, scriptContent);
@@ -873,43 +873,43 @@ describe('runtime-launcher-parity (#373)', () => {
       env: snippetEnv({ PATH: testPath, HOME: fakeHome }),
     });
 
-    assert.ok(r.exitCode !== 0, 'Expected non-zero exit when only a foreign gsd_run resolves and no local install exists');
+    assert.ok(r.exitCode !== 0, 'Expected non-zero exit when only a foreign msd_run resolves and no local install exists');
     assert.ok(
-      (r.stderr || '').includes('ERROR: gsd-tools.cjs not found'),
-      `Expected stderr to contain "ERROR: gsd-tools.cjs not found", got: ${(r.stderr || '').trim()}`,
+      (r.stderr || '').includes('ERROR: msd-tools.cjs not found'),
+      `Expected stderr to contain "ERROR: msd-tools.cjs not found", got: ${(r.stderr || '').trim()}`,
     );
   });
 
-  // ─── (L) config-home install outranks an identity-proving PATH gsd_run (#4834) ──
-  test('(L) a runtime-config-home install outranks an identity-proving gsd_run on PATH (#4834)', (t) => {
+  // ─── (L) config-home install outranks an identity-proving PATH msd_run (#4834) ──
+  test('(L) a runtime-config-home install outranks an identity-proving msd_run on PATH (#4834)', (t) => {
     // Reorder semantics: installer-managed config-home installs win even when
     // the PATH entry is genuine (identity-proving) — a stale-but-real global
     // must not shadow the local install the same way the pre-1.7.0 one did.
-    const fakeHome = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-4834-l-home-'));
-    const fakeRuntime = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-4834-l-rt-'));
-    const pathBinDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-4834-l-path-'));
+    const fakeHome = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-4834-l-home-'));
+    const fakeRuntime = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-4834-l-rt-'));
+    const pathBinDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-4834-l-path-'));
     writeIdentityLocalStub(fakeHome);
     fs.mkdirSync(pathBinDir, { recursive: true });
     fs.writeFileSync(
-      path.join(pathBinDir, 'gsd_run'),
+      path.join(pathBinDir, 'msd_run'),
       '#!/bin/sh\n' +
         'if [ "$1" = "runtime-identity" ] && [ "$2" = "--raw" ]; then\n' +
-        '  echo \'{"packageName":"@opengsd/gsd-core","version":"1.13.0-global"}\'\n' +
+        '  echo \'{"packageName":"@golem15/msd-core","version":"1.13.0-global"}\'\n' +
         'else\n' +
         '  echo "PATHSTUB:$*"\n' +
         'fi\n',
     );
-    fs.chmodSync(path.join(pathBinDir, 'gsd_run'), 0o755);
+    fs.chmodSync(path.join(pathBinDir, 'msd_run'), 0o755);
     t.after(() => { cleanup(fakeHome); cleanup(fakeRuntime); cleanup(pathBinDir); });
 
     const snippet = fs.readFileSync(SNIPPET_FILE, 'utf8');
     const scriptContent =
-      `unset GSD_TOOLS\n` +
+      `unset MSD_TOOLS\n` +
       `export RUNTIME_DIR=${JSON.stringify(fakeRuntime)}\n` +
       `export HOME=${JSON.stringify(fakeHome)}\n` +
       snippet +
-      `\nprintf "GSD_TOOLS=%s\\n" "$GSD_TOOLS"\n` +
-      `gsd_run query state.json\n`;
+      `\nprintf "MSD_TOOLS=%s\\n" "$MSD_TOOLS"\n` +
+      `msd_run query state.json\n`;
 
     const scriptPath = path.join(fakeRuntime, 'test-4834-local-wins.sh');
     fs.writeFileSync(scriptPath, scriptContent);
@@ -924,7 +924,7 @@ describe('runtime-launcher-parity (#373)', () => {
 
     const normStdout = stdout.replace(/\\/g, '/');
     assert.ok(
-      normStdout.includes('.claude/gsd-core/bin/'),
+      normStdout.includes('.claude/msd-core/bin/'),
       `Expected the config-home install to outrank the PATH entry, got:\n${stdout.trim()}`,
     );
     assert.ok(
@@ -947,23 +947,23 @@ describe('runtime-launcher-parity (#373)', () => {
     //
     // allow-test-rule: structural-regression-guard (#4834)
     const snippetContent = fs.readFileSync(SNIPPET_FILE, 'utf8');
-    const helperDefPos = snippetContent.indexOf('_gsd_homes() {');
-    const homesArmPos = snippetContent.indexOf('elif _gsd_homes;');
-    const pathArmPos = snippetContent.indexOf('command -v gsd_run');
-    const gatePos = snippetContent.indexOf('_gsd_id_ok "$_G"');
+    const helperDefPos = snippetContent.indexOf('_msd_homes() {');
+    const homesArmPos = snippetContent.indexOf('elif _msd_homes;');
+    const pathArmPos = snippetContent.indexOf('command -v msd_run');
+    const gatePos = snippetContent.indexOf('_msd_id_ok "$_G"');
 
-    assert.ok(helperDefPos !== -1, 'snippet must define the _gsd_homes helper (shared config-home candidate list)');
-    assert.ok(homesArmPos !== -1, 'snippet must probe config homes through _gsd_homes in the elif chain');
+    assert.ok(helperDefPos !== -1, 'snippet must define the _msd_homes helper (shared config-home candidate list)');
+    assert.ok(homesArmPos !== -1, 'snippet must probe config homes through _msd_homes in the elif chain');
     assert.ok(pathArmPos !== -1, 'snippet must keep the PATH fallback arm');
-    assert.ok(gatePos !== -1, 'snippet must gate the PATH arm on _gsd_id_ok "$_G"');
+    assert.ok(gatePos !== -1, 'snippet must gate the PATH arm on _msd_id_ok "$_G"');
     assert.ok(
       homesArmPos < pathArmPos,
       `config-home arm (at ${homesArmPos}) must precede the PATH arm (at ${pathArmPos}) — local installs outrank PATH`,
     );
-    const acceptPos = snippetContent.indexOf('GSD_TOOLS="$_G"', gatePos);
+    const acceptPos = snippetContent.indexOf('MSD_TOOLS="$_G"', gatePos);
     assert.ok(
       acceptPos !== -1,
-      'the PATH arm must still assign GSD_TOOLS="$_G" after the gate',
+      'the PATH arm must still assign MSD_TOOLS="$_G" after the gate',
     );
   });
 
@@ -972,17 +972,17 @@ describe('runtime-launcher-parity (#373)', () => {
     // The LARGE agents and the ceiling-capped workflows sat within 3-73 bytes
     // of their hard caps, so no snippet growth could ship inline. These files
     // delegate instead (the onboard.md pattern): the @-include loads
-    // gsd-run-resolver.md — byte-equal to the snippet per (B2) — and the sync
+    // msd-run-resolver.md — byte-equal to the snippet per (B2) — and the sync
     // script neither requires nor inserts an inline preamble for them. Pin
     // the roster so a future edit cannot silently re-inline (blowing the
     // caps) or drop the @-include (dropping the launcher).
     //
     // allow-test-rule: structural-regression-guard (#4834)
     const DELEGATION_ROSTER = [
-      'gsd-executor.md',
-      'gsd-plan-checker.md',
-      'gsd-verifier.md',
-      'gsd-planner.md',
+      'msd-executor.md',
+      'msd-plan-checker.md',
+      'msd-verifier.md',
+      'msd-planner.md',
     ];
     const WORKFLOW_DELEGATION_ROSTER = [
       'execute-phase.md',
@@ -991,19 +991,19 @@ describe('runtime-launcher-parity (#373)', () => {
     const problems = [];
     for (const name of DELEGATION_ROSTER) {
       const content = fs.readFileSync(path.join(AGENTS_DIR, name), 'utf8');
-      if (!content.includes('references/gsd-run-resolver.md')) {
-        problems.push(`${name}: missing the gsd-run-resolver.md @-include`);
+      if (!content.includes('references/msd-run-resolver.md')) {
+        problems.push(`${name}: missing the msd-run-resolver.md @-include`);
       }
-      if (content.includes('_GSD_SHIM_NAME=')) {
+      if (content.includes('_MSD_SHIM_NAME=')) {
         problems.push(`${name}: carries an inline preamble — re-inline it only if its size cap has real headroom`);
       }
     }
     for (const rel of WORKFLOW_DELEGATION_ROSTER) {
       const content = fs.readFileSync(path.join(WORKFLOWS_DIR, rel), 'utf8');
-      if (!content.includes('references/gsd-run-resolver.md')) {
-        problems.push(`${rel}: missing the gsd-run-resolver.md @-include`);
+      if (!content.includes('references/msd-run-resolver.md')) {
+        problems.push(`${rel}: missing the msd-run-resolver.md @-include`);
       }
-      if (content.includes('_GSD_SHIM_NAME=')) {
+      if (content.includes('_MSD_SHIM_NAME=')) {
         problems.push(`${rel}: carries an inline preamble — re-inline it only if its size cap has real headroom`);
       }
     }
@@ -1016,17 +1016,17 @@ describe('runtime-launcher-parity (#373)', () => {
     //   (1) local/RUNTIME_DIR  →  (2) runtime config homes  →  (3) identity-gated PATH  →  (4) hard error
     // (#4834 moved the config homes ahead of PATH and gated PATH on
     // runtime-identity proof; the probe itself still sits between the
-    // `command -v gsd_run` elif and the hard-error else branch.)
-    // We probe for .claude/gsd-core/bin (using ${_GSD_SHIM_NAME} indirection)
-    // between the `command -v gsd_run` elif and the hard-error else branch.
-    const CLAUDE_HOME_PROBE = '.claude/gsd-core/bin/';
+    // `command -v msd_run` elif and the hard-error else branch.)
+    // We probe for .claude/msd-core/bin (using ${_MSD_SHIM_NAME} indirection)
+    // between the `command -v msd_run` elif and the hard-error else branch.
+    const CLAUDE_HOME_PROBE = '.claude/msd-core/bin/';
 
     // Assert snippet itself contains the probe
     const snippetContent = fs.readFileSync(SNIPPET_FILE, 'utf8');
     assert.ok(
       snippetContent.includes(CLAUDE_HOME_PROBE),
       `_runtime-launcher.snippet.sh must contain the $HOME/.claude fallback arm (probing "${CLAUDE_HOME_PROBE}"). ` +
-        `Add an elif arm that checks $HOME/.claude/gsd-core/bin/\${_GSD_SHIM_NAME} before the hard-error else.`,
+        `Add an elif arm that checks $HOME/.claude/msd-core/bin/\${_MSD_SHIM_NAME} before the hard-error else.`,
     );
 
     // Assert the probe appears BEFORE the hard-error text in the snippet
@@ -1037,7 +1037,7 @@ describe('runtime-launcher-parity (#373)', () => {
       `The $HOME/.claude fallback arm (at index ${probePos}) must appear before "exit 1" (at index ${errorPos}) in the snippet.`,
     );
 
-    // Assert every propagated workflow .md file that uses gsd_run also contains the probe
+    // Assert every propagated workflow .md file that uses msd_run also contains the probe
     const files = collectWorkflowFiles();
     const missing = [];
     for (const f of files) {
@@ -1045,8 +1045,8 @@ describe('runtime-launcher-parity (#373)', () => {
       const blocks = extractShellBlocks(content);
       const allBlockLines = blocks.flatMap((b) => b.lines);
       if (delegatesToResolverReference(content)) continue;
-      const fileHasGsdRun = allBlockLines.some((l) => /\bgsd_run\b/.test(l));
-      if (!fileHasGsdRun) continue;
+      const fileHasMsdRun = allBlockLines.some((l) => /\bmsd_run\b/.test(l));
+      if (!fileHasMsdRun) continue;
       const allContent = allBlockLines.join('\n');
       if (!allContent.includes(CLAUDE_HOME_PROBE)) {
         missing.push(path.relative(WORKFLOWS_DIR, f));
@@ -1055,15 +1055,15 @@ describe('runtime-launcher-parity (#373)', () => {
     assert.deepStrictEqual(
       missing,
       [],
-      `These workflow files use gsd_run but are missing the $HOME/.claude fallback arm ("${CLAUDE_HOME_PROBE}"). ` +
+      `These workflow files use msd_run but are missing the $HOME/.claude fallback arm ("${CLAUDE_HOME_PROBE}"). ` +
         `Run \`node scripts/sync-runtime-launcher.cjs\` to propagate:\n` +
         missing.join('\n'),
     );
   });
 
   // ─── (H) Codex shim fallback behavioral ------------------------------------
-  test('(H) gsd_run resolves $HOME/.codex/gsd-core/bin/ shim when PATH has no gsd_run', (t) => {
-    const CODEX_HOME_PROBE = '.codex/gsd-core/bin/';
+  test('(H) msd_run resolves $HOME/.codex/msd-core/bin/ shim when PATH has no msd_run', (t) => {
+    const CODEX_HOME_PROBE = '.codex/msd-core/bin/';
 
     const snippetContent = fs.readFileSync(SNIPPET_FILE, 'utf8');
     assert.ok(
@@ -1077,8 +1077,8 @@ describe('runtime-launcher-parity (#373)', () => {
       const blocks = extractShellBlocks(content);
       const allBlockLines = blocks.flatMap((b) => b.lines);
       if (delegatesToResolverReference(content)) continue;
-      const fileHasGsdRun = allBlockLines.some((l) => /\bgsd_run\b/.test(l));
-      if (!fileHasGsdRun) continue;
+      const fileHasMsdRun = allBlockLines.some((l) => /\bmsd_run\b/.test(l));
+      if (!fileHasMsdRun) continue;
       if (!allBlockLines.join('\n').includes(CODEX_HOME_PROBE)) {
         missing.push(path.relative(WORKFLOWS_DIR, f));
       }
@@ -1086,17 +1086,17 @@ describe('runtime-launcher-parity (#373)', () => {
     assert.deepStrictEqual(
       missing,
       [],
-      `These workflow files use gsd_run but are missing the Codex fallback arm ("${CODEX_HOME_PROBE}"). ` +
+      `These workflow files use msd_run but are missing the Codex fallback arm ("${CODEX_HOME_PROBE}"). ` +
         `Run \`node scripts/sync-runtime-launcher.cjs\` to propagate:\n` +
         missing.join('\n'),
     );
 
-    const fakeHome = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-codex-home-'));
-    const fakeRuntime = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-codex-rt-'));
+    const fakeHome = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-codex-home-'));
+    const fakeRuntime = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-codex-rt-'));
     try {
-      const codexBinDir = path.join(fakeHome, '.codex', 'gsd-core', 'bin');
+      const codexBinDir = path.join(fakeHome, '.codex', 'msd-core', 'bin');
       fs.mkdirSync(codexBinDir, { recursive: true });
-      const stubPath = path.join(codexBinDir, 'gsd-tools.cjs');
+      const stubPath = path.join(codexBinDir, 'msd-tools.cjs');
       fs.writeFileSync(
         stubPath,
         '#!/usr/bin/env node\nconsole.log("CODEX_HOME_STUB:" + process.argv.slice(2).join(","));\n',
@@ -1105,12 +1105,12 @@ describe('runtime-launcher-parity (#373)', () => {
 
       const snippet = fs.readFileSync(SNIPPET_FILE, 'utf8');
       const scriptContent =
-        `unset GSD_TOOLS\n` +
+        `unset MSD_TOOLS\n` +
         `export RUNTIME_DIR=${JSON.stringify(fakeRuntime)}\n` +
         `export HOME=${JSON.stringify(fakeHome)}\n` +
         snippet +
-        `\nprintf "GSD_TOOLS=%s\\n" "$GSD_TOOLS"\n` +
-        `gsd_run query init.quick\n`;
+        `\nprintf "MSD_TOOLS=%s\\n" "$MSD_TOOLS"\n` +
+        `msd_run query init.quick\n`;
 
       const scriptPath = path.join(fakeRuntime, 'test-codex-home-fb.sh');
       fs.writeFileSync(scriptPath, scriptContent);
@@ -1130,8 +1130,8 @@ describe('runtime-launcher-parity (#373)', () => {
 
       const normStdout = stdout.replace(/\\/g, '/');
       assert.ok(
-        normStdout.includes('.codex/gsd-core/bin/'),
-        `Expected GSD_TOOLS to resolve into .codex/gsd-core/bin/, got:\n${stdout.trim()}`,
+        normStdout.includes('.codex/msd-core/bin/'),
+        `Expected MSD_TOOLS to resolve into .codex/msd-core/bin/, got:\n${stdout.trim()}`,
       );
       assert.ok(
         stdout.includes('CODEX_HOME_STUB:query,init.quick'),
@@ -1183,72 +1183,72 @@ describe('runtime-launcher-parity (#373)', () => {
     assert.equal(minDepth, 0, `brace depth went negative (min ${minDepth}) — a closing brace precedes its opener`);
   });
 
-  // ─── (F) Regression locks: no /gsd-tools substring; no do.md dispatcher false-positive ──
-  test('(F) snippet has no /gsd-tools substring; do.md has no /gsd[:-][a-z] matches', () => {
-    // (F1) The snippet must not contain the literal substring /gsd-tools.
-    // The _GSD_SHIM_NAME indirection ensures bin/${_GSD_SHIM_NAME} instead of
-    // bin/gsd-tools.cjs — so the do.md dispatcher regex /\/gsd[:-]([a-z]...)/ never
+  // ─── (F) Regression locks: no /msd-tools substring; no do.md dispatcher false-positive ──
+  test('(F) snippet has no /msd-tools substring; do.md has no /msd[:-][a-z] matches', () => {
+    // (F1) The snippet must not contain the literal substring /msd-tools.
+    // The _MSD_SHIM_NAME indirection ensures bin/${_MSD_SHIM_NAME} instead of
+    // bin/msd-tools.cjs — so the do.md dispatcher regex /\/msd[:-]([a-z]...)/ never
     // misreads a preamble line as a slash-command stub.
     const snippetContent = fs.readFileSync(SNIPPET_FILE, 'utf8');
     assert.ok(
-      !snippetContent.includes('/gsd-tools'),
-      `_runtime-launcher.snippet.sh must not contain the literal "/gsd-tools" substring. ` +
-        `Use bin/\${_GSD_SHIM_NAME} indirection to keep the /gsd[:-] scanner from ` +
+      !snippetContent.includes('/msd-tools'),
+      `_runtime-launcher.snippet.sh must not contain the literal "/msd-tools" substring. ` +
+        `Use bin/\${_MSD_SHIM_NAME} indirection to keep the /msd[:-] scanner from ` +
         `misreading it as a slash-command stub. Found in snippet:\n` +
-        snippetContent.split(/\r?\n/).filter((l) => l.includes('/gsd-tools')).join('\n'),
+        snippetContent.split(/\r?\n/).filter((l) => l.includes('/msd-tools')).join('\n'),
     );
 
-    // (F2) workflows/do.md must not contain the literal substring /gsd-tools
-    // (the specific path that leaks when _GSD_SHIM_NAME indirection is bypassed).
-    // The bug-2954 dispatcher scanner /\/gsd[:-]([a-z]...)/ would misread
-    // /gsd-tools as a slash-command stub named "tools" — which is not shipped.
-    // Note: /gsd:command references (with colon) in the dispatch table are
+    // (F2) workflows/do.md must not contain the literal substring /msd-tools
+    // (the specific path that leaks when _MSD_SHIM_NAME indirection is bypassed).
+    // The bug-2954 dispatcher scanner /\/msd[:-]([a-z]...)/ would misread
+    // /msd-tools as a slash-command stub named "tools" — which is not shipped.
+    // Note: /msd:command references (with colon) in the dispatch table are
     // legitimate and are NOT checked here.
     const doMdPath = path.join(WORKFLOWS_DIR, 'do.md');
     const doMdContent = fs.readFileSync(doMdPath, 'utf8');
     const offendingLines = doMdContent
       .split(/\r?\n/)
-      .filter((l) => /\/gsd-tools/.test(l));
+      .filter((l) => /\/msd-tools/.test(l));
     assert.deepStrictEqual(
       offendingLines,
       [],
-      `workflows/do.md contains the literal "/gsd-tools" substring which the dispatcher-parity ` +
-        `scanner (bug-2954) misreads as a slash-command stub. Use \${_GSD_SHIM_NAME} indirection. ` +
+      `workflows/do.md contains the literal "/msd-tools" substring which the dispatcher-parity ` +
+        `scanner (bug-2954) misreads as a slash-command stub. Use \${_MSD_SHIM_NAME} indirection. ` +
         `Offending lines:\n` +
         offendingLines.join('\n'),
     );
   });
 });
 
-// ─── Issue #381: standalone gsd_run executable + CLAUDE_ENV_FILE persistence ──
+// ─── Issue #381: standalone msd_run executable + CLAUDE_ENV_FILE persistence ──
 describe('runtime-launcher-parity — standalone executable (#381)', () => {
-  const BIN_DIR = path.join(__dirname, '..', 'gsd-core', 'bin');
-  const GSD_RUN_SRC = path.join(BIN_DIR, 'gsd_run');
+  const BIN_DIR = path.join(__dirname, '..', 'msd-core', 'bin');
+  const MSD_RUN_SRC = path.join(BIN_DIR, 'msd_run');
 
-  // ─── (I) gsd_run executable delegates to gsd-tools.cjs beside it ──────────
-  test('(I) gsd_run executable delegates to gsd-tools.cjs beside it', () => {
-    const base = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-381-I-'));
+  // ─── (I) msd_run executable delegates to msd-tools.cjs beside it ──────────
+  test('(I) msd_run executable delegates to msd-tools.cjs beside it', () => {
+    const base = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-381-I-'));
     try {
-      const binDir = path.join(base, 'gsd-core', 'bin');
+      const binDir = path.join(base, 'msd-core', 'bin');
       fs.mkdirSync(binDir, { recursive: true });
 
-      // Copy the real gsd_run executable into the temp bin dir
-      fs.copyFileSync(GSD_RUN_SRC, path.join(binDir, 'gsd_run'));
-      fs.chmodSync(path.join(binDir, 'gsd_run'), 0o755);
+      // Copy the real msd_run executable into the temp bin dir
+      fs.copyFileSync(MSD_RUN_SRC, path.join(binDir, 'msd_run'));
+      fs.chmodSync(path.join(binDir, 'msd_run'), 0o755);
 
-      // Write a stub gsd-tools.cjs that echoes its args
+      // Write a stub msd-tools.cjs that echoes its args
       fs.writeFileSync(
-        path.join(binDir, 'gsd-tools.cjs'),
-        `console.log('GSD_TOOLS_STUB:' + process.argv.slice(2).join(' '))`,
+        path.join(binDir, 'msd-tools.cjs'),
+        `console.log('MSD_TOOLS_STUB:' + process.argv.slice(2).join(' '))`,
       );
 
-      const gsdRunPath = path.join(binDir, 'gsd_run');
-      const r = runHookSeam(gsdRunPath, ['query', 'x'], { interpreter: 'sh' });
-      throwIfFailed(r, `sh ${gsdRunPath} query x`);
+      const msdRunPath = path.join(binDir, 'msd_run');
+      const r = runHookSeam(msdRunPath, ['query', 'x'], { interpreter: 'sh' });
+      throwIfFailed(r, `sh ${msdRunPath} query x`);
       const stdout = r.stdout;
       assert.ok(
-        stdout.includes('GSD_TOOLS_STUB:query x'),
-        `Expected stdout to contain "GSD_TOOLS_STUB:query x", got: ${stdout.trim()}`,
+        stdout.includes('MSD_TOOLS_STUB:query x'),
+        `Expected stdout to contain "MSD_TOOLS_STUB:query x", got: ${stdout.trim()}`,
       );
     } finally {
       cleanup(base);
@@ -1256,21 +1256,21 @@ describe('runtime-launcher-parity — standalone executable (#381)', () => {
   });
 
   // ─── (J) preamble persists bin dir to CLAUDE_ENV_FILE ─────────────────────
-  test('(J) preamble persists bin dir to CLAUDE_ENV_FILE so a fresh shell resolves gsd_run', () => {
+  test('(J) preamble persists bin dir to CLAUDE_ENV_FILE so a fresh shell resolves msd_run', () => {
     // Use a RUNTIME_DIR whose path contains a SPACE to prove single-quote safety.
-    const baseParent = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-381-J-'));
+    const baseParent = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-381-J-'));
     const base = path.join(baseParent, 'has space');
     try {
-      const binDir = path.join(base, 'gsd-core', 'bin');
+      const binDir = path.join(base, 'msd-core', 'bin');
       fs.mkdirSync(binDir, { recursive: true });
 
-      // gsd_run stub that prints GSD_RUN_STUB:<args>
-      const gsdRunStub = path.join(binDir, 'gsd_run');
-      fs.writeFileSync(gsdRunStub, '#!/bin/sh\necho "GSD_RUN_STUB:$*"\n');
-      fs.chmodSync(gsdRunStub, 0o755);
+      // msd_run stub that prints MSD_RUN_STUB:<args>
+      const msdRunStub = path.join(binDir, 'msd_run');
+      fs.writeFileSync(msdRunStub, '#!/bin/sh\necho "MSD_RUN_STUB:$*"\n');
+      fs.chmodSync(msdRunStub, 0o755);
 
-      // gsd-tools.cjs stub (must exist for preamble first arm to win)
-      fs.writeFileSync(path.join(binDir, 'gsd-tools.cjs'), '// stub');
+      // msd-tools.cjs stub (must exist for preamble first arm to win)
+      fs.writeFileSync(path.join(binDir, 'msd-tools.cjs'), '// stub');
 
       const envFile = path.join(baseParent, 'envfile');
       const snippet = fs.readFileSync(SNIPPET_FILE, 'utf8');
@@ -1298,7 +1298,7 @@ describe('runtime-launcher-parity — standalone executable (#381)', () => {
         `Expected envfile to contain single-quoted export PATH line, got: ${envFileContent.trim()}`,
       );
       assert.ok(
-        envFileContent.includes('has space/gsd-core/bin'),
+        envFileContent.includes('has space/msd-core/bin'),
         `Expected envfile to contain the spaced bin dir, got: ${envFileContent.trim()}`,
       );
       assert.ok(
@@ -1310,21 +1310,21 @@ describe('runtime-launcher-parity — standalone executable (#381)', () => {
       // extension-less scripts; the env-file persistence above is the cross-platform proof.
       // Global installs on Windows are covered by npm's generated bin shim.
       if (process.platform !== 'win32') {
-        // Simulate a LATER fresh block that SOURCES the env file to get gsd_run on PATH.
+        // Simulate a LATER fresh block that SOURCES the env file to get msd_run on PATH.
         // The later shell does NOT have the bin dir on PATH beforehand — it only gets it
         // by sourcing the env file.  We use a minimal PATH (no temp bin dir pre-injected).
-        const inlineResult = runHookSeam('-c', ['. "$CLAUDE_ENV_FILE"; gsd_run hello'], {
+        const inlineResult = runHookSeam('-c', ['. "$CLAUDE_ENV_FILE"; msd_run hello'], {
           interpreter: 'bash',
           env: {
             CLAUDE_ENV_FILE: envFile,
             PATH: process.env.PATH,
           },
         });
-        throwIfFailed(inlineResult, 'bash -c <source env file; gsd_run hello>');
+        throwIfFailed(inlineResult, 'bash -c <source env file; msd_run hello>');
         const stdout = inlineResult.stdout;
         assert.ok(
-          stdout.includes('GSD_RUN_STUB:hello'),
-          `Expected stdout to contain "GSD_RUN_STUB:hello" after sourcing env file, got: ${stdout.trim()}`,
+          stdout.includes('MSD_RUN_STUB:hello'),
+          `Expected stdout to contain "MSD_RUN_STUB:hello" after sourcing env file, got: ${stdout.trim()}`,
         );
       }
     } finally {
@@ -1336,7 +1336,7 @@ describe('runtime-launcher-parity — standalone executable (#381)', () => {
 // ─── Agent parity — runtime-launcher-parity — agents (#1041) ─────────────────
 describe('runtime-launcher-parity — agents (#1041)', () => {
   // ─── (B-agents) Exactly ONE canonical preamble per using agent file ────────
-  test('(B-agents) each agent .md using gsd_run contains exactly ONE canonical preamble, before the first gsd_run call', () => {
+  test('(B-agents) each agent .md using msd_run contains exactly ONE canonical preamble, before the first msd_run call', () => {
     const preamble = expectedPreamble();
     const preambleStr = preamble.join('\n');
     const files = collectAgentFiles();
@@ -1360,9 +1360,9 @@ describe('runtime-launcher-parity — agents (#1041)', () => {
         allBlockLines.push(...blk.lines);
       }
 
-      // Does this file use gsd_run at all?
-      const fileHasGsdRun = allBlockLines.some((l) => /\bgsd_run\b/.test(l));
-      if (!fileHasGsdRun) continue; // agents without gsd_run are not checked
+      // Does this file use msd_run at all?
+      const fileHasMsdRun = allBlockLines.some((l) => /\bmsd_run\b/.test(l));
+      if (!fileHasMsdRun) continue; // agents without msd_run are not checked
 
       // Count preamble occurrences across all shell content of this file
       const allContent = allBlockLines.join('\n');
@@ -1383,15 +1383,15 @@ describe('runtime-launcher-parity — agents (#1041)', () => {
         continue;
       }
 
-      // Verify preamble appears BEFORE the first gsd_run call (in document order)
+      // Verify preamble appears BEFORE the first msd_run call (in document order)
       const preamblePos = allContent.indexOf(preambleStr);
-      const firstGsdRunPos = allContent.search(/\bgsd_run\b/);
+      const firstMsdRunPos = allContent.search(/\bmsd_run\b/);
 
-      // The first gsd_run WITHIN the preamble itself (the function definition) is fine.
-      // Simple check: preamble starts at or before the first gsd_run occurrence.
-      if (preamblePos > firstGsdRunPos) {
+      // The first msd_run WITHIN the preamble itself (the function definition) is fine.
+      // Simple check: preamble starts at or before the first msd_run occurrence.
+      if (preamblePos > firstMsdRunPos) {
         violations.push(
-          `${rel}: preamble appears AFTER the first gsd_run reference — it must precede all gsd_run calls.`,
+          `${rel}: preamble appears AFTER the first msd_run reference — it must precede all msd_run calls.`,
         );
       }
     }
@@ -1399,7 +1399,7 @@ describe('runtime-launcher-parity — agents (#1041)', () => {
     assert.deepStrictEqual(
       violations,
       [],
-      'Agent files with gsd_run calls have wrong preamble count or ordering:\n' +
+      'Agent files with msd_run calls have wrong preamble count or ordering:\n' +
         violations.join('\n---\n'),
     );
   });
@@ -1414,21 +1414,21 @@ describe('runtime-launcher-parity — agents (#1041)', () => {
   __foldDescribe("folded:bug-211-launcher-home-fallback (consolidation epic #1969 B6 #1975)", () => {
 'use strict';
 /**
- * Regression test for bug #211: gsd_run launcher must probe
- * $HOME/.claude/gsd-core/bin/gsd-tools.cjs before emitting the hard error.
+ * Regression test for bug #211: msd_run launcher must probe
+ * $HOME/.claude/msd-core/bin/msd-tools.cjs before emitting the hard error.
  *
  * Asserts:
  * (A) The canonical snippet file contains the ~/.claude fallback arm.
  * (B) A representative propagated workflow file contains the ~/.claude fallback arm.
- * (C) Behavioral: when RUNTIME_DIR misses and gsd_run is NOT on PATH,
- *     a stub at $HOME/.claude/gsd-core/bin/gsd-tools.cjs is resolved and invoked.
+ * (C) Behavioral: when RUNTIME_DIR misses and msd_run is NOT on PATH,
+ *     a stub at $HOME/.claude/msd-core/bin/msd-tools.cjs is resolved and invoked.
  * (D) All arms miss -> hard error (#4834 reordered: local -> config homes ->
  *     identity-gated PATH -> hard error). When all of them miss, exit non-zero.
  */
 
 // allow-test-rule: structural-regression-guard (see #211)
 // structural/behavioral regression for the ~/.claude fallback arm in
-// the gsd_run launcher snippet -- asserts literal substring presence and exercises the
+// the msd_run launcher snippet -- asserts literal substring presence and exercises the
 // bash resolution path via execFileSync; there is no typed IR for "snippet contains arm X".
 
 const { describe, test } = require('node:test');
@@ -1439,13 +1439,13 @@ const os = require('node:os');
 const { runHook: runHookSeam } = require('./helpers/process-seam.cjs');
 const { cleanup } = require('./helpers.cjs');
 
-const WORKFLOWS_DIR = path.join(__dirname, '..', 'gsd-core', 'workflows');
+const WORKFLOWS_DIR = path.join(__dirname, '..', 'msd-core', 'workflows');
 const SNIPPET_FILE = path.join(WORKFLOWS_DIR, '_runtime-launcher.snippet.sh');
-// Representative propagated workflow file (has a gsd_run call):
+// Representative propagated workflow file (has a msd_run call):
 const REPRESENTATIVE_FILE = path.join(WORKFLOWS_DIR, 'add-backlog.md');
 
 
-const CLAUDE_HOME_PROBE = '.claude/gsd-core/bin/';
+const CLAUDE_HOME_PROBE = '.claude/msd-core/bin/';
 
 describe('bug-211: launcher ~/.claude home fallback', () => {
   // --- (A) Snippet contains the arm ----------------------------------------
@@ -1469,17 +1469,17 @@ describe('bug-211: launcher ~/.claude home fallback', () => {
   });
 
   // --- (C) Behavioral: ~/.claude stub is resolved when local and PATH both miss
-  test('(C) gsd_run resolves $HOME/.claude/gsd-core/bin/ stub when no local install and gsd_run not on PATH', (t) => {
-    // Build a fake $HOME with a stub at .claude/gsd-core/bin/gsd-tools.cjs
-    const fakeHome = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-211-home-'));
-    // RUNTIME_DIR points to a directory with no gsd-tools.cjs
-    const fakeRuntime = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-211-rt-'));
+  test('(C) msd_run resolves $HOME/.claude/msd-core/bin/ stub when no local install and msd_run not on PATH', (t) => {
+    // Build a fake $HOME with a stub at .claude/msd-core/bin/msd-tools.cjs
+    const fakeHome = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-211-home-'));
+    // RUNTIME_DIR points to a directory with no msd-tools.cjs
+    const fakeRuntime = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-211-rt-'));
     try {
-      const claudeBinDir = path.join(fakeHome, '.claude', 'gsd-core', 'bin');
+      const claudeBinDir = path.join(fakeHome, '.claude', 'msd-core', 'bin');
       fs.mkdirSync(claudeBinDir, { recursive: true });
 
-      // Stub gsd-tools.cjs that prints a marker
-      const stubPath = path.join(claudeBinDir, 'gsd-tools.cjs');
+      // Stub msd-tools.cjs that prints a marker
+      const stubPath = path.join(claudeBinDir, 'msd-tools.cjs');
       fs.writeFileSync(
         stubPath,
         '#!/usr/bin/env node\nconsole.log("CLAUDE_HOME_STUB:" + process.argv.slice(2).join(","));\n',
@@ -1488,17 +1488,17 @@ describe('bug-211: launcher ~/.claude home fallback', () => {
 
       const snippet = fs.readFileSync(SNIPPET_FILE, 'utf8');
       const scriptContent =
-        `unset GSD_TOOLS\n` +
+        `unset MSD_TOOLS\n` +
         `export RUNTIME_DIR=${JSON.stringify(fakeRuntime)}\n` +
         `export HOME=${JSON.stringify(fakeHome)}\n` +
         snippet +
-        `\nprintf "GSD_TOOLS=%s\\n" "$GSD_TOOLS"\n` +
-        `gsd_run ping test\n`;
+        `\nprintf "MSD_TOOLS=%s\\n" "$MSD_TOOLS"\n` +
+        `msd_run ping test\n`;
 
       const scriptPath = path.join(fakeRuntime, 'test-home-fb.sh');
       fs.writeFileSync(scriptPath, scriptContent);
 
-      // A PATH with no resolvable gsd_run, to force the ~/.claude arm. The
+      // A PATH with no resolvable msd_run, to force the ~/.claude arm. The
       // helper also supplies node, which the stub's #!/usr/bin/env node needs.
       const { isolatedPath, nodeBinDir } = buildIsolatedPath();
       t.after(() => cleanup(nodeBinDir));
@@ -1509,11 +1509,11 @@ describe('bug-211: launcher ~/.claude home fallback', () => {
         env: { PATH: isolatedPath, HOME: fakeHome },
       });
 
-      // GSD_TOOLS must point into the fake ~/.claude dir
+      // MSD_TOOLS must point into the fake ~/.claude dir
       const normStdout = stdout.replace(/\\/g, '/');
       assert.ok(
-        normStdout.includes('.claude/gsd-core/bin/'),
-        `Expected GSD_TOOLS to resolve into .claude/gsd-core/bin/, got:\n${stdout.trim()}`,
+        normStdout.includes('.claude/msd-core/bin/'),
+        `Expected MSD_TOOLS to resolve into .claude/msd-core/bin/, got:\n${stdout.trim()}`,
       );
       // The stub must have been invoked
       assert.ok(
@@ -1528,20 +1528,20 @@ describe('bug-211: launcher ~/.claude home fallback', () => {
 
   // --- (D) All three miss -> hard error -------------------------------------
   test('(D) hard error when local, PATH, and ~/.claude all miss', (t) => {
-    const fakeHome = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-211-nohome-'));
-    const fakeRuntime = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-211-nort-'));
+    const fakeHome = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-211-nohome-'));
+    const fakeRuntime = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-211-nort-'));
     // noToolsBin so PATH check finds nothing
     const noToolsBin = path.join(fakeHome, 'nobin');
     fs.mkdirSync(noToolsBin, { recursive: true });
-    // NO .claude/gsd-core/bin stub created in fakeHome
+    // NO .claude/msd-core/bin stub created in fakeHome
     try {
       const snippet = fs.readFileSync(SNIPPET_FILE, 'utf8');
       const scriptContent =
-        `unset GSD_TOOLS\n` +
+        `unset MSD_TOOLS\n` +
         `export RUNTIME_DIR=${JSON.stringify(fakeRuntime)}\n` +
         `export HOME=${JSON.stringify(fakeHome)}\n` +
         snippet +
-        `\ngsd_run ping test\n`;
+        `\nmsd_run ping test\n`;
 
       const scriptPath = path.join(fakeRuntime, 'test-allfail.sh');
       fs.writeFileSync(scriptPath, scriptContent);
@@ -1566,8 +1566,8 @@ describe('bug-211: launcher ~/.claude home fallback', () => {
       // `bash: node: command not found` satisfies the loose form and a
       // regressed guard passes.
       assert.ok(
-        stderrOutput.includes('ERROR: gsd-tools.cjs not found'),
-        `Expected stderr to contain "ERROR: gsd-tools.cjs not found", got: ${stderrOutput.trim()}`,
+        stderrOutput.includes('ERROR: msd-tools.cjs not found'),
+        `Expected stderr to contain "ERROR: msd-tools.cjs not found", got: ${stderrOutput.trim()}`,
       );
     } finally {
       cleanup(fakeHome);
@@ -1587,33 +1587,33 @@ describe('bug-211: launcher ~/.claude home fallback', () => {
   __foldDescribe("folded:bug-891-non-claude-runtime-home-fallback (consolidation epic #1969 B6 #1975)", () => {
 'use strict';
 /**
- * Regression test for bug #891: gsd_run launcher must probe non-Claude
+ * Regression test for bug #891: msd_run launcher must probe non-Claude
  * runtime homes before emitting the hard error.
  *
- * The last-resort $HOME/.claude/gsd-core branch is Claude Code-specific.
+ * The last-resort $HOME/.claude/msd-core branch is Claude Code-specific.
  * Every non-Claude runtime (Hermes, Cursor, Codex, Copilot, Windsurf, …)
- * installs gsd-core into a *different* directory that the shim never tried,
+ * installs msd-core into a *different* directory that the shim never tried,
  * causing a false-positive fatal ERROR on all non-Claude runtimes when
- * RUNTIME_DIR is not set and gsd_run is not on PATH.
+ * RUNTIME_DIR is not set and msd_run is not on PATH.
  *
  * Asserts:
  * (A) Snippet contains all expected non-Claude runtime home probes (structural).
  * (B0) buildIsolatedPath() co-location invariant (see below).
- * (B) HERMES_HOME behavioral: when RUNTIME_DIR misses and gsd_run is NOT on
- *     PATH, the stub at ${HERMES_HOME}/gsd-core/bin/gsd-tools.cjs is invoked.
- *     It plants a leaked gsd_run on PATH first (#4205), on every platform,
+ * (B) HERMES_HOME behavioral: when RUNTIME_DIR misses and msd_run is NOT on
+ *     PATH, the stub at ${HERMES_HOME}/msd-core/bin/msd-tools.cjs is invoked.
+ *     It plants a leaked msd_run on PATH first (#4205), on every platform,
  *     which is what makes it fail on a clean machine as well as a leaking one.
- * (C) Default Hermes path behavioral: stub at $HOME/.hermes/gsd-core/bin/
- *     gsd-tools.cjs is invoked when HERMES_HOME is not set.
+ * (C) Default Hermes path behavioral: stub at $HOME/.hermes/msd-core/bin/
+ *     msd-tools.cjs is invoked when HERMES_HOME is not set.
  * (D) Resolution order: non-Claude homes are probed BEFORE the hard error,
  *     and AFTER the $HOME/.claude branch.
- * (E) Propagation: all workflow .md files using gsd_run contain each probe
+ * (E) Propagation: all workflow .md files using msd_run contain each probe
  *     (sync-runtime-launcher.cjs was re-run after editing the snippet).
  */
 
 // allow-test-rule: structural-regression-guard (see #891)
 // structural/behavioral regression for non-Claude runtime-home
-// fallback arms in the gsd_run launcher snippet -- asserts literal substring
+// fallback arms in the msd_run launcher snippet -- asserts literal substring
 // presence for each runtime-home probe and exercises the bash resolution paths
 // via execFileSync; there is no typed IR for "snippet contains arm X".
 
@@ -1624,30 +1624,30 @@ const path = require('node:path');
 const os = require('node:os');
 const { cleanup } = require('./helpers.cjs');
 
-const WORKFLOWS_DIR = path.join(__dirname, '..', 'gsd-core', 'workflows');
+const WORKFLOWS_DIR = path.join(__dirname, '..', 'msd-core', 'workflows');
 const SNIPPET_FILE = path.join(WORKFLOWS_DIR, '_runtime-launcher.snippet.sh');
 
 
 // Every non-Claude runtime home probe the snippet must contain.
 // Key: runtime name (for diagnostics). Value: the substring that must appear
 // in the snippet (the env-var-with-default expansion that probes that runtime's
-// gsd-core install location). Mirrors src/runtime-homes.cts getGlobalConfigDir().
+// msd-core install location). Mirrors src/runtime-homes.cts getGlobalConfigDir().
 const EXPECTED_RUNTIME_PROBES = {
-  hermes:      '.hermes}/gsd-core/bin/',
-  cursor:      '.cursor}/gsd-core/bin/',
-  codex:       '.codex}/gsd-core/bin/',
-  gemini:      '.gemini}/gsd-core/bin/',
-  copilot:     '.copilot}/gsd-core/bin/',
-  windsurf:    '.codeium/windsurf}/gsd-core/bin/',
-  augment:     '.augment}/gsd-core/bin/',
-  trae:        '.trae}/gsd-core/bin/',
-  qwen:        '.qwen}/gsd-core/bin/',
-  codebuddy:   '.codebuddy}/gsd-core/bin/',
-  cline:       '.cline}/gsd-core/bin/',
-  grok:        '.agents}/gsd-core/bin/',
-  antigravity: '.gemini/antigravity}/gsd-core/bin/',
-  opencode:    'opencode}/gsd-core/bin/',
-  kilo:        'kilo}/gsd-core/bin/',
+  hermes:      '.hermes}/msd-core/bin/',
+  cursor:      '.cursor}/msd-core/bin/',
+  codex:       '.codex}/msd-core/bin/',
+  gemini:      '.gemini}/msd-core/bin/',
+  copilot:     '.copilot}/msd-core/bin/',
+  windsurf:    '.codeium/windsurf}/msd-core/bin/',
+  augment:     '.augment}/msd-core/bin/',
+  trae:        '.trae}/msd-core/bin/',
+  qwen:        '.qwen}/msd-core/bin/',
+  codebuddy:   '.codebuddy}/msd-core/bin/',
+  cline:       '.cline}/msd-core/bin/',
+  grok:        '.agents}/msd-core/bin/',
+  antigravity: '.gemini/antigravity}/msd-core/bin/',
+  opencode:    'opencode}/msd-core/bin/',
+  kilo:        'kilo}/msd-core/bin/',
 };
 
 
@@ -1669,18 +1669,18 @@ describe('bug-891: non-Claude runtime home fallback arms', () => {
       [],
       `_runtime-launcher.snippet.sh is missing fallback probes for non-Claude runtimes:\n` +
         missing.join('\n') +
-        `\n\nAdd elif arms for each runtime home (e.g. "\${HERMES_HOME:-$HOME/.hermes}/gsd-core/bin/...")` +
+        `\n\nAdd elif arms for each runtime home (e.g. "\${HERMES_HOME:-$HOME/.hermes}/msd-core/bin/...")` +
         ` before the hard-error else. Current snippet:\n${snippetContent.trim()}`,
     );
   });
 
   // ── (A2) Structural: probes appear AFTER .claude arm but BEFORE hard error ─
-  test('(A2) non-Claude probes appear after .claude/gsd-core arm and before hard error', () => {
+  test('(A2) non-Claude probes appear after .claude/msd-core arm and before hard error', () => {
     const snippetContent = fs.readFileSync(SNIPPET_FILE, 'utf8');
-    const claudePos = snippetContent.indexOf('.claude/gsd-core/bin/');
+    const claudePos = snippetContent.indexOf('.claude/msd-core/bin/');
     const errorPos  = snippetContent.indexOf('exit 1');
 
-    assert.ok(claudePos !== -1, 'Snippet must still contain .claude/gsd-core/bin/ arm (regression guard)');
+    assert.ok(claudePos !== -1, 'Snippet must still contain .claude/msd-core/bin/ arm (regression guard)');
     assert.ok(errorPos  !== -1, 'Snippet must contain exit 1 (hard-error guard)');
 
     for (const [runtime, probe] of Object.entries(EXPECTED_RUNTIME_PROBES)) {
@@ -1697,10 +1697,10 @@ describe('bug-891: non-Claude runtime home fallback arms', () => {
   });
 
   // ── (B0) Regression: buildIsolatedPath keeps node resolvable when node and ──
-  //        gsd_run co-locate in the same PATH directory.                       ─
+  //        msd_run co-locate in the same PATH directory.                       ─
   //
   // Machine-independence guarantee: the filtered PATH is ONLY two controlled
-  // dirs — fakeBinDir (holds both fake gsd_run AND node) plus a fresh empty dir
+  // dirs — fakeBinDir (holds both fake msd_run AND node) plus a fresh empty dir
   // (no executables at all). The real system PATH is NOT appended.
   //
   // Filtering fakeBinDir out is correct and unavoidable, so the only thing that
@@ -1708,21 +1708,21 @@ describe('bug-891: non-Claude runtime home fallback arms', () => {
   // test is that prepend's guard: make it conditional again — as it was on
   // Windows, where the helper returned `nodeBinDir: null` — and (ii) goes red.
   test(
-    '(B0) buildIsolatedPath invariants: node survives, every reachable gsd_run name and every relative dir does not',
+    '(B0) buildIsolatedPath invariants: node survives, every reachable msd_run name and every relative dir does not',
     (t) => {
-      // Build a fake bin dir that contains BOTH a gsd_run executable and node,
+      // Build a fake bin dir that contains BOTH a msd_run executable and node,
       // simulating a dev setup (fnm/nvm/Homebrew) where both land in the same
       // bin directory.
-      const fakeBinDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-891-colocated-'));
-      // A second fresh empty dir — contains neither gsd_run nor node.
-      const emptyDir   = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-891-empty-'));
+      const fakeBinDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-891-colocated-'));
+      // A second fresh empty dir — contains neither msd_run nor node.
+      const emptyDir   = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-891-empty-'));
       t.after(() => cleanup(fakeBinDir));
       t.after(() => cleanup(emptyDir));
 
-      // gsd_run co-located with node — the fnm/nvm/Homebrew layout, and the
+      // msd_run co-located with node — the fnm/nvm/Homebrew layout, and the
       // Windows global-install layout the same helper has to survive. Both are
       // probed, never run.
-      plantExecutable(fakeBinDir, 'gsd_run');
+      plantExecutable(fakeBinDir, 'msd_run');
       plantExecutable(fakeBinDir, NODE_BIN);
 
       // Filter ONLY the two controlled dirs (no real system dirs). This makes
@@ -1733,12 +1733,12 @@ describe('bug-891: non-Claude runtime home fallback arms', () => {
 
       const returnedDirs = result.isolatedPath.split(path.delimiter);
 
-      // (i) gsd_run must NOT be resolvable on the returned PATH
-      const gsdRunResolvable = returnedDirs.some(hasGsdRun);
+      // (i) msd_run must NOT be resolvable on the returned PATH
+      const msdRunResolvable = returnedDirs.some(hasMsdRun);
       assert.equal(
-        gsdRunResolvable,
+        msdRunResolvable,
         false,
-        'gsd_run must not be resolvable on the isolated PATH (home-fallback would be bypassed)',
+        'msd_run must not be resolvable on the isolated PATH (home-fallback would be bypassed)',
       );
 
       // (ii) node must BE resolvable on the returned PATH (the new nodeBinDir makes it so)
@@ -1749,19 +1749,19 @@ describe('bug-891: non-Claude runtime home fallback arms', () => {
       assert.equal(
         nodeResolvable,
         true,
-        'node must be resolvable on the isolated PATH (launcher runs: node "$GSD_TOOLS" "$@")',
+        'node must be resolvable on the isolated PATH (launcher runs: node "$MSD_TOOLS" "$@")',
       );
 
       // (iii) every name the launcher's PATH arm can resolve must be filtered,
-      // not just the extensionless one — a gsd_run.exe-only directory is the
+      // not just the extensionless one — a msd_run.exe-only directory is the
       // reachable Windows leak an extensionless probe misses (#4344). The list
-      // is written out rather than taken from GSD_RUN_NAMES: sweeping the
+      // is written out rather than taken from MSD_RUN_NAMES: sweeping the
       // constant under test with itself cannot catch that constant being wrong.
       const reachableNames = process.platform === 'win32'
-        ? ['gsd_run', 'gsd_run.exe']
-        : ['gsd_run'];
+        ? ['msd_run', 'msd_run.exe']
+        : ['msd_run'];
       const survived = reachableNames.filter((name) => {
-        const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-891-ext-'));
+        const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-891-ext-'));
         t.after(() => cleanup(dir));
         plantExecutable(dir, name);
         const probe = buildIsolatedPath(dir);
@@ -1771,13 +1771,13 @@ describe('bug-891: non-Claude runtime home fallback arms', () => {
       assert.deepStrictEqual(
         survived,
         [],
-        'every name bash can resolve for a bare gsd_run must be filtered out of the isolated PATH',
+        'every name bash can resolve for a bare msd_run must be filtered out of the isolated PATH',
       );
 
       // (iv) every surviving element is absolute. A shell resolves an empty
       // element, `.`, or any relative entry against the *child's* working
-      // directory, so each one is a way to put a cwd gsd_run back on PATH —
-      // and hasGsdRun cannot see any of them, because it probes relative to the
+      // directory, so each one is a way to put a cwd msd_run back on PATH —
+      // and hasMsdRun cannot see any of them, because it probes relative to the
       // runner's cwd instead. Four ways one arrives: an ambient `::`, an
       // explicit `.`, a relative entry, and a PATH every entry of which was
       // filtered (which used to leave a trailing delimiter, meaning the same
@@ -1796,7 +1796,7 @@ describe('bug-891: non-Claude runtime home fallback arms', () => {
         assert.deepStrictEqual(
           probe.isolatedPath.split(path.delimiter),
           [probe.nodeBinDir, ...expected],
-          `${label}: only absolute, gsd_run-free dirs may survive (a relative one resolves the child's cwd), got: ${probe.isolatedPath}`,
+          `${label}: only absolute, msd_run-free dirs may survive (a relative one resolves the child's cwd), got: ${probe.isolatedPath}`,
         );
       }
     },
@@ -1807,38 +1807,38 @@ describe('bug-891: non-Claude runtime home fallback arms', () => {
   //
   // #4205 regression, and the reason this asserts the sentinel rather than just
   // the stub: on a CLEAN machine the bare HERMES_HOME assertion passes whether
-  // buildIsolatedPath() filters gsd_run or gsd-tools, so it only catches the bug
+  // buildIsolatedPath() filters msd_run or msd-tools, so it only catches the bug
   // on a machine that already has the leak. Planting the sentinel makes it fail
   // on any machine, and on either platform: the sentinel is planted in the one
   // form that platform's shell resolves — the extensionless shim npm installs
-  // on POSIX, `gsd_run.exe` alone on Windows (see below for why alone). Note
+  // on POSIX, `msd_run.exe` alone on Windows (see below for why alone). Note
   // that only the POSIX sentinel can print SENTINEL_INVOKED; on Windows the
   // basename assertion is what carries the guarantee (#4344).
-  test('(B) buildIsolatedPath strips a leaked PATH gsd_run; the ${HERMES_HOME} stub wins', (t) => {
-    const fakeHome       = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-891-home-b-'));
-    const fakeHermesHome = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-891-hermes-'));
-    const fakeRuntime    = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-891-rt-'));
+  test('(B) buildIsolatedPath strips a leaked PATH msd_run; the ${HERMES_HOME} stub wins', (t) => {
+    const fakeHome       = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-891-home-b-'));
+    const fakeHermesHome = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-891-hermes-'));
+    const fakeRuntime    = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-891-rt-'));
     t.after(() => cleanup(fakeHome));
     t.after(() => cleanup(fakeHermesHome));
     t.after(() => cleanup(fakeRuntime));
 
-    const sentinelBinDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-4205-sentinel-'));
+    const sentinelBinDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-4205-sentinel-'));
     t.after(() => cleanup(sentinelBinDir));
     if (process.platform === 'win32') {
-      // What msys bash resolves for a bare `gsd_run`: it appends `.exe` during
+      // What msys bash resolves for a bare `msd_run`: it appends `.exe` during
       // PATH lookup. Planted ALONE, so the leak this fixture proves is the
       // extension-only one — an extensionless sibling would let an
       // extension-blind filter strip the directory for the wrong reason and
       // pass. It cannot print SENTINEL_INVOKED (it is this interpreter under
-      // another name), which is what the GSD_TOOLS assertion below is for.
-      linkExecutable(sentinelBinDir, 'gsd_run.exe');
+      // another name), which is what the MSD_TOOLS assertion below is for.
+      linkExecutable(sentinelBinDir, 'msd_run.exe');
     } else {
-      const sentinelPath = path.join(sentinelBinDir, 'gsd_run');
+      const sentinelPath = path.join(sentinelBinDir, 'msd_run');
       fs.writeFileSync(sentinelPath, '#!/bin/sh\necho "SENTINEL_INVOKED:$*"\n');
       fs.chmodSync(sentinelPath, 0o755);
     }
 
-    // Simulate the reported leak: a real gsd_run reachable on PATH. Passed in
+    // Simulate the reported leak: a real msd_run reachable on PATH. Passed in
     // rather than assigned to process.env.PATH — the runner's own environment
     // stays untouched, so no other fixture can observe the leak.
     const { isolatedPath, nodeBinDir } = buildIsolatedPath(
@@ -1855,10 +1855,10 @@ describe('bug-891: non-Claude runtime home fallback arms', () => {
       `Expected buildIsolatedPath to strip the leaked ${sentinelBinDir}, got:\n${isolatedPath}`,
     );
 
-    const hermesBinDir = path.join(fakeHermesHome, 'gsd-core', 'bin');
+    const hermesBinDir = path.join(fakeHermesHome, 'msd-core', 'bin');
     fs.mkdirSync(hermesBinDir, { recursive: true });
 
-    const stubPath = path.join(hermesBinDir, 'gsd-tools.cjs');
+    const stubPath = path.join(hermesBinDir, 'msd-tools.cjs');
     fs.writeFileSync(
       stubPath,
       '#!/usr/bin/env node\nconsole.log("HERMES_HOME_STUB:" + process.argv.slice(2).join(","));\n',
@@ -1869,13 +1869,13 @@ describe('bug-891: non-Claude runtime home fallback arms', () => {
     // HOME points at an isolated temp dir with no .claude install, so the
     // $HOME/.claude arm misses and the HERMES_HOME arm is the one under test.
     const scriptContent =
-      `unset GSD_TOOLS\n` +
+      `unset MSD_TOOLS\n` +
       `export HOME=${JSON.stringify(fakeHome)}\n` +
       `export RUNTIME_DIR=${JSON.stringify(fakeRuntime)}\n` +
       `export HERMES_HOME=${JSON.stringify(fakeHermesHome)}\n` +
       snippet +
-      `\nprintf "GSD_TOOLS=%s\\n" "$GSD_TOOLS"\n` +
-      `gsd_run ping test\n`;
+      `\nprintf "MSD_TOOLS=%s\\n" "$MSD_TOOLS"\n` +
+      `msd_run ping test\n`;
 
     const scriptPath = path.join(fakeRuntime, 'test-hermes-home.sh');
     fs.writeFileSync(scriptPath, scriptContent);
@@ -1887,7 +1887,7 @@ describe('bug-891: non-Claude runtime home fallback arms', () => {
     const normStdout = stdout.replace(/\\/g, '/');
     assert.ok(
       !normStdout.includes('SENTINEL_INVOKED'),
-      `Expected the leaked PATH gsd_run to never be invoked, got:\n${stdout.trim()}`,
+      `Expected the leaked PATH msd_run to never be invoked, got:\n${stdout.trim()}`,
     );
     // The same claim without depending on the sentinel producing output:
     // whatever the resolver picked, it did not come from the leaked directory.
@@ -1898,13 +1898,13 @@ describe('bug-891: non-Claude runtime home fallback arms', () => {
     // basename unique.
     assert.ok(
       !normStdout.includes(path.basename(sentinelBinDir)),
-      `Expected GSD_TOOLS to resolve outside the leaked ${sentinelBinDir}, got:\n${stdout.trim()}`,
+      `Expected MSD_TOOLS to resolve outside the leaked ${sentinelBinDir}, got:\n${stdout.trim()}`,
     );
     // Assert the hermes dir itself: every arm of the resolver ends in
-    // gsd-core/bin/, so that substring alone cannot tell them apart.
+    // msd-core/bin/, so that substring alone cannot tell them apart.
     assert.ok(
       normStdout.includes(fakeHermesHome.replace(/\\/g, '/')),
-      `Expected GSD_TOOLS to resolve into ${fakeHermesHome}, got:\n${stdout.trim()}`,
+      `Expected MSD_TOOLS to resolve into ${fakeHermesHome}, got:\n${stdout.trim()}`,
     );
     assert.ok(
       normStdout.includes('HERMES_HOME_STUB:ping,test'),
@@ -1913,15 +1913,15 @@ describe('bug-891: non-Claude runtime home fallback arms', () => {
   });
 
   // ── (C) Behavioral: default .hermes path used when HERMES_HOME not set ────
-  test('(C) gsd_run resolves $HOME/.hermes/gsd-core/bin/ stub when HERMES_HOME is unset', () => {
-    const fakeHome    = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-891-home-'));
-    const fakeRuntime = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-891-rt2-'));
+  test('(C) msd_run resolves $HOME/.hermes/msd-core/bin/ stub when HERMES_HOME is unset', () => {
+    const fakeHome    = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-891-home-'));
+    const fakeRuntime = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-891-rt2-'));
     const { isolatedPath, nodeBinDir } = buildIsolatedPath();
     try {
-      const hermesBinDir = path.join(fakeHome, '.hermes', 'gsd-core', 'bin');
+      const hermesBinDir = path.join(fakeHome, '.hermes', 'msd-core', 'bin');
       fs.mkdirSync(hermesBinDir, { recursive: true });
 
-      const stubPath = path.join(hermesBinDir, 'gsd-tools.cjs');
+      const stubPath = path.join(hermesBinDir, 'msd-tools.cjs');
       fs.writeFileSync(
         stubPath,
         '#!/usr/bin/env node\nconsole.log("HERMES_DEFAULT_STUB:" + process.argv.slice(2).join(","));\n',
@@ -1930,12 +1930,12 @@ describe('bug-891: non-Claude runtime home fallback arms', () => {
 
       const snippet = fs.readFileSync(SNIPPET_FILE, 'utf8');
       const scriptContent =
-        `unset GSD_TOOLS HERMES_HOME\n` +
+        `unset MSD_TOOLS HERMES_HOME\n` +
         `export RUNTIME_DIR=${JSON.stringify(fakeRuntime)}\n` +
         `export HOME=${JSON.stringify(fakeHome)}\n` +
         snippet +
-        `\nprintf "GSD_TOOLS=%s\\n" "$GSD_TOOLS"\n` +
-        `gsd_run status\n`;
+        `\nprintf "MSD_TOOLS=%s\\n" "$MSD_TOOLS"\n` +
+        `msd_run status\n`;
 
       const scriptPath = path.join(fakeRuntime, 'test-hermes-default.sh');
       fs.writeFileSync(scriptPath, scriptContent);
@@ -1950,8 +1950,8 @@ describe('bug-891: non-Claude runtime home fallback arms', () => {
 
       const normStdout = stdout.replace(/\\/g, '/');
       assert.ok(
-        normStdout.includes('.hermes/gsd-core/bin/'),
-        `Expected GSD_TOOLS to resolve into .hermes/gsd-core/bin/, got:\n${stdout.trim()}`,
+        normStdout.includes('.hermes/msd-core/bin/'),
+        `Expected MSD_TOOLS to resolve into .hermes/msd-core/bin/, got:\n${stdout.trim()}`,
       );
       assert.ok(
         stdout.includes('HERMES_DEFAULT_STUB:status'),
@@ -1967,25 +1967,25 @@ describe('bug-891: non-Claude runtime home fallback arms', () => {
   // ── (D) Resolution order: claude < hermes < hard-error ───────────────────
   test('(D) resolution order: .claude probe comes before hermes probe, hermes before hard error', () => {
     const snippetContent = fs.readFileSync(SNIPPET_FILE, 'utf8');
-    // #4834 folded the config-home probes into the _gsd_homes() helper defined
+    // #4834 folded the config-home probes into the _msd_homes() helper defined
     // ahead of the if-chain, so raw first-occurrence positions no longer
     // express arm order — compare the probes WITHIN the helper, and the
     // helper's arm against the hard error.
-    const helperStart = snippetContent.indexOf('_gsd_homes() {');
-    assert.ok(helperStart !== -1, 'Snippet must define the _gsd_homes helper');
+    const helperStart = snippetContent.indexOf('_msd_homes() {');
+    assert.ok(helperStart !== -1, 'Snippet must define the _msd_homes helper');
     const helperEnd = snippetContent.indexOf('; };', helperStart);
-    assert.ok(helperEnd !== -1, 'Snippet _gsd_homes helper must close');
+    assert.ok(helperEnd !== -1, 'Snippet _msd_homes helper must close');
     const homesBody = snippetContent.slice(helperStart, helperEnd);
 
     // The helper's claude arm reads `${CLAUDE_CONFIG_DIR:-$HOME/.claude}/...` —
     // the closing brace sits between `.claude` and the slash, so probe for the
     // arm text as it is actually spelled (same style as the hermes probe below).
-    const claudePos  = homesBody.indexOf('$HOME/.claude}/gsd-core/bin/');
-    const hermesPos  = homesBody.indexOf('.hermes}/gsd-core/bin/');
+    const claudePos  = homesBody.indexOf('$HOME/.claude}/msd-core/bin/');
+    const hermesPos  = homesBody.indexOf('.hermes}/msd-core/bin/');
     const errorPos   = snippetContent.indexOf('exit 1');
 
     assert.ok(claudePos  !== -1, 'Snippet must contain the claude config-home arm');
-    assert.ok(hermesPos  !== -1, 'Snippet must contain .hermes}/gsd-core/bin/ arm');
+    assert.ok(hermesPos  !== -1, 'Snippet must contain .hermes}/msd-core/bin/ arm');
     assert.ok(errorPos   !== -1, 'Snippet must contain exit 1 hard-error');
 
     assert.ok(
@@ -1998,9 +1998,9 @@ describe('bug-891: non-Claude runtime home fallback arms', () => {
     );
   });
 
-  // ── (E) Propagation: workflow .md files using gsd_run contain hermes probe ─
-  test('(E) all workflow .md files using gsd_run contain the hermes runtime home probe', () => {
-    const HERMES_PROBE = '.hermes}/gsd-core/bin/';
+  // ── (E) Propagation: workflow .md files using msd_run contain hermes probe ─
+  test('(E) all workflow .md files using msd_run contain the hermes runtime home probe', () => {
+    const HERMES_PROBE = '.hermes}/msd-core/bin/';
     const files = collectWorkflowFiles();
     assert.ok(files.length > 0, 'expected at least one workflow .md file');
 
@@ -2010,8 +2010,8 @@ describe('bug-891: non-Claude runtime home fallback arms', () => {
       const blocks = extractShellBlocks(content);
       const allBlockLines = blocks.flatMap((b) => b.lines);
       if (delegatesToResolverReference(content)) continue;
-      const fileHasGsdRun = allBlockLines.some((l) => /\bgsd_run\b/.test(l));
-      if (!fileHasGsdRun) continue;
+      const fileHasMsdRun = allBlockLines.some((l) => /\bmsd_run\b/.test(l));
+      if (!fileHasMsdRun) continue;
       const allContent = allBlockLines.join('\n');
       if (!allContent.includes(HERMES_PROBE)) {
         missing.push(path.relative(WORKFLOWS_DIR, f));
@@ -2021,7 +2021,7 @@ describe('bug-891: non-Claude runtime home fallback arms', () => {
     assert.deepStrictEqual(
       missing,
       [],
-      `These workflow files use gsd_run but are missing the hermes runtime home probe ("${HERMES_PROBE}"). ` +
+      `These workflow files use msd_run but are missing the hermes runtime home probe ("${HERMES_PROBE}"). ` +
         `Run \`node scripts/sync-runtime-launcher.cjs\` to propagate:\n` +
         missing.join('\n'),
     );
@@ -2040,9 +2040,9 @@ describe('bug-891: non-Claude runtime home fallback arms', () => {
 /**
  * Bug #3668: workflow resolver snippets must run from installed user projects.
  *
- * A user project normally does not contain gsd-core/bin/gsd-tools.cjs.
+ * A user project normally does not contain msd-core/bin/msd-tools.cjs.
  * The snippets should still prefer RUNTIME_DIR for local/dev installs, then
- * fall back to the installed gsd_run binary on PATH.
+ * fall back to the installed msd_run binary on PATH.
  */
 'use strict';
 
@@ -2055,45 +2055,45 @@ const { runHook: runHookSeam } = require('./helpers/process-seam.cjs');
 const { throwIfFailed } = require('./helpers/git-fixture.cjs');
 const { readFileNormalized } = require('./helpers.cjs');
 
-const WORKFLOW_PATH = path.join(__dirname, '..', 'gsd-core', 'workflows', 'next.md');
+const WORKFLOW_PATH = path.join(__dirname, '..', 'msd-core', 'workflows', 'next.md');
 
 /**
  * Extract the canonical runtime resolver snippet from next.md.
  *
  * Supports two forms:
  * - One-line form (canonical): the entire launcher is a single line starting with
- *   `_GSD_SHIM_NAME="gsd-tools.cjs";` — return that line directly.
+ *   `_MSD_SHIM_NAME="msd-tools.cjs";` — return that line directly.
  * - Multi-line form (legacy): starts with a `# Runtime launcher:` comment or a
- *   `_GSD_SHIM_NAME=` line followed by separate GSD_TOOLS= and if/elif/else/fi
+ *   `_MSD_SHIM_NAME=` line followed by separate MSD_TOOLS= and if/elif/else/fi
  *   lines — scan to the closing `fi`.
  */
 function extractResolverSnippet() {
   const content = readFileNormalized(WORKFLOW_PATH);
   const lines = content.split('\n');
 
-  // Find the canonical preamble — prefer _GSD_SHIM_NAME= line (handles both forms)
-  let start = lines.findIndex((line) => /^_GSD_SHIM_NAME=/.test(line.trim()));
+  // Find the canonical preamble — prefer _MSD_SHIM_NAME= line (handles both forms)
+  let start = lines.findIndex((line) => /^_MSD_SHIM_NAME=/.test(line.trim()));
   if (start === -1) {
     // Fallback: canonical preamble comment (multi-line legacy form)
     start = lines.findIndex((line) =>
-      /^\s*#\s*Runtime launcher:.*prefer local gsd-tools\.cjs.*installed gsd-tools on PATH/.test(line)
+      /^\s*#\s*Runtime launcher:.*prefer local msd-tools\.cjs.*installed msd-tools on PATH/.test(line)
     );
   }
   if (start === -1) {
-    // Last fallback: GSD_TOOLS= with RUNTIME_DIR
-    start = lines.findIndex((line) => line.includes('GSD_TOOLS="${RUNTIME_DIR:-'));
+    // Last fallback: MSD_TOOLS= with RUNTIME_DIR
+    start = lines.findIndex((line) => line.includes('MSD_TOOLS="${RUNTIME_DIR:-'));
   }
   assert.notEqual(
     start,
     -1,
     'next.md must contain the canonical runtime preamble ' +
-    '(_GSD_SHIM_NAME= line, # Runtime launcher: comment, or GSD_TOOLS= line with RUNTIME_DIR)'
+    '(_MSD_SHIM_NAME= line, # Runtime launcher: comment, or MSD_TOOLS= line with RUNTIME_DIR)'
   );
 
   // One-line form: the entire launcher (including `if` and `fi`) is on a single line.
   // Detect by checking whether the start line contains a semicolon-separated `if` and `fi`.
   const startLine = lines[start].trim();
-  if (/^_GSD_SHIM_NAME=.*;\s*if\s+\[.*\bfi$/.test(startLine)) {
+  if (/^_MSD_SHIM_NAME=.*;\s*if\s+\[.*\bfi$/.test(startLine)) {
     // Single-line canonical launcher — return it as-is
     return startLine;
   }
@@ -2118,7 +2118,7 @@ function extractResolverSnippet() {
 }
 
 function makeTempDir() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-runtime-resolution-'));
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'msd-runtime-resolution-'));
 }
 
 function runResolver({ cwd, runtimeDir, pathDir, home }) {
@@ -2132,12 +2132,12 @@ function runResolver({ cwd, runtimeDir, pathDir, home }) {
   const script = [
     'set -e',
     extractResolverSnippet(),
-    'printf "GSD_TOOLS=%s\\n" "$GSD_TOOLS"',
-    'gsd_run query state.json',
+    'printf "MSD_TOOLS=%s\\n" "$MSD_TOOLS"',
+    'msd_run query state.json',
   ].join('\n');
 
   // Consolidation #1969: POSIX-shell resolver. These tests create an
-  // extension-less `gsd_run` PATH stub (mode 0o755) and exec it via `bash -c`;
+  // extension-less `msd_run` PATH stub (mode 0o755) and exec it via `bash -c`;
   // Windows Git Bash ignores the exec bit for extension-less PATH scripts, so the
   // suite is guarded to POSIX (matches the host suite's own bash -c guard).
   if (process.platform === 'win32') return '';
@@ -2162,14 +2162,14 @@ function writeExecutable(file, content) {
 }
 
 describe('bug-3668: workflow SDK resolver supports installed user projects', { skip: process.platform === 'win32' }, () => {
-  test('falls back to installed gsd_run when project-local runtime copy is absent', (t) => {
-    // Bug #3668: when a user project has no local gsd-core/bin/gsd-tools.cjs,
-    // the elif branch must resolve to the gsd_run binary on PATH.
-    // RUNTIME_DIR points to a dir that has no gsd-tools.cjs.
+  test('falls back to installed msd_run when project-local runtime copy is absent', (t) => {
+    // Bug #3668: when a user project has no local msd-core/bin/msd-tools.cjs,
+    // the elif branch must resolve to the msd_run binary on PATH.
+    // RUNTIME_DIR points to a dir that has no msd-tools.cjs.
     //
-    // #3146: the PATH-fallback target changed from `gsd-tools` to `gsd_run`.
+    // #3146: the PATH-fallback target changed from `msd-tools` to `msd_run`.
     // The predecessor package `get-shit-done-cc` publishes a colliding
-    // `gsd-tools` bin, so the launcher resolves `gsd_run`, which only this
+    // `msd-tools` bin, so the launcher resolves `msd_run`, which only this
     // package publishes.
     const tmp = makeTempDir();
     const project = path.join(tmp, 'user-project');
@@ -2178,7 +2178,7 @@ describe('bug-3668: workflow SDK resolver supports installed user projects', { s
     fs.mkdirSync(project, { recursive: true });
     fs.mkdirSync(runtimeNoLocal, { recursive: true });
 
-    // Place gsd_run stub on PATH (installed binary). #4834: the PATH arm is
+    // Place msd_run stub on PATH (installed binary). #4834: the PATH arm is
     // identity-gated, so the stub must answer `runtime-identity --raw` the
     // way a real same-package install does — a bare stub now falls through
     // to the hard error (that side is pinned by (D2) above).
@@ -2186,10 +2186,10 @@ describe('bug-3668: workflow SDK resolver supports installed user projects', { s
     // arm before PATH, and an ambient $HOME/.claude install would resolve
     // there first on machines that have one.
     writeExecutable(
-      path.join(pathBin, 'gsd_run'),
+      path.join(pathBin, 'msd_run'),
       '#!/bin/sh\n' +
         'if [ "$1" = "runtime-identity" ] && [ "$2" = "--raw" ]; then\n' +
-        '  echo \'{"packageName":"@opengsd/gsd-core","version":"installed-test"}\'\n' +
+        '  echo \'{"packageName":"@golem15/msd-core","version":"installed-test"}\'\n' +
         'else\n' +
         '  printf "installed:%s %s\\n" "$1" "$2"\n' +
         'fi\n',
@@ -2197,29 +2197,29 @@ describe('bug-3668: workflow SDK resolver supports installed user projects', { s
     const fakeHome = makeTempDir();
     t.after(() => cleanup(fakeHome));
 
-    // NO gsd-core/bin/gsd-tools.cjs in runtimeNoLocal
+    // NO msd-core/bin/msd-tools.cjs in runtimeNoLocal
     const output = runResolver({ cwd: project, runtimeDir: runtimeNoLocal, pathDir: pathBin, home: fakeHome });
 
-    // GSD_TOOLS must have been reassigned to the PATH binary (not the missing .cjs)
-    assert.match(output, /GSD_TOOLS=.+gsd_run(?:\s|$)/m);
+    // MSD_TOOLS must have been reassigned to the PATH binary (not the missing .cjs)
+    assert.match(output, /MSD_TOOLS=.+msd_run(?:\s|$)/m);
     // The PATH stub must have been invoked
     assert.match(output, /installed:query state\.json/);
   });
 
-  test('preserves RUNTIME_DIR local gsd-tools.cjs preference over PATH fallback', () => {
-    // #3146: the PATH-fallback target changed from `gsd-tools` to `gsd_run`
+  test('preserves RUNTIME_DIR local msd-tools.cjs preference over PATH fallback', () => {
+    // #3146: the PATH-fallback target changed from `msd-tools` to `msd_run`
     // (the predecessor package `get-shit-done-cc` publishes a colliding
-    // `gsd-tools` bin, so the launcher resolves `gsd_run` instead), but the
-    // point of this test is unchanged: a RUNTIME_DIR-local gsd-tools.cjs must
+    // `msd-tools` bin, so the launcher resolves `msd_run` instead), but the
+    // point of this test is unchanged: a RUNTIME_DIR-local msd-tools.cjs must
     // win over the PATH stub, and the PATH stub must never be invoked.
     const tmp = makeTempDir();
     const project = path.join(tmp, 'user-project');
     const runtime = path.join(tmp, 'runtime');
     const pathBin = path.join(tmp, 'bin');
     fs.mkdirSync(project, { recursive: true });
-    writeExecutable(path.join(pathBin, 'gsd_run'), '#!/bin/sh\nprintf "path-installed:%s %s\\n" "$1" "$2"\n');
+    writeExecutable(path.join(pathBin, 'msd_run'), '#!/bin/sh\nprintf "path-installed:%s %s\\n" "$1" "$2"\n');
     writeExecutable(
-      path.join(runtime, 'gsd-core', 'bin', 'gsd-tools.cjs'),
+      path.join(runtime, 'msd-core', 'bin', 'msd-tools.cjs'),
       '#!/usr/bin/env node\nconsole.log(`runtime:${process.argv[2]} ${process.argv[3]}`);\n',
     );
 
@@ -2227,9 +2227,9 @@ describe('bug-3668: workflow SDK resolver supports installed user projects', { s
 
     // Normalize separators so the assertion works on Windows (Git bash emits POSIX paths)
     const norm = output.replace(/\\/g, '/');
-    // The resolved bin is the RUNTIME_DIR local runtime (suffix /gsd-core/bin/gsd-tools.cjs)
+    // The resolved bin is the RUNTIME_DIR local runtime (suffix /msd-core/bin/msd-tools.cjs)
     // Use .+ instead of \S* to handle paths with spaces (e.g. /Volumes/Mini Me/...)
-    assert.match(norm, /GSD_TOOLS=.+\/gsd-core\/bin\/gsd-tools\.cjs(?:\s|$)/m);
+    assert.match(norm, /MSD_TOOLS=.+\/msd-core\/bin\/msd-tools\.cjs(?:\s|$)/m);
     assert.match(output, /runtime:query state\.json/);
     assert.doesNotMatch(output, /path-installed:query state\.json/);
   });
@@ -2246,21 +2246,21 @@ describe('bug-3668: workflow SDK resolver supports installed user projects', { s
   __foldDescribe("folded:bug-444-resolver-local-claude-install (consolidation epic #1969 B6 #1975)", () => {
 'use strict';
 /**
- * Regression test for bug #444: gsd_run resolver must probe
- * <repo-root>/.claude/gsd-core/bin/gsd-tools.cjs (the project-local
+ * Regression test for bug #444: msd_run resolver must probe
+ * <repo-root>/.claude/msd-core/bin/msd-tools.cjs (the project-local
  * `--claude --local` install location) BEFORE checking $HOME/.claude and PATH.
  *
  * Asserts:
  * (A) The canonical snippet file contains the repo-local .claude/ check.
- * (B) Behavioral: when RUNTIME_DIR/gsd-core/bin/ misses, but a stub
- *     exists ONLY at <repo-root>/.claude/gsd-core/bin/gsd-tools.cjs,
- *     gsd_run resolves to that stub (no PATH stub, no HOME stub).
+ * (B) Behavioral: when RUNTIME_DIR/msd-core/bin/ misses, but a stub
+ *     exists ONLY at <repo-root>/.claude/msd-core/bin/msd-tools.cjs,
+ *     msd_run resolves to that stub (no PATH stub, no HOME stub).
  * (C) Precedence: repo-local .claude/ wins over $HOME/.claude/ when both exist.
  */
 
 // allow-test-rule: structural-regression-guard (see #444)
 // structural/behavioral regression for the repo-local .claude/ install
-// arm in the gsd_run launcher snippet -- asserts literal substring presence and exercises
+// arm in the msd_run launcher snippet -- asserts literal substring presence and exercises
 // the bash resolution path via execFileSync; there is no typed IR for "snippet contains arm X".
 
 const { describe, test } = require('node:test');
@@ -2270,35 +2270,35 @@ const path = require('node:path');
 const os = require('node:os');
 const { cleanup } = require('./helpers.cjs');
 
-const WORKFLOWS_DIR = path.join(__dirname, '..', 'gsd-core', 'workflows');
+const WORKFLOWS_DIR = path.join(__dirname, '..', 'msd-core', 'workflows');
 const SNIPPET_FILE = path.join(WORKFLOWS_DIR, '_runtime-launcher.snippet.sh');
 
 
 // The probe string that must appear in the snippet for the new repo-local check.
-// The snippet uses _GSD_RUNTIME_ROOT as the intermediate variable.
-const LOCAL_CLAUDE_PROBE = '_GSD_RUNTIME_ROOT}/.claude/gsd-core/bin/';
+// The snippet uses _MSD_RUNTIME_ROOT as the intermediate variable.
+const LOCAL_CLAUDE_PROBE = '_MSD_RUNTIME_ROOT}/.claude/msd-core/bin/';
 
 /**
  * Return the full system PATH with extra bin dirs prepended. Deliberately does
- * NOT filter gsd_run — unlike buildIsolatedPath() above, which does.
+ * NOT filter msd_run — unlike buildIsolatedPath() above, which does.
  *
  * The isolation here comes from resolution ORDER, not from the PATH contents.
- * Callers give RUNTIME_DIR a .claude/gsd-core/bin/ stub, and the resolver
- * checks RUNTIME_DIR/gsd-core/bin/ then RUNTIME_DIR/.claude/gsd-core/bin/
- * before it ever reaches `command -v gsd_run`, so an ambient gsd_run on PATH
+ * Callers give RUNTIME_DIR a .claude/msd-core/bin/ stub, and the resolver
+ * checks RUNTIME_DIR/msd-core/bin/ then RUNTIME_DIR/.claude/msd-core/bin/
+ * before it ever reaches `command -v msd_run`, so an ambient msd_run on PATH
  * is unreachable for these tests. Keeping PATH whole is what keeps node
- * resolvable when node co-locates with a global gsd_run (e.g. /opt/homebrew/bin).
+ * resolvable when node co-locates with a global msd_run (e.g. /opt/homebrew/bin).
  *
  * That makes this helper safe ONLY for tests whose stub wins before the PATH
  * arm. Any test that must prove the PATH arm itself misses needs
- * buildIsolatedPath(), which excludes gsd_run-bearing directories outright.
+ * buildIsolatedPath(), which excludes msd_run-bearing directories outright.
  *
  * For B and C: the stub sits at RUNTIME_DIR/.claude/..., picked at elif-1.
  */
 function makeIsolatedPath(extraBefore = []) {
   // Keep full system PATH so node remains accessible.
   // Tests B and C exercise only the RUNTIME_DIR/.claude arm which fires
-  // before command -v gsd_run — so the real gsd_run on PATH is never reached.
+  // before command -v msd_run — so the real msd_run on PATH is never reached.
   const systemPaths = (process.env.PATH || '/usr/bin:/bin').split(path.delimiter);
   return [...extraBefore, ...systemPaths].join(path.delimiter);
 }
@@ -2308,7 +2308,7 @@ describe('bug-444: resolver finds repo-local .claude install', () => {
   test('(A) snippet file contains the repo-local .claude/ check arm before $HOME/.claude/', () => {
     const content = fs.readFileSync(SNIPPET_FILE, 'utf8');
 
-    // Must contain the repo-local .claude/ check (via _GSD_RUNTIME_ROOT variable)
+    // Must contain the repo-local .claude/ check (via _MSD_RUNTIME_ROOT variable)
     const localClaudeIdx = content.indexOf(LOCAL_CLAUDE_PROBE);
     assert.ok(
       localClaudeIdx !== -1,
@@ -2328,21 +2328,21 @@ describe('bug-444: resolver finds repo-local .claude install', () => {
     // #1865: the Claude arm must honor CLAUDE_CONFIG_DIR (the installer writes
     // there when it is set), with $HOME/.claude as the fallback.
     assert.ok(
-      content.includes('${CLAUDE_CONFIG_DIR:-$HOME/.claude}/gsd-core/bin/'),
+      content.includes('${CLAUDE_CONFIG_DIR:-$HOME/.claude}/msd-core/bin/'),
       `Snippet's Claude arm must honor CLAUDE_CONFIG_DIR via \${CLAUDE_CONFIG_DIR:-$HOME/.claude}.`,
     );
 
     // Repo-local check must run BEFORE the config-home arm (local overrides
-    // global). #4834 folded the $HOME/.claude probe into the _gsd_homes()
+    // global). #4834 folded the $HOME/.claude probe into the _msd_homes()
     // helper defined ahead of the chain, so raw first-occurrence positions no
     // longer express arm order — compare the chain positions instead: the
-    // repo-local `if _gsd_at` arm must precede the `elif _gsd_homes` arm.
+    // repo-local `if _msd_at` arm must precede the `elif _msd_homes` arm.
     // Behavioral precedence (repo-local wins when both exist) is pinned by
     // this suite's (C).
-    const chainStartIdx = content.indexOf('if _gsd_at "${_GSD_RUNTIME_ROOT}/gsd-core/bin/');
-    const homesArmIdx = content.indexOf('elif _gsd_homes;');
-    assert.ok(chainStartIdx !== -1, 'Snippet must contain the repo-local if _gsd_at arm');
-    assert.ok(homesArmIdx !== -1, 'Snippet must contain the elif _gsd_homes config-home arm');
+    const chainStartIdx = content.indexOf('if _msd_at "${_MSD_RUNTIME_ROOT}/msd-core/bin/');
+    const homesArmIdx = content.indexOf('elif _msd_homes;');
+    assert.ok(chainStartIdx !== -1, 'Snippet must contain the repo-local if _msd_at arm');
+    assert.ok(homesArmIdx !== -1, 'Snippet must contain the elif _msd_homes config-home arm');
     assert.ok(
       chainStartIdx < homesArmIdx,
       `Repo-local .claude/ arm (idx ${chainStartIdx}) must run BEFORE ` +
@@ -2351,19 +2351,19 @@ describe('bug-444: resolver finds repo-local .claude install', () => {
   });
 
   // --- (B) Behavioral: repo-local .claude stub resolved when only location ---
-  test('(B) gsd_run resolves repo-local .claude/gsd-core/bin/ stub when no other locations present', () => {
-    // Create a fake repo root with a stub ONLY at .claude/gsd-core/bin/gsd-tools.cjs
-    // NO stub at gsd-core/bin/, NOT on PATH, NOT in $HOME/.claude
-    const fakeRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-444-root-'));
-    const fakeHome = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-444-home-'));
+  test('(B) msd_run resolves repo-local .claude/msd-core/bin/ stub when no other locations present', () => {
+    // Create a fake repo root with a stub ONLY at .claude/msd-core/bin/msd-tools.cjs
+    // NO stub at msd-core/bin/, NOT on PATH, NOT in $HOME/.claude
+    const fakeRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-444-root-'));
+    const fakeHome = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-444-home-'));
     const noToolsBin = path.join(fakeRoot, 'nobin');
     fs.mkdirSync(noToolsBin, { recursive: true });
 
     try {
       // Create the stub at the repo-local .claude path ONLY
-      const localClaudeBinDir = path.join(fakeRoot, '.claude', 'gsd-core', 'bin');
+      const localClaudeBinDir = path.join(fakeRoot, '.claude', 'msd-core', 'bin');
       fs.mkdirSync(localClaudeBinDir, { recursive: true });
-      const stubPath = path.join(localClaudeBinDir, 'gsd-tools.cjs');
+      const stubPath = path.join(localClaudeBinDir, 'msd-tools.cjs');
       fs.writeFileSync(
         stubPath,
         '#!/usr/bin/env node\nconsole.log("LOCAL_CLAUDE_STUB:" + process.argv.slice(2).join(","));\n',
@@ -2373,18 +2373,18 @@ describe('bug-444: resolver finds repo-local .claude install', () => {
       const snippet = fs.readFileSync(SNIPPET_FILE, 'utf8');
       // Set RUNTIME_DIR to fakeRoot so the resolver uses it as the repo root.
       const scriptContent =
-        `unset GSD_TOOLS\n` +
+        `unset MSD_TOOLS\n` +
         `export RUNTIME_DIR=${JSON.stringify(fakeRoot)}\n` +
         `export HOME=${JSON.stringify(fakeHome)}\n` +
         snippet +
-        `\nprintf "GSD_TOOLS=%s\\n" "$GSD_TOOLS"\n` +
-        `gsd_run ping test\n`;
+        `\nprintf "MSD_TOOLS=%s\\n" "$MSD_TOOLS"\n` +
+        `msd_run ping test\n`;
 
       const scriptPath = path.join(fakeRoot, 'test-local-claude.sh');
       fs.writeFileSync(scriptPath, scriptContent);
 
       // Keep node in PATH (needed to run the .cjs stub); the .claude arm
-      // resolves before the PATH arm, so gsd_run is never probed here.
+      // resolves before the PATH arm, so msd_run is never probed here.
       const isolatedPath = makeIsolatedPath([noToolsBin]);
 
       const stdout = runBashFile(scriptPath, {
@@ -2394,8 +2394,8 @@ describe('bug-444: resolver finds repo-local .claude install', () => {
       // Must have resolved to the local .claude stub
       const normStdout = stdout.replace(/\\/g, '/');
       assert.ok(
-        normStdout.includes('.claude/gsd-core/bin/gsd-tools.cjs'),
-        `Expected GSD_TOOLS to resolve to .claude/gsd-core/bin/gsd-tools.cjs, got:\n${stdout.trim()}`,
+        normStdout.includes('.claude/msd-core/bin/msd-tools.cjs'),
+        `Expected MSD_TOOLS to resolve to .claude/msd-core/bin/msd-tools.cjs, got:\n${stdout.trim()}`,
       );
       // The stub must have been invoked with the correct arguments
       assert.ok(
@@ -2410,16 +2410,16 @@ describe('bug-444: resolver finds repo-local .claude install', () => {
 
   // --- (C) Precedence: repo-local .claude/ wins over $HOME/.claude/ ----------
   test('(C) repo-local .claude/ install wins over $HOME/.claude/ when both exist', () => {
-    const fakeRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-444-prec-root-'));
-    const fakeHome = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-444-prec-home-'));
+    const fakeRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-444-prec-root-'));
+    const fakeHome = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-444-prec-home-'));
     const noToolsBin = path.join(fakeRoot, 'nobin');
     fs.mkdirSync(noToolsBin, { recursive: true });
 
     try {
       // Stub at repo-local .claude/ path (should be picked)
-      const localClaudeBinDir = path.join(fakeRoot, '.claude', 'gsd-core', 'bin');
+      const localClaudeBinDir = path.join(fakeRoot, '.claude', 'msd-core', 'bin');
       fs.mkdirSync(localClaudeBinDir, { recursive: true });
-      const localStubPath = path.join(localClaudeBinDir, 'gsd-tools.cjs');
+      const localStubPath = path.join(localClaudeBinDir, 'msd-tools.cjs');
       fs.writeFileSync(
         localStubPath,
         '#!/usr/bin/env node\nconsole.log("LOCAL_WINS:" + process.argv.slice(2).join(","));\n',
@@ -2427,9 +2427,9 @@ describe('bug-444: resolver finds repo-local .claude install', () => {
       fs.chmodSync(localStubPath, 0o755);
 
       // Stub at $HOME/.claude/ path (must NOT be picked)
-      const homeClaudeBinDir = path.join(fakeHome, '.claude', 'gsd-core', 'bin');
+      const homeClaudeBinDir = path.join(fakeHome, '.claude', 'msd-core', 'bin');
       fs.mkdirSync(homeClaudeBinDir, { recursive: true });
-      const homeStubPath = path.join(homeClaudeBinDir, 'gsd-tools.cjs');
+      const homeStubPath = path.join(homeClaudeBinDir, 'msd-tools.cjs');
       fs.writeFileSync(
         homeStubPath,
         '#!/usr/bin/env node\nconsole.log("HOME_WINS:" + process.argv.slice(2).join(","));\n',
@@ -2438,12 +2438,12 @@ describe('bug-444: resolver finds repo-local .claude install', () => {
 
       const snippet = fs.readFileSync(SNIPPET_FILE, 'utf8');
       const scriptContent =
-        `unset GSD_TOOLS\n` +
+        `unset MSD_TOOLS\n` +
         `export RUNTIME_DIR=${JSON.stringify(fakeRoot)}\n` +
         `export HOME=${JSON.stringify(fakeHome)}\n` +
         snippet +
-        `\nprintf "GSD_TOOLS=%s\\n" "$GSD_TOOLS"\n` +
-        `gsd_run check\n`;
+        `\nprintf "MSD_TOOLS=%s\\n" "$MSD_TOOLS"\n` +
+        `msd_run check\n`;
 
       const scriptPath = path.join(fakeRoot, 'test-precedence.sh');
       fs.writeFileSync(scriptPath, scriptContent);

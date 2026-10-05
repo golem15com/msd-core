@@ -1,4 +1,4 @@
-<!-- provenance: template-derived (gsd-core/templates/). NOT real-user-sourced. See #2371 — adequate for happy-path/sequence scenarios, NOT sufficient as a negative fixture asserting the engine correctly rejects input. -->
+<!-- provenance: template-derived (msd-core/templates/). NOT real-user-sourced. See #2371 — adequate for happy-path/sequence scenarios, NOT sufficient as a negative fixture asserting the engine correctly rejects input. -->
 <!-- Used by scenarios/milestone-rollover.json: stands in for the roadmapper's re-plan after
      `milestone complete 1.0` — a real ROADMAP.md carries the next milestone's version marker,
      which is what lets a boundary-aware oracle actually SEE the milestone_version change

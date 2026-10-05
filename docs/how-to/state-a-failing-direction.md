@@ -1,6 +1,6 @@
 # State a failing direction
 
-`/gsd-plan-phase` blocks when a plan's `<automated>` acceptance command does not say what output
+`/msd-plan-phase` blocks when a plan's `<automated>` acceptance command does not say what output
 constitutes failure. This page is what to do about it — how to write the statement, how to read
 the probe's verdicts, and how to migrate a phase planned before the rule existed.
 
@@ -40,7 +40,7 @@ prose here.
 ## Run the probe yourself
 
 ```bash
-gsd-tools check verify-failure-directions 3 --raw
+msd-tools check verify-failure-directions 3 --raw
 ```
 
 Same JSON the plan-checker acts on. Each row carries `command`, `statement`, `plan`, `task`,
@@ -82,13 +82,13 @@ blocker per runnable command. Two ways forward:
 1. **Add the statements by hand.** Run the probe with `--raw`, and for each `missing` row open
    the named `plan` and `task` and add a `<fails_when>` after that command. This preserves the
    plan as reviewed.
-2. **Re-plan the phase** with `/gsd-plan-phase <N>`, which emits statements from the start. Do
+2. **Re-plan the phase** with `/msd-plan-phase <N>`, which emits statements from the start. Do
    this when the plan needs revising anyway; it discards any hand edits.
 
 Sentinel commands need no migration — they were never runnable.
 
 ## Related
 
-- [`gsd-tools check verify-failure-directions`](../COMMANDS.md#gsd-tools-check-verify-failure-directions) — the command reference
+- [`msd-tools check verify-failure-directions`](../COMMANDS.md#msd-tools-check-verify-failure-directions) — the command reference
 - [Resolve verify-command path findings](resolve-verify-command-path-findings.md) — the sibling probe, for a command whose *target* does not resolve
 - [Stated Failing Direction](../FEATURES.md#167-stated-failing-direction) — why the check is shaped this way

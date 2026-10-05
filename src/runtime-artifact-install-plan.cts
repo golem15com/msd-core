@@ -83,7 +83,7 @@ interface ComputePathPrefixOpts {
    *  include style is opted in on a local install. Optional — an omitted value
    *  falls back to the absolute prefix, which is the pre-#4377 behavior. */
   localDirName?: string;
-  /** #4377: explicit opt-in override. Defaults to `GSD_RELATIVE_INCLUDES === '1'`
+  /** #4377: explicit opt-in override. Defaults to `MSD_RELATIVE_INCLUDES === '1'`
    *  inside `_computePathPrefix`; present here so tests can drive both arms
    *  without mutating the environment. */
   projectRelative?: boolean;

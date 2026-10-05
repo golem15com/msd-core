@@ -1,6 +1,6 @@
 # Resolve verify-command path findings
 
-`/gsd-plan-phase` runs a deterministic probe over every `<automated>` verify command in a
+`/msd-plan-phase` runs a deterministic probe over every `<automated>` verify command in a
 phase's plans before the plan-check pass. When a command's target directory does not resolve,
 the plan checker reports it and planning does not pass. This page is what to do with that
 report.
@@ -10,7 +10,7 @@ the executor's cwd?* — and it answers it without ever running the command.
 
 ## When you will see this
 
-`/gsd-plan-phase N` returns `## ISSUES FOUND` with a blocker like:
+`/msd-plan-phase N` returns `## ISSUES FOUND` with a blocker like:
 
 ```
 Verify Command Path Resolvability — BLOCKER
@@ -30,7 +30,7 @@ prior phase that had any — at **every** context window. If a previous phase al
 builds the same tree, that command resolved in a real run. Reuse it verbatim.
 
 ```bash
-gsd-tools query init.plan-phase N --pick prior_verify_commands
+msd-tools query init.plan-phase N --pick prior_verify_commands
 ```
 
 If that returns commands, the fix is usually a copy-paste, not a new path.
@@ -51,12 +51,12 @@ Two forms are recognized. Prefer the second:
 | `cd <dir> && npm run <script>` | Depends on the executor's cwd; a relative climb resolves differently inside a worktree |
 | `npm --prefix <dir> run <script>` | Independent of cwd — **prefer this** |
 
-Rewrite the plan's `<automated>` block, then re-run `/gsd-plan-phase N`.
+Rewrite the plan's `<automated>` block, then re-run `/msd-plan-phase N`.
 
 ### 3. Re-run the probe by hand to confirm
 
 ```bash
-gsd-tools check verify-command-paths N --raw
+msd-tools check verify-command-paths N --raw
 ```
 
 Every row should be `severity: none`, or carry a warning you have consciously accepted.
@@ -100,6 +100,6 @@ Act on `severity`, not on `status` — a row can be `status: ok` and still carry
 
 ## Related
 
-- [Verify Command Path Resolvability](../COMMANDS.md#gsd-tools-check-verify-command-paths) — the command reference
+- [Verify Command Path Resolvability](../COMMANDS.md#msd-tools-check-verify-command-paths) — the command reference
 - [Resolve edge-coverage findings](resolve-edge-coverage-findings.md)
 - [Resolve prohibition findings](resolve-prohibition-findings.md)

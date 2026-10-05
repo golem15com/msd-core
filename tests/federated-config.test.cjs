@@ -16,7 +16,7 @@
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { mergeFederatedConfig } = require('../gsd-core/bin/lib/federated-config.cjs');
+const { mergeFederatedConfig } = require('../msd-core/bin/lib/federated-config.cjs');
 
 // ─── Helper fixtures ──────────────────────────────────────────────────────────
 
@@ -654,10 +654,10 @@ describe('FIX 6c: N-level nested write and prototype-pollution via dotted keys',
 
 describe('real registry: capability config keys are federated', () => {
   test('with real capability-registry, configSchema keys are accepted through the federated channel', () => {
-    const capRegistry = require('../gsd-core/bin/lib/capability-registry.cjs');
+    const capRegistry = require('../msd-core/bin/lib/capability-registry.cjs');
     const configSchemaFromRegistry = capRegistry.configSchema;
 
-    const configSchemaModule = require('../gsd-core/bin/lib/config-schema.cjs');
+    const configSchemaModule = require('../msd-core/bin/lib/config-schema.cjs');
     const { isCentralConfigKey } = configSchemaModule;
 
     if (!configSchemaFromRegistry || Object.keys(configSchemaFromRegistry).length === 0) {

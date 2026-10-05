@@ -27,7 +27,7 @@
  *   DEFAULT_ASSUMPTION_DELTA_TERMS
  *
  * CLI (ADR-3889 Phase 3, #3907):
- *   echo "$PHASE_SECTION" | node gsd-core/bin/lib/assumption-delta.cjs [--json]
+ *   echo "$PHASE_SECTION" | node msd-core/bin/lib/assumption-delta.cjs [--json]
  *     exit 0 = signal detected, 1 = none (real input, examined, no signal),
  *     NO_INPUT (registry, src/cli-exit.cts) = stdin empty/whitespace-only,
  *     UNAVAILABLE (registry) = stdin read failed

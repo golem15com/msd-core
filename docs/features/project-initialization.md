@@ -4,7 +4,7 @@ title: Project Initialization
 group: Core Features
 ---
 
-**Command:** `/gsd-new-project [--auto @file.md]`
+**Command:** `/msd-new-project [--auto @file.md]`
 
 **Purpose:** Transform a user's idea into a fully structured project with research, scoped requirements, and a phased roadmap.
 
@@ -43,4 +43,4 @@ group: Core Features
 - Research agents have web search capability for current ecosystem information
 - Granularity setting controls phase count: `coarse` (2-4), `standard` (4-6), `fine` (6-10)
 - `--auto` mode extracts all information from the provided document without interactive questioning
-- Existing codebase context (from `/gsd-map-codebase`) is loaded if present
+- Existing codebase context (from `/msd-map-codebase`) is loaded if present

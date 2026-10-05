@@ -1,5 +1,5 @@
 /**
- * GSD Tools Tests — config-gated provider escalation on quota-exceeded (#2296)
+ * MSD Tools Tests — config-gated provider escalation on quota-exceeded (#2296)
  *
  * #2068 wired `resolveModelForTier` into `cmdResolveExecution`, so `--attempt`
  * already escalates the model up the TIER ladder (light -> standard -> heavy)
@@ -16,7 +16,7 @@
  * once the list is spent so the caller can fail loudly.
  *
  * Baselines confirmed by running the built CLI against a temp project before
- * writing these assertions (gsd-executor default routing tier is "standard"):
+ * writing these assertions (msd-executor default routing tier is "standard"):
  *   attempt 0, no --failure-class -> sonnet
  *   attempt 1, no --failure-class -> opus   (tier ladder, unchanged by #2296)
  *   --failure-class <anything>            -> "Unknown flag" before this change
@@ -28,7 +28,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const fc = require('fast-check');
-const { runGsdTools, createTempProject, cleanup } = require('./helpers.cjs');
+const { runMsdTools, createTempProject, cleanup } = require('./helpers.cjs');
 
 const TIER_MODELS = { light: 'haiku', standard: 'sonnet', heavy: 'opus' };
 
@@ -42,14 +42,14 @@ function routingConfig(extra) {
 
 /** Run resolve-execution and parse the JSON contract. Asserts success. */
 function resolve(tmpDir, args) {
-  const result = runGsdTools(`resolve-execution ${args}`, tmpDir);
+  const result = runMsdTools(`resolve-execution ${args}`, tmpDir);
   assert.ok(result.success, `resolve-execution ${args} failed: ${result.error}`);
   return JSON.parse(result.output);
 }
 
 /** Run resolve-execution expecting a non-zero exit. Returns the raw result. */
 function resolveExpectFailure(tmpDir, args) {
-  const result = runGsdTools(`resolve-execution ${args}`, tmpDir);
+  const result = runMsdTools(`resolve-execution ${args}`, tmpDir);
   assert.ok(!result.success, `resolve-execution ${args} unexpectedly succeeded`);
   return result;
 }
@@ -76,7 +76,7 @@ describe('resolve-execution: provider escalation on quota-exceeded (#2296)', () 
     });
 
     test('omitting --failure-class emits no `escalation` key at all', () => {
-      const parsed = resolve(tmpDir, 'gsd-executor --attempt 1');
+      const parsed = resolve(tmpDir, 'msd-executor --attempt 1');
       assert.ok(
         !Object.hasOwn(parsed, 'escalation'),
         'the escalation block must be absent unless --failure-class is passed',
@@ -84,12 +84,12 @@ describe('resolve-execution: provider escalation on quota-exceeded (#2296)', () 
     });
 
     test('omitting --failure-class keeps the TIER ladder (attempt 1 -> opus), ignoring provider_escalation', () => {
-      const parsed = resolve(tmpDir, 'gsd-executor --attempt 1');
+      const parsed = resolve(tmpDir, 'msd-executor --attempt 1');
       assert.strictEqual(parsed.model, 'opus');
     });
 
     test('a configured provider_escalation does not leak into the no-attempt classic path', () => {
-      const parsed = resolve(tmpDir, 'gsd-executor');
+      const parsed = resolve(tmpDir, 'msd-executor');
       assert.strictEqual(parsed.model, 'sonnet');
       assert.ok(!Object.hasOwn(parsed, 'escalation'));
     });
@@ -108,7 +108,7 @@ describe('resolve-execution: provider escalation on quota-exceeded (#2296)', () 
     });
 
     test('attempt 0 stays on the source model and does not escalate', () => {
-      const parsed = resolve(tmpDir, 'gsd-executor --attempt 0 --failure-class quota-exceeded');
+      const parsed = resolve(tmpDir, 'msd-executor --attempt 0 --failure-class quota-exceeded');
       assert.strictEqual(parsed.model, 'sonnet');
       assert.strictEqual(parsed.escalation.escalated, false);
       assert.strictEqual(parsed.escalation.exhausted, false);
@@ -117,7 +117,7 @@ describe('resolve-execution: provider escalation on quota-exceeded (#2296)', () 
 
     // Boundary: cap - 1
     test('attempt 1 (cap-1) escalates to the FIRST provider and reports from -> to', () => {
-      const parsed = resolve(tmpDir, 'gsd-executor --attempt 1 --failure-class quota-exceeded');
+      const parsed = resolve(tmpDir, 'msd-executor --attempt 1 --failure-class quota-exceeded');
       assert.strictEqual(parsed.model, 'gpt-5');
       assert.strictEqual(parsed.escalation.escalated, true);
       assert.strictEqual(parsed.escalation.exhausted, false);
@@ -129,7 +129,7 @@ describe('resolve-execution: provider escalation on quota-exceeded (#2296)', () 
 
     // Boundary: exactly cap
     test('attempt 2 (== cap) escalates to the SECOND provider, still not exhausted', () => {
-      const parsed = resolve(tmpDir, 'gsd-executor --attempt 2 --failure-class quota-exceeded');
+      const parsed = resolve(tmpDir, 'msd-executor --attempt 2 --failure-class quota-exceeded');
       assert.strictEqual(parsed.model, 'llama-3.3');
       assert.strictEqual(parsed.escalation.escalated, true);
       assert.strictEqual(parsed.escalation.exhausted, false);
@@ -139,7 +139,7 @@ describe('resolve-execution: provider escalation on quota-exceeded (#2296)', () 
 
     // Boundary: cap + 1 — the ladder is spent; the caller must be able to fail loudly.
     test('attempt 3 (cap+1) reports exhausted:true and names every model attempted', () => {
-      const parsed = resolve(tmpDir, 'gsd-executor --attempt 3 --failure-class quota-exceeded');
+      const parsed = resolve(tmpDir, 'msd-executor --attempt 3 --failure-class quota-exceeded');
       assert.strictEqual(parsed.escalation.exhausted, true);
       assert.strictEqual(parsed.escalation.index, 2, 'index must pin at the cap, not run past it');
       assert.strictEqual(parsed.model, 'llama-3.3', 'model pins at the last provider once exhausted');
@@ -151,7 +151,7 @@ describe('resolve-execution: provider escalation on quota-exceeded (#2296)', () 
     });
 
     test('the echoed class is the class that was passed in', () => {
-      const parsed = resolve(tmpDir, 'gsd-executor --attempt 1 --failure-class quota-exceeded');
+      const parsed = resolve(tmpDir, 'msd-executor --attempt 1 --failure-class quota-exceeded');
       assert.strictEqual(parsed.escalation.class, 'quota-exceeded');
     });
   });
@@ -160,7 +160,7 @@ describe('resolve-execution: provider escalation on quota-exceeded (#2296)', () 
   describe('cap is the smaller of max_escalations and the list length', () => {
     test('a list SHORTER than max_escalations exhausts at the list length', () => {
       writeConfig(tmpDir, routingConfig({ provider_escalation: ['only-one'], max_escalations: 5 }));
-      const parsed = resolve(tmpDir, 'gsd-executor --attempt 2 --failure-class quota-exceeded');
+      const parsed = resolve(tmpDir, 'msd-executor --attempt 2 --failure-class quota-exceeded');
       assert.strictEqual(parsed.model, 'only-one');
       assert.strictEqual(parsed.escalation.exhausted, true);
       assert.strictEqual(parsed.escalation.index, 1);
@@ -171,7 +171,7 @@ describe('resolve-execution: provider escalation on quota-exceeded (#2296)', () 
         provider_escalation: ['first', 'second', 'third'],
         max_escalations: 1,
       }));
-      const parsed = resolve(tmpDir, 'gsd-executor --attempt 2 --failure-class quota-exceeded');
+      const parsed = resolve(tmpDir, 'msd-executor --attempt 2 --failure-class quota-exceeded');
       assert.strictEqual(parsed.model, 'first', 'must not reach "second" past the cap');
       assert.strictEqual(parsed.escalation.exhausted, true);
       assert.strictEqual(parsed.escalation.index, 1);
@@ -179,7 +179,7 @@ describe('resolve-execution: provider escalation on quota-exceeded (#2296)', () 
 
     test('max_escalations: 0 disables escalation entirely', () => {
       writeConfig(tmpDir, routingConfig({ provider_escalation: ['gpt-5'], max_escalations: 0 }));
-      const parsed = resolve(tmpDir, 'gsd-executor --attempt 1 --failure-class quota-exceeded');
+      const parsed = resolve(tmpDir, 'msd-executor --attempt 1 --failure-class quota-exceeded');
       assert.strictEqual(parsed.model, 'sonnet');
       assert.strictEqual(parsed.escalation.escalated, false);
       assert.strictEqual(parsed.escalation.exhausted, true, 'a zero cap is immediately spent');
@@ -190,7 +190,7 @@ describe('resolve-execution: provider escalation on quota-exceeded (#2296)', () 
         provider_escalation: ['gpt-5'],
         escalate_on_failure: false,
       }));
-      const parsed = resolve(tmpDir, 'gsd-executor --attempt 1 --failure-class quota-exceeded');
+      const parsed = resolve(tmpDir, 'msd-executor --attempt 1 --failure-class quota-exceeded');
       assert.strictEqual(parsed.model, 'sonnet');
       assert.strictEqual(parsed.escalation.escalated, false);
     });
@@ -200,7 +200,7 @@ describe('resolve-execution: provider escalation on quota-exceeded (#2296)', () 
   describe('opt-in gating', () => {
     test('quota-exceeded with NO provider_escalation configured falls back to the tier ladder', () => {
       writeConfig(tmpDir, routingConfig({}));
-      const parsed = resolve(tmpDir, 'gsd-executor --attempt 1 --failure-class quota-exceeded');
+      const parsed = resolve(tmpDir, 'msd-executor --attempt 1 --failure-class quota-exceeded');
       assert.strictEqual(parsed.model, 'opus', 'unconfigured means the existing tier ladder still applies');
       assert.strictEqual(parsed.escalation.escalated, false);
     });
@@ -209,14 +209,14 @@ describe('resolve-execution: provider escalation on quota-exceeded (#2296)', () 
       writeConfig(tmpDir, {
         dynamic_routing: { enabled: false, tier_models: TIER_MODELS, provider_escalation: ['gpt-5'] },
       });
-      const parsed = resolve(tmpDir, 'gsd-executor --attempt 1 --failure-class quota-exceeded');
+      const parsed = resolve(tmpDir, 'msd-executor --attempt 1 --failure-class quota-exceeded');
       assert.strictEqual(parsed.model, 'sonnet');
       assert.strictEqual(parsed.escalation.escalated, false);
     });
 
     test('a NON-quota failure class never touches the provider list', () => {
       writeConfig(tmpDir, routingConfig({ provider_escalation: ['gpt-5'] }));
-      const parsed = resolve(tmpDir, 'gsd-executor --attempt 1 --failure-class unknown-failure');
+      const parsed = resolve(tmpDir, 'msd-executor --attempt 1 --failure-class unknown-failure');
       assert.strictEqual(parsed.model, 'opus', 'non-quota failures keep the tier ladder');
       assert.strictEqual(parsed.escalation.escalated, false);
       assert.strictEqual(parsed.escalation.class, 'unknown-failure');
@@ -224,7 +224,7 @@ describe('resolve-execution: provider escalation on quota-exceeded (#2296)', () 
 
     test('classify-handoff-bug does not trigger provider escalation', () => {
       writeConfig(tmpDir, routingConfig({ provider_escalation: ['gpt-5'] }));
-      const parsed = resolve(tmpDir, 'gsd-executor --attempt 1 --failure-class classify-handoff-bug');
+      const parsed = resolve(tmpDir, 'msd-executor --attempt 1 --failure-class classify-handoff-bug');
       assert.strictEqual(parsed.escalation.escalated, false);
     });
   });
@@ -242,7 +242,7 @@ describe('resolve-execution: provider escalation on quota-exceeded (#2296)', () 
     for (const [label, value] of cases) {
       test(`${label} falls back to the tier ladder and never throws`, () => {
         writeConfig(tmpDir, routingConfig({ provider_escalation: value }));
-        const parsed = resolve(tmpDir, 'gsd-executor --attempt 1 --failure-class quota-exceeded');
+        const parsed = resolve(tmpDir, 'msd-executor --attempt 1 --failure-class quota-exceeded');
         assert.strictEqual(parsed.model, 'opus');
         assert.strictEqual(parsed.escalation.escalated, false);
       });
@@ -253,16 +253,16 @@ describe('resolve-execution: provider escalation on quota-exceeded (#2296)', () 
         provider_escalation: [null, 'good-one', '', 42, '  ', 'good-two'],
         max_escalations: 5,
       }));
-      const first = resolve(tmpDir, 'gsd-executor --attempt 1 --failure-class quota-exceeded');
+      const first = resolve(tmpDir, 'msd-executor --attempt 1 --failure-class quota-exceeded');
       assert.strictEqual(first.model, 'good-one');
-      const second = resolve(tmpDir, 'gsd-executor --attempt 2 --failure-class quota-exceeded');
+      const second = resolve(tmpDir, 'msd-executor --attempt 2 --failure-class quota-exceeded');
       assert.strictEqual(second.model, 'good-two');
       assert.strictEqual(second.escalation.exhausted, false);
     });
 
     test('a prototype-polluting key in the list is not treated as an entry', () => {
       writeConfig(tmpDir, routingConfig({ provider_escalation: ['__proto__', 'constructor'] }));
-      const parsed = resolve(tmpDir, 'gsd-executor --attempt 1 --failure-class quota-exceeded');
+      const parsed = resolve(tmpDir, 'msd-executor --attempt 1 --failure-class quota-exceeded');
       // These are ordinary strings, not lookups — they must be passed through as
       // opaque model ids and must not mutate any prototype.
       assert.strictEqual(parsed.model, '__proto__');
@@ -279,11 +279,11 @@ describe('resolve-execution: provider escalation on quota-exceeded (#2296)', () 
         provider_escalation: ['gpt-5', 'llama-3.3'],
         max_escalations: -3,
       }));
-      const first = resolve(tmpDir, 'gsd-executor --attempt 1 --failure-class quota-exceeded');
+      const first = resolve(tmpDir, 'msd-executor --attempt 1 --failure-class quota-exceeded');
       assert.strictEqual(first.model, 'gpt-5');
       assert.strictEqual(first.escalation.index, 1);
 
-      const past = resolve(tmpDir, 'gsd-executor --attempt 2 --failure-class quota-exceeded');
+      const past = resolve(tmpDir, 'msd-executor --attempt 2 --failure-class quota-exceeded');
       assert.strictEqual(past.escalation.index, 1, 'cap stays 1, never negative and never wider');
       assert.strictEqual(past.escalation.exhausted, true);
     });
@@ -293,7 +293,7 @@ describe('resolve-execution: provider escalation on quota-exceeded (#2296)', () 
         provider_escalation: ['gpt-5', 'llama-3.3'],
         max_escalations: 2.7,
       }));
-      const parsed = resolve(tmpDir, 'gsd-executor --attempt 2 --failure-class quota-exceeded');
+      const parsed = resolve(tmpDir, 'msd-executor --attempt 2 --failure-class quota-exceeded');
       assert.strictEqual(parsed.escalation.index, 1);
       assert.strictEqual(parsed.escalation.exhausted, true);
     });
@@ -306,38 +306,38 @@ describe('resolve-execution: provider escalation on quota-exceeded (#2296)', () 
     });
 
     test('an unknown class value is a usage error, not a silent no-op', () => {
-      const result = resolveExpectFailure(tmpDir, 'gsd-executor --attempt 1 --failure-class bogus-class');
+      const result = resolveExpectFailure(tmpDir, 'msd-executor --attempt 1 --failure-class bogus-class');
       assert.ok(!/\bat .*:\d+:\d+/.test(result.error || ''), 'must not leak a stack trace');
     });
 
     test('an empty --failure-class value is a usage error', () => {
-      resolveExpectFailure(tmpDir, 'gsd-executor --attempt 1 --failure-class=');
+      resolveExpectFailure(tmpDir, 'msd-executor --attempt 1 --failure-class=');
     });
 
     test('a missing value for --failure-class is a usage error', () => {
-      resolveExpectFailure(tmpDir, 'gsd-executor --failure-class');
+      resolveExpectFailure(tmpDir, 'msd-executor --failure-class');
     });
 
     test('a flag-shaped value for --failure-class is a usage error', () => {
-      resolveExpectFailure(tmpDir, 'gsd-executor --failure-class --attempt');
+      resolveExpectFailure(tmpDir, 'msd-executor --failure-class --attempt');
     });
 
     test('the --failure-class=value form is accepted', () => {
-      const parsed = resolve(tmpDir, 'gsd-executor --attempt 1 --failure-class=quota-exceeded');
+      const parsed = resolve(tmpDir, 'msd-executor --attempt 1 --failure-class=quota-exceeded');
       assert.strictEqual(parsed.model, 'gpt-5');
     });
 
     test('shell metacharacters in the class value are rejected, never interpolated', () => {
       const result = resolveExpectFailure(
         tmpDir,
-        'gsd-executor --attempt 1 --failure-class "quota-exceeded; touch pwned"',
+        'msd-executor --attempt 1 --failure-class "quota-exceeded; touch pwned"',
       );
       assert.ok(!fs.existsSync(path.join(tmpDir, 'pwned')), 'no shell interpolation may occur');
       assert.ok(!/\bat .*:\d+:\d+/.test(result.error || ''), 'must not leak a stack trace');
     });
 
     test('--failure-class without --attempt does not escalate', () => {
-      const parsed = resolve(tmpDir, 'gsd-executor --failure-class quota-exceeded');
+      const parsed = resolve(tmpDir, 'msd-executor --failure-class quota-exceeded');
       assert.strictEqual(parsed.model, 'sonnet', 'no attempt counter means no escalation step');
       assert.strictEqual(parsed.escalation.escalated, false);
     });
@@ -345,10 +345,10 @@ describe('resolve-execution: provider escalation on quota-exceeded (#2296)', () 
 
   // ─── Config-key registration (behavioral, per CONTRIBUTING.md) ─────────────
   describe('dynamic_routing.provider_escalation is a registered config key', () => {
-    // argv-array form: the string form of runGsdTools strips inner quotes,
+    // argv-array form: the string form of runMsdTools strips inner quotes,
     // which would mangle the JSON value into `[gpt-5,llama-3.3]`.
     test('config-set accepts the key and persists the value', () => {
-      const result = runGsdTools(
+      const result = runMsdTools(
         ['config-set', 'dynamic_routing.provider_escalation', '["gpt-5","llama-3.3"]'],
         tmpDir,
       );
@@ -358,7 +358,7 @@ describe('resolve-execution: provider escalation on quota-exceeded (#2296)', () 
     });
 
     test('a sibling typo under dynamic_routing is still rejected', () => {
-      const result = runGsdTools(
+      const result = runMsdTools(
         ['config-set', 'dynamic_routing.provider_escalations', '["x"]'],
         tmpDir,
       );
@@ -389,7 +389,7 @@ describe('resolve-execution: provider escalation on quota-exceeded (#2296)', () 
                 provider_escalation: list,
                 max_escalations: maxEscalations,
               }));
-              const parsed = resolve(dir, `gsd-executor --attempt ${attempt} --failure-class quota-exceeded`);
+              const parsed = resolve(dir, `msd-executor --attempt ${attempt} --failure-class quota-exceeded`);
               const cap = Math.min(maxEscalations, list.length);
               const allowed = new Set(['sonnet', ...list.slice(0, cap)]);
               assert.ok(

@@ -1,6 +1,6 @@
 # How to add or update a host's integration capabilities
 
-This guide is for GSD maintainers adding a new host CLI, or updating an existing host's
+This guide is for MSD maintainers adding a new host CLI, or updating an existing host's
 host-integration axes (ADR-1239 Phase A). It covers the **documentation-sourcing rule**, the
 nine `runtime.hostIntegration` axes, the `undocumented` sentinel, and how to validate.
 
@@ -62,7 +62,7 @@ axis. It validates, but `negotiateHostCapabilities` **fail-closes** on it (degra
 restrictive known value) — so it is always safe and never a silent capability claim. A dispatch
 boolean, `maxDepth`, `isolation`, or `maxConcurrency` may also be `"undocumented"`.
 
-**Do not conflate the orthogonal axes:** `commandStyle` (GSD's emission style) is *not*
+**Do not conflate the orthogonal axes:** `commandStyle` (MSD's emission style) is *not*
 `commandSurface` (the host's surface type); the `hookEvents` dialect is *not* `hookBus` (bus
 ownership); `runtimeCompat` (which features run on a host) is independent of these runtime→engine
 axes.
@@ -82,14 +82,14 @@ npm run gen:capability-registry   # validateRuntimeBody runs on every descriptor
 ```
 
 `gen:capability-registry` must succeed with zero errors. The validator
-(`gsd-core/bin/lib/capability-validator.cjs`) rejects out-of-vocabulary values, malformed dispatch
+(`msd-core/bin/lib/capability-validator.cjs`) rejects out-of-vocabulary values, malformed dispatch
 structs, and reserved keys (`__proto__`/`constructor`/`prototype`).
 
 Then run the host-integration tests and the full cross-platform suite:
 
 ```bash
 node --test tests/host-integration-descriptors.test.cjs   # asserts every descriptor validates + profiles
-gsd-test-both                                              # Mac + Linux Docker (run before any PR)
+msd-test-both                                              # Mac + Linux Docker (run before any PR)
 ```
 
 ## 6. If you need a vocabulary value that does not exist yet
@@ -121,7 +121,7 @@ yields the same truth value**, so behavior is unchanged and only the brittle cou
 2. **Declare the behaviors on the descriptor.** Add a `runtime.hostBehaviors` object to the host's
    `capability.json`. Each key names one behavior the branches gated on — e.g. for `claude`:
    `permissionsSchema: "claude"`, `settingsFileByScope: { local: "settings.local.json", global: "settings.json" }`,
-   `sourceMarkerFile: ".gsd-source"`, `agentFrontmatterExtensions: ["effort"]`, `localInstallStyle: "legacy-flat"`,
+   `sourceMarkerFile: ".msd-source"`, `agentFrontmatterExtensions: ["effort"]`, `localInstallStyle: "legacy-flat"`,
    `authorsCanonicalWorkflow: true`, `ownsClaudePaths: true`, `nativeModelAliases: true`,
    `skillsGlobalOnboarding: true`, `attributionSource: "settings-json-commit"`. The validator
    (`validateRuntimeBody`) is lenient toward these host-behavior keys; they carry install policy, not the
@@ -144,7 +144,7 @@ yields the same truth value**, so behavior is unchanged and only the brittle cou
    from your branch against `next`'s recorded state and requires every moved hash to be
    attributable to a path your PR changed — no fixture to regenerate by hand. Confirm the
    host's install is unchanged for **global and local** scopes. Exclude only genuinely
-   volatile / platform-varying files (`settings.json`, `settings.local.json`, `.gsd-source`).
+   volatile / platform-varying files (`settings.json`, `settings.local.json`, `.msd-source`).
 
 6. **Guard against regression.** Add a `*-imperative-reference.test.cjs` asserting the adapter classifies
    the host correctly, negotiation fails closed on a corrupted descriptor, and — with a source-grep behind
@@ -178,7 +178,7 @@ upgrades (multi-event hook bus; negotiated `dispatch.background`) this PR adds.
 > `capability.json`, not hardcoded). All three exist because the descriptor pipeline lacked one
 > thing: per-agent resolution context (`targetDir` + `agentName`).
 >
-> Declaring an `agents` entry also takes effect on the **surface** path (`/gsd-surface --materialize`)
+> Declaring an `agents` entry also takes effect on the **surface** path (`/msd-surface --materialize`)
 > immediately, not only on install — the two paths are intentionally converged.
 
 ---
@@ -186,5 +186,5 @@ upgrades (multi-event hook bus; negotiated `dispatch.background`) this PR adds.
 ## Related
 
 - Reference: [`docs/reference/host-integration-capability-matrix.md`](../reference/host-integration-capability-matrix.md) — the per-CLI sourced values.
-- ADR: [`docs/adr/1239-gsd-embeddable-orchestration-engine.md`](../adr/1239-gsd-embeddable-orchestration-engine.md) — why the interface exists and the Phase A amendment.
+- ADR: [`docs/adr/1239-msd-embeddable-orchestration-engine.md`](../adr/1239-msd-embeddable-orchestration-engine.md) — why the interface exists and the Phase A amendment.
 - The closed-vocabulary runtime descriptor it extends: [ADR-1016](../adr/1016-runtime-capability-descriptor.md).

@@ -427,7 +427,7 @@ export function stripReasoningEffort(doc: CodexAgentDoc): CodexAgentDoc {
 // lazily `require(bin/install.js)` to reach this derivation — but requiring
 // `bin/install.js` runs its whole top-level script, including the ASCII
 // banner print to stdout, which corrupted every stdout-JSON caller downstream
-// of `checkCodexSandboxPosture` (`gsd-tools validate agents`). This module is
+// of `checkCodexSandboxPosture` (`msd-tools validate agents`). This module is
 // a genuine leaf with no top-level side effects, so both `bin/install.js` and
 // `agent-install-check.cts` import the derivation from here instead — ONE
 // owner, no second predicate (routing `src/` through `bin/install.js` was
@@ -458,7 +458,7 @@ export function stripReasoningEffort(doc: CodexAgentDoc): CodexAgentDoc {
  * so a stale or orphaned entry fails loudly instead of being silently
  * honored forever.
  *
- * `gsd-nyquist-auditor` is the 17th entry, added by the list-form `tools:`
+ * `msd-nyquist-auditor` is the 17th entry, added by the list-form `tools:`
  * parse fix (#3897 follow-up): its `tools:` frontmatter uses YAML block-list
  * form (`tools:` + indented `- Item` lines) and declares both Write and
  * Edit, but the original `extractToolsLine`/`extractFrontmatterField`
@@ -523,7 +523,7 @@ function _codexToolsDeclareWriteOrEdit(toolsRaw: string): boolean {
 // from BOTH edges of a candidate identity before it is compared against the
 // hold set. A bare .trim() only strips the ASCII whitespace \s already
 // covers; the hold bypass this closes (a trailing space, \n/\r, or NBSP
-// after `gsd-doc-writer`) is exactly a value that survives .trim() untouched.
+// after `msd-doc-writer`) is exactly a value that survives .trim() untouched.
 // Spelled entirely as \u escapes (never a literal invisible codepoint in
 // the source), matching this module's own BOM_CHAR convention above: NBSP
 // (U+00A0), the zero-width space/non-joiner/joiner + LTR/RTL marks
@@ -554,7 +554,7 @@ const SANDBOX_IDENTITY_SUSPICIOUS_RE = /[^a-z0-9._-]/;
  *      never dodge the hold lookup by hiding behind a directory prefix.
  *   2. trim ASCII whitespace AND the NBSP/zero-width/control-char class
  *      ({@link SANDBOX_IDENTITY_EDGE_RE}) from both ends.
- *   3. strip trailing dots (`gsd-doc-writer.` collapses to the same key).
+ *   3. strip trailing dots (`msd-doc-writer.` collapses to the same key).
  *   4. `String.prototype.normalize('NFKC')` — canonicalizes compatibility
  *      variants (e.g. fullwidth `ｇ` U+FF47 folds to ASCII `g`) to their
  *      standard form so a widened-by-Unicode-lookalike name collapses onto
@@ -599,7 +599,7 @@ export function normalizeSandboxIdentity(raw: unknown): string | null {
  * predicate, and it is deliberately not an attempt to enumerate Unicode
  * confusables (Turkish dotted/dotless I, fullwidth forms, NFD combining
  * marks, ...). Every one of the 35 shipped roster files is pure ASCII
- * (`gsd-[a-z-]+`), so a non-ASCII-after-normalization identity cannot be a
+ * (`msd-[a-z-]+`), so a non-ASCII-after-normalization identity cannot be a
  * legitimate shipped role — flagging it `suspicious` (which
  * {@link deriveCodexSandboxMode} turns into `read-only`) has zero false
  * positives against real content, and refuses to widen on anything this
@@ -646,7 +646,7 @@ export function isSandboxHeld(
 // #3897 rung 4/list-form fix: handles BOTH shapes a `tools:` key can take —
 // (a) inline: `tools: Read, Write, Edit` on the same line as the key, and
 // (b) YAML block-list form: `tools:` alone, followed by indented `- Item`
-// lines (`agents/gsd-nyquist-auditor.md`, `agents/gsd-security-auditor.md`
+// lines (`agents/msd-nyquist-auditor.md`, `agents/msd-security-auditor.md`
 // are the only two roster files using this shape today). The former
 // implementation was a single `/^tools:\s*(.+)$/m` regex — `\s*` swallows the
 // newline after a bare `tools:` key, so it silently matched into the FIRST
@@ -760,8 +760,8 @@ function _deriveCodexSandboxModeFromTools(agentName: string | string[] | null | 
  * document reader.
  *
  * `agentName` is one or more HOLD-LOOKUP IDENTITIES: pass the agent's
- * canonical source filename stem (e.g. `gsd-doc-writer` for
- * `agents/gsd-doc-writer.md`) as a plain string for the single-identity call
+ * canonical source filename stem (e.g. `msd-doc-writer` for
+ * `agents/msd-doc-writer.md`) as a plain string for the single-identity call
  * sites this signature always supported, OR an array of every identity that
  * can influence the emitted artifact (filename stem AND frontmatter `name:`)
  * when the caller — like `bin/install.js`'s per-agent emit loop — has both

@@ -2,12 +2,12 @@
 
 /**
  * claude-orchestration-command-router.test.cjs — end-to-end tests for the
- * `gsd-tools claude-orchestration` command surface (#1143).
+ * `msd-tools claude-orchestration` command surface (#1143).
  *
- * Exercises the full dispatch path: gsd-tools → dispatchCapabilityCommand →
+ * Exercises the full dispatch path: msd-tools → dispatchCapabilityCommand →
  * routeClaudeOrchestrationCommand → the pure detect/emitter functions.
  *
- * NOTE: runGsdTools() returns { success, output, exitCode, error } — it does
+ * NOTE: runMsdTools() returns { success, output, exitCode, error } — it does
  * NOT throw on a non-zero exit (helpers.cjs). Tests assert `.success` and parse
  * `.output`, and check `.error` on the failure path.
  */
@@ -17,7 +17,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { runGsdTools, createTempProject, cleanup } = require('./helpers.cjs');
+const { runMsdTools, createTempProject, cleanup } = require('./helpers.cjs');
 
 // ─── Fixtures ─────────────────────────────────────────────────────────────────
 
@@ -41,7 +41,7 @@ function writeManifest(tmpDir) {
 
 /** Run the command and assert it succeeded, returning the parsed JSON output. */
 function runAndParse(args, cwd) {
-  const res = runGsdTools(args, cwd);
+  const res = runMsdTools(args, cwd);
   assert.strictEqual(res.success, true, 'command should succeed; stderr: ' + (res.error || ''));
   assert.ok(res.output.length > 0, 'command should emit output');
   return JSON.parse(res.output);
@@ -50,7 +50,7 @@ function runAndParse(args, cwd) {
 // ─── emit-workflow ────────────────────────────────────────────────────────────
 
 describe('claude-orchestration emit-workflow (CLI)', () => {
-  test('emits a Workflow script with parallel barriers, gsd-executor + worktree, and resumeFromRunId', () => {
+  test('emits a Workflow script with parallel barriers, msd-executor + worktree, and resumeFromRunId', () => {
     const tmp = createTempProject('claw-emit-');
     try {
       const manifestPath = writeManifest(tmp);
@@ -62,7 +62,7 @@ describe('claude-orchestration emit-workflow (CLI)', () => {
       ], tmp);
       assert.ok(typeof parsed.script === 'string' && parsed.script.length > 0);
       assert.ok(parsed.script.includes('parallel('), 'parallel() barrier emitted');
-      assert.ok(parsed.script.includes('gsd-executor'), 'gsd-executor agentType');
+      assert.ok(parsed.script.includes('msd-executor'), 'msd-executor agentType');
       assert.ok(parsed.script.includes('worktree'), 'worktree isolation');
       // #2590: never CALLED — it is a Workflow tool input, not a script function.
       assert.ok(!/^\s*resumeFromRunId\s*\(/m.test(parsed.script), 'must not CALL resumeFromRunId');
@@ -98,7 +98,7 @@ describe('claude-orchestration emit-workflow (CLI)', () => {
   test('missing --waves -> non-zero exit with a diagnostic', () => {
     const tmp = createTempProject('claw-noargs-');
     try {
-      const res = runGsdTools([
+      const res = runMsdTools([
         'claude-orchestration', 'emit-workflow', '--run-id', 'r',
       ], tmp);
       assert.strictEqual(res.success, false, 'missing --waves must fail');

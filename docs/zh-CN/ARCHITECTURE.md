@@ -1,4 +1,4 @@
-# GSD Core 架构
+# MSD Core 架构
 
 > 面向贡献者和高级用户的系统架构说明。如需面向用户的文档，请参阅[功能参考](FEATURES.md)或[用户指南](USER-GUIDE.md)。
 
@@ -21,7 +21,7 @@
 
 ## 系统概述
 
-GSD Core 是一个**元提示框架**，位于用户与 AI 编码 Agent（Claude Code、Kimi CLI、OpenCode、Kilo、Codex、Copilot、Antigravity、Trae、Cline、Augment Code）之间。它提供：
+MSD Core 是一个**元提示框架**，位于用户与 AI 编码 Agent（Claude Code、Kimi CLI、OpenCode、Kilo、Codex、Copilot、Antigravity、Trae、Cline、Augment Code）之间。它提供：
 
 1. **上下文工程** — 结构化产物，为每个任务向 AI 提供所需的全部信息（参见[上下文工程](explanation/context-engineering.md)）
 2. **多 Agent 编排** — 轻量级编排器，以全新上下文窗口派生专用 Agent（参见[多 Agent 编排](explanation/multi-agent-orchestration.md)）
@@ -31,18 +31,18 @@ GSD Core 是一个**元提示框架**，位于用户与 AI 编码 Agent（Claude
 ```
 ┌──────────────────────────────────────────────────────┐
 │                      USER                            │
-│            /gsd-command [args]                        │
+│            /msd-command [args]                        │
 └─────────────────────┬────────────────────────────────┘
                       │
 ┌─────────────────────▼────────────────────────────────┐
 │              COMMAND LAYER                            │
-│   commands/gsd/*.md — Prompt-based command files      │
+│   commands/msd/*.md — Prompt-based command files      │
 │   (Claude Code custom commands / Codex skills)        │
 └─────────────────────┬────────────────────────────────┘
                       │
 ┌─────────────────────▼────────────────────────────────┐
 │              WORKFLOW LAYER                           │
-│   gsd-core/workflows/*.md — Orchestration logic  │
+│   msd-core/workflows/*.md — Orchestration logic  │
 │   (Reads references, spawns agents, manages state)    │
 └──────┬──────────────┬─────────────────┬──────────────┘
        │              │                 │
@@ -54,7 +54,7 @@ GSD Core 是一个**元提示框架**，位于用户与 AI 编码 Agent（Claude
        │              │                 │
 ┌──────▼──────────────▼─────────────────▼──────────────┐
 │              CLI TOOLS LAYER                          │
-│   gsd-tools.cjs command families + domain modules      │
+│   msd-tools.cjs command families + domain modules      │
 │   command-routing-hub + observability seams            │
 └──────────────────────┬───────────────────────────────┘
                        │
@@ -75,9 +75,9 @@ GSD Core 是一个**元提示框架**，位于用户与 AI 编码 Agent（Claude
 
 ### 2. 轻量级编排器
 
-工作流文件（`gsd-core/workflows/*.md`）不承担繁重工作。它们：
+工作流文件（`msd-core/workflows/*.md`）不承担繁重工作。它们：
 
-- 通过 `gsd-tools.cjs init <workflow>` 加载上下文
+- 通过 `msd-tools.cjs init <workflow>` 加载上下文
 - 以聚焦的提示词派生专用 Agent
 - 收集结果并路由到下一步
 - 在步骤之间更新状态
@@ -107,33 +107,33 @@ GSD Core 是一个**元提示框架**，位于用户与 AI 编码 Agent（Claude
 
 ## 组件架构
 
-### 命令（`commands/gsd/*.md`）
+### 命令（`commands/msd/*.md`）
 
 面向用户的入口点。每个文件包含 YAML 前置元数据（name、description、allowed-tools）以及引导工作流的提示词主体。命令按如下方式安装：
 
-- **Claude Code：** 自定义斜线命令（连字符形式，`/gsd-command-name`）
-- **OpenCode / Kilo：** 斜线命令（连字符形式，`/gsd-command-name`）
-- **Codex：** 技能（`$gsd-command-name`）
-- **Copilot：** 斜线命令（连字符形式，`/gsd-command-name`）
+- **Claude Code：** 自定义斜线命令（连字符形式，`/msd-command-name`）
+- **OpenCode / Kilo：** 斜线命令（连字符形式，`/msd-command-name`）
+- **Codex：** 技能（`$msd-command-name`）
+- **Copilot：** 斜线命令（连字符形式，`/msd-command-name`）
 - **Antigravity：** 技能
 
 **命令总数：** 请参阅 [`docs/INVENTORY.md`](INVENTORY.md#commands) 获取权威数量及完整列表。
 
 #### 两阶段层级路由（v1.40，[#2792](https://github.com/open-gsd/gsd-core/issues/2792)）
 
-为控制急于列举技能的 token 开销，v1.40 引入了六个命名空间**元技能**（`gsd-workflow`、`gsd-project`、`gsd-quality`、`gsd-context`、`gsd-manage`、`gsd-ideate`——源自 `commands/gsd/ns-*.md`，但可调用的 `name:` 为此处显示的简短形式），位于具体子技能之上。模型看到的是 6 个命名空间路由器（约 120 个 token），而非扁平的 86 个技能列表（约 2,150 个 token），选择命名空间后通过嵌入在命名空间路由器主体中的路由表路由到具体子技能。命名空间技能是**可叠加的**——每个具体命令仍可直接调用。
+为控制急于列举技能的 token 开销，v1.40 引入了六个命名空间**元技能**（`msd-workflow`、`msd-project`、`msd-quality`、`msd-context`、`msd-manage`、`msd-ideate`——源自 `commands/msd/ns-*.md`，但可调用的 `name:` 为此处显示的简短形式），位于具体子技能之上。模型看到的是 6 个命名空间路由器（约 120 个 token），而非扁平的 86 个技能列表（约 2,150 个 token），选择命名空间后通过嵌入在命名空间路由器主体中的路由表路由到具体子技能。命名空间技能是**可叠加的**——每个具体命令仍可直接调用。
 
 路由器描述使用管道分隔的关键词标签（≤ 60 个字符），符合工具注意力研究的结论：关键词密集的标签在路由效果上优于散文，且 token 开销仅约 40%。
 
 #### MCP token 预算交互
 
-急于列举技能是每轮两种反复出现的 token 开销之一。另一种是 `.claude/settings.json` 中每个已启用 MCP 服务器注入的 MCP 工具 schema。重型 MCP 服务器（browser/playwright、Mac-tools、Windows-tools）每轮各自可消耗 20k+ token——通常远超 `model_profile` 调优所节省的量。该开关位于 Claude Code 框架中（`.claude/settings.json` 中的 `enabledMcpjsonServers` / `disabledMcpjsonServers`），**不属于** GSD 的关注范围。两阶段路由层（#2792）和严格的 MCP 启用管理是每轮最大的成本杠杆。请参阅 [`docs/USER-GUIDE.md`](USER-GUIDE.md) 和 `references/context-budget.md` 了解审计清单。
+急于列举技能是每轮两种反复出现的 token 开销之一。另一种是 `.claude/settings.json` 中每个已启用 MCP 服务器注入的 MCP 工具 schema。重型 MCP 服务器（browser/playwright、Mac-tools、Windows-tools）每轮各自可消耗 20k+ token——通常远超 `model_profile` 调优所节省的量。该开关位于 Claude Code 框架中（`.claude/settings.json` 中的 `enabledMcpjsonServers` / `disabledMcpjsonServers`），**不属于** MSD 的关注范围。两阶段路由层（#2792）和严格的 MCP 启用管理是每轮最大的成本杠杆。请参阅 [`docs/USER-GUIDE.md`](USER-GUIDE.md) 和 `references/context-budget.md` 了解审计清单。
 
-### 工作流（`gsd-core/workflows/*.md`）
+### 工作流（`msd-core/workflows/*.md`）
 
 命令所引用的编排逻辑，包含逐步流程：
 
-- 通过 `gsd-tools.cjs init` 处理程序加载上下文
+- 通过 `msd-tools.cjs init` 处理程序加载上下文
 - 带有模型解析的 Agent 派生指令
 - 关卡/检查点定义
 - 状态更新模式
@@ -143,7 +143,7 @@ GSD Core 是一个**元提示框架**，位于用户与 AI 编码 Agent（Claude
 
 #### 工作流的渐进式披露
 
-工作流文件在每次调用对应的 `/gsd-*` 命令时会被完整加载到 Claude 的上下文中。为控制该成本，`tests/workflow-size-budget.test.cjs` 强制执行的工作流大小预算与 Agent 大小预算惯例保持一致：
+工作流文件在每次调用对应的 `/msd-*` 命令时会被完整加载到 Claude 的上下文中。为控制该成本，`tests/workflow-size-budget.test.cjs` 强制执行的工作流大小预算与 Agent 大小预算惯例保持一致：
 
 | 层级      | 每文件行数限制 |
 |-----------|--------------------|
@@ -151,7 +151,7 @@ GSD Core 是一个**元提示框架**，位于用户与 AI 编码 Agent（Claude
 | `LARGE`   | 1500 — 多步骤规划器和大型功能工作流 |
 | `DEFAULT` | 1000 — 聚焦于单一目的的工作流（目标层级） |
 
-根据 discuss-phase 字节预算（#717；discuss-phase/modes 分割使其保持在 ≈32000 字节），`workflows/discuss-phase.md` 须严格遵守更严格的上限。当工作流超出其层级时，应将各模式的主体提取到 `workflows/<workflow>/modes/<mode>.md`，将模板提取到 `workflows/<workflow>/templates/`，将共享知识提取到 `gsd-core/references/`。父文件成为轻量级调度器，仅读取当前调用所需的模式和模板文件。
+根据 discuss-phase 字节预算（#717；discuss-phase/modes 分割使其保持在 ≈32000 字节），`workflows/discuss-phase.md` 须严格遵守更严格的上限。当工作流超出其层级时，应将各模式的主体提取到 `workflows/<workflow>/modes/<mode>.md`，将模板提取到 `workflows/<workflow>/templates/`，将共享知识提取到 `msd-core/references/`。父文件成为轻量级调度器，仅读取当前调用所需的模式和模板文件。
 
 `workflows/discuss-phase/` 是该模式的典型示例——父文件负责调度，`modes/` 存放各标志的行为（`power.md`、`all.md`、`auto.md`、`chain.md`、`text.md`、`batch.md`、`analyze.md`、`default.md`、`advisor.md`），`templates/` 存放 CONTEXT.md、DISCUSSION-LOG.md 以及仅在写入对应输出文件时才读取的 checkpoint.json schema。
 
@@ -166,7 +166,7 @@ GSD Core 是一个**元提示框架**，位于用户与 AI 编码 Agent（Claude
 
 **Agent 总数：** 33
 
-### 参考文档（`gsd-core/references/*.md`）
+### 参考文档（`msd-core/references/*.md`）
 
 工作流和 Agent 通过 `@-reference` 引用的共享知识文档（请参阅 [`docs/INVENTORY.md`](INVENTORY.md#references-41-shipped) 获取权威数量及完整列表）：
 
@@ -204,7 +204,7 @@ GSD Core 是一个**元提示框架**，位于用户与 AI 编码 Agent（Claude
 
 **思考模型参考：**
 
-将思考类模型（o3、o4-mini、Gemini 2.5 Pro）集成到 GSD 工作流的参考文档：
+将思考类模型（o3、o4-mini、Gemini 2.5 Pro）集成到 MSD 工作流的参考文档：
 
 - `thinking-models-debug.md` — 调试工作流的思考模型模式
 - `thinking-models-execution.md` — 执行 Agent 的思考模型模式
@@ -214,15 +214,15 @@ GSD Core 是一个**元提示框架**，位于用户与 AI 编码 Agent（Claude
 
 **模块化规划器分解：**
 
-规划器 Agent（`agents/gsd-planner.md`）已从单一整体文件分解为一个核心 Agent 加参考模块，以遵守部分运行时强加的 50K 字符限制：
+规划器 Agent（`agents/msd-planner.md`）已从单一整体文件分解为一个核心 Agent 加参考模块，以遵守部分运行时强加的 50K 字符限制：
 
 - `planner-gap-closure.md` — 缺口修复模式行为（读取 VERIFICATION.md，针对性重规划）
-- `planner-reviews.md` — 跨 AI 审查集成（从 `/gsd-review` 读取 REVIEWS.md）
+- `planner-reviews.md` — 跨 AI 审查集成（从 `/msd-review` 读取 REVIEWS.md）
 - `planner-revision.md` — 用于迭代细化的计划修订模式
 
-### 模板（`gsd-core/templates/`）
+### 模板（`msd-core/templates/`）
 
-所有规划产物的 Markdown 模板。由 `gsd-tools.cjs template fill` / `phase.scaffold`（以及顶级 `scaffold`）使用，以创建预结构化文件：
+所有规划产物的 Markdown 模板。由 `msd-tools.cjs template fill` / `phase.scaffold`（以及顶级 `scaffold`）使用，以创建预结构化文件：
 - `project.md`、`requirements.md`、`roadmap.md`、`state.md` — 核心项目文件
 - `phase-prompt.md` — 阶段执行提示词模板
 - `summary.md`（及 `summary-minimal.md`、`summary-standard.md`、`summary-complex.md`）— 粒度感知摘要模板
@@ -238,28 +238,28 @@ GSD Core 是一个**元提示框架**，位于用户与 AI 编码 Agent（Claude
 
 | Hook | 事件 | 用途 |
 |------|-------|---------|
-| `gsd-statusline.js` | `statusLine` | 显示模型、任务、目录及上下文使用量进度条 |
-| `gsd-context-monitor.js` | `PostToolUse` / `AfterTool` | 在剩余上下文为 35%/25% 时向 Agent 注入上下文警告 |
-| `gsd-check-update.js` | `SessionStart` | 触发后台更新检查的前台触发器 |
-| `gsd-check-update-worker.js` | （辅助程序） | 由 `gsd-check-update.js` 派生的后台工作进程；不直接注册事件 |
-| `gsd-prompt-guard.js` | `PreToolUse` | 扫描 `.planning/` 写入内容中的提示词注入模式（建议性） |
-| `gsd-read-injection-scanner.js` | `PostToolUse` | 扫描 Read 工具输出中不受信任内容里的注入指令 |
-| `gsd-workflow-guard.js` | `PreToolUse` | 检测 GSD 工作流上下文之外的文件编辑（建议性，通过 `hooks.workflow_guard` 选择启用） |
-| `gsd-secret-read-guard.js` | `PreToolUse` | 硬性阻止通过 Read / Grep / Bash 读取 `.env`、`.env.<suffix>`（`.env.example` 等模板除外）和 `.secrets`；取代安装程序以前写入的 `Read(.env*)` 拒绝规则（#4221） |
-| `gsd-read-guard.js` | `PreToolUse` | 建议性防护，防止对本会话中尚未读取的文件执行 Edit/Write |
-| `gsd-session-state.sh` | `SessionStart` | 基于 shell 的运行时的会话状态跟踪 |
-| `gsd-validate-commit.sh` | `PreToolUse` | 用于规范提交格式执行的提交验证 |
-| `gsd-phase-boundary.sh` | `PostToolUse` | 工作流转换的阶段边界检测 |
+| `msd-statusline.js` | `statusLine` | 显示模型、任务、目录及上下文使用量进度条 |
+| `msd-context-monitor.js` | `PostToolUse` / `AfterTool` | 在剩余上下文为 35%/25% 时向 Agent 注入上下文警告 |
+| `msd-check-update.js` | `SessionStart` | 触发后台更新检查的前台触发器 |
+| `msd-check-update-worker.js` | （辅助程序） | 由 `msd-check-update.js` 派生的后台工作进程；不直接注册事件 |
+| `msd-prompt-guard.js` | `PreToolUse` | 扫描 `.planning/` 写入内容中的提示词注入模式（建议性） |
+| `msd-read-injection-scanner.js` | `PostToolUse` | 扫描 Read 工具输出中不受信任内容里的注入指令 |
+| `msd-workflow-guard.js` | `PreToolUse` | 检测 MSD 工作流上下文之外的文件编辑（建议性，通过 `hooks.workflow_guard` 选择启用） |
+| `msd-secret-read-guard.js` | `PreToolUse` | 硬性阻止通过 Read / Grep / Bash 读取 `.env`、`.env.<suffix>`（`.env.example` 等模板除外）和 `.secrets`；取代安装程序以前写入的 `Read(.env*)` 拒绝规则（#4221） |
+| `msd-read-guard.js` | `PreToolUse` | 建议性防护，防止对本会话中尚未读取的文件执行 Edit/Write |
+| `msd-session-state.sh` | `SessionStart` | 基于 shell 的运行时的会话状态跟踪 |
+| `msd-validate-commit.sh` | `PreToolUse` | 用于规范提交格式执行的提交验证 |
+| `msd-phase-boundary.sh` | `PostToolUse` | 工作流转换的阶段边界检测 |
 
 请参阅 [`docs/INVENTORY.md`](INVENTORY.md#hooks-11-shipped) 获取权威的 11 个 hook 列表。
 
-### 命令路由中枢（`gsd-core/bin/lib/command-routing-hub.cjs`）
+### 命令路由中枢（`msd-core/bin/lib/command-routing-hub.cjs`）
 
-CJS 命令族路由器通过 `CommandRoutingHub` 进行调度。中枢拥有不抛出异常的纯结果契约（`hub.dispatch()` 捕获内部异常并返回 `{ ok: false, kind, ...typedPayload }`）以及封闭的运行时错误分类（`UnknownCommand`、`InvalidArgs`、`HandlerRefusal`、`HandlerFailure`）。路由器适配器保持为轻量级 CLI 转换器——它们构建中枢、调用 `dispatch`，然后将结果映射到 `output()`/`error()` 调用。运行时为单路径（无双运行时模式选择）。参见 `docs/adr/0174-retire-gsd-sdk-package-boundary.md`。
+CJS 命令族路由器通过 `CommandRoutingHub` 进行调度。中枢拥有不抛出异常的纯结果契约（`hub.dispatch()` 捕获内部异常并返回 `{ ok: false, kind, ...typedPayload }`）以及封闭的运行时错误分类（`UnknownCommand`、`InvalidArgs`、`HandlerRefusal`、`HandlerFailure`）。路由器适配器保持为轻量级 CLI 转换器——它们构建中枢、调用 `dispatch`，然后将结果映射到 `output()`/`error()` 调用。运行时为单路径（无双运行时模式选择）。参见 `docs/adr/0174-retire-msd-sdk-package-boundary.md`。
 
-### CLI 工具（`gsd-core/bin/`）
+### CLI 工具（`msd-core/bin/`）
 
-Node.js CLI 工具（`gsd-tools.cjs`），其领域模块分布在 `gsd-core/bin/lib/` 中（请参阅 [`docs/INVENTORY.md`](INVENTORY.md#cli-modules-33-shipped) 获取权威列表）：
+Node.js CLI 工具（`msd-tools.cjs`），其领域模块分布在 `msd-core/bin/lib/` 中（请参阅 [`docs/INVENTORY.md`](INVENTORY.md#cli-modules-33-shipped) 获取权威列表）：
 
 
 | 模块                   | 职责                                                                                                |
@@ -295,10 +295,10 @@ Node.js CLI 工具（`gsd-tools.cjs`），其领域模块分布在 `gsd-core/bin
 ```
 Orchestrator (workflow .md)
     │
-    ├── Load context: gsd-tools.cjs init <workflow> <phase>
+    ├── Load context: msd-tools.cjs init <workflow> <phase>
     │   Returns JSON with: project info, config, state, phase details
     │
-    ├── Resolve model: gsd-tools.cjs resolve-model <agent-name>
+    ├── Resolve model: msd-tools.cjs resolve-model <agent-name>
     │   Returns: opus | sonnet | haiku | inherit
     │
     ├── Spawn Agent (Task/SubAgent call)
@@ -309,28 +309,28 @@ Orchestrator (workflow .md)
     │
     ├── Collect result
     │
-    └── Update state: gsd-tools.cjs state update / state patch / state advance-plan
+    └── Update state: msd-tools.cjs state update / state patch / state advance-plan
 ```
 
 ### 主要 Agent 派生类别
 
-21 个主要 Agent 的概念派生模式分类。完整的 31 个 Agent 权威列表（包括 10 个高级/专用 Agent，如 `gsd-pattern-mapper`、`gsd-code-reviewer`、`gsd-code-fixer`、`gsd-ai-researcher`、`gsd-domain-researcher`、`gsd-eval-planner`、`gsd-eval-auditor`、`gsd-framework-selector`、`gsd-debug-session-manager`、`gsd-intel-updater`），请参阅 [`docs/INVENTORY.md`](INVENTORY.md#agents-31-shipped)。
+21 个主要 Agent 的概念派生模式分类。完整的 31 个 Agent 权威列表（包括 10 个高级/专用 Agent，如 `msd-pattern-mapper`、`msd-code-reviewer`、`msd-code-fixer`、`msd-ai-researcher`、`msd-domain-researcher`、`msd-eval-planner`、`msd-eval-auditor`、`msd-framework-selector`、`msd-debug-session-manager`、`msd-intel-updater`），请参阅 [`docs/INVENTORY.md`](INVENTORY.md#agents-31-shipped)。
 
 
 | 类别             | Agent                                                                                   | 并行性                                                                                    |
 | ---------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| **研究者**       | gsd-project-researcher, gsd-phase-researcher, gsd-ui-researcher, gsd-advisor-researcher | 4 路并行（技术栈、功能、架构、陷阱）；advisor 在 discuss-phase 期间派生 |
-| **综合者**       | gsd-research-synthesizer                                                                | 串行（研究者完成后）                                                                       |
-| **规划者**       | gsd-planner, gsd-roadmapper                                                             | 串行                                                                                      |
-| **检查者**       | gsd-plan-checker, gsd-integration-checker, gsd-ui-checker, gsd-nyquist-auditor          | 串行（验证循环，最多 3 次迭代）                                                             |
-| **执行者**       | gsd-executor                                                                            | 波次内并行，波次间串行                                                                     |
-| **验证者**       | gsd-verifier                                                                            | 串行（所有执行者完成后）                                                                    |
-| **映射者**       | gsd-codebase-mapper                                                                     | 4 路并行（技术、架构、质量、关注点）                                                         |
-| **调试者**       | gsd-debugger                                                                            | 串行（交互式）                                                                             |
-| **审计者**       | gsd-ui-auditor, gsd-security-auditor                                                    | 串行                                                                                      |
-| **文档写作者**   | gsd-doc-writer, gsd-doc-verifier                                                        | 串行（写作者后接验证者）                                                                    |
-| **分析者**       | gsd-user-profiler                                                                       | 串行                                                                                      |
-| **假设分析者**   | gsd-assumptions-analyzer                                                                | 串行（discuss-phase 期间）                                                                 |
+| **研究者**       | msd-project-researcher, msd-phase-researcher, msd-ui-researcher, msd-advisor-researcher | 4 路并行（技术栈、功能、架构、陷阱）；advisor 在 discuss-phase 期间派生 |
+| **综合者**       | msd-research-synthesizer                                                                | 串行（研究者完成后）                                                                       |
+| **规划者**       | msd-planner, msd-roadmapper                                                             | 串行                                                                                      |
+| **检查者**       | msd-plan-checker, msd-integration-checker, msd-ui-checker, msd-nyquist-auditor          | 串行（验证循环，最多 3 次迭代）                                                             |
+| **执行者**       | msd-executor                                                                            | 波次内并行，波次间串行                                                                     |
+| **验证者**       | msd-verifier                                                                            | 串行（所有执行者完成后）                                                                    |
+| **映射者**       | msd-codebase-mapper                                                                     | 4 路并行（技术、架构、质量、关注点）                                                         |
+| **调试者**       | msd-debugger                                                                            | 串行（交互式）                                                                             |
+| **审计者**       | msd-ui-auditor, msd-security-auditor                                                    | 串行                                                                                      |
+| **文档写作者**   | msd-doc-writer, msd-doc-verifier                                                        | 串行（写作者后接验证者）                                                                    |
+| **分析者**       | msd-user-profiler                                                                       | 串行                                                                                      |
+| **假设分析者**   | msd-assumptions-analyzer                                                                | 串行（discuss-phase 期间）                                                                 |
 
 
 ### 波次执行模型
@@ -360,7 +360,7 @@ Wave Analysis:
 - **执行者 Agent** 接收前一波次的 SUMMARY.md 文件和阶段 CONTEXT.md/RESEARCH.md，从而实现阶段内跨计划感知
 - **验证者 Agent** 接收所有 PLAN.md、SUMMARY.md、CONTEXT.md 文件及 REQUIREMENTS.md，实现历史感知验证
 
-编排器从配置中读取 `context_window`（`gsd-tools.cjs config-get context_window`），当该值 >= 500,000 时，条件性地包含更丰富的上下文。对于标准 200K 窗口，提示词使用截断版本并以缓存友好的顺序排列，以最大化上下文效率。
+编排器从配置中读取 `context_window`（`msd-tools.cjs config-get context_window`），当该值 >= 500,000 时，条件性地包含更丰富的上下文。对于标准 200K 窗口，提示词使用截断版本并以缓存友好的顺序排列，以最大化上下文效率。
 
 #### 并行提交安全性
 
@@ -464,10 +464,10 @@ UI-SPEC.md (per phase) ───────────────────
 
 ```
 ~/.claude/                          # Claude Code (global install)
-├── skills/gsd-*/SKILL.md           # Global skills (authoritative roster: docs/INVENTORY.md)
-├── commands/gsd/*.md               # Local Claude installs use slash commands instead of global skills
-├── gsd-core/
-│   ├── bin/gsd-tools.cjs           # CLI utility
+├── skills/msd-*/SKILL.md           # Global skills (authoritative roster: docs/INVENTORY.md)
+├── commands/msd/*.md               # Local Claude installs use slash commands instead of global skills
+├── msd-core/
+│   ├── bin/msd-tools.cjs           # CLI utility
 │   ├── bin/lib/*.cjs               # Domain modules (authoritative roster: docs/INVENTORY.md)
 │   ├── workflows/*.md              # Workflow definitions (authoritative roster: docs/INVENTORY.md)
 │   ├── references/*.md             # Shared reference docs (authoritative roster: docs/INVENTORY.md)
@@ -505,14 +505,14 @@ UI-SPEC.md (per phase) ───────────────────
 ├── STATE.md                # Living memory: position, decisions, blockers, metrics
 ├── config.json             # Workflow configuration
 ├── MILESTONES.md           # Completed milestone archive
-├── research/               # Domain research from /gsd-new-project
+├── research/               # Domain research from /msd-new-project
 │   ├── SUMMARY.md
 │   ├── STACK.md
 │   ├── FEATURES.md
 │   ├── ARCHITECTURE.md
 │   └── PITFALLS.md
-├── codebase/               # Brownfield mapping (from /gsd-map-codebase or /gsd-onboard)
-├── onboarding/             # Brownfield onboarding summary (from /gsd-onboard)
+├── codebase/               # Brownfield mapping (from /msd-map-codebase or /msd-onboard)
+├── onboarding/             # Brownfield onboarding summary (from /msd-onboard)
 │   ├── STACK.md            # YAML frontmatter carries `last_mapped_commit`
 │   ├── ARCHITECTURE.md     # for the post-execute drift gate (#2003)
 │   ├── CONVENTIONS.md
@@ -538,26 +538,26 @@ UI-SPEC.md (per phase) ───────────────────
 ├── todos/
 │   ├── pending/            # Captured ideas
 │   └── completed/          # Completed todos
-├── threads/               # Persistent context threads (from /gsd-thread)
-├── seeds/                 # Forward-looking ideas (from /gsd-capture --seed)
+├── threads/               # Persistent context threads (from /msd-thread)
+├── seeds/                 # Forward-looking ideas (from /msd-capture --seed)
 ├── debug/                  # Active debug sessions
 │   ├── *.md                # Active sessions
 │   ├── resolved/           # Archived sessions
 │   └── knowledge-base.md   # Persistent debug learnings
-├── ui-reviews/             # Screenshots from /gsd-ui-review (gitignored)
+├── ui-reviews/             # Screenshots from /msd-ui-review (gitignored)
 └── continue-here.md        # Context handoff (from pause-work)
 ```
 
 ### 执行后代码库漂移关卡（#2003）
 
-在 `/gsd-execute-phase` 最后一个波次提交后，工作流运行一个非阻塞性的 `codebase_drift_gate` 步骤（位于 `schema_drift_gate` 和 `verify_phase_goal` 之间）。它将 diff `last_mapped_commit..HEAD` 与 `.planning/codebase/STRUCTURE.md` 进行对比，并统计四类结构性元素：
+在 `/msd-execute-phase` 最后一个波次提交后，工作流运行一个非阻塞性的 `codebase_drift_gate` 步骤（位于 `schema_drift_gate` 和 `verify_phase_goal` 之间）。它将 diff `last_mapped_commit..HEAD` 与 `.planning/codebase/STRUCTURE.md` 进行对比，并统计四类结构性元素：
 
 1. 映射路径之外的新目录
 2. `(packages|apps)/<name>/src/index.*` 处的新桶形导出
 3. 新迁移文件
 4. `routes/` 或 `api/` 下的新路由模块
 
-若数量达到 `workflow.drift_threshold`（默认为 3），关卡将**警告**（默认）并显示建议的 `/gsd-map-codebase --paths …` 命令，或**自动重新映射**（`workflow.drift_action = auto-remap`），方法是派生 `gsd-codebase-mapper` 并将其范围限定为受影响的路径。检测或重新映射过程中的任何错误都会被记录，阶段继续执行——漂移检测不会导致验证失败。
+若数量达到 `workflow.drift_threshold`（默认为 3），关卡将**警告**（默认）并显示建议的 `/msd-map-codebase --paths …` 命令，或**自动重新映射**（`workflow.drift_action = auto-remap`），方法是派生 `msd-codebase-mapper` 并将其范围限定为受影响的路径。检测或重新映射过程中的任何错误都会被记录，阶段继续执行——漂移检测不会导致验证失败。
 
 `last_mapped_commit` 存储在每个 `.planning/codebase/*.md` 文件顶部的 YAML 前置元数据中；`bin/lib/drift.cjs` 提供 `readMappedCommit` 和 `writeMappedCommit` 往返辅助函数。
 
@@ -581,15 +581,15 @@ UI-SPEC.md (per phase) ───────────────────
   - Windsurf：以技能为主，带 Windsurf 规则引用
   - Trae：以技能为主安装到 `~/.trae` / `./.trae`，不含 `settings.json` 或 hook 集成
   - Qwen Code：以技能为主，带 Qwen 品牌路径和提示词重写
-  - Hermes Agent：在 `skills/gsd/` 下按类别分组的技能
+  - Hermes Agent：在 `skills/msd/` 下按类别分组的技能
   - CodeBuddy：以技能为主，带 CodeBuddy 路径和提示词重写
   - Cline：为基于规则的集成写入 `.clinerules`
   - Augment Code：以技能为主，完整技能转换和配置管理
 5. **路径规范化** — 将 `~/.claude/` 路径替换为特定运行时路径
 6. **设置集成** — 在运行时的 `settings.json` 中注册 hook
-7. **补丁备份** — 自 v1.17 起，将本地修改的文件备份到 `gsd-local-patches/`，供 `/gsd-update --reapply` 使用
-8. **清单跟踪** — 写入 `gsd-file-manifest.json` 以支持干净卸载
-9. **卸载模式** — `--uninstall` 移除所有 GSD 文件、hook 和设置
+7. **补丁备份** — 自 v1.17 起，将本地修改的文件备份到 `msd-local-patches/`，供 `/msd-update --reapply` 使用
+8. **清单跟踪** — 写入 `msd-file-manifest.json` 以支持干净卸载
+9. **卸载模式** — `--uninstall` 移除所有 MSD 文件、hook 和设置
 
 安装时的文件移动、陈旧产物清理、配置重写和用户数据保留由安装程序迁移模块管理。请参阅[安装程序迁移](../installer-migrations.md)和 [ADR 0008](../adr/0008-installer-migration-module.md)。迁移模块还负责对旧版安装进行带关卡的首次基线扫描，在后续迁移移除或重写任何内容之前，对已知的运行时安装界面进行分类。
 
@@ -610,17 +610,17 @@ UI-SPEC.md (per phase) ───────────────────
 ```
 Runtime Engine (Claude Code / Antigravity CLI)
     │
-    ├── statusLine event ──► gsd-statusline.js
+    ├── statusLine event ──► msd-statusline.js
     │   Reads: stdin (session JSON)
     │   Writes: stdout (formatted status), /tmp/claude-ctx-{session}.json (bridge)
     │
-    ├── PostToolUse/AfterTool event ──► gsd-context-monitor.js
+    ├── PostToolUse/AfterTool event ──► msd-context-monitor.js
     │   Reads: stdin (tool event JSON), /tmp/claude-ctx-{session}.json (bridge)
     │   Writes: stdout (hookSpecificOutput with additionalContext warning)
     │
-    └── SessionStart event ──► gsd-check-update.js
+    └── SessionStart event ──► msd-check-update.js
         Reads: VERSION file
-        Writes: ~/.claude/cache/gsd-update-check.json (spawns background process)
+        Writes: ~/.claude/cache/msd-update-check.json (spawns background process)
 ```
 
 ### 上下文监控阈值
@@ -647,15 +647,15 @@ Runtime Engine (Claude Code / Antigravity CLI)
 
 研究者 → 规划者 → 执行者流水线包含一个针对 slopsquatting（AI 幻觉软件包名称被预先注册并附带恶意安装后脚本）的供应链关卡。
 
-**威胁模型：** GSD 将从"研究者命名一个软件包"到"执行者运行 `npm install`"的完整路径自动化。一个通过 `npm view`（仅证明已注册，而非合法性）的幻觉名称此前可能未被检测到而流入。约 20% 的 AI 生成软件包引用是幻觉；其中约 43% 的名称在不同提示词中反复出现，使攻击者的预先注册在经济上可行。
+**威胁模型：** MSD 将从"研究者命名一个软件包"到"执行者运行 `npm install`"的完整路径自动化。一个通过 `npm view`（仅证明已注册，而非合法性）的幻觉名称此前可能未被检测到而流入。约 20% 的 AI 生成软件包引用是幻觉；其中约 43% 的名称在不同提示词中反复出现，使攻击者的预先注册在经济上可行。
 
 **关卡层次：**
 
 | 层次 | 组件 | 操作 |
 |-------|-----------|--------|
-| 研究 | `gsd-phase-researcher` | 运行 `gsd-tools query package-legitimacy check --ecosystem <npm\|pypi\|crates> <pkgs>`；向 RESEARCH.md 写入 `## Package Legitimacy Audit` 表格；在写入 RESEARCH.md 之前剥离 `[SLOP]` 软件包 |
-| 规划 | `gsd-planner` | 读取审计表；在任何 `[ASSUMED]` 或 `[SUS]` 安装任务之前插入 `checkpoint:human-verify`；向 `<threat_model>` 添加 `T-{phase}-SC` STRIDE 供应链行 |
-| 执行 | `gsd-executor` | 规则 3 将软件包安装排除在自动修复范围之外；失败的安装以检查点形式呈现，而非静默替换 |
+| 研究 | `msd-phase-researcher` | 运行 `msd-tools query package-legitimacy check --ecosystem <npm\|pypi\|crates> <pkgs>`；向 RESEARCH.md 写入 `## Package Legitimacy Audit` 表格；在写入 RESEARCH.md 之前剥离 `[SLOP]` 软件包 |
+| 规划 | `msd-planner` | 读取审计表；在任何 `[ASSUMED]` 或 `[SUS]` 安装任务之前插入 `checkpoint:human-verify`；向 `<threat_model>` 添加 `T-{phase}-SC` STRIDE 供应链行 |
+| 执行 | `msd-executor` | 规则 3 将软件包安装排除在自动修复范围之外；失败的安装以检查点形式呈现，而非静默替换 |
 
 **声明溯源集成：** 通过 WebSearch 发现的软件包名称被标记为 `[ASSUMED]`（而非 `[VERIFIED]`），无论 `npm view` 结果如何。这通过在安装边界将溯源标签强制执行为硬关卡，扩展了现有的 `[ASSUMED]` / `[VERIFIED]` / `[CITED]` 溯源系统——`[ASSUMED]` 始终在 PLAN.md 中生成 `checkpoint:human-verify`。
 
@@ -671,25 +671,25 @@ Runtime Engine (Claude Code / Antigravity CLI)
 
 有关 hook 和防护层如何融入更广泛安全方法的概念概述，请参阅[安全模型](explanation/security-model.md)。
 
-**提示词防护**（`gsd-prompt-guard.js`）：
+**提示词防护**（`msd-prompt-guard.js`）：
 
 - 触发于对 `.planning/` 文件的 Write/Edit
 - 扫描内容中的提示词注入模式（角色覆盖、指令绕过、系统标签注入）
 - 仅建议性——记录检测结果，不阻止操作
 - 模式已内联（`security.cjs` 的子集），以实现 hook 独立性
 
-**工作流防护**（`gsd-workflow-guard.js`）：
+**工作流防护**（`msd-workflow-guard.js`）：
 
 - 触发于对非 `.planning/` 文件的 Write/Edit
-- 检测 GSD 工作流上下文之外的编辑（无活动的 `/gsd-` 命令或任务子 Agent）
-- 建议使用 `/gsd-quick` 或 `/gsd-fast` 进行状态跟踪的变更
+- 检测 MSD 工作流上下文之外的编辑（无活动的 `/msd-` 命令或任务子 Agent）
+- 建议使用 `/msd-quick` 或 `/msd-fast` 进行状态跟踪的变更
 - 通过 `hooks.workflow_guard: true` 选择启用（默认：false）
 
 ---
 
 ## 运行时抽象
 
-GSD 通过统一的命令/工作流架构支持多种 AI 编码运行时：
+MSD 通过统一的命令/工作流架构支持多种 AI 编码运行时：
 
 ### 运行时安装契约矩阵
 
@@ -697,20 +697,20 @@ GSD 通过统一的命令/工作流架构支持多种 AI 编码运行时：
 
 | 运行时 | 全局根目录 | 本地根目录 | 调用界面 | Agent 界面 | 配置与 hook |
 | --- | --- | --- | --- | --- | --- |
-| Claude Code | `~/.claude` | `./.claude` | 全局 `skills/gsd-*/SKILL.md`；本地 `commands/gsd/*.md` | `agents/gsd-*.md` | `settings.json` hook 和 statusLine 条目 |
-| OpenCode | `~/.config/opencode` | `./.opencode` | `command/gsd-*.md` | `agents/gsd-*.md` | `opencode.json` 或 `opencode.jsonc`；无 GSD hook |
-| Kilo | `~/.config/kilo` | `./.kilo` | `command/gsd-*.md` | `agents/gsd-*.md` | `kilo.json` 或 `kilo.jsonc`；无 GSD hook |
-| Codex | `~/.codex` | `./.codex` | `skills/gsd-*/SKILL.md` | `agents/` 源 markdown 加每个 Agent 的 TOML | `config.toml` `[agents.gsd-*]`、`[features].hooks`（规范；遗留别名 `codex_hooks` 在重新安装时被识别并迁移到新版本，#3566）以及 hook 表 |
-| GitHub Copilot | `~/.copilot` | `./.github` | `skills/gsd-*/SKILL.md` 和 `copilot-instructions.md` | `.agent.md` 文件 | 无 GSD hook 或 statusline |
-| Antigravity | 自动检测：`~/.gemini/antigravity`、`~/.gemini/antigravity-ide` 或 `~/.gemini/antigravity-cli` | `./.agent` | `skills/gsd-*/SKILL.md` | `agents/gsd-*.md` | GSD 安装时的 Gemini 风格 `settings.json` hook 条目 |
-| Cursor | `~/.cursor` | `./.cursor` | `skills/gsd-*/SKILL.md` | `agents/gsd-*.md` | `rules/` 下的规则引用；无 GSD hook |
-| Windsurf | `~/.codeium/windsurf` | `./.windsurf` | `skills/gsd-*/SKILL.md` | `agents/gsd-*.md` | `rules/` 下的规则引用；无 GSD hook |
-| Augment Code | `~/.augment` | `./.augment` | `skills/gsd-*/SKILL.md` | `agents/gsd-*.md` | 无 GSD hook 或 statusline |
-| Trae | `~/.trae` | `./.trae` | `skills/gsd-*/SKILL.md` | `agents/gsd-*.md` | `rules/` 下的规则引用；无 GSD hook |
-| Qwen Code | `~/.qwen` | `./.qwen` | `skills/gsd-*/SKILL.md` | `agents/gsd-*.md` | 通用 GSD 设置及在支持时的 hook 条目 |
-| Hermes Agent | `~/.hermes` | `./.hermes` | `skills/gsd/DESCRIPTION.md` 加 `skills/gsd/gsd-*/SKILL.md` | `agents/gsd-*.md` | 通用 GSD 设置及在支持时的 hook 条目 |
-| CodeBuddy | `~/.codebuddy` | `./.codebuddy` | `skills/gsd-*/SKILL.md` | `agents/gsd-*.md` | 通用 GSD 设置及在支持时的 hook 条目 |
-| Cline | `~/.cline` | 项目根目录 | `.clinerules` | 仅规则 | 无 GSD hook 或 statusline |
+| Claude Code | `~/.claude` | `./.claude` | 全局 `skills/msd-*/SKILL.md`；本地 `commands/msd/*.md` | `agents/msd-*.md` | `settings.json` hook 和 statusLine 条目 |
+| OpenCode | `~/.config/opencode` | `./.opencode` | `command/msd-*.md` | `agents/msd-*.md` | `opencode.json` 或 `opencode.jsonc`；无 MSD hook |
+| Kilo | `~/.config/kilo` | `./.kilo` | `command/msd-*.md` | `agents/msd-*.md` | `kilo.json` 或 `kilo.jsonc`；无 MSD hook |
+| Codex | `~/.codex` | `./.codex` | `skills/msd-*/SKILL.md` | `agents/` 源 markdown 加每个 Agent 的 TOML | `config.toml` `[agents.msd-*]`、`[features].hooks`（规范；遗留别名 `codex_hooks` 在重新安装时被识别并迁移到新版本，#3566）以及 hook 表 |
+| GitHub Copilot | `~/.copilot` | `./.github` | `skills/msd-*/SKILL.md` 和 `copilot-instructions.md` | `.agent.md` 文件 | 无 MSD hook 或 statusline |
+| Antigravity | 自动检测：`~/.gemini/antigravity`、`~/.gemini/antigravity-ide` 或 `~/.gemini/antigravity-cli` | `./.agent` | `skills/msd-*/SKILL.md` | `agents/msd-*.md` | MSD 安装时的 Gemini 风格 `settings.json` hook 条目 |
+| Cursor | `~/.cursor` | `./.cursor` | `skills/msd-*/SKILL.md` | `agents/msd-*.md` | `rules/` 下的规则引用；无 MSD hook |
+| Windsurf | `~/.codeium/windsurf` | `./.windsurf` | `skills/msd-*/SKILL.md` | `agents/msd-*.md` | `rules/` 下的规则引用；无 MSD hook |
+| Augment Code | `~/.augment` | `./.augment` | `skills/msd-*/SKILL.md` | `agents/msd-*.md` | 无 MSD hook 或 statusline |
+| Trae | `~/.trae` | `./.trae` | `skills/msd-*/SKILL.md` | `agents/msd-*.md` | `rules/` 下的规则引用；无 MSD hook |
+| Qwen Code | `~/.qwen` | `./.qwen` | `skills/msd-*/SKILL.md` | `agents/msd-*.md` | 通用 MSD 设置及在支持时的 hook 条目 |
+| Hermes Agent | `~/.hermes` | `./.hermes` | `skills/msd/DESCRIPTION.md` 加 `skills/msd/msd-*/SKILL.md` | `agents/msd-*.md` | 通用 MSD 设置及在支持时的 hook 条目 |
+| CodeBuddy | `~/.codebuddy` | `./.codebuddy` | `skills/msd-*/SKILL.md` | `agents/msd-*.md` | 通用 MSD 设置及在支持时的 hook 条目 |
+| Cline | `~/.cline` | 项目根目录 | `.clinerules` | 仅规则 | 无 MSD hook 或 statusline |
 
 ### 上游契约来源
 
@@ -729,7 +729,7 @@ GSD 通过统一的命令/工作流架构支持多种 AI 编码运行时：
 2. **Hook 事件名称** — Claude 使用 `PostToolUse`，Antigravity 使用 `AfterTool`
 3. **Agent 前置元数据** — 每个运行时有其自己的 Agent 定义格式
 4. **路径约定** — 每个运行时将配置存储在不同的目录中
-5. **模型引用** — `inherit` 配置文件让 GSD 推迟到运行时的模型选择
+5. **模型引用** — `inherit` 配置文件让 MSD 推迟到运行时的模型选择
 
 安装程序在安装时处理所有转换。工作流和 Agent 以 Claude Code 的原生格式编写，并在部署期间进行转换。
 

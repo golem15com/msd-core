@@ -18,14 +18,14 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { createImperativeAdapter } = require('../gsd-core/bin/lib/adapter-imperative.cjs');
+const { createImperativeAdapter } = require('../msd-core/bin/lib/adapter-imperative.cjs');
 const {
   profileOf,
   negotiateHostCapabilities,
   extensionEventSurfaceFor,
   PROFILE_BASELINES,
   UNDOCUMENTED,
-} = require('../gsd-core/bin/lib/host-integration.cjs');
+} = require('../msd-core/bin/lib/host-integration.cjs');
 
 const HERMES_CAP = JSON.parse(
   fs.readFileSync(path.join(__dirname, '..', 'capabilities', 'hermes', 'capability.json'), 'utf8'),
@@ -113,11 +113,11 @@ test('hermes descriptor declares runtime.hostBehaviors (the folded-in behaviors)
   const hb = HERMES_CAP.runtime.hostBehaviors;
   assert.ok(hb && typeof hb === 'object');
   assert.equal(hb.skillFrontmatterVersion, true);
-  assert.equal(hb.skillsManifestPrefix, 'skills/gsd/');
+  assert.equal(hb.skillsManifestPrefix, 'skills/msd/');
   assert.equal(hb.trackCategoryDescription, true);
   assert.equal(hb.writeCategoryDescription, true);
   assert.equal(hb.reportSkillsCount, true);
-  assert.equal(hb.legacyCommandsGsdCleanup, true);
+  assert.equal(hb.legacyCommandsMsdCleanup, true);
   assert.ok(hb.brandingRewrites && typeof hb.brandingRewrites === 'object');
 });
 

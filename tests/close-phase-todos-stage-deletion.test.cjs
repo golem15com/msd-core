@@ -7,10 +7,10 @@ const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { splitLines } = require('../gsd-core/bin/lib/text-lines.cjs');
+const { splitLines } = require('../msd-core/bin/lib/text-lines.cjs');
 
-const EXECUTE_PHASE = path.join(__dirname, '..', 'gsd-core', 'workflows', 'execute-phase.md');
-const CLEANUP = path.join(__dirname, '..', 'gsd-core', 'workflows', 'cleanup.md');
+const EXECUTE_PHASE = path.join(__dirname, '..', 'msd-core', 'workflows', 'execute-phase.md');
+const CLEANUP = path.join(__dirname, '..', 'msd-core', 'workflows', 'cleanup.md');
 
 describe('#2415: close_phase_todos must stage the pending/ deletion alongside completed/', () => {
   test('close_phase_todos stages the completed/ destination and the pending/ deletion (via --files-removed since #4208)', () => {
@@ -35,9 +35,9 @@ describe('#2415: close_phase_todos must stage the pending/ deletion alongside co
     // moved todo: destinations via the ADDED array under --files, and the source-side
     // deletions via the REMOVED array under --files-removed (--files alone cannot
     // record a deletion — a missing --files entry is skipped, never staged, per #2014).
-    const gsdRunCommit = /gsd_run\s+query\s+commit\b[^\n]*--files\s+([^\n]+)/;
-    const match = stepBody.match(gsdRunCommit);
-    assert.ok(match, `close_phase_todos step must contain a gsd_run query commit ... --files invocation. Step body:\n${stepBody}`);
+    const msdRunCommit = /msd_run\s+query\s+commit\b[^\n]*--files\s+([^\n]+)/;
+    const match = stepBody.match(msdRunCommit);
+    assert.ok(match, `close_phase_todos step must contain a msd_run query commit ... --files invocation. Step body:\n${stepBody}`);
     const filesList = match[1];
 
     assert.match(filesList, /"\$\{ADDED\[@\]\}"/, 'commit --files must carry the ADDED array (destinations of the move)');
@@ -79,8 +79,8 @@ describe('#4208: cleanup.md archives phase directories without a --files directo
     // file: a bare \n is CRLF-fragile under Windows autocrlf, and an unbounded
     // quantifier over readFileSync content is the #2128 backtracking class.
     const lines = splitLines(fs.readFileSync(CLEANUP, 'utf8'));
-    const line = lines.find(l => /gsd_run\s+query\s+commit\b/.test(l) && l.includes('--files-removed'));
-    assert.ok(line, `cleanup.md must commit the archive via gsd_run query commit ... --files-removed. Lines scanned: ${lines.length}`);
+    const line = lines.find(l => /msd_run\s+query\s+commit\b/.test(l) && l.includes('--files-removed'));
+    assert.ok(line, `cleanup.md must commit the archive via msd_run query commit ... --files-removed. Lines scanned: ${lines.length}`);
     return line;
   }
 

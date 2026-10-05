@@ -24,13 +24,13 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { createImperativeAdapter } = require('../gsd-core/bin/lib/adapter-imperative.cjs');
+const { createImperativeAdapter } = require('../msd-core/bin/lib/adapter-imperative.cjs');
 const {
   profileOf,
   negotiateHostCapabilities,
   PROFILE_BASELINES,
   UNDOCUMENTED,
-} = require('../gsd-core/bin/lib/host-integration.cjs');
+} = require('../msd-core/bin/lib/host-integration.cjs');
 
 const CLN_CAP = JSON.parse(
   fs.readFileSync(path.join(__dirname, '..', 'capabilities', 'cline', 'capability.json'), 'utf8'),
@@ -92,7 +92,7 @@ test('a partial/empty cline descriptor degrades to the safe floor, not the progr
 test('cline descriptor declares runtime.hostBehaviors (the folded-in behaviors)', () => {
   const hb = CLN_CAP.runtime.hostBehaviors;
   assert.ok(hb && typeof hb === 'object');
-  assert.equal(hb.reapplyCommand, '/gsd-update --reapply');
+  assert.equal(hb.reapplyCommand, '/msd-update --reapply');
   assert.equal(hb.frontmatterDialect, 'cline');
   assert.equal(hb.skipSharedHooksInstall, true);
   assert.equal(hb.localTargetIsProjectRoot, true);

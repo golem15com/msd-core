@@ -4,7 +4,7 @@
 // Per CONTRIBUTING.md exception matrix.
 
 /**
- * GSD Tools Tests - chain flag preservation in plan-phase
+ * MSD Tools Tests - chain flag preservation in plan-phase
  *
  * Validates that plan-phase.md correctly handles the --chain flag
  * so that discuss→plan→execute auto-advance works without manual
@@ -19,10 +19,10 @@ const fs = require('fs');
 const path = require('path');
 
 describe('plan-phase chain flag preservation (#1620)', () => {
-  const planPath = path.join(__dirname, '..', 'gsd-core', 'workflows', 'plan-phase.md');
-  const discussPath = path.join(__dirname, '..', 'gsd-core', 'workflows', 'discuss-phase.md');
+  const planPath = path.join(__dirname, '..', 'msd-core', 'workflows', 'plan-phase.md');
+  const discussPath = path.join(__dirname, '..', 'msd-core', 'workflows', 'discuss-phase.md');
   // After the discuss-phase/modes split (#717), discuss-phase chain logic moved to modes/chain.md.
-  const discussChainPath = path.join(__dirname, '..', 'gsd-core', 'workflows', 'discuss-phase', 'modes', 'chain.md');
+  const discussChainPath = path.join(__dirname, '..', 'msd-core', 'workflows', 'discuss-phase', 'modes', 'chain.md');
   const readDiscuss = () => {
     // Fail loudly if either source is missing — silent filtering would let a
     // regression that deletes modes/chain.md pass this whole suite.
@@ -110,7 +110,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 
-const PLAN_PHASE_PATH = path.join(__dirname, '..', 'gsd-core', 'workflows', 'plan-phase.md');
+const PLAN_PHASE_PATH = path.join(__dirname, '..', 'msd-core', 'workflows', 'plan-phase.md');
 
 describe('bug-2388: plan-phase must not rename or create git branches', () => {
   test('plan-phase.md exists', () => {

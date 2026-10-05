@@ -4,9 +4,9 @@ title: Quick Batch Mode
 group: Planning Features
 ---
 
-**Command:** `/gsd-quick-batch [--file <path>] [--jobs auto|N] [--validate] [--research] [--resume <batch-id>]`
+**Command:** `/msd-quick-batch [--file <path>] [--jobs auto|N] [--validate] [--research] [--resume <batch-id>]`
 
-**Purpose:** Batch several `/gsd-quick`-shaped tasks together — one coordinator plans, dispatches, and merges them as a single run, with per-item leaves and deterministic merge ordering (ADR-1239 "Quick-batch binding").
+**Purpose:** Batch several `/msd-quick`-shaped tasks together — one coordinator plans, dispatches, and merges them as a single run, with per-item leaves and deterministic merge ordering (ADR-1239 "Quick-batch binding").
 
 **Requirements:**
 - REQ-QB-01: System MUST accept an inline task list (≥2 items) or `--file <path>`

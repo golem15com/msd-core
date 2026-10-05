@@ -36,7 +36,7 @@ import worktreeSafetyMod = require('./worktree-safety.cjs');
 const { decodeGitQuotedPath } = worktreeSafetyMod;
 import { execGit, platformReadSync as safeReadFile } from './shell-command-projection.cjs';
 import { tryWithinRoot } from './security.cjs';
-import { formatGsdSlash, resolveRuntime } from './runtime-slash.cjs';
+import { formatMsdSlash, resolveRuntime } from './runtime-slash.cjs';
 import { detectSchemaFiles, checkSchemaDrift } from './schema-detect.cjs';
 import { extractTaggedBlocks } from './markdown-sectionizer.cjs';
 import { compileUserPattern, MAX_USER_PATTERN_LEN } from './pattern.cjs';
@@ -192,7 +192,7 @@ function verifySummaryCore(
   // and the label matches `(?:Created|Modified|…):` case-insensitively. Without
   // the bracket exclusion the class captures the literal `[` as part of the
   // first path, yielding `[src/auth/login.ts` — a candidate that can never exist
-  // on disk. That fired on healthy projects built from GSD's own shipped
+  // on disk. That fired on healthy projects built from MSD's own shipped
   // template. The exclusion also stops a markdown list in the body from
   // reintroducing the same artifact.
   //
@@ -997,7 +997,7 @@ function scanQuantitativeCriteria(content: string): { errors: string[]; warnings
  * Per-task structural information extracted from a PLAN.md `<tasks>` block.
  * Captures the task's `type` attribute (so `checkpoint:*` tasks validate
  * against their type-specific canonical field set per
- * `gsd-core/references/checkpoints.md`) plus presence flags for every tag the
+ * `msd-core/references/checkpoints.md`) plus presence flags for every tag the
  * validator cares about. Pure data — no I/O.
  */
 interface PlanTaskInfo {
@@ -1141,7 +1141,7 @@ function isCheckpointType(type: string): boolean {
 
 /**
  * Validate one plan task's structure against its type-specific canonical field
- * set (per `gsd-core/references/checkpoints.md`):
+ * set (per `msd-core/references/checkpoints.md`):
  *   - `checkpoint:human-verify` requires `<what-built>` / `<how-to-verify>` /
  *      `<resume-signal>` (the "checkpoint triple").
  *   - `checkpoint:decision` requires `<decision>` / `<options>` /
@@ -1922,7 +1922,7 @@ function cmdValidateConsistency(cwd: string, raw: boolean): void {
   // future ERROR-severity rule added to `CONSISTENCY_RULES` lands in the
   // right bucket without another migration.
   const _slashRuntime = resolveRuntime(cwd);
-  const slash = (name: string) => formatGsdSlash(name, _slashRuntime) as string;
+  const slash = (name: string) => formatMsdSlash(name, _slashRuntime) as string;
   for (const diagnostic of diagnostics) {
     const entry = diagnosticToIssueEntry(diagnostic, slash);
     if (diagnostic.severity === HEALTH_SEVERITY.ERROR) errors.push(entry.message);
@@ -1961,10 +1961,10 @@ function cmdValidateHealth(
 
   // rootBase resolves to the PROJECT-scoped planning root (`.planning[/<project>]`
   // — PROJECT.md, config.json live here; #3749). Workstream-free by construction:
-  // planningDir(cwd, null) honors GSD_PROJECT and suppresses GSD_WORKSTREAM.
+  // planningDir(cwd, null) honors MSD_PROJECT and suppresses MSD_WORKSTREAM.
   const rootBase = planningDir(cwd, null);
   const _slashRuntime = resolveRuntime(cwd);
-  const slash = (name: string) => formatGsdSlash(name, _slashRuntime) as string;
+  const slash = (name: string) => formatMsdSlash(name, _slashRuntime) as string;
 
   // Second (and last) pre-check that stays OUTSIDE the rule table entirely
   // (design doc, "Two guards that stay OUTSIDE the rule table entirely" —
@@ -2036,7 +2036,7 @@ function cmdValidateHealth(
           warnings.push({
             code: 'W024',
             message: `STATE.md was written ${freshness.commits_behind} commits ago (at ${freshness.state_head}) — treat its contents as approximate`,
-            fix: 'Re-read the current phase artifacts before relying on STATE.md, or run a GSD command that refreshes it',
+            fix: 'Re-read the current phase artifacts before relying on STATE.md, or run a MSD command that refreshes it',
             repairable: false,
           });
         }
@@ -2164,10 +2164,10 @@ function computeContextDrift(contextEffectiveMs: number, entries: ContextDriftEn
 function buildContextDriftMessage(staleArtifacts: string[], phaseArg: string): string {
   const parts = [`CONTEXT.md decisions are newer than: ${staleArtifacts.join(', ')}.`];
   if (staleArtifacts.some((f) => f.endsWith('-RESEARCH.md'))) {
-    parts.push(`Regenerate research: /gsd:plan-phase ${phaseArg} --research.`);
+    parts.push(`Regenerate research: /msd:plan-phase ${phaseArg} --research.`);
   }
   if (staleArtifacts.some((f) => f.endsWith('-PATTERNS.md'))) {
-    parts.push('Regenerate patterns: delete the PATTERNS.md file, then re-run /gsd:plan-phase.');
+    parts.push('Regenerate patterns: delete the PATTERNS.md file, then re-run /msd:plan-phase.');
   }
   if (
     staleArtifacts.some(
@@ -2337,7 +2337,7 @@ function cmdVerifySchemaDrift(
   output(
     {
       // Uniform gate contract: `block` = true means "this gate's bad condition is met".
-      // When skipCheck is true (GSD_SKIP_SCHEMA_CHECK=true), the gate is bypassed —
+      // When skipCheck is true (MSD_SKIP_SCHEMA_CHECK=true), the gate is bypassed —
       // block must be false regardless of whether drift was detected.
       // drift_detected and blocking are kept for compatibility.
       block: isSkipped ? false : !!result['driftDetected'],
@@ -2358,7 +2358,7 @@ function cmdVerifySchemaDrift(
  * every codebase-map document that exists on disk, using the current HEAD sha.
  *
  * #3418: `drift.cjs` shipped a correct `writeMappedCommit` with no production
- * caller, so no full `/gsd:map-codebase` run ever wrote the machine-readable
+ * caller, so no full `/msd:map-codebase` run ever wrote the machine-readable
  * baseline that `cmdVerifyCodebaseDrift` reads. The stamp lives in CODE rather
  * than in a prose instruction to the mapper agent on purpose: an agent that
  * decides its work is already done skips a prose step silently, which is the
@@ -2571,7 +2571,7 @@ function cmdVerifyCodebaseDrift(cwd: string, raw: boolean): void {
       return;
     }
 
-    // #3418: GSD's own planning artifacts are not codebase structure. A
+    // #3418: MSD's own planning artifacts are not codebase structure. A
     // map-codebase run commits `.planning/codebase/*.md`, so a correctly
     // stamped baseline would be re-poisoned by the very commit that carries
     // the stamp -- the next gate invocation would report the map's own seven

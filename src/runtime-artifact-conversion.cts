@@ -23,13 +23,13 @@ import fs from 'node:fs';
 // calls through the installRuntimeArtifacts call tree's injectable seam —
 // see install-fs-adapter.cts's module doc. Resolves to real `node:fs` unless
 // the top-level installRuntimeArtifacts call injected a `deps.fs`. These
-// walkers operate on already-staged temp directories (never the real GSD
+// walkers operate on already-staged temp directories (never the real MSD
 // source tree or the real install destination directly), so routing them is
 // unconditionally safe.
 import installFsAdapter = require('./install-fs-adapter.cjs');
 const { installFs, mkInstallTempDir } = installFsAdapter;
 import commandRoster = require('./command-roster.cjs');
-const { readGsdCommandNames, transformContentToHyphen } = commandRoster;
+const { readMsdCommandNames, transformContentToHyphen } = commandRoster;
 import runtimeNamePolicy = require('./runtime-name-policy.cjs');
 const { getDirName } = runtimeNamePolicy;
 import capabilityRegistry = require('./capability-registry.cjs');
@@ -47,23 +47,23 @@ import { isGlobalScope } from './install-scope.cjs';
 // effort config the install-time Claude .md injection has always read,
 // without this module reaching upward into bin/install.js (ADR-1508).
 import installEffortResolver = require('./install-effort-resolver.cjs');
-const { readGsdEffectiveEffortConfig, resolveInstallTimeEffort, _getGsdEffortCatalog } = installEffortResolver;
+const { readMsdEffectiveEffortConfig, resolveInstallTimeEffort, _getMsdEffortCatalog } = installEffortResolver;
 
-// #1383: resolve GSD's version WITHOUT a top-level
+// #1383: resolve MSD's version WITHOUT a top-level
 // `require('../../../package.json')`. That require ran at module load on every
-// gsd-tools invocation (this module sits in the gsd-tools loader chain) and
+// msd-tools invocation (this module sits in the msd-tools loader chain) and
 // threw `Cannot find module '../../../package.json'` on runtimes whose root has
 // no package.json — originally just Codex, where the installer never wrote the
 // synthetic root package.json; since #2544 that is true of EVERY runtime, as
-// GSD's markers moved into `hooks/` and the native plugin dir and the config
+// MSD's markers moved into `hooks/` and the native plugin dir and the config
 // root is no longer written at all — taking the entire CLI down before it did
 // anything. And even where it used to resolve (the synthetic
 // `{"type":"commonjs"}`), there is no `version` field, so the single consumer
 // below already emitted `version: undefined`. Resolve lazily and defensively
 // instead:
-//   1. Installed trees carry <root>/gsd-core/VERSION (written by the installer);
-//      this module lives at <root>/gsd-core/bin/lib, so VERSION is two dirs up.
-//   2. The source / npm-package tree has no gsd-core/VERSION but carries a real
+//   1. Installed trees carry <root>/msd-core/VERSION (written by the installer);
+//      this module lives at <root>/msd-core/bin/lib, so VERSION is two dirs up.
+//   2. The source / npm-package tree has no msd-core/VERSION but carries a real
 //      package.json three dirs up — read it lazily, never at module-load time.
 // A failed/invalid lookup degrades to '' (the caller omits the field) rather
 // than crashing or emitting `version: undefined`. Both sources are validated
@@ -75,7 +75,7 @@ function resolveVersionFrom(libDir: string): string {
   try {
     const v = fs.readFileSync(path.join(libDir, '..', '..', 'VERSION'), 'utf8').trim();
     if (SEMVER_PREFIX.test(v)) return v;
-  } catch { /* not an installed tree (no gsd-core/VERSION) */ }
+  } catch { /* not an installed tree (no msd-core/VERSION) */ }
   try {
     const pkg = require(path.join(libDir, '..', '..', '..', 'package.json'));
     if (pkg && typeof pkg.version === 'string' && SEMVER_PREFIX.test(pkg.version)) return pkg.version;
@@ -84,7 +84,7 @@ function resolveVersionFrom(libDir: string): string {
 }
 
 let cachedVersion: string | undefined;
-function gsdVersion(): string {
+function msdVersion(): string {
   if (cachedVersion === undefined) cachedVersion = resolveVersionFrom(__dirname);
   return cachedVersion;
 }
@@ -116,7 +116,7 @@ function _hostBehaviors(runtime: string): Record<string, unknown> {
  * destination-suffix rename target (e.g. copilot's `.agent.md`), or
  * `undefined` when the runtime declares none (the generic no-rename
  * default). Exported so callers outside this module (surface.cts's
- * `_syncGsdDir`) can derive the SAME rename decision as
+ * `_syncMsdDir`) can derive the SAME rename decision as
  * install-engine.cts's staged-copy loop from ONE descriptor read, instead of
  * duplicating a hardcoded `runtime === 'copilot'` check (#2103 fold).
  */
@@ -152,7 +152,7 @@ const claudeToOpencodeTools = {
   WebSearch: 'websearch',  // Plugin/MCP - keep for compatibility
 };
 
-// Tool name mapping from Claude/GSD agents to Kimi CLI module paths.
+// Tool name mapping from Claude/MSD agents to Kimi CLI module paths.
 // Kimi custom agent YAML requires fully-qualified module paths.
 const claudeToKimiTools = {
   Read: 'kimi_cli.tools.file:ReadFile',
@@ -214,7 +214,7 @@ function createKimiToolDiagnostic(reason, tool, source = null) {
 }
 
 /**
- * Convert a Claude/GSD tool name to a Kimi CLI module path.
+ * Convert a Claude/MSD tool name to a Kimi CLI module path.
  * @returns {string|null} Kimi module path, or null when excluded/unsupported.
  */
 function convertKimiToolName(claudeTool) {
@@ -363,8 +363,8 @@ function convertClaudeToCopilotContent(content, isGlobal = false) {
   }
   c = c.replace(/\.\/\.claude\//g, './.github/');
   c = c.replace(/\.claude\//g, '.github/');
-  // CONV-07: Command name conversion (all gsd: references → gsd-)
-  c = c.replace(/gsd:/g, 'gsd-');
+  // CONV-07: Command name conversion (all msd: references → msd-)
+  c = c.replace(/msd:/g, 'msd-');
   // Runtime-neutral agent name replacement (#766)
   c = neutralizeAgentReferences(c, 'copilot-instructions.md');
   return c;
@@ -410,21 +410,21 @@ function convertClaudeCommandToCopilotSkill(content, skillName, _runtime = null,
 }
 
 /**
- * Map a skill directory name (gsd-<cmd>) to the frontmatter `name:` used
- * by Claude Code as the skill identity. Emits the hyphen form (gsd-<cmd>)
+ * Map a skill directory name (msd-<cmd>) to the frontmatter `name:` used
+ * by Claude Code as the skill identity. Emits the hyphen form (msd-<cmd>)
  * so Claude Code autocomplete shows the canonical invocation form, not the
  * deprecated colon form. See #2808.
  *
- * Historical note: this previously returned `gsd:<cmd>` (colon) because
- * workflows called Skill(skill="gsd:<cmd>"). Those calls have been updated
+ * Historical note: this previously returned `msd:<cmd>` (colon) because
+ * workflows called Skill(skill="msd:<cmd>"). Those calls have been updated
  * to use hyphen form (#2808) so the colon rewrite is no longer needed.
  *
- * Codex must NOT use this helper: its adapter invokes skills as `$gsd-<cmd>`
+ * Codex must NOT use this helper: its adapter invokes skills as `$msd-<cmd>`
  * (shell-var syntax) — hyphen form is already correct there.
  */
 function skillFrontmatterName(skillDirName) {
   if (typeof skillDirName !== 'string') return skillDirName;
-  // Return the hyphen form as-is (gsd-<cmd>) — canonical since #2808.
+  // Return the hyphen form as-is (msd-<cmd>) — canonical since #2808.
   return skillDirName;
 }
 
@@ -435,14 +435,14 @@ function skillFrontmatterName(skillDirName) {
  * negatives sort below unset). It affects ONLY the `/skills` list order —
  * slash-command completion and the `/help` view stay alphabetical.
  *
- * We assign descending priorities to GSD's main-loop commands so the most-used
+ * We assign descending priorities to MSD's main-loop commands so the most-used
  * workflow skills surface first; utility skills are deliberately left unset
  * (default 0) and sort below.
  *
  * NOTE: the #778 issue body proposed the INVERSE numbering (plan-phase: 10,
  * utilities: 90+). The verified spec shows that would BURY the core loop below
  * utilities, so we implement the spec-correct direction (core = high) instead.
- * Keyed by command stem (skill dir is `gsd-<stem>`).
+ * Keyed by command stem (skill dir is `msd-<stem>`).
  */
 const QWEN_SKILL_PRIORITY = Object.freeze({
   'new-project': 100,
@@ -466,23 +466,23 @@ const QWEN_SKILL_PRIORITY = Object.freeze({
  * Convert a Claude command (.md) to a Claude skill (SKILL.md).
  * Claude Code is the native format, so minimal conversion needed —
  * preserve allowed-tools as YAML multiline list, preserve argument-hint.
- * Emits `name: gsd-<cmd>` (hyphen) so Skill(skill="gsd-<cmd>") calls and
+ * Emits `name: msd-<cmd>` (hyphen) so Skill(skill="msd-<cmd>") calls and
  * tab autocomplete use the canonical command namespace.
  */
 function convertClaudeCommandToClaudeSkill(content, skillName, runtime = null, cmdNames = null) {
   const { frontmatter, body } = extractFrontmatterAndBody(content);
   if (!frontmatter) return content;
 
-  // #3583: rewrite any /gsd:<cmd> or gsd:<cmd> in the body to the canonical
-  // hyphen form (gsd-<cmd>) so installed SKILL.md bodies match the hyphen
+  // #3583: rewrite any /msd:<cmd> or msd:<cmd> in the body to the canonical
+  // hyphen form (msd-<cmd>) so installed SKILL.md bodies match the hyphen
   // `name:` Claude Code (and Qwen/Hermes) register under (#2808). `cmdNames`
   // is optional and pre-computed by the caller for performance; direct test
   // calls fall back to reading the list.
-  const names = cmdNames || readGsdCommandNames();
+  const names = cmdNames || readMsdCommandNames();
   const normalizedBody = transformContentToHyphen(body, names);
 
   // #4324: the description is the text the host's skill picker renders, so it
-  // needs the same hyphen normalisation the body gets — otherwise a `/gsd:<cmd>`
+  // needs the same hyphen normalisation the body gets — otherwise a `/msd:<cmd>`
   // mention in a command description ships the retired colon form to the user.
   const description = transformContentToHyphen(
     extractFrontmatterField(frontmatter, 'description') || '', names,
@@ -510,19 +510,19 @@ function convertClaudeCommandToClaudeSkill(content, skillName, runtime = null, c
   const frontmatterName = skillFrontmatterName(skillName);
   let fm = `---\nname: ${frontmatterName}\ndescription: ${yamlQuote(description)}\n`;
   // Hermes' SKILL.md spec lists `version` as a required frontmatter field.
-  // Track GSD's package version so Hermes' skill_view() reports a stable
+  // Track MSD's package version so Hermes' skill_view() reports a stable
   // identifier per install.
   if (runtime === 'hermes') {
-    const version = gsdVersion();
+    const version = msdVersion();
     if (version) fm += `version: ${yamlQuote(version)}\n`;
   }
   // #778 (b) — numeric priority for /skills ordering, declared on the runtime
   // descriptor (runtime.hostBehaviors.skillPriorityFrontmatter). Scoped to
   // runtimes that declare the flag so Claude/Hermes skill frontmatter is
   // unchanged (they ignore the field, but we keep their output byte-stable).
-  // skillName is the `gsd-<stem>` dir name. (ADR-1239 / #2092)
+  // skillName is the `msd-<stem>` dir name. (ADR-1239 / #2092)
   if (_hostBehaviors(runtime).skillPriorityFrontmatter) {
-    const stem = typeof skillName === 'string' && skillName.startsWith('gsd-')
+    const stem = typeof skillName === 'string' && skillName.startsWith('msd-')
       ? skillName.slice(4)
       : skillName;
     const priority = Object.prototype.hasOwnProperty.call(QWEN_SKILL_PRIORITY, stem)
@@ -546,13 +546,13 @@ function convertClaudeCommandToClaudeSkill(content, skillName, runtime = null, c
 }
 
 // #2873 (4b) — spec-root reachability. Matches ONLY a line that is a real
-// `@~/.claude/gsd-core/workflows/<stem>.md` include: line-start `@`, exact
+// `@~/.claude/msd-core/workflows/<stem>.md` include: line-start `@`, exact
 // spec-root shape, nothing else on the line. This is deliberately narrower
-// than "any line mentioning gsd-core/workflows" so prose mentions and
+// than "any line mentioning msd-core/workflows" so prose mentions and
 // `references/`/`templates/`/`@.planning/...` includes are never touched
 // (rows 24/25). CRLF-safe: an optional trailing `\r` is captured and
 // preserved rather than dropped.
-const WORKFLOW_SPEC_ROOT_INCLUDE_RE = /^@~\/\.claude\/gsd-core\/workflows\/([A-Za-z0-9._-]+)\.md[ \t]*(\r?)$/gm;
+const WORKFLOW_SPEC_ROOT_INCLUDE_RE = /^@~\/\.claude\/msd-core\/workflows\/([A-Za-z0-9._-]+)\.md[ \t]*(\r?)$/gm;
 
 /**
  * Rewrite a static global-scope Claude skill `@`-include of the command's own
@@ -563,7 +563,7 @@ const WORKFLOW_SPEC_ROOT_INCLUDE_RE = /^@~\/\.claude\/gsd-core\/workflows\/([A-Z
  *
  * WHY this can't stay a static `@`-include (even a relative one): Claude Code
  * documents relative `@`-paths as resolving against the file *containing* the
- * import, which for a global skill is `~/.claude/skills/gsd-<stem>/` — not
+ * import, which for a global skill is `~/.claude/skills/msd-<stem>/` — not
  * the project's working directory. `@./.claude/...` would therefore always
  * resolve inside the skill's own install directory, never the project, so
  * there is no static include syntax that can express "prefer local, fall
@@ -593,7 +593,7 @@ const WORKFLOW_SPEC_ROOT_INCLUDE_RE = /^@~\/\.claude\/gsd-core\/workflows\/([A-Z
  */
 function resolveSpecRootReference(body) {
   if (typeof body !== 'string' || body.length === 0) return body;
-  if (!body.includes('@~/.claude/gsd-core/workflows/')) return body;
+  if (!body.includes('@~/.claude/msd-core/workflows/')) return body;
 
   // Collect [start, end) character-offset ranges covered by fenced code
   // blocks so matches inside them are skipped. An unterminated trailing
@@ -620,9 +620,9 @@ function resolveSpecRootReference(body) {
     if (isInsideFence(offset)) return match;
     return (
       `To load this command's workflow spec: check for ` +
-      `\`.claude/gsd-core/workflows/${stem}.md\` relative to the current working ` +
+      `\`.claude/msd-core/workflows/${stem}.md\` relative to the current working ` +
       `directory first (project-local); if it is not there, fall back to ` +
-      `\`~/.claude/gsd-core/workflows/${stem}.md\` (the global install). If ` +
+      `\`~/.claude/msd-core/workflows/${stem}.md\` (the global install). If ` +
       `neither file exists, stop — a workflow spec is required and none was found.` +
       cr
     );
@@ -633,22 +633,22 @@ function normalizeKimiSkillName(skillName) {
   let text = String(skillName || '').trim().toLowerCase();
   if (text.startsWith('/')) text = text.slice(1);
   if (text.startsWith('$')) text = text.slice(1);
-  text = text.replace(/^gsd:/, 'gsd-');
-  if (!text.startsWith('gsd-')) text = `gsd-${text}`;
+  text = text.replace(/^msd:/, 'msd-');
+  if (!text.startsWith('msd-')) text = `msd-${text}`;
   text = text.replace(/[^a-z0-9-]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
-  return text || 'gsd-command';
+  return text || 'msd-command';
 }
 
-function convertGsdCommandReferencesToKimiSkillInvocations(content, cmdNames) {
+function convertMsdCommandReferencesToKimiSkillInvocations(content, cmdNames) {
   if (!Array.isArray(cmdNames) || cmdNames.length === 0) return content;
   const commands = [...cmdNames].sort((a, b) => b.length - a.length).map(escapeRegExp);
   const commandGroup = commands.join('|');
-  const colonPattern = new RegExp(`(?<![A-Za-z0-9_/:.-])/?gsd:(${commandGroup})(?=[^A-Za-z0-9_-]|$)`, 'g');
-  const hyphenPattern = new RegExp(`(?:/|\\$)gsd-(${commandGroup})(?=[^A-Za-z0-9_-]|$)`, 'g');
+  const colonPattern = new RegExp(`(?<![A-Za-z0-9_/:.-])/?msd:(${commandGroup})(?=[^A-Za-z0-9_-]|$)`, 'g');
+  const hyphenPattern = new RegExp(`(?:/|\\$)msd-(${commandGroup})(?=[^A-Za-z0-9_-]|$)`, 'g');
 
   return content
-    .replace(colonPattern, (_, cmd) => `/skill:gsd-${cmd}`)
-    .replace(hyphenPattern, (_, cmd) => `/skill:gsd-${cmd}`);
+    .replace(colonPattern, (_, cmd) => `/skill:msd-${cmd}`)
+    .replace(hyphenPattern, (_, cmd) => `/skill:msd-${cmd}`);
 }
 
 // DEFECT.GENERATIVE-FIX: this body is mirrored in bin/install.js's
@@ -662,11 +662,11 @@ function convertGsdCommandReferencesToKimiSkillInvocations(content, cmdNames) {
 function convertClaudeCommandToKimiSkill(content, skillName, _runtime = null, cmdNames = null) {
   const { frontmatter, body } = extractFrontmatterAndBody(content);
   const kimiSkillName = normalizeKimiSkillName(skillName);
-  const names = cmdNames || readGsdCommandNames();
+  const names = cmdNames || readMsdCommandNames();
   const description = frontmatter
-    ? extractFrontmatterField(frontmatter, 'description') || `Run GSD workflow ${kimiSkillName}.`
-    : `Run GSD workflow ${kimiSkillName}.`;
-  const normalizedBody = convertGsdCommandReferencesToKimiSkillInvocations(
+    ? extractFrontmatterField(frontmatter, 'description') || `Run MSD workflow ${kimiSkillName}.`
+    : `Run MSD workflow ${kimiSkillName}.`;
+  const normalizedBody = convertMsdCommandReferencesToKimiSkillInvocations(
     frontmatter ? body : content,
     names
   );
@@ -697,7 +697,7 @@ function convertClaudeCommandToKimiCodeSkill(content, skillName, _runtime = null
   return convertClaudeCommandToKimiSkill(content, skillName, _runtime, cmdNames);
 }
 
-const KIMI_CANONICAL_GSD_AGENT_RE = /^gsd-[a-z0-9-]+$/;
+const KIMI_CANONICAL_MSD_AGENT_RE = /^msd-[a-z0-9-]+$/;
 
 /** Split a `tools:` comma list without tearing a quoted scalar that contains a literal comma. */
 function splitToolScalars(text: string): string[] {
@@ -894,8 +894,8 @@ function neutralizeKimiAgentPrompt(content) {
   const { frontmatter, body } = extractFrontmatterAndBody(content);
   let prompt = frontmatter ? body : content;
   prompt = neutralizeAgentReferences(prompt, 'AGENTS.md');
-  prompt = prompt.replace(/~\/\.claude\/gsd-core\b/g, 'GSD core');
-  prompt = prompt.replace(/\$HOME\/\.claude\/gsd-core\b/g, 'GSD core');
+  prompt = prompt.replace(/~\/\.claude\/msd-core\b/g, 'MSD core');
+  prompt = prompt.replace(/\$HOME\/\.claude\/msd-core\b/g, 'MSD core');
   return prompt.replace(/^\s*\r?\n/, '');
 }
 
@@ -915,10 +915,10 @@ function buildKimiRootAgentYaml({ description, tools, subagents }) {
   const lines = [
     'version: 1',
     'agent:',
-    '  name: gsd',
-    `  description: ${yamlQuote(toSingleLine(description || 'Run GSD workflows in Kimi CLI.'))}`,
+    '  name: msd',
+    `  description: ${yamlQuote(toSingleLine(description || 'Run MSD workflows in Kimi CLI.'))}`,
     '  extend: default',
-    '  system_prompt_path: ./gsd.md',
+    '  system_prompt_path: ./msd.md',
   ];
   pushKimiToolsYaml(lines, 2, tools);
 
@@ -964,8 +964,8 @@ function buildKimiAgentArtifacts({
   const rootSource = parseKimiAgentSource(rootAgent) || { path: null, content: '' };
   const { frontmatter: rootFrontmatter } = extractFrontmatterAndBody(rootSource.content);
   const rootDescription = rootFrontmatter
-    ? extractFrontmatterField(rootFrontmatter, 'description') || 'Run GSD workflows in Kimi CLI.'
-    : 'Run GSD workflows in Kimi CLI.';
+    ? extractFrontmatterField(rootFrontmatter, 'description') || 'Run MSD workflows in Kimi CLI.'
+    : 'Run MSD workflows in Kimi CLI.';
 
   const subagentSources = Array.isArray(subagents) ? subagents : [];
   if (!Array.isArray(subagents)) {
@@ -997,11 +997,11 @@ function buildKimiAgentArtifacts({
     const name = frontmatter
       ? extractFrontmatterField(frontmatter, 'name') || fallbackName
       : fallbackName;
-    if (!name || !KIMI_CANONICAL_GSD_AGENT_RE.test(name)) {
+    if (!name || !KIMI_CANONICAL_MSD_AGENT_RE.test(name)) {
       addKimiAgentDiagnostic(
         diagnostics,
         'kimi_invalid_subagent_name',
-        'Subagent source does not use a canonical gsd-* Kimi agent name.',
+        'Subagent source does not use a canonical msd-* Kimi agent name.',
         name || '(missing)',
         parsed.path
       );
@@ -1038,16 +1038,16 @@ function buildKimiAgentArtifacts({
     );
   }
 
-  const rootTools = mapKimiAgentContractTools(parseFrontmatterTools(rootFrontmatter), diagnostics, 'gsd');
+  const rootTools = mapKimiAgentContractTools(parseFrontmatterTools(rootFrontmatter), diagnostics, 'msd');
   if (selectedSubagents.length > 0 && !rootTools.includes('kimi_cli.tools.agent:Agent')) {
     rootTools.push('kimi_cli.tools.agent:Agent');
   }
 
   return {
     root: {
-      name: 'gsd',
-      yamlPath: 'agents/gsd.yaml',
-      promptPath: 'agents/gsd.md',
+      name: 'msd',
+      yamlPath: 'agents/msd.yaml',
+      promptPath: 'agents/msd.md',
       yaml: buildKimiRootAgentYaml({
         description: rootDescription,
         tools: rootTools,
@@ -1081,7 +1081,7 @@ function convertClaudeToAntigravityContent(content, isGlobal = false) {
   if (isGlobal) {
     // #3738: global skills install under ~/.gemini/config/skills (the dir AGY
     // scans for global discovery), so skills-path references must divert there
-    // — BEFORE the configHome rewrite below, which is correct for gsd-core
+    // — BEFORE the configHome rewrite below, which is correct for msd-core
     // runtime-file references (settings, workflows, VERSION) but wrong for the
     // skills dir itself.
     c = c.replace(/\$HOME\/\.claude\/skills\//g, '$HOME/.gemini/config/skills/');
@@ -1105,8 +1105,8 @@ function convertClaudeToAntigravityContent(content, isGlobal = false) {
   }
   c = c.replace(/\.\/\.claude\//g, './.agents/');
   c = c.replace(/\.claude\//g, '.agents/');
-  // Command name conversion (all gsd: references → gsd-)
-  c = c.replace(/gsd:/g, 'gsd-');
+  // Command name conversion (all msd: references → msd-)
+  c = c.replace(/msd:/g, 'msd-');
   // Runtime-neutral agent name replacement (#766)
   c = neutralizeAgentReferences(c, 'GEMINI.md');
   return c;
@@ -1172,9 +1172,9 @@ function extractFrontmatterField(frontmatter, fieldName) {
 }
 
 function convertSlashCommandsToCursorSkillMentions(content) {
-  // Keep leading "/" for slash commands; only normalize gsd: -> gsd-.
-  // This preserves rendered "next step" commands like "/gsd-execute-phase 17".
-  return content.replace(/gsd:/gi, 'gsd-');
+  // Keep leading "/" for slash commands; only normalize msd: -> msd-.
+  // This preserves rendered "next step" commands like "/msd-execute-phase 17".
+  return content.replace(/msd:/gi, 'msd-');
 }
 
 function convertClaudeToCursorMarkdown(content) {
@@ -1185,7 +1185,7 @@ function convertClaudeToCursorMarkdown(content) {
   converted = converted.replace(/\bAskUserQuestion\b/g, 'conversational prompting');
   // Replace subagent_type from Claude to Cursor format
   converted = converted.replace(/subagent_type="general-purpose"/g, 'subagent_type="generalPurpose"');
-  converted = converted.replace(/\$ARGUMENTS\b/g, '{{GSD_ARGS}}');
+  converted = converted.replace(/\$ARGUMENTS\b/g, '{{MSD_ARGS}}');
   // Replace project-level Claude conventions with Cursor equivalents
   converted = converted.replace(/`\.\/CLAUDE\.md`/g, '`.cursor/rules/`');
   converted = converted.replace(/\.\/CLAUDE\.md/g, '.cursor/rules/');
@@ -1205,8 +1205,8 @@ function getCursorSkillAdapterHeader(skillName) {
   return `<cursor_skill_adapter>
 ## A. Skill Invocation
 - This skill is invoked when the user mentions \`${skillName}\` or describes a task matching this skill.
-- Treat all user text after the skill mention as \`{{GSD_ARGS}}\`.
-- If no arguments are present, treat \`{{GSD_ARGS}}\` as empty.
+- Treat all user text after the skill mention as \`{{MSD_ARGS}}\`.
+- If no arguments are present, treat \`{{MSD_ARGS}}\` as empty.
 
 ## B. User Prompting
 When the workflow needs user input, prompt the user conversationally:
@@ -1215,7 +1215,7 @@ When the workflow needs user input, prompt the user conversationally:
 - For multi-select, ask for comma-separated numbers
 
 ## C. Tool Usage
-Use these Cursor tools when executing GSD workflows:
+Use these Cursor tools when executing MSD workflows:
 - \`Shell\` for running commands (terminal operations)
 - \`StrReplace\` for editing existing files
 - \`Read\`, \`Write\`, \`Glob\`, \`Grep\`, \`Task\`, \`WebSearch\`, \`WebFetch\`, \`TodoWrite\` as needed
@@ -1230,7 +1230,7 @@ When the workflow needs to spawn a subagent:
 function convertClaudeCommandToCursorSkill(content, skillName) {
   const converted = convertClaudeToCursorMarkdown(content);
   const { frontmatter, body } = extractFrontmatterAndBody(converted);
-  let description = `Run GSD workflow ${skillName}.`;
+  let description = `Run MSD workflow ${skillName}.`;
   if (frontmatter) {
     const maybeDescription = extractFrontmatterField(frontmatter, 'description');
     if (maybeDescription) {
@@ -1279,8 +1279,8 @@ function applyClaudeCodeBrandSwap(content, brandName) {
 }
 
 function convertSlashCommandsToWindsurfSkillMentions(content) {
-  // Keep leading "/" for slash commands; only normalize gsd: -> gsd-.
-  return content.replace(/gsd:/gi, 'gsd-');
+  // Keep leading "/" for slash commands; only normalize msd: -> msd-.
+  return content.replace(/msd:/gi, 'msd-');
 }
 
 function convertClaudeToWindsurfMarkdown(content) {
@@ -1291,7 +1291,7 @@ function convertClaudeToWindsurfMarkdown(content) {
   converted = converted.replace(/\bAskUserQuestion\b/g, 'conversational prompting');
   // Replace subagent_type from Claude to Windsurf format
   converted = converted.replace(/subagent_type="general-purpose"/g, 'subagent_type="generalPurpose"');
-  converted = converted.replace(/\$ARGUMENTS\b/g, '{{GSD_ARGS}}');
+  converted = converted.replace(/\$ARGUMENTS\b/g, '{{MSD_ARGS}}');
   // Replace project-level Claude conventions with Windsurf equivalents.
   converted = converted.replace(/`\.\/CLAUDE\.md`/g, '`.windsurf/rules`');
   converted = converted.replace(/\.\/CLAUDE\.md/g, '.windsurf/rules');
@@ -1319,8 +1319,8 @@ function getWindsurfSkillAdapterHeader(skillName) {
   return `<windsurf_skill_adapter>
 ## A. Skill Invocation
 - This skill is invoked when the user mentions \`${skillName}\` or describes a task matching this skill.
-- Treat all user text after the skill mention as \`{{GSD_ARGS}}\`.
-- If no arguments are present, treat \`{{GSD_ARGS}}\` as empty.
+- Treat all user text after the skill mention as \`{{MSD_ARGS}}\`.
+- If no arguments are present, treat \`{{MSD_ARGS}}\` as empty.
 
 ## B. User Prompting
 When the workflow needs user input, prompt the user conversationally:
@@ -1329,7 +1329,7 @@ When the workflow needs user input, prompt the user conversationally:
 - For multi-select, ask for comma-separated numbers
 
 ## C. Tool Usage
-Use these Windsurf tools when executing GSD workflows:
+Use these Windsurf tools when executing MSD workflows:
 - \`Shell\` for running commands (terminal operations)
 - \`StrReplace\` for editing existing files
 - \`Read\`, \`Write\`, \`Glob\`, \`Grep\`, \`Task\`, \`WebSearch\`, \`WebFetch\`, \`TodoWrite\` as needed
@@ -1344,7 +1344,7 @@ When the workflow needs to spawn a subagent:
 function convertClaudeCommandToWindsurfSkill(content, skillName) {
   const converted = convertClaudeToWindsurfMarkdown(content);
   const { frontmatter, body } = extractFrontmatterAndBody(converted);
-  let description = `Run GSD workflow ${skillName}.`;
+  let description = `Run MSD workflow ${skillName}.`;
   if (frontmatter) {
     const maybeDescription = extractFrontmatterField(frontmatter, 'description');
     if (maybeDescription) {
@@ -1389,11 +1389,11 @@ function truncateWindsurfWorkflowDescription(description) {
 // (verified: commandName length 246 -> 900 bytes, 5000 -> 15,162 bytes,
 // 20000 -> 60,162 bytes — all silently over the old 12000 cap). THROW rather
 // than truncate: a truncated commandName would silently point the workflow's
-// `@~/.claude/gsd-core/commands/gsd/<stem>.md` reference at a file that does
+// `@~/.claude/msd-core/commands/msd/<stem>.md` reference at a file that does
 // not exist (see DEFECT.WORKFLOW-DELEGATION-TARGET-NOT-INSTALLED) — a name
 // too long to represent is a genuine error, not something to degrade. 128 is
 // deliberately generous: the longest real shipped command name is
-// `gsd-plan-review-convergence` at 27 characters.
+// `msd-plan-review-convergence` at 27 characters.
 const WINDSURF_COMMAND_NAME_MAX = 128;
 
 function convertClaudeCommandToWindsurfWorkflow(content, commandName) {
@@ -1401,18 +1401,18 @@ function convertClaudeCommandToWindsurfWorkflow(content, commandName) {
   // Windsurf loads as an LLM-readable workflow. Validate at entry to prevent
   // (a) prompt injection via newlines / markdown structure in the filename,
   // (b) path-component injection via .., /, \ in stem → @-reference target.
-  // Pattern: optional gsd- prefix + lowercase alphanumeric + dashes; rejects
+  // Pattern: optional msd- prefix + lowercase alphanumeric + dashes; rejects
   // everything else. See DEFECT.PROMPT-INJECTION-SCAN-COLLISION and the
   // PR #1622 security review.
   // #2931: this is a SECURITY control, not a size control — do not weaken,
   // reorder, or make it conditional on the description-truncation logic
   // added below. Keep the two concerns independent even though both happen
   // to run in this function.
-  if (typeof commandName !== 'string' || !/^(?:gsd-)?[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(commandName)) {
+  if (typeof commandName !== 'string' || !/^(?:msd-)?[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(commandName)) {
     const preview = typeof commandName === 'string' ? JSON.stringify(commandName.slice(0, 60)) : String(commandName);
     throw new Error(
       `convertClaudeCommandToWindsurfWorkflow: rejected commandName ${preview}; ` +
-      'must match /^(?:gsd-)?[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/ (no slashes, backslashes, spaces, dots, trailing dash, or control chars — prevents prompt injection and path-component injection into the workflow body)'
+      'must match /^(?:msd-)?[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/ (no slashes, backslashes, spaces, dots, trailing dash, or control chars — prevents prompt injection and path-component injection into the workflow body)'
     );
   }
   // #2931: SEPARATE size control — see WINDSURF_COMMAND_NAME_MAX above for
@@ -1434,7 +1434,7 @@ function convertClaudeCommandToWindsurfWorkflow(content, commandName) {
   // so the fallback is used instead of emitting a blank line.
   const singleLineDescription = rawDescription ? toSingleLine(rawDescription) : '';
   const effectiveDescription = truncateWindsurfWorkflowDescription(singleLineDescription || `Run ${commandName}.`);
-  const stem = commandName.startsWith('gsd-') ? commandName.slice(4) : commandName;
+  const stem = commandName.startsWith('msd-') ? commandName.slice(4) : commandName;
   // #2931: total emission size is bounded by (fixed template text) +
   // (3 x WINDSURF_COMMAND_NAME_MAX, one per commandName/stem interpolation
   // above) + (WINDSURF_WORKFLOW_DESCRIPTION_MAX Unicode code points, up to 4
@@ -1444,7 +1444,7 @@ function convertClaudeCommandToWindsurfWorkflow(content, commandName) {
   // construction, not by measurement. The 12000-byte figure itself lives in
   // exactly one place — the cap table in tests/helpers/emitted-caps.cjs —
   // this comment only justifies why the actual emitted size stays under it.
-  return `# ${commandName}\n\n${effectiveDescription}\n\nRead and execute the GSD command at @~/.claude/gsd-core/commands/gsd/${stem}.md end-to-end. Treat the user's message after /${commandName} as the command arguments.`;
+  return `# ${commandName}\n\n${effectiveDescription}\n\nRead and execute the MSD command at @~/.claude/msd-core/commands/msd/${stem}.md end-to-end. Treat the user's message after /${commandName} as the command arguments.`;
 }
 
 // --- Augment converters ---
@@ -1452,7 +1452,7 @@ function convertClaudeCommandToWindsurfWorkflow(content, commandName) {
 // Config lives in .augment/ (local) and ~/.augment/ (global).
 
 function convertSlashCommandsToAugmentSkillMentions(content) {
-  return content.replace(/gsd:/gi, 'gsd-');
+  return content.replace(/msd:/gi, 'msd-');
 }
 
 function convertClaudeToAugmentMarkdown(content) {
@@ -1465,7 +1465,7 @@ function convertClaudeToAugmentMarkdown(content) {
   converted = converted.replace(/\bAskUserQuestion\b/g, 'conversational prompting');
   // Replace subagent_type from Claude to Augment format
   converted = converted.replace(/subagent_type="general-purpose"/g, 'subagent_type="generalPurpose"');
-  converted = converted.replace(/\$ARGUMENTS\b/g, '{{GSD_ARGS}}');
+  converted = converted.replace(/\$ARGUMENTS\b/g, '{{MSD_ARGS}}');
   // Replace project-level Claude conventions with Augment equivalents
   converted = converted.replace(/`\.\/CLAUDE\.md`/g, '`.augment/rules/`');
   converted = converted.replace(/\.\/CLAUDE\.md/g, '.augment/rules/');
@@ -1490,8 +1490,8 @@ function getAugmentSkillAdapterHeader(skillName) {
   return `<augment_skill_adapter>
 ## A. Skill Invocation
 - This skill is invoked when the user mentions \`${skillName}\` or describes a task matching this skill.
-- Treat all user text after the skill mention as \`{{GSD_ARGS}}\`.
-- If no arguments are present, treat \`{{GSD_ARGS}}\` as empty.
+- Treat all user text after the skill mention as \`{{MSD_ARGS}}\`.
+- If no arguments are present, treat \`{{MSD_ARGS}}\` as empty.
 
 ## B. User Prompting
 When the workflow needs user input, prompt the user conversationally:
@@ -1500,7 +1500,7 @@ When the workflow needs user input, prompt the user conversationally:
 - For multi-select, ask for comma-separated numbers
 
 ## C. Tool Usage
-Use these Augment tools when executing GSD workflows:
+Use these Augment tools when executing MSD workflows:
 - \`launch-process\` for running commands (terminal operations)
 - \`str-replace-editor\` for editing existing files
 - \`view\` for reading files and listing directories
@@ -1519,7 +1519,7 @@ When the workflow needs to spawn a subagent:
 function convertClaudeCommandToAugmentSkill(content, skillName) {
   const converted = convertClaudeToAugmentMarkdown(content);
   const { frontmatter, body } = extractFrontmatterAndBody(converted);
-  let description = `Run GSD workflow ${skillName}.`;
+  let description = `Run MSD workflow ${skillName}.`;
   if (frontmatter) {
     const maybeDescription = extractFrontmatterField(frontmatter, 'description');
     if (maybeDescription) {
@@ -1534,8 +1534,8 @@ function convertClaudeCommandToAugmentSkill(content, skillName) {
 }
 
 function convertSlashCommandsToTraeSkillMentions(content) {
-  return content.replace(/\/gsd:([a-z0-9-]+)/g, (_, commandName) => {
-    return `/gsd-${commandName}`;
+  return content.replace(/\/msd:([a-z0-9-]+)/g, (_, commandName) => {
+    return `/msd-${commandName}`;
   });
 }
 
@@ -1545,7 +1545,7 @@ function convertClaudeToTraeMarkdown(content) {
   converted = converted.replace(/\bEdit\(/g, 'StrReplace(');
   // Replace general-purpose subagent type with Trae's equivalent "general_purpose_task"
   converted = converted.replace(/subagent_type="general-purpose"/g, 'subagent_type="general_purpose_task"');
-  converted = converted.replace(/\$ARGUMENTS\b/g, '{{GSD_ARGS}}');
+  converted = converted.replace(/\$ARGUMENTS\b/g, '{{MSD_ARGS}}');
   // #2658: full-path forms (with a leading dot-claude-slash prefix) MUST be
   // replaced before the bare Claude-instruction-file pattern and before the
   // generic dot-claude-slash rewrite below — otherwise the bare pattern
@@ -1620,7 +1620,7 @@ function convertClaudeToTraeMarkdown(content) {
 function convertClaudeCommandToTraeSkill(content, skillName) {
   const converted = convertClaudeToTraeMarkdown(content);
   const { frontmatter, body } = extractFrontmatterAndBody(converted);
-  let description = `Run GSD workflow ${skillName}.`;
+  let description = `Run MSD workflow ${skillName}.`;
   if (frontmatter) {
     const maybeDescription = extractFrontmatterField(frontmatter, 'description');
     if (maybeDescription) {
@@ -1632,10 +1632,10 @@ function convertClaudeCommandToTraeSkill(content, skillName) {
   // #2876: quote so YAML flow indicators (`[BETA] …`) don't break Trae's
   // frontmatter parser.
   let fm = `---\nname: ${yamlIdentifier(skillName)}\ndescription: ${yamlQuote(shortDescription)}\n`;
-  // #2094: emit `stage:` so Trae's SOLO agent can auto-invoke GSD skills at
+  // #2094: emit `stage:` so Trae's SOLO agent can auto-invoke MSD skills at
   // the corresponding stage (docs.trae.ai/ide/agent). The field name/schema
   // is not formally documented (thin SPA docs) — descriptor-driven, single
-  // fixed GSD-side value (runtime.hostBehaviors.soloStageMetadata), inferred/
+  // fixed MSD-side value (runtime.hostBehaviors.soloStageMetadata), inferred/
   // best-effort.
   const soloStage = _hostBehaviors('trae').soloStageMetadata as string | undefined;
   if (soloStage) fm += `stage: ${soloStage}\n`;
@@ -1644,8 +1644,8 @@ function convertClaudeCommandToTraeSkill(content, skillName) {
 }
 
 function convertSlashCommandsToCodebuddySkillMentions(content) {
-  return content.replace(/\/gsd:([a-z0-9-]+)/g, (_, commandName) => {
-    return `/gsd-${commandName}`;
+  return content.replace(/\/msd:([a-z0-9-]+)/g, (_, commandName) => {
+    return `/msd-${commandName}`;
   });
 }
 
@@ -1653,7 +1653,7 @@ function convertClaudeToCodebuddyMarkdown(content) {
   let converted = convertSlashCommandsToCodebuddySkillMentions(filterRuntimeNotesForTarget(content, 'codebuddy'));
   // CodeBuddy uses the same tool names as Claude Code (Bash, Edit, Read, Write, etc.)
   // No tool name conversion needed
-  converted = converted.replace(/\$ARGUMENTS\b/g, '{{GSD_ARGS}}');
+  converted = converted.replace(/\$ARGUMENTS\b/g, '{{MSD_ARGS}}');
   converted = converted.replace(/`\.\/CLAUDE\.md`/g, '`CODEBUDDY.md`');
   converted = converted.replace(/\.\/CLAUDE\.md/g, 'CODEBUDDY.md');
   converted = converted.replace(/`CLAUDE\.md`/g, '`CODEBUDDY.md`');
@@ -1671,7 +1671,7 @@ function convertClaudeToCodebuddyMarkdown(content) {
 function convertClaudeCommandToCodebuddySkill(content, skillName) {
   const converted = convertClaudeToCodebuddyMarkdown(content);
   const { frontmatter, body } = extractFrontmatterAndBody(converted);
-  let description = `Run GSD workflow ${skillName}.`;
+  let description = `Run MSD workflow ${skillName}.`;
   if (frontmatter) {
     const maybeDescription = extractFrontmatterField(frontmatter, 'description');
     if (maybeDescription) {
@@ -1686,7 +1686,7 @@ function convertClaudeCommandToCodebuddySkill(content, skillName) {
   // #789: mark user-invocable:false so the skill is NOT shown in CodeBuddy's
   // '/' menu (it defaults to true). The commands/ surface (#789) is the sole
   // '/' entry point; skills remain model-invocable background knowledge,
-  // avoiding a duplicated /gsd-* entry per workflow.
+  // avoiding a duplicated /msd-* entry per workflow.
   return `---\nname: ${yamlIdentifier(skillName)}\ndescription: ${yamlQuote(shortDescription)}\nuser-invocable: false\n---\n${body}`;
 }
 
@@ -1695,19 +1695,19 @@ function convertClaudeCommandToCodebuddySkill(content, skillName) {
  *
  * CodeBuddy reads user-level slash commands from ~/.codebuddy/commands/<name>.md
  * (https://www.codebuddy.ai/docs/cli/slash-commands). The filename determines the
- * command name (gsd-help.md → /gsd-help), so the Claude-specific `name: gsd:<x>`
+ * command name (msd-help.md → /msd-help), so the Claude-specific `name: msd:<x>`
  * frontmatter field is dropped. CodeBuddy command frontmatter supports
  * `description` and `argument-hint`; both are preserved when present. The body is
  * brand/path-converted via convertClaudeToCodebuddyMarkdown.
  *
  * @param {string} content      raw Claude command markdown
- * @param {string} commandName  installed command name (e.g. 'gsd-help')
+ * @param {string} commandName  installed command name (e.g. 'msd-help')
  * @returns {string}
  */
 function convertClaudeCommandToCodebuddyCommand(content, commandName) {
   const converted = convertClaudeToCodebuddyMarkdown(content);
   const { frontmatter, body } = extractFrontmatterAndBody(converted);
-  let description = `Run GSD workflow ${commandName}.`;
+  let description = `Run MSD workflow ${commandName}.`;
   let argumentHint = '';
   if (frontmatter) {
     const maybeDescription = extractFrontmatterField(frontmatter, 'description');
@@ -1764,15 +1764,15 @@ function convertClaudeCommandToClineSkill(content, skillName, _runtime = null, c
   const { frontmatter, body } = extractFrontmatterAndBody(content);
   if (!frontmatter) return content;
 
-  // Hyphen-normalise /gsd:<cmd> → gsd-<cmd> references in the body, then
+  // Hyphen-normalise /msd:<cmd> → msd-<cmd> references in the body, then
   // apply Cline-specific markdown rewrites (.claude/→.cline/, etc.).
-  const names = cmdNames || readGsdCommandNames();
+  const names = cmdNames || readMsdCommandNames();
   const normalizedBody = transformContentToHyphen(body, names);
   const clineBody = convertClaudeToCliineMarkdown(normalizedBody);
 
   // Extract description; fall back to a generic string if absent.
   let description = extractFrontmatterField(frontmatter, 'description');
-  if (!description) description = `Run GSD workflow ${skillName}.`;
+  if (!description) description = `Run MSD workflow ${skillName}.`;
   description = toSingleLine(description);
   // #4324: same reason as the Claude skill converter above.
   description = transformContentToHyphen(description, names);
@@ -1792,40 +1792,40 @@ function convertClaudeCommandToClineSkill(content, skillName, _runtime = null, c
 // ── End Cline converters ─────────────────────────────────────────────────────
 
 function convertSlashCommandsToCodexSkillMentions(content) {
-  // Colon-style /gsd: never appears as a filesystem path segment, so no boundary guard is needed (unlike the hyphen-style below).
-  let converted = content.replace(/\/gsd:([a-z0-9-]+)/gi, (_, commandName) => {
-    return `$gsd-${String(commandName).toLowerCase()}`;
+  // Colon-style /msd: never appears as a filesystem path segment, so no boundary guard is needed (unlike the hyphen-style below).
+  let converted = content.replace(/\/msd:([a-z0-9-]+)/gi, (_, commandName) => {
+    return `$msd-${String(commandName).toLowerCase()}`;
   });
   // Convert hyphen-style command references (workflow output) to Codex $ prefix.
-  // A real /gsd-<cmd> MENTION is defined positively by two boundaries, so any
+  // A real /msd-<cmd> MENTION is defined positively by two boundaries, so any
   // in-path occurrence is excluded by construction (no denylist of preceding
   // chars to maintain — see #712, supersedes the #637/#704 lookbehind treadmill):
   //   1. Left boundary: opens at start-of-string, whitespace, or an inline-prose
-  //      delimiter (backtick/quote/paren/bracket) — e.g. `/gsd-execute-phase`.
+  //      delimiter (backtick/quote/paren/bracket) — e.g. `/msd-execute-phase`.
   //   2. Right boundary: the command token is NOT followed by a path separator
-  //      `/` (a path continues: `/gsd-core/bin/...`; a command does not). The
+  //      `/` (a path continues: `/msd-core/bin/...`; a command does not). The
   //      `(?![a-z0-9/-])` also blocks regex backtracking to a shorter command.
-  // This converts backtick-wrapped MENTIONS (`/gsd-foo`) while leaving backtick-
-  // wrapped PATHS (`/gsd-core/workflows/update.md`) untouched (#712).
-  converted = converted.replace(/(?<=^|[\s`"'([])\/gsd-([a-z0-9-]+)(?![a-z0-9/-])/gi, (_, commandName) => {
-    return `$gsd-${String(commandName).toLowerCase()}`;
+  // This converts backtick-wrapped MENTIONS (`/msd-foo`) while leaving backtick-
+  // wrapped PATHS (`/msd-core/workflows/update.md`) untouched (#712).
+  converted = converted.replace(/(?<=^|[\s`"'([])\/msd-([a-z0-9-]+)(?![a-z0-9/-])/gi, (_, commandName) => {
+    return `$msd-${String(commandName).toLowerCase()}`;
   });
   return converted;
 }
 
-const CODEX_GSD_TOOLS_INVOCATION = 'node "$HOME/.codex/gsd-core/bin/gsd-tools.cjs"';
+const CODEX_MSD_TOOLS_INVOCATION = 'node "$HOME/.codex/msd-core/bin/msd-tools.cjs"';
 
-function rewriteBareGsdToolsCommandsForCodex(content) {
+function rewriteBareMsdToolsCommandsForCodex(content) {
   return content
-    .replace(/(^[ \t]*)gsd-tools(?=\s)/gm, `$1${CODEX_GSD_TOOLS_INVOCATION}`)
-    .replace(/(\$\(\s*)gsd-tools(?=\s)/g, `$1${CODEX_GSD_TOOLS_INVOCATION}`)
-    .replace(/(`\s*)gsd-tools(?=\s)/g, `$1${CODEX_GSD_TOOLS_INVOCATION}`)
-    .replace(/((?:&&|\|\||[;|])\s*)gsd-tools(?=\s)/g, `$1${CODEX_GSD_TOOLS_INVOCATION}`);
+    .replace(/(^[ \t]*)msd-tools(?=\s)/gm, `$1${CODEX_MSD_TOOLS_INVOCATION}`)
+    .replace(/(\$\(\s*)msd-tools(?=\s)/g, `$1${CODEX_MSD_TOOLS_INVOCATION}`)
+    .replace(/(`\s*)msd-tools(?=\s)/g, `$1${CODEX_MSD_TOOLS_INVOCATION}`)
+    .replace(/((?:&&|\|\||[;|])\s*)msd-tools(?=\s)/g, `$1${CODEX_MSD_TOOLS_INVOCATION}`);
 }
 
 function convertClaudeToCodexMarkdown(content) {
   let converted = convertSlashCommandsToCodexSkillMentions(filterRuntimeNotesForTarget(content, 'codex'));
-  converted = converted.replace(/\$ARGUMENTS\b/g, '{{GSD_ARGS}}');
+  converted = converted.replace(/\$ARGUMENTS\b/g, '{{MSD_ARGS}}');
   // Remove /clear references — Codex has no equivalent command
   // Handle backtick-wrapped: `\/clear` then: → (removed)
   converted = converted.replace(/`\/clear`\s*,?\s*then:?\s*\n?/gi, '');
@@ -1849,9 +1849,9 @@ function convertClaudeToCodexMarkdown(content) {
   // file; leaving the Claude-specific name is misleading in agent prompts.
   converted = converted.replace(/\.claudeignore\b/g, '.codexignore');
   // Codex installs the tools shim under ~/.codex but does not guarantee a
-  // bare `gsd-tools` binary on PATH. Keep resolver probes such as
-  // `command -v gsd-tools` intact; rewrite only command invocations.
-  converted = rewriteBareGsdToolsCommandsForCodex(converted);
+  // bare `msd-tools` binary on PATH. Keep resolver probes such as
+  // `command -v msd-tools` intact; rewrite only command invocations.
+  converted = rewriteBareMsdToolsCommandsForCodex(converted);
   // Runtime-neutral agent name replacement (#766)
   converted = neutralizeAgentReferences(converted, 'AGENTS.md');
   return converted;
@@ -1862,11 +1862,11 @@ function getCodexSkillAdapterHeader(skillName) {
   return `<codex_skill_adapter>
 ## A. Skill Invocation
 - This skill is invoked by mentioning \`${invocation}\`.
-- Treat all user text after \`${invocation}\` as \`{{GSD_ARGS}}\`.
-- If no arguments are present, treat \`{{GSD_ARGS}}\` as empty.
+- Treat all user text after \`${invocation}\` as \`{{MSD_ARGS}}\`.
+- If no arguments are present, treat \`{{MSD_ARGS}}\` as empty.
 
 ## B. AskUserQuestion → request_user_input Mapping
-GSD workflows use \`AskUserQuestion\` (Claude Code syntax). Translate to Codex \`request_user_input\`:
+MSD workflows use \`AskUserQuestion\` (Claude Code syntax). Translate to Codex \`request_user_input\`:
 
 Parameter mapping:
 - \`header\` → \`header\`
@@ -1881,7 +1881,7 @@ Multi-select workaround:
 - Codex has no \`multiSelect\`. Use sequential single-selects, or present a numbered freeform list asking the user to enter comma-separated numbers.
 
 Execute mode fallback:
-- When \`request_user_input\` is rejected or unavailable, activate TEXT_MODE: append \`--text\` to \`{{GSD_ARGS}}\` so the workflow's built-in text-mode branching takes over. Present every \`AskUserQuestion\` call as a plain-text numbered list, then stop and wait for the user's reply. Do NOT pick a default and continue (#3018 / #3808).
+- When \`request_user_input\` is rejected or unavailable, activate TEXT_MODE: append \`--text\` to \`{{MSD_ARGS}}\` so the workflow's built-in text-mode branching takes over. Present every \`AskUserQuestion\` call as a plain-text numbered list, then stop and wait for the user's reply. Do NOT pick a default and continue (#3018 / #3808).
 - You may only proceed without a user answer when one of these is true:
   (a) the invocation included an explicit non-interactive flag (\`--auto\` or \`--all\`),
   (b) the user has explicitly approved a specific default for this question, or
@@ -1889,7 +1889,7 @@ Execute mode fallback:
 - Do NOT write workflow artifacts (CONTEXT.md, DISCUSSION-LOG.md, PLAN.md, checkpoint files) until the user has answered the plain-text questions or one of (a)-(c) above applies. Surfacing the questions and waiting is the correct response — silently defaulting and writing artifacts is the #3018 failure mode.
 
 ## C. Task() → spawn_agent Mapping
-GSD workflows use \`Task(...)\` (Claude Code syntax). Translate to Codex collaboration tools:
+MSD workflows use \`Task(...)\` (Claude Code syntax). Translate to Codex collaboration tools:
 
 **Schema detection (required first step):** Before spawning, inspect the \`spawn_agent\`
 tool's visible parameter schema (via \`tool_search\` or the tool list). Use the presence
@@ -1898,8 +1898,8 @@ Detect optional fields independently: \`model\`, \`reasoning_effort\`, \`task_na
 \`fork_turns\`, and \`fork_context\` may be added or removed without \`agent_type\` changing.
 Never infer one field from a schema/version label or from the presence of another field.
 
-- **agent_type-capable schema:** \`spawn_agent\` advertises \`agent_type\` — typed GSD agent dispatch is available.
-- **Generic schema:** \`spawn_agent\` does not advertise \`agent_type\` — typed GSD agent dispatch is unavailable in this session, even if other optional fields are present.
+- **agent_type-capable schema:** \`spawn_agent\` advertises \`agent_type\` — typed MSD agent dispatch is available.
+- **Generic schema:** \`spawn_agent\` does not advertise \`agent_type\` — typed MSD agent dispatch is unavailable in this session, even if other optional fields are present.
 
 Typed mapping (agent_type-capable schema only):
 - \`Task(subagent_type="X", prompt="Y")\` → \`spawn_agent(agent_type="X", message="Y")\`
@@ -1913,18 +1913,18 @@ Typed mapping (agent_type-capable schema only):
   but ordinary profile-resolved models are not, so a TOML file is not a reason to discard
   an available inline value.
 - Before each typed spawn, obtain the paired effort for its role with
-  \`gsd_run query resolve-model <subagent_type> --pick effort\` when the workflow has not
+  \`msd_run query resolve-model <subagent_type> --pick effort\` when the workflow has not
   already exposed it. The resolver's unified \`effort\` field maps to the Codex spawn argument
   \`reasoning_effort\`; do not look for a resolver field named \`reasoning_effort\`.
   Pass it when the visible \`spawn_agent\` schema advertises \`reasoning_effort\`. Omit the
   field when it is not advertised, or when the value is missing, empty, \`"inherit"\`, or
   unsupported; do not invent one-off effort literals in workflow prose.
-- \`fork_context: false\` by default — GSD agents load their own context via \`<required_reading>\` blocks
+- \`fork_context: false\` by default — MSD agents load their own context via \`<required_reading>\` blocks
 - \`task_name\` — when advertised, provide a descriptive name for each spawned task
 - \`fork_turns\` — when advertised, controls turn-forking depth; coexists with \`fork_context\` (not a replacement)
 - \`Task(isolation="worktree")\` / \`Agent(isolation="worktree")\` → no direct \`spawn_agent\` mapping,
   but Codex declares \`dispatch.isolation: orchestrator-worktree\` (#2584). Codex
-  \`spawn_agent\` still does not create or bind a git worktree; instead GSD itself
+  \`spawn_agent\` still does not create or bind a git worktree; instead MSD itself
   creates the worktree and process-spawns the executor into it with
   \`codex exec --cd <dir>\`, performing every git operation on the executor's behalf
   (its \`workspace-write\` sandbox makes \`.git\` read-only). Workflows must therefore
@@ -1932,10 +1932,10 @@ Typed mapping (agent_type-capable schema only):
   isolation adapter, which still fails closed for hosts declaring \`none\` (#3360).
 
 Generic-agent workaround (multi_agent_v1 schema — NO agent_type field):
-When only the generic \`multi_agent_v1\` schema is available, typed GSD agent dispatch
-(\`gsd-planner\`, \`gsd-executor\`, etc.) is NOT possible. This is a known Codex limitation
-(openai/codex#15250). **This workaround is NOT equivalent to typed gsd-planner/gsd-executor
-execution** — GSD agents carry project-aware prompts, audit logging, and workflow context
+When only the generic \`multi_agent_v1\` schema is available, typed MSD agent dispatch
+(\`msd-planner\`, \`msd-executor\`, etc.) is NOT possible. This is a known Codex limitation
+(openai/codex#15250). **This workaround is NOT equivalent to typed msd-planner/msd-executor
+execution** — MSD agents carry project-aware prompts, audit logging, and workflow context
 that a generic subagent lacks. Use the following fallback:
 1. Resolve your active Codex config root — the directory that contains your \`config.toml\`.
    This directory is determined in priority order: \`$CODEX_HOME\` (if set), the path given
@@ -1971,7 +1971,7 @@ Result parsing:
 function convertClaudeCommandToCodexSkill(content, skillName) {
   const converted = convertClaudeToCodexMarkdown(content);
   const { frontmatter, body } = extractFrontmatterAndBody(converted);
-  let description = `Run GSD workflow ${skillName}.`;
+  let description = `Run MSD workflow ${skillName}.`;
   if (frontmatter) {
     const maybeDescription = extractFrontmatterField(frontmatter, 'description');
     if (maybeDescription) {
@@ -2003,7 +2003,7 @@ function neutralizeAgentReferences(content, instructionFile) {
  * Render one frontmatter `key: value` line whose value came from user config.
  *
  * #3706: both `model:` and `variant:` interpolate a value read from
- * `.planning/config.json` / `~/.gsd/defaults.json`. Raw interpolation lets a value
+ * `.planning/config.json` / `~/.msd/defaults.json`. Raw interpolation lets a value
  * containing a newline inject additional TOP-LEVEL frontmatter keys into the
  * generated agent file — proven by execution during the #3705 security review
  * (`"sonnet\ntools: [\"*\"]\npermission: bypass"` produced two extra keys).
@@ -2045,8 +2045,8 @@ function convertClaudeToOpencodeFrontmatter(content, { isAgent = false, modelOve
   convertedContent = convertedContent.replace(/\bAskUserQuestion\b/g, 'question');
   convertedContent = convertedContent.replace(/\bSlashCommand\b/g, 'skill');
   convertedContent = convertedContent.replace(/\bTodoWrite\b/g, 'todowrite');
-  // Replace /gsd-command colon variant with /gsd-command for opencode (flat command structure)
-  convertedContent = convertedContent.replace(/\/gsd:/g, '/gsd-');
+  // Replace /msd-command colon variant with /msd-command for opencode (flat command structure)
+  convertedContent = convertedContent.replace(/\/msd:/g, '/msd-');
   // Replace ~/.claude and $HOME/.claude with OpenCode's config location
   convertedContent = convertedContent.replace(/~\/\.claude\b/g, '~/.config/opencode');
   convertedContent = convertedContent.replace(/\$HOME\/\.claude\b/g, '$HOME/.config/opencode');
@@ -2174,7 +2174,7 @@ function convertClaudeToOpencodeFrontmatter(content, { isAgent = false, modelOve
   // use its default model for subagents. See #1156.
   if (isAgent) {
     newLines.push('mode: subagent');
-    // Embed model override from ~/.gsd/defaults.json so model_overrides is
+    // Embed model override from ~/.msd/defaults.json so model_overrides is
     // respected on OpenCode (which uses static agent frontmatter, not inline
     // Task() model parameters). See #2256.
     if (modelOverride) {
@@ -2223,8 +2223,8 @@ function convertClaudeToKiloFrontmatter(content, { isAgent = false, modelOverrid
   convertedContent = convertedContent.replace(/\bAskUserQuestion\b/g, 'question');
   convertedContent = convertedContent.replace(/\bSlashCommand\b/g, 'skill');
   convertedContent = convertedContent.replace(/\bTodoWrite\b/g, 'todowrite');
-  // Replace /gsd-command colon variant with /gsd-command for Kilo (flat command structure)
-  convertedContent = convertedContent.replace(/\/gsd:/g, '/gsd-');
+  // Replace /msd-command colon variant with /msd-command for Kilo (flat command structure)
+  convertedContent = convertedContent.replace(/\/msd:/g, '/msd-');
   // Replace ~/.claude and $HOME/.claude with Kilo's config location
   convertedContent = convertedContent.replace(/~\/\.claude\b/g, '~/.config/kilo');
   convertedContent = convertedContent.replace(/\$HOME\/\.claude\b/g, '$HOME/.config/kilo');
@@ -2381,7 +2381,7 @@ function convertClaudeToKiloFrontmatter(content, { isAgent = false, modelOverrid
   // For agents: add required Kilo agent fields
   if (isAgent) {
     newLines.push('mode: subagent');
-    // Embed model override from ~/.gsd/defaults.json so model_overrides is
+    // Embed model override from ~/.msd/defaults.json so model_overrides is
     // respected on Kilo (which uses static agent frontmatter, not inline
     // Task() model parameters) — mirrors convertClaudeToOpencodeFrontmatter's
     // model emission exactly (#2093 UPGRADE 2 / ADR-1239; Kilo is an OpenCode
@@ -2645,7 +2645,7 @@ function convertClaudeAgentToTraeAgent(content) {
 
 /**
  * Convert a Claude agent (.md) to a native Qwen Code subagent file
- * (`.qwen/agents/gsd-*.md` / `<qwenhome>/agents/gsd-*.md`, ADR-1239 / #2092
+ * (`.qwen/agents/msd-*.md` / `<qwenhome>/agents/msd-*.md`, ADR-1239 / #2092
  * Phase B Upgrade 1). Qwen Code is a Claude-dialect host: its docs' "Claude
  * Code Compatibility Fields" section confirms CC agent files parse under
  * `.qwen/agents/` (https://qwenlm.github.io/qwen-code-docs/en/users/features/sub-agents),
@@ -2662,7 +2662,7 @@ function convertClaudeAgentToTraeAgent(content) {
  * `parseFrontmatterTools` (already relied on by the Kimi agent path), which
  * tolerates BOTH source formats Claude's own agents/*.md files use — the
  * single-line comma list (most agents) and the YAML block list (e.g.
- * agents/gsd-nyquist-auditor.md, agents/gsd-security-auditor.md) — so no tools
+ * agents/msd-nyquist-auditor.md, agents/msd-security-auditor.md) — so no tools
  * are lost regardless of which the source agent uses.
  *
  * `color` IS preserved: Qwen's docs list `color` under "Claude Code
@@ -2731,7 +2731,7 @@ function convertClaudeAgentToQwenAgent(content) {
  *
  * Line-surgical by design: ONLY `tools:` lines inside the frontmatter are
  * touched, so every other byte (description, color, commented-out blocks, the
- * body) survives identically. Handles both shapes GSD emits — the inline comma
+ * body) survives identically. Handles both shapes MSD emits — the inline comma
  * list (`tools: A, B, C`) and the YAML block list (`tools:` + `- A` items).
  * An agent whose filtered grant list becomes empty (every grant was `mcp__*`)
  * drops the `tools:` key entirely: an absent key inherits the full toolkit,
@@ -2921,7 +2921,7 @@ purpose: ${toSingleLine(description)}
  * (https://opencode.ai/docs/skills, https://kilo.ai/docs/customize/skills).
  *
  * The skill body reuses the runtime's command-frontmatter converter for tool,
- * path, and `/gsd:`→`/gsd-` body rewrites, then rebuilds a minimal skill
+ * path, and `/msd:`→`/msd-` body rewrites, then rebuilds a minimal skill
  * frontmatter: only `name` (lowercase-hyphen, must match the containing
  * directory) and `description` (1–1024 chars) are emitted, per the OpenCode
  * skill spec. The command's `tools:`/`permission:` block is intentionally
@@ -2929,14 +2929,14 @@ purpose: ${toSingleLine(description)}
  * inherit the calling agent's permissions.
  *
  * @param {string} content - Claude command markdown (with YAML frontmatter)
- * @param {string} skillName - Skill directory name (e.g. gsd-help)
+ * @param {string} skillName - Skill directory name (e.g. msd-help)
  * @param {(content: string) => string} frontmatterConverter - runtime command converter
  * @returns {string} SKILL.md content
  */
 function convertClaudeCommandToOpencodeFamilySkill(content, skillName, frontmatterConverter) {
   const converted = frontmatterConverter(content);
   const { frontmatter, body } = extractFrontmatterAndBody(converted);
-  let description = `Run GSD workflow ${skillName}.`;
+  let description = `Run MSD workflow ${skillName}.`;
   if (frontmatter) {
     const maybeDescription = extractFrontmatterField(frontmatter, 'description');
     if (maybeDescription) {
@@ -2987,7 +2987,7 @@ function convertClaudeCommandToKiloSkill(content, skillName) {
 /**
  * #4377: is the project-relative include style opted in?
  *
- * Dual-sourced exactly like `--portable-hooks`/`GSD_PORTABLE_HOOKS`:
+ * Dual-sourced exactly like `--portable-hooks`/`MSD_PORTABLE_HOOKS`:
  * `bin/install.js` sets the variable when the flag is passed, so the flag and
  * the environment cannot disagree, and every seam that computes a path prefix
  * (the installer copy path, the install engine, the two rewrite entry points,
@@ -3002,7 +3002,7 @@ function convertClaudeCommandToKiloSkill(content, skillName) {
  * @returns Whether local installs should emit project-relative includes.
  */
 function relativeIncludesEnabled(env = process.env): boolean {
-  return env.GSD_RELATIVE_INCLUDES === '1';
+  return env.MSD_RELATIVE_INCLUDES === '1';
 }
 
 /**
@@ -3107,7 +3107,7 @@ function projectRelativePrefix(localDirName): string {
 }
 
 /**
- * Canonical list of every non-Claude runtime that gsd-core emits artifacts for.
+ * Canonical list of every non-Claude runtime that msd-core emits artifacts for.
  * DERIVED from the capability registry (ADR-1239 Phase B, #1679) — the registry's
  * `runtimes` map is the single source of truth for runtime identity, so the
  * non-Claude set is its key set minus 'claude'. This replaces a hand-maintained
@@ -3120,8 +3120,8 @@ const NON_CLAUDE_RUNTIMES: string[] = Object.keys(capabilityRegistry.runtimes)
 
 /**
  * #2652: The isolation a runtime can actually negotiate at dispatch time,
- * resolved from the registry exactly as `gsd_run query dispatch-isolation`
- * resolves it at runtime (`routeDispatchIsolation`, gsd-core/bin/gsd-tools.cjs):
+ * resolved from the registry exactly as `msd_run query dispatch-isolation`
+ * resolves it at runtime (`routeDispatchIsolation`, msd-core/bin/msd-tools.cjs):
  * the declared value must be in the closed vocabulary, a `harness-worktree`
  * host must also declare the flag the scheduler passes, and an
  * `orchestrator-worktree` host must carry a descriptor that resolves. Anything
@@ -3149,7 +3149,7 @@ function _negotiatedDispatchIsolation(runtime: string): string {
     if (declared === 'orchestrator-worktree') {
       return hostIntegration.resolveOrchestratorExec(
         runtimeEntry?.runtime?.orchestratorExec,
-        '/gsd-orchestrator-worktree-probe',
+        '/msd-orchestrator-worktree-probe',
       ).ok
         ? 'orchestrator-worktree'
         : 'none';
@@ -3167,7 +3167,7 @@ function _negotiatedDispatchIsolation(runtime: string): string {
  * blocks. (Generalizes the Codex-only #1515 fix.)
  *
  * #1521 also stamped `workflow.use_worktrees` to default false for every
- * non-Claude runtime, because GSD's worktree isolation was Claude Code's
+ * non-Claude runtime, because MSD's worktree isolation was Claude Code's
  * `isolation="worktree"` spawn parameter and no other runtime honored it.
  * #2584 removed that premise: isolation is now a negotiated capability
  * (`dispatch.isolation`), and Cursor declares `harness-worktree` while Codex,
@@ -3203,12 +3203,12 @@ function _stampNonClaudeRuntimeDefaults(content: string, runtime: string): strin
  * `$HOME/.claude/` -> pathPrefix substitution every Claude emit path
  * applies: that blanket substitution MUST keep emitting `$HOME` for global
  * installs — shell commands embedded in workflow/command bodies (e.g.
- * `node "$HOME/.claude/gsd-core/bin/gsd-tools.cjs"`) need it, since `~` does
+ * `node "$HOME/.claude/msd-core/bin/msd-tools.cjs"`) need it, since `~` does
  * not expand inside double-quoted shell strings (#1284). But Claude Code's
  * own `@`-import resolver does the opposite: it documents `~` expansion and
  * does NOT expand `$HOME`. That is not merely undocumented — a controlled
  * `/context` measurement showed an `@$HOME/…` import loading nothing (see
- * .gsd/bug/fix-3544-home-expansion-spec-tree/10-diagnosis.md's ADDENDUM). No
+ * .msd/bug/fix-3544-home-expansion-spec-tree/10-diagnosis.md's ADDENDUM). No
  * automated test can verify *resolution* inside a live Claude Code session
  * (nothing in CI can spawn one and read `/context`); every test here — unit
  * and spawned-installer alike — verifies only the emitted STRING takes the
@@ -3219,8 +3219,8 @@ function _stampNonClaudeRuntimeDefaults(content: string, runtime: string): strin
  * #3133 first applied this restore inline in `_applyRuntimeRewrites`'s
  * `case 'claude'` below (the skill/command staging pipeline). #3544 found
  * the identical defect in bin/install.js's `copyWithPathReplacement` — the
- * `gsd-core/` spec-tree emit path, which never had the restore step, so
- * every `@~/.claude/gsd-core/…` include in a global install's workflows/
+ * `msd-core/` spec-tree emit path, which never had the restore step, so
+ * every `@~/.claude/msd-core/…` include in a global install's workflows/
  * references tree silently resolved to nothing (54 includes across 22 files
  * on a live install, per the diagnosis). Both call sites now share this one
  * implementation instead of drifting independently (DEFECT.GENERATIVE-FIX).
@@ -3307,8 +3307,8 @@ function isRelativePathPrefix(pathPrefix): boolean {
 /**
  * #4377: shield `${VAR:-default}` shell defaults from a RELATIVE path prefix.
  *
- * The runtime launcher snippet probes for gsd-tools through a chain of shell
- * defaults -- `${CLAUDE_CONFIG_DIR:-$HOME/.claude}/gsd-core/bin/...`, one per
+ * The runtime launcher snippet probes for msd-tools through a chain of shell
+ * defaults -- `${CLAUDE_CONFIG_DIR:-$HOME/.claude}/msd-core/bin/...`, one per
  * runtime. Those are shell word expansions, not markdown `@` includes, and
  * they are the one place where substituting a project-relative prefix makes
  * things WORSE rather than better: `$HOME/.claude` resolves the same from
@@ -3322,7 +3322,7 @@ function isRelativePathPrefix(pathPrefix): boolean {
  * first, so it finds the current worktree's copy long before it reaches these
  * defaults.
  *
- * The mask token is `@@GSD4377:<n>@@`. It has to survive every substitution in
+ * The mask token is `@@MSD4377:<n>@@`. It has to survive every substitution in
  * the rewrite body untouched, so it deliberately contains no `.claude`, no
  * `~`, no `$HOME` and no path separator -- there is nothing in it for those
  * regexes to match. A collision would need that literal to already exist in
@@ -3372,12 +3372,12 @@ function withShellDefaultsPreserved(content, rewrite) {
 
     masked += content.slice(copiedThrough, start);
     preserved.push(content.slice(start, end));
-    masked += `@@GSD4377:${preserved.length - 1}@@`;
+    masked += `@@MSD4377:${preserved.length - 1}@@`;
     copiedThrough = end;
     searchFrom = end;
   }
   masked += content.slice(copiedThrough);
-  return rewrite(masked).replace(/@@GSD4377:(\d+)@@/g, (_m, i) => preserved[Number(i)]);
+  return rewrite(masked).replace(/@@MSD4377:(\d+)@@/g, (_m, i) => preserved[Number(i)]);
 }
 
 function _applyRuntimeRewrites(content, runtime, pathPrefix, isGlobal = false, attribution = undefined) {
@@ -3597,7 +3597,7 @@ function _applyRuntimeRewritesInner(content, runtime, pathPrefix, isGlobal = fal
       // `converter: null` — this pass is their only chance to receive
       // runtime-correct paths. Same shape as `claude`, including the tilde
       // restore: the tilde form is what ZCode expands and what its docs use.
-      // `${_GSD_RUNTIME_ROOT}/.claude/…` matches none of these regexes and
+      // `${_MSD_RUNTIME_ROOT}/.claude/…` matches none of these regexes and
       // survives as the project-local fallback, exactly as on every sibling.
       content = content.replace(/~\/\.claude\//g, pathPrefix);
       content = content.replace(/\$HOME\/\.claude\//g, pathPrefix);
@@ -3666,7 +3666,7 @@ function applyRuntimeContentRewritesInPlace(stagedDir, runtime, pathPrefix, isGl
 function applyRuntimeContentRewritesForCommandsInPlace(stagedDir, runtime, pathPrefix, isGlobal = false, attribution = undefined) {
   if (!installFs().existsSync(stagedDir)) return stagedDir;
 
-  const tempDir = mkInstallTempDir('gsd-cmd-rewrites-');
+  const tempDir = mkInstallTempDir('msd-cmd-rewrites-');
   try {
     for (const entry of installFs().readdirSync(stagedDir, { withFileTypes: true })) {
       if (!entry.isFile() || !entry.name.endsWith('.md')) continue;
@@ -3695,11 +3695,11 @@ function applyRuntimeContentRewritesForCommandsInPlace(stagedDir, runtime, pathP
  * install) and restores ONLY the `@`-prefixed form back to `~`
  * (`@$HOME/.claude/` → `@~/.claude/`). `resolveSpecRootReference`'s
  * replacement text is deliberately imperative prose containing a literal,
- * non-`@`-prefixed `~/.claude/gsd-core/workflows/<stem>.md` — running it
+ * non-`@`-prefixed `~/.claude/msd-core/workflows/<stem>.md` — running it
  * BEFORE the pass above would let that literal tilde text get silently
  * mangled into the undocumented `$HOME/` form the design explicitly rejects.
  * Running it here, after, means it only ever sees the FINAL
- * `@~/.claude/gsd-core/workflows/<stem>.md` include line (which survives the
+ * `@~/.claude/msd-core/workflows/<stem>.md` include line (which survives the
  * pass above intact via its own `@`-guarded restore).
  */
 function applySpecRootReferenceToStagedSkills(stagedDir) {
@@ -3815,7 +3815,7 @@ function rewriteStagedCommandBodies(stagedDir, opts) {
 }
 
 /**
- * Normalize `/gsd:<cmd>` colon refs in the agent body to `/gsd-<cmd>` for
+ * Normalize `/msd:<cmd>` colon refs in the agent body to `/msd-<cmd>` for
  * runtimes that declare `runtime.hostBehaviors.hyphenNameAgentBody` on their
  * descriptor (claude / qwen / hermes use hyphen-`name:` frontmatter;
  * cursor/windsurf/etc self-convert and don't declare the flag). Descriptor-
@@ -3825,7 +3825,7 @@ function rewriteStagedCommandBodies(stagedDir, opts) {
  *
  * @param content   raw agent file content (post-converter)
  * @param runtime   canonical runtime ID
- * @param cmdNames  gsd command names from readGsdCommandNames()
+ * @param cmdNames  msd command names from readMsdCommandNames()
  */
 function normalizeAgentBodyForRuntime(content: string, runtime: string, cmdNames: string[]): string {
   if (_hostBehaviors(runtime).hyphenNameAgentBody !== true) return content;
@@ -3860,7 +3860,7 @@ function normalizeAgentBodyForRuntime(content: string, runtime: string, cmdNames
 function applyAgentPathRewrites(content: string, runtime: string, pathPrefix: string): string {
   if (_hostBehaviors(runtime).noPathRewrite === true) return content;
   // #4377: the agents pipeline is the third emit path that substitutes this
-  // prefix (skills/commands via _applyRuntimeRewrites, the gsd-core spec tree
+  // prefix (skills/commands via _applyRuntimeRewrites, the msd-core spec tree
   // via copyWithPathReplacement, and here). All three carry the same guard:
   // with a project-relative prefix, `${VAR:-default}` shell defaults are
   // masked out so the runtime launcher keeps its absolute fallbacks. A no-op
@@ -3982,18 +3982,18 @@ function injectDisallowedToolsFrontmatter(content: string, disallowedValue: stri
 
 // #767 — Read-only verifier/auditor agents get a Claude-Code disallowedTools deny-list.
 // Group A (pure read-only) deny Write,Edit,MultiEdit. Group B report-writers Write one
-// output file so they deny only Edit,MultiEdit. gsd-nyquist-auditor is intentionally
+// output file so they deny only Edit,MultiEdit. msd-nyquist-auditor is intentionally
 // excluded (it legitimately uses Write AND Edit to create/patch test files). Relocated
 // verbatim from bin/install.js (#2875 Part 2) — single source of truth for both the
 // inline loop (which now requires this export) and the descriptor pipeline.
 const READONLY_AGENT_DISALLOWED_TOOLS: Record<string, string> = {
-  'gsd-plan-checker': 'Write, Edit, MultiEdit',
-  'gsd-integration-checker': 'Write, Edit, MultiEdit',
-  'gsd-ui-checker': 'Write, Edit, MultiEdit',
-  'gsd-verifier': 'Edit, MultiEdit',
-  'gsd-doc-verifier': 'Edit, MultiEdit',
-  'gsd-eval-auditor': 'Edit, MultiEdit',
-  'gsd-ui-auditor': 'Edit, MultiEdit',
+  'msd-plan-checker': 'Write, Edit, MultiEdit',
+  'msd-integration-checker': 'Write, Edit, MultiEdit',
+  'msd-ui-checker': 'Write, Edit, MultiEdit',
+  'msd-verifier': 'Edit, MultiEdit',
+  'msd-doc-verifier': 'Edit, MultiEdit',
+  'msd-eval-auditor': 'Edit, MultiEdit',
+  'msd-ui-auditor': 'Edit, MultiEdit',
 };
 
 /**
@@ -4016,8 +4016,8 @@ const READONLY_AGENT_DISALLOWED_TOOLS: Record<string, string> = {
  *
  * @param content    agent .md content, already converter-transformed
  * @param runtime    canonical runtime ID
- * @param agentName  agent stem (from deriveAgentName), e.g. 'gsd-planner'
- * @param targetDir  install root — resolves .planning/config.json + ~/.gsd/defaults.json
+ * @param agentName  agent stem (from deriveAgentName), e.g. 'msd-planner'
+ * @param targetDir  install root — resolves .planning/config.json + ~/.msd/defaults.json
  */
 function applyAgentFrontmatterExtensions(
   content: string,
@@ -4027,13 +4027,13 @@ function applyAgentFrontmatterExtensions(
   if (!extensions.includes('effort')) return content;
 
   let result = content;
-  const effortCfg = readGsdEffectiveEffortConfig(targetDir ?? null);
+  const effortCfg = readMsdEffectiveEffortConfig(targetDir ?? null);
   const universalEffort = resolveInstallTimeEffort(effortCfg, agentName);
   // #3533 (10d): 'inherit' means the effort: key must NOT exist — Claude Code
   // then follows the session effort. The canonical source agents carry no
   // effort key, so skipping injection is the whole job.
   if (universalEffort !== 'inherit') {
-    const renderedEffort = _getGsdEffortCatalog().renderEffortForRuntime(runtime, universalEffort).value;
+    const renderedEffort = _getMsdEffortCatalog().renderEffortForRuntime(runtime, universalEffort).value;
     // #3007: `value` is `string | null` — a rejected/unrenderable level (e.g.
     // 'ultra', or a catalog with no advertised level at or above the request)
     // renders null. Same posture as the 'inherit' case above: omit the key
@@ -4080,7 +4080,7 @@ export = {
   processAttribution,
   appendAgentTools,
   // #2103: public accessor for hostBehaviors.agentFileExtension, exported so
-  // surface.cts's _syncGsdDir can derive the .agent.md rename from the SAME
+  // surface.cts's _syncMsdDir can derive the .agent.md rename from the SAME
   // descriptor read as install-engine.cts (folds a duplicated hardcoded
   // `runtime === 'copilot'` literal).
   agentFileExtensionFor,
@@ -4138,7 +4138,7 @@ export = {
   convertClaudeToKiloFrontmatter,
   _decodeToolScalar: decodeToolScalar,
   _splitToolScalars: splitToolScalars,
-  readGsdCommandNames,
+  readMsdCommandNames,
   transformContentToHyphen,
   // #1383: version resolver (exported for regression test of the Codex
   // missing-package.json crash + the VERSION-file source of truth).

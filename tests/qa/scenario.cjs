@@ -6,7 +6,7 @@
  * WHY THIS FILE EXISTS
  * ────────────────────
  * A scenario is a small JSON document describing a sequence of loop-host
- * points, artifacts an "agent" would write at each point, and `gsd-tools`
+ * points, artifacts an "agent" would write at each point, and `msd-tools`
  * invocations to run there. `loadScenario` validates the JSON shape so a
  * malformed scenario fails fast and loud (never a silent no-op walk);
  * `runScenario` drives a `LoopWalk` through the steps, evaluating both
@@ -19,7 +19,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { resolveRef } = require('./fixtures/index.cjs');
-const { LOOP_HOST_CONTRACT } = require('../../gsd-core/bin/lib/loop-host-contract.cjs');
+const { LOOP_HOST_CONTRACT } = require('../../msd-core/bin/lib/loop-host-contract.cjs');
 const { MUTATIONS, apply, NOOP } = require('./mutations.cjs');
 const { resolveWithin, isAbsoluteLike, hasTraversalSegment } = require('./paths.cjs');
 
@@ -309,7 +309,7 @@ function evaluateExpectations(expectations, result) {
  *   keep?: boolean,
  * }} opts `keep` (default `false`) preserves the walk's temp project instead
  *   of removing it in `finally` — see `LoopWalk#cleanup`. Also honored via
- *   the `GSD_QA_KEEP=1` environment variable (an `||`, not an override: either
+ *   the `MSD_QA_KEEP=1` environment variable (an `||`, not an override: either
  *   one being truthy keeps the tree), since a CI operator invoking this
  *   through a shell cannot pass a JS option.
  * @returns {{
@@ -328,7 +328,7 @@ function runScenario(scenario, opts) {
   if (typeof runOracles !== 'function') {
     throw new Error('runScenario: opts.runOracles (function) is required');
   }
-  const shouldKeep = keep || process.env.GSD_QA_KEEP === '1';
+  const shouldKeep = keep || process.env.MSD_QA_KEEP === '1';
 
   const walk = LoopWalk.create({ fixture: scenario.fixture });
   /** @type {object[]} */
@@ -405,7 +405,7 @@ function runScenario(scenario, opts) {
         const readOnly = !!step.readOnly;
         const runs = Array.isArray(step.run) ? step.run : [];
         // `step.jsonErrors === false` opts a step into the human-invocation
-        // path (`gsd_run <cmd>` without `--json-errors`); any other value
+        // path (`msd_run <cmd>` without `--json-errors`); any other value
         // (including undefined) keeps `LoopWalk#run`'s own default of true.
         const jsonErrorMode = step.jsonErrors !== false;
         const runOptions = { jsonErrors: jsonErrorMode };

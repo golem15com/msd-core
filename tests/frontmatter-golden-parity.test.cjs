@@ -24,7 +24,7 @@
  * This redesign carries no tracked-path dependency at all: each entry stores a stable `id`,
  * the literal `documentText` (shrunk from a real ddde001af-era corpus document — see
  * provenance below), and an `expectedParse` captured from the legacy parser. A PR editing
- * `commands/gsd/help.md` cannot affect this suite. The only thing that can ever conflict
+ * `commands/msd/help.md` cannot affect this suite. The only thing that can ever conflict
  * here is two PRs both editing the parser itself.
  *
  * Golden provenance (do NOT re-derive `expectedParse` from the current parser — that would
@@ -67,7 +67,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { extractFrontmatter } = require('../gsd-core/bin/lib/frontmatter.cjs');
+const { extractFrontmatter } = require('../msd-core/bin/lib/frontmatter.cjs');
 const { serializeFrontmatterValue } = require('./helpers/frontmatter-golden-serializer.cjs');
 
 const GOLDEN_PATH = path.join(__dirname, 'fixtures', 'golden', 'frontmatter-legacy-golden.json');
@@ -189,10 +189,10 @@ describe('frontmatter golden serializer protects the gate itself (ADR-3473 §8.1
   });
 
   test('D2: the named-array-property shape is real, not hypothetical — it appears in the captured golden', () => {
-    // gsd-core__templates__summary-complex's `requires` entry is captured golden proof this
+    // msd-core__templates__summary-complex's `requires` entry is captured golden proof this
     // shape occurs on a real, tracked document (verified live against the legacy parser
     // while writing this suite): its expectedParse must carry a named-property tail.
-    const entry = ENTRIES.find((e) => e.id === 'gsd-core__templates__summary-complex');
+    const entry = ENTRIES.find((e) => e.id === 'msd-core__templates__summary-complex');
     assert.ok(entry, 'expected the summary-complex divergence entry in the golden set');
     assert.ok(
       /"requires":\["[^"]*"\]\{"provides":/.test(entry.expectedParse),

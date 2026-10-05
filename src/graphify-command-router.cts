@@ -1,9 +1,9 @@
 'use strict';
 /**
- * Graphify command router — CLI subcommand dispatcher for `gsd-tools graphify`.
+ * Graphify command router — CLI subcommand dispatcher for `msd-tools graphify`.
  *
  * ADR-959 (phase 4d-impl-2) pilot: first real capability command cutover.
- * Extracted from the hardcoded `case 'graphify':` arm in gsd-tools.cjs.
+ * Extracted from the hardcoded `case 'graphify':` arm in msd-tools.cjs.
  * Behaviour is preserved byte-for-behaviour from the prior inline case;
  * the dispatch path now flows: default → dispatchCapabilityCommand →
  * require(graphify-command-router.cjs) → routeGraphifyCommand.
@@ -78,7 +78,7 @@ function routeGraphifyCommand({ args, cwd, raw, error, _graphify }: RouteGraphif
       query: () => {
         const term = args[2];
         if (!term) {
-          return makeInvalidArgs('term', 'Usage: gsd-tools graphify query <term>', ERROR_REASON.USAGE);
+          return makeInvalidArgs('term', 'Usage: msd-tools graphify query <term>', ERROR_REASON.USAGE);
         }
         const budgetIdx = args.indexOf('--budget');
         let budget: number | null = null;
@@ -87,7 +87,7 @@ function routeGraphifyCommand({ args, cwd, raw, error, _graphify }: RouteGraphif
           if (rawBudget === undefined || Number.isNaN(parseInt(rawBudget, 10))) {
             return makeInvalidArgs(
               '--budget',
-              'Usage: gsd-tools graphify query <term> [--budget <N>]',
+              'Usage: msd-tools graphify query <term> [--budget <N>]',
               ERROR_REASON.USAGE,
             );
           }

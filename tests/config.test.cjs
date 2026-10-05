@@ -1,8 +1,8 @@
 /**
- * GSD Tools Tests - config.cjs
+ * MSD Tools Tests - config.cjs
  *
  * CLI integration tests for config-ensure-section, config-set, and config-get
- * commands exercised through gsd-tools.cjs via execSync.
+ * commands exercised through msd-tools.cjs via execSync.
  *
  * Requirements: TEST-13
  */
@@ -11,24 +11,24 @@ const { test, describe, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { runGsdTools, createTempProject, cleanup, delay } = require('./helpers.cjs');
+const { runMsdTools, createTempProject, cleanup, delay } = require('./helpers.cjs');
 
 // ─── ADR-612 PR-5: phase_id_convention enum validation ──────────────────────
 
 describe('#3638: phase_id_convention config enum', () => {
   test('accepts sequential, milestone-prefixed, and bracket exactly', (t) => {
-    const tmpDir = createTempProject('gsd-phase-id-convention-');
+    const tmpDir = createTempProject('msd-phase-id-convention-');
     t.after(() => cleanup(tmpDir));
 
     for (const convention of ['sequential', 'milestone-prefixed', 'bracket']) {
-      const result = runGsdTools(['config-set', 'phase_id_convention', convention], tmpDir);
+      const result = runMsdTools(['config-set', 'phase_id_convention', convention], tmpDir);
       assert.ok(result.success, `config-set phase_id_convention ${convention} failed: ${result.error}`);
       assert.equal(readConfig(tmpDir).phase_id_convention, convention);
     }
   });
 
   test('absent and null preserve the unset legacy behavior', (t) => {
-    const tmpDir = createTempProject('gsd-phase-id-convention-');
+    const tmpDir = createTempProject('msd-phase-id-convention-');
     t.after(() => cleanup(tmpDir));
     assert.equal(
       fs.existsSync(path.join(tmpDir, '.planning', 'config.json')),
@@ -37,7 +37,7 @@ describe('#3638: phase_id_convention config enum', () => {
     );
     writeConfig(tmpDir, { phase_id_convention: 'bracket', model_profile: 'balanced' });
 
-    const result = runGsdTools(['config-set', 'phase_id_convention', 'null'], tmpDir);
+    const result = runMsdTools(['config-set', 'phase_id_convention', 'null'], tmpDir);
     assert.ok(result.success, `config-set phase_id_convention null failed: ${result.error}`);
     const config = readConfig(tmpDir);
     assert.equal(Object.hasOwn(config, 'phase_id_convention'), false);
@@ -45,11 +45,11 @@ describe('#3638: phase_id_convention config enum', () => {
   });
 
   test('rejects unsupported and case-mismatched values with the supported set', (t) => {
-    const tmpDir = createTempProject('gsd-phase-id-convention-');
+    const tmpDir = createTempProject('msd-phase-id-convention-');
     t.after(() => cleanup(tmpDir));
 
     for (const value of ['free-form', 'Bracket']) {
-      const result = runGsdTools(['config-set', 'phase_id_convention', value], tmpDir);
+      const result = runMsdTools(['config-set', 'phase_id_convention', value], tmpDir);
       assert.equal(result.success, false, `${value} must be rejected`);
       assert.match(result.error, /Invalid phase_id_convention/);
       assert.match(result.error, /sequential, milestone-prefixed, bracket/);
@@ -57,13 +57,13 @@ describe('#3638: phase_id_convention config enum', () => {
   });
 
   test('sequential remains valid configuration but is not a roadmap-upgrade target', (t) => {
-    const tmpDir = createTempProject('gsd-phase-id-convention-');
+    const tmpDir = createTempProject('msd-phase-id-convention-');
     t.after(() => cleanup(tmpDir));
 
-    const configResult = runGsdTools(['config-set', 'phase_id_convention', 'sequential'], tmpDir);
+    const configResult = runMsdTools(['config-set', 'phase_id_convention', 'sequential'], tmpDir);
     assert.ok(configResult.success, `sequential config failed: ${configResult.error}`);
 
-    const migrationResult = runGsdTools(
+    const migrationResult = runMsdTools(
       ['roadmap', 'upgrade', '--convention', 'sequential', '--dry-run'],
       tmpDir,
     );
@@ -87,7 +87,7 @@ function writeConfig(tmpDir, obj) {
 async function runConfigEnsureSectionWithRetry(tmpDir, attempts = 4) {
   let last;
   for (let i = 0; i < attempts; i += 1) {
-    last = runGsdTools('config-ensure-section', tmpDir);
+    last = runMsdTools('config-ensure-section', tmpDir);
     if (last.success) return last;
 
     const detail = `${last.error || ''}\n${last.output || ''}`;
@@ -102,12 +102,12 @@ async function runConfigEnsureSectionWithRetry(tmpDir, attempts = 4) {
  * Seed `.planning/config.json` for a test and guarantee it lands on disk
  * before the test body runs.
  *
- * `config-ensure-section` is invoked through a spawned `gsd-tools.cjs` child.
+ * `config-ensure-section` is invoked through a spawned `msd-tools.cjs` child.
  * On the scoped CI lane (`--test-concurrency=4`, config.test.cjs scheduled
  * alongside the heavy install/tarball suites) that child can be transiently
  * killed under resource pressure — surfacing as a non-zero exit with empty
- * stderr (an OS-level kill, not a gsd-tools application error; see the
- * `runGsdTools` catch). A bare `runGsdTools('config-ensure-section')` in
+ * stderr (an OS-level kill, not a msd-tools application error; see the
+ * `runMsdTools` catch). A bare `runMsdTools('config-ensure-section')` in
  * `beforeEach` swallows that failure, leaving config.json absent so the first
  * subtest's `readConfig()` throws a confusing ENOENT (#770 scoped-lane flake).
  *
@@ -119,7 +119,7 @@ async function ensureConfigReady(tmpDir, attempts = 5) {
   const configPath = path.join(tmpDir, '.planning', 'config.json');
   let last;
   for (let i = 0; i < attempts; i += 1) {
-    last = runGsdTools('config-ensure-section', tmpDir);
+    last = runMsdTools('config-ensure-section', tmpDir);
     if (last.success && fs.existsSync(configPath)) return last;
     if (i < attempts - 1) await delay(150 * (i + 1));
   }
@@ -143,14 +143,14 @@ describe('config-ensure-section command', () => {
   });
 
   test('creates config.json with expected structure and types', () => {
-    const result = runGsdTools('config-ensure-section', tmpDir);
+    const result = runMsdTools('config-ensure-section', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
     assert.strictEqual(output.created, true);
 
     const config = readConfig(tmpDir);
-    // Verify structure and types — exact values may vary if ~/.gsd/defaults.json exists
+    // Verify structure and types — exact values may vary if ~/.msd/defaults.json exists
     assert.strictEqual(typeof config.model_profile, 'string');
     assert.strictEqual(typeof config.commit_docs, 'boolean');
     assert.strictEqual(typeof config.parallelization, 'boolean');
@@ -181,13 +181,13 @@ describe('config-ensure-section command', () => {
   });
 
   test('detects Brave Search from file-based key', () => {
-    // runGsdTools sandboxes HOME=tmpDir, so brave_api_key is written there —
+    // runMsdTools sandboxes HOME=tmpDir, so brave_api_key is written there —
     // no real filesystem side effects, cleanup happens via afterEach.
-    const gsdDir = path.join(tmpDir, '.gsd');
-    fs.mkdirSync(gsdDir, { recursive: true });
-    fs.writeFileSync(path.join(gsdDir, 'brave_api_key'), 'test-key', 'utf-8');
+    const msdDir = path.join(tmpDir, '.msd');
+    fs.mkdirSync(msdDir, { recursive: true });
+    fs.writeFileSync(path.join(msdDir, 'brave_api_key'), 'test-key', 'utf-8');
 
-    const result = runGsdTools('config-ensure-section', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir });
+    const result = runMsdTools('config-ensure-section', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir });
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const config = readConfig(tmpDir);
@@ -195,7 +195,7 @@ describe('config-ensure-section command', () => {
   });
 
   test('detects Tavily Search from env var', () => {
-    const result = runGsdTools('config-ensure-section', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir, TAVILY_API_KEY: 'test-key' });
+    const result = runMsdTools('config-ensure-section', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir, TAVILY_API_KEY: 'test-key' });
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const config = readConfig(tmpDir);
@@ -203,7 +203,7 @@ describe('config-ensure-section command', () => {
   });
 
   test('tavily_search is false when env var absent and no key file', () => {
-    const result = runGsdTools('config-ensure-section', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir, TAVILY_API_KEY: '' });
+    const result = runMsdTools('config-ensure-section', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir, TAVILY_API_KEY: '' });
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const config = readConfig(tmpDir);
@@ -211,11 +211,11 @@ describe('config-ensure-section command', () => {
   });
 
   test('detects Tavily Search from file-based key', () => {
-    const gsdDir = path.join(tmpDir, '.gsd');
-    fs.mkdirSync(gsdDir, { recursive: true });
-    fs.writeFileSync(path.join(gsdDir, 'tavily_api_key'), 'test-key', 'utf-8');
+    const msdDir = path.join(tmpDir, '.msd');
+    fs.mkdirSync(msdDir, { recursive: true });
+    fs.writeFileSync(path.join(msdDir, 'tavily_api_key'), 'test-key', 'utf-8');
 
-    const result = runGsdTools('config-ensure-section', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir, TAVILY_API_KEY: '' });
+    const result = runMsdTools('config-ensure-section', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir, TAVILY_API_KEY: '' });
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const config = readConfig(tmpDir);
@@ -223,7 +223,7 @@ describe('config-ensure-section command', () => {
   });
 
   test('detects Ref Search from env var', () => {
-    const result = runGsdTools('config-ensure-section', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir, REF_API_KEY: 'test-key' });
+    const result = runMsdTools('config-ensure-section', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir, REF_API_KEY: 'test-key' });
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const config = readConfig(tmpDir);
@@ -231,7 +231,7 @@ describe('config-ensure-section command', () => {
   });
 
   test('ref_search is false when env var absent and no key file', () => {
-    const result = runGsdTools('config-ensure-section', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir, REF_API_KEY: '' });
+    const result = runMsdTools('config-ensure-section', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir, REF_API_KEY: '' });
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const config = readConfig(tmpDir);
@@ -239,11 +239,11 @@ describe('config-ensure-section command', () => {
   });
 
   test('detects Ref Search from file-based key', () => {
-    const gsdDir = path.join(tmpDir, '.gsd');
-    fs.mkdirSync(gsdDir, { recursive: true });
-    fs.writeFileSync(path.join(gsdDir, 'ref_api_key'), 'test-key', 'utf-8');
+    const msdDir = path.join(tmpDir, '.msd');
+    fs.mkdirSync(msdDir, { recursive: true });
+    fs.writeFileSync(path.join(msdDir, 'ref_api_key'), 'test-key', 'utf-8');
 
-    const result = runGsdTools('config-ensure-section', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir, REF_API_KEY: '' });
+    const result = runMsdTools('config-ensure-section', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir, REF_API_KEY: '' });
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const config = readConfig(tmpDir);
@@ -251,7 +251,7 @@ describe('config-ensure-section command', () => {
   });
 
   test('detects Perplexity from env var', () => {
-    const result = runGsdTools('config-ensure-section', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir, PERPLEXITY_API_KEY: 'test-key' });
+    const result = runMsdTools('config-ensure-section', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir, PERPLEXITY_API_KEY: 'test-key' });
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const config = readConfig(tmpDir);
@@ -259,7 +259,7 @@ describe('config-ensure-section command', () => {
   });
 
   test('perplexity is false when env var absent and no key file', () => {
-    const result = runGsdTools('config-ensure-section', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir, PERPLEXITY_API_KEY: '' });
+    const result = runMsdTools('config-ensure-section', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir, PERPLEXITY_API_KEY: '' });
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const config = readConfig(tmpDir);
@@ -267,11 +267,11 @@ describe('config-ensure-section command', () => {
   });
 
   test('detects Perplexity from file-based key', () => {
-    const gsdDir = path.join(tmpDir, '.gsd');
-    fs.mkdirSync(gsdDir, { recursive: true });
-    fs.writeFileSync(path.join(gsdDir, 'perplexity_api_key'), 'test-key', 'utf-8');
+    const msdDir = path.join(tmpDir, '.msd');
+    fs.mkdirSync(msdDir, { recursive: true });
+    fs.writeFileSync(path.join(msdDir, 'perplexity_api_key'), 'test-key', 'utf-8');
 
-    const result = runGsdTools('config-ensure-section', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir, PERPLEXITY_API_KEY: '' });
+    const result = runMsdTools('config-ensure-section', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir, PERPLEXITY_API_KEY: '' });
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const config = readConfig(tmpDir);
@@ -279,7 +279,7 @@ describe('config-ensure-section command', () => {
   });
 
   test('detects Jina from env var', () => {
-    const result = runGsdTools('config-ensure-section', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir, JINA_API_KEY: 'test-key' });
+    const result = runMsdTools('config-ensure-section', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir, JINA_API_KEY: 'test-key' });
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const config = readConfig(tmpDir);
@@ -287,7 +287,7 @@ describe('config-ensure-section command', () => {
   });
 
   test('jina is false when env var absent and no key file', () => {
-    const result = runGsdTools('config-ensure-section', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir, JINA_API_KEY: '' });
+    const result = runMsdTools('config-ensure-section', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir, JINA_API_KEY: '' });
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const config = readConfig(tmpDir);
@@ -295,11 +295,11 @@ describe('config-ensure-section command', () => {
   });
 
   test('detects Jina from file-based key', () => {
-    const gsdDir = path.join(tmpDir, '.gsd');
-    fs.mkdirSync(gsdDir, { recursive: true });
-    fs.writeFileSync(path.join(gsdDir, 'jina_api_key'), 'test-key', 'utf-8');
+    const msdDir = path.join(tmpDir, '.msd');
+    fs.mkdirSync(msdDir, { recursive: true });
+    fs.writeFileSync(path.join(msdDir, 'jina_api_key'), 'test-key', 'utf-8');
 
-    const result = runGsdTools('config-ensure-section', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir, JINA_API_KEY: '' });
+    const result = runMsdTools('config-ensure-section', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir, JINA_API_KEY: '' });
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const config = readConfig(tmpDir);
@@ -307,16 +307,16 @@ describe('config-ensure-section command', () => {
   });
 
   test('merges user defaults from defaults.json', () => {
-    // runGsdTools sandboxes HOME=tmpDir, so defaults.json is written there —
+    // runMsdTools sandboxes HOME=tmpDir, so defaults.json is written there —
     // no real filesystem side effects, cleanup happens via afterEach.
-    const gsdDir = path.join(tmpDir, '.gsd');
-    fs.mkdirSync(gsdDir, { recursive: true });
-    fs.writeFileSync(path.join(gsdDir, 'defaults.json'), JSON.stringify({
+    const msdDir = path.join(tmpDir, '.msd');
+    fs.mkdirSync(msdDir, { recursive: true });
+    fs.writeFileSync(path.join(msdDir, 'defaults.json'), JSON.stringify({
       model_profile: 'quality',
       commit_docs: false,
     }), 'utf-8');
 
-    const result = runGsdTools('config-ensure-section', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir });
+    const result = runMsdTools('config-ensure-section', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir });
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const config = readConfig(tmpDir);
@@ -327,15 +327,15 @@ describe('config-ensure-section command', () => {
   });
 
   test('merges nested workflow keys from defaults.json preserving unset keys', () => {
-    // runGsdTools sandboxes HOME=tmpDir, so defaults.json is written there —
+    // runMsdTools sandboxes HOME=tmpDir, so defaults.json is written there —
     // no real filesystem side effects, cleanup happens via afterEach.
-    const gsdDir = path.join(tmpDir, '.gsd');
-    fs.mkdirSync(gsdDir, { recursive: true });
-    fs.writeFileSync(path.join(gsdDir, 'defaults.json'), JSON.stringify({
+    const msdDir = path.join(tmpDir, '.msd');
+    fs.mkdirSync(msdDir, { recursive: true });
+    fs.writeFileSync(path.join(msdDir, 'defaults.json'), JSON.stringify({
       workflow: { research: false },
     }), 'utf-8');
 
-    const result = runGsdTools('config-ensure-section', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir });
+    const result = runMsdTools('config-ensure-section', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir });
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const config = readConfig(tmpDir);
@@ -353,7 +353,7 @@ describe('config-set command', () => {
   beforeEach(() => {
     tmpDir = createTempProject();
     // Create initial config
-    runGsdTools('config-ensure-section', tmpDir);
+    runMsdTools('config-ensure-section', tmpDir);
   });
 
   afterEach(() => {
@@ -361,7 +361,7 @@ describe('config-set command', () => {
   });
 
   test('sets a top-level string value', () => {
-    const result = runGsdTools('config-set model_profile quality', tmpDir);
+    const result = runMsdTools('config-set model_profile quality', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -374,7 +374,7 @@ describe('config-set command', () => {
   });
 
   test('coerces true to boolean', () => {
-    const result = runGsdTools('config-set commit_docs true', tmpDir);
+    const result = runMsdTools('config-set commit_docs true', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const config = readConfig(tmpDir);
@@ -383,7 +383,7 @@ describe('config-set command', () => {
   });
 
   test('coerces false to boolean', () => {
-    const result = runGsdTools('config-set commit_docs false', tmpDir);
+    const result = runMsdTools('config-set commit_docs false', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const config = readConfig(tmpDir);
@@ -392,7 +392,7 @@ describe('config-set command', () => {
   });
 
   test('coerces numeric strings to numbers', () => {
-    const result = runGsdTools('config-set granularity 42', tmpDir);
+    const result = runMsdTools('config-set granularity 42', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const config = readConfig(tmpDir);
@@ -401,7 +401,7 @@ describe('config-set command', () => {
   });
 
   test('preserves plain strings', () => {
-    const result = runGsdTools('config-set model_profile hello', tmpDir);
+    const result = runMsdTools('config-set model_profile hello', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const config = readConfig(tmpDir);
@@ -410,7 +410,7 @@ describe('config-set command', () => {
   });
 
   test('sets nested values via dot-notation', () => {
-    const result = runGsdTools('config-set workflow.research false', tmpDir);
+    const result = runMsdTools('config-set workflow.research false', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const config = readConfig(tmpDir);
@@ -421,7 +421,7 @@ describe('config-set command', () => {
     // Start with empty config
     writeConfig(tmpDir, {});
 
-    const result = runGsdTools('config-set workflow.research false', tmpDir);
+    const result = runMsdTools('config-set workflow.research false', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const config = readConfig(tmpDir);
@@ -430,7 +430,7 @@ describe('config-set command', () => {
   });
 
   test('rejects unknown config keys', () => {
-    const result = runGsdTools('config-set workflow.nyquist_validation_enabled false', tmpDir);
+    const result = runMsdTools('config-set workflow.nyquist_validation_enabled false', tmpDir);
     assert.strictEqual(result.success, false);
     assert.ok(
       result.error.includes('Unknown config key'),
@@ -441,7 +441,7 @@ describe('config-set command', () => {
   test('sets workflow.text_mode for remote session support', () => {
     writeConfig(tmpDir, {});
 
-    const result = runGsdTools('config-set workflow.text_mode true', tmpDir);
+    const result = runMsdTools('config-set workflow.text_mode true', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const config = readConfig(tmpDir);
@@ -451,7 +451,7 @@ describe('config-set command', () => {
   test('sets workflow.use_worktrees to disable worktree isolation', () => {
     writeConfig(tmpDir, {});
 
-    const result = runGsdTools('config-set workflow.use_worktrees false', tmpDir);
+    const result = runMsdTools('config-set workflow.use_worktrees false', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const config = readConfig(tmpDir);
@@ -461,7 +461,7 @@ describe('config-set command', () => {
   test('sets git.base_branch for non-main default branches', () => {
     writeConfig(tmpDir, {});
 
-    const result = runGsdTools('config-set git.base_branch master', tmpDir);
+    const result = runMsdTools('config-set git.base_branch master', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const config = readConfig(tmpDir);
@@ -471,7 +471,7 @@ describe('config-set command', () => {
   test('sets intel.enabled to opt into the intel subsystem', () => {
     writeConfig(tmpDir, {});
 
-    const result = runGsdTools('config-set intel.enabled true', tmpDir);
+    const result = runMsdTools('config-set intel.enabled true', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const config = readConfig(tmpDir);
@@ -479,12 +479,12 @@ describe('config-set command', () => {
   });
 
   test('errors when no key path provided', () => {
-    const result = runGsdTools('config-set', tmpDir);
+    const result = runMsdTools('config-set', tmpDir);
     assert.strictEqual(result.success, false);
   });
 
   test('rejects known invalid nyquist alias keys with a suggestion', () => {
-    const result = runGsdTools('config-set workflow.nyquist_validation_enabled false', tmpDir);
+    const result = runMsdTools('config-set workflow.nyquist_validation_enabled false', tmpDir);
     assert.strictEqual(result.success, false);
     assert.match(result.error, /Unknown config key: workflow\.nyquist_validation_enabled/);
     assert.match(result.error, /workflow\.nyquist_validation/);
@@ -502,7 +502,7 @@ describe('config-set git.protected_branches (#3552)', () => {
 
   beforeEach(() => {
     tmpDir = createTempProject();
-    runGsdTools('config-ensure-section', tmpDir);
+    runMsdTools('config-ensure-section', tmpDir);
   });
 
   afterEach(() => {
@@ -511,7 +511,7 @@ describe('config-set git.protected_branches (#3552)', () => {
 
   test('accepts and persists multiple non-empty branch names', () => {
     const branches = ['develop', 'next'];
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['config-set', 'git.protected_branches', JSON.stringify(branches)],
       tmpDir,
     );
@@ -522,7 +522,7 @@ describe('config-set git.protected_branches (#3552)', () => {
 
   test('rejects invalid shapes and preserves the previous list', () => {
     const previous = ['develop', 'next'];
-    const seed = runGsdTools(
+    const seed = runMsdTools(
       ['config-set', 'git.protected_branches', JSON.stringify(previous)],
       tmpDir,
     );
@@ -538,7 +538,7 @@ describe('config-set git.protected_branches (#3552)', () => {
     ];
 
     for (const invalidValue of invalidValues) {
-      const result = runGsdTools(
+      const result = runMsdTools(
         ['config-set', 'git.protected_branches', JSON.stringify(invalidValue)],
         tmpDir,
       );
@@ -561,13 +561,13 @@ describe('config-set git.protected_branches (#3552)', () => {
       'config-ensure-section must not add a protected_branches default',
     );
 
-    const setResult = runGsdTools(
+    const setResult = runMsdTools(
       ['config-set', 'git.protected_branches', '["develop","next"]'],
       tmpDir,
     );
     assert.ok(setResult.success, `Set failed: ${setResult.error}`);
 
-    const unsetResult = runGsdTools(
+    const unsetResult = runMsdTools(
       ['config-set', 'git.protected_branches', 'null'],
       tmpDir,
     );
@@ -587,7 +587,7 @@ describe('config-get command', () => {
   beforeEach(() => {
     tmpDir = createTempProject();
     // Create config with known values — sandbox HOME to avoid global defaults
-    runGsdTools('config-ensure-section', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir });
+    runMsdTools('config-ensure-section', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir });
   });
 
   afterEach(() => {
@@ -595,7 +595,7 @@ describe('config-get command', () => {
   });
 
   test('gets a top-level value', () => {
-    const result = runGsdTools('config-get model_profile', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir });
+    const result = runMsdTools('config-get model_profile', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir });
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -603,7 +603,7 @@ describe('config-get command', () => {
   });
 
   test('gets a nested value via dot-notation', () => {
-    const result = runGsdTools('config-get workflow.research', tmpDir);
+    const result = runMsdTools('config-get workflow.research', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -611,7 +611,7 @@ describe('config-get command', () => {
   });
 
   test('errors for nonexistent key', () => {
-    const result = runGsdTools('config-get nonexistent_key', tmpDir);
+    const result = runMsdTools('config-get nonexistent_key', tmpDir);
     assert.strictEqual(result.success, false);
     assert.ok(
       result.error.includes('Key not found'),
@@ -620,7 +620,7 @@ describe('config-get command', () => {
   });
 
   test('errors for deeply nested nonexistent key', () => {
-    const result = runGsdTools('config-get workflow.nonexistent', tmpDir);
+    const result = runMsdTools('config-get workflow.nonexistent', tmpDir);
     assert.strictEqual(result.success, false);
     assert.ok(
       result.error.includes('Key not found'),
@@ -640,7 +640,7 @@ describe('config-get command', () => {
     });
 
     test('errors when config.json does not exist', () => {
-      const result = runGsdTools('config-get model_profile', emptyTmpDir);
+      const result = runMsdTools('config-get model_profile', emptyTmpDir);
       assert.strictEqual(result.success, false);
       assert.ok(
         result.error.includes('No config.json'),
@@ -650,8 +650,8 @@ describe('config-get command', () => {
   });
 
   test('gets git.base_branch after it is set', () => {
-    runGsdTools('config-set git.base_branch master', tmpDir);
-    const result = runGsdTools('config-get git.base_branch', tmpDir);
+    runMsdTools('config-set git.base_branch master', tmpDir);
+    const result = runMsdTools('config-get git.base_branch', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -662,7 +662,7 @@ describe('config-get command', () => {
     // Default config from config-ensure-section does not include git.base_branch,
     // so config-get should return "Key not found" — this triggers auto-detect
     // fallback in the workflow (origin/HEAD detection).
-    const result = runGsdTools('config-get git.base_branch', tmpDir);
+    const result = runMsdTools('config-get git.base_branch', tmpDir);
     assert.strictEqual(result.success, false);
     assert.ok(
       result.error.includes('Key not found'),
@@ -671,7 +671,7 @@ describe('config-get command', () => {
   });
 
   test('errors when no key path provided', () => {
-    const result = runGsdTools('config-get', tmpDir);
+    const result = runMsdTools('config-get', tmpDir);
     assert.strictEqual(result.success, false);
   });
 });
@@ -698,7 +698,7 @@ describe('config-new-project command', () => {
       model_profile: 'balanced',
       workflow: { research: true, plan_check: true, verifier: true, nyquist_validation: true },
     });
-    const result = runGsdTools(['config-new-project', choices], tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir });
+    const result = runMsdTools(['config-new-project', choices], tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir });
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const config = readConfig(tmpDir);
@@ -717,8 +717,8 @@ describe('config-new-project command', () => {
     // git section present with all three keys
     assert.ok(config.git && typeof config.git === 'object', 'git section should exist');
     assert.strictEqual(config.git.branching_strategy, 'none');
-    assert.strictEqual(config.git.phase_branch_template, 'gsd/phase-{phase}-{slug}');
-    assert.strictEqual(config.git.milestone_branch_template, 'gsd/{milestone}-{slug}');
+    assert.strictEqual(config.git.phase_branch_template, 'msd/phase-{phase}-{slug}');
+    assert.strictEqual(config.git.milestone_branch_template, 'msd/{milestone}-{slug}');
 
     // workflow section present with all keys
     assert.ok(config.workflow && typeof config.workflow === 'object', 'workflow section should exist');
@@ -746,7 +746,7 @@ describe('config-new-project command', () => {
       model_profile: 'quality',
       workflow: { research: false, plan_check: false, verifier: true, nyquist_validation: false },
     });
-    const result = runGsdTools(['config-new-project', choices], tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir });
+    const result = runMsdTools(['config-new-project', choices], tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir });
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const config = readConfig(tmpDir);
@@ -765,7 +765,7 @@ describe('config-new-project command', () => {
   });
 
   test('works with empty choices — all defaults materialized', () => {
-    const result = runGsdTools(['config-new-project', '{}'], tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir });
+    const result = runMsdTools(['config-new-project', '{}'], tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir });
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const config = readConfig(tmpDir);
@@ -789,12 +789,12 @@ describe('config-new-project command', () => {
   test('is idempotent — returns already_exists if config exists', () => {
     const choices = JSON.stringify({ mode: 'yolo', granularity: 'fine' });
 
-    const first = runGsdTools(['config-new-project', choices], tmpDir);
+    const first = runMsdTools(['config-new-project', choices], tmpDir);
     assert.ok(first.success, `First call failed: ${first.error}`);
     const firstOut = JSON.parse(first.output);
     assert.strictEqual(firstOut.created, true);
 
-    const second = runGsdTools(['config-new-project', choices], tmpDir);
+    const second = runMsdTools(['config-new-project', choices], tmpDir);
     assert.ok(second.success, `Second call failed: ${second.error}`);
     const secondOut = JSON.parse(second.output);
     assert.strictEqual(secondOut.created, false);
@@ -812,7 +812,7 @@ describe('config-new-project command', () => {
       granularity: 'standard',
       workflow: { research: true, plan_check: true, verifier: true, nyquist_validation: true, auto_advance: true },
     });
-    const result = runGsdTools(['config-new-project', choices], tmpDir);
+    const result = runMsdTools(['config-new-project', choices], tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const config = readConfig(tmpDir);
@@ -820,14 +820,14 @@ describe('config-new-project command', () => {
   });
 
   test('rejects invalid JSON choices', () => {
-    const result = runGsdTools(['config-new-project', '{not-json}'], tmpDir);
+    const result = runMsdTools(['config-new-project', '{not-json}'], tmpDir);
     assert.strictEqual(result.success, false);
     assert.ok(result.error.includes('Invalid JSON'), `Expected "Invalid JSON" in: ${result.error}`);
   });
 
   test('output has created:true and path on success', () => {
     const choices = JSON.stringify({ mode: 'interactive', granularity: 'standard' });
-    const result = runGsdTools(['config-new-project', choices], tmpDir);
+    const result = runMsdTools(['config-new-project', choices], tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const out = JSON.parse(result.output);
     assert.strictEqual(out.created, true);
@@ -844,7 +844,7 @@ describe('config-set — no silent coercion (#1581)', () => {
   afterEach(() => { cleanup(tmpDir); });
 
   test('context_window Infinity is rejected (no null-on-disk / output≠disk divergence)', () => {
-    const result = runGsdTools('config-set context_window Infinity', tmpDir);
+    const result = runMsdTools('config-set context_window Infinity', tmpDir);
     assert.strictEqual(result.success, false, 'Infinity must be rejected');
     assert.match(result.error, /context_window/i);
     // The old bug number-coerced Infinity, then JSON.stringify rendered it as
@@ -860,13 +860,13 @@ describe('config-set — no silent coercion (#1581)', () => {
   });
 
   test('context_window 0 is rejected (must be a positive integer)', () => {
-    const result = runGsdTools('config-set context_window 0', tmpDir);
+    const result = runMsdTools('config-set context_window 0', tmpDir);
     assert.strictEqual(result.success, false, '0 must be rejected');
     assert.match(result.error, /positive integer/i);
   });
 
   test('context_window <positive integer> is accepted and persisted as a finite number', () => {
-    const result = runGsdTools('config-set context_window 200000', tmpDir);
+    const result = runMsdTools('config-set context_window 200000', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const config = readConfig(tmpDir);
     assert.strictEqual(config.context_window, 200000);
@@ -875,7 +875,7 @@ describe('config-set — no silent coercion (#1581)', () => {
   });
 
   test('project_code 007 persists as the string "007" (leading zero preserved, not coerced to 7)', () => {
-    const result = runGsdTools('config-set project_code 007', tmpDir);
+    const result = runMsdTools('config-set project_code 007', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const config = readConfig(tmpDir);
     assert.strictEqual(config.project_code, '007');
@@ -884,7 +884,7 @@ describe('config-set — no silent coercion (#1581)', () => {
   });
 
   test('regression guard: numeric coercion still works for numeric keys (granularity 42)', () => {
-    const result = runGsdTools('config-set granularity 42', tmpDir);
+    const result = runMsdTools('config-set granularity 42', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     assert.strictEqual(readConfig(tmpDir).granularity, 42);
   });
@@ -899,11 +899,11 @@ describe('config-set <key> null — unset/clear (#2046)', () => {
   afterEach(() => { cleanup(tmpDir); });
 
   test('non-secret routing key: config-set <key> null removes the key (not the string "null")', () => {
-    const setResult = runGsdTools('config-set review.models.codex foo', tmpDir);
+    const setResult = runMsdTools('config-set review.models.codex foo', tmpDir);
     assert.ok(setResult.success, `Command failed: ${setResult.error}`);
     assert.strictEqual(readConfig(tmpDir).review.models.codex, 'foo');
 
-    const unsetResult = runGsdTools('config-set review.models.codex null', tmpDir);
+    const unsetResult = runMsdTools('config-set review.models.codex null', tmpDir);
     assert.ok(unsetResult.success, `Command failed: ${unsetResult.error}`);
 
     const config = readConfig(tmpDir);
@@ -918,7 +918,7 @@ describe('config-set <key> null — unset/clear (#2046)', () => {
     // instead of erroring. The property this test actually guards is unchanged
     // and asserted above: the key is REMOVED from disk, never persisted as the
     // literal string "null".
-    const getResult = runGsdTools('config-get review.models.codex', tmpDir);
+    const getResult = runMsdTools('config-get review.models.codex', tmpDir);
     const shown = (getResult.output || '').trim();
     assert.ok(
       shown === '' || shown === '""' || shown === 'undefined',
@@ -929,11 +929,11 @@ describe('config-set <key> null — unset/clear (#2046)', () => {
   });
 
   test('secret key: config-set brave_search null removes the key (never persists "null")', () => {
-    const setResult = runGsdTools('config-set brave_search sk-test-1234', tmpDir);
+    const setResult = runMsdTools('config-set brave_search sk-test-1234', tmpDir);
     assert.ok(setResult.success, `Command failed: ${setResult.error}`);
     assert.strictEqual(readConfig(tmpDir).brave_search, 'sk-test-1234');
 
-    const unsetResult = runGsdTools('config-set brave_search null', tmpDir);
+    const unsetResult = runMsdTools('config-set brave_search null', tmpDir);
     assert.ok(unsetResult.success, `Command failed: ${unsetResult.error}`);
 
     const configPath = path.join(tmpDir, '.planning', 'config.json');
@@ -948,11 +948,11 @@ describe('config-set <key> null — unset/clear (#2046)', () => {
   });
 
   test('typed-key bypass: config-set context null clears an enum-typed key without validator rejection', () => {
-    const setResult = runGsdTools('config-set context dev', tmpDir);
+    const setResult = runMsdTools('config-set context dev', tmpDir);
     assert.ok(setResult.success, `Command failed: ${setResult.error}`);
     assert.strictEqual(readConfig(tmpDir).context, 'dev');
 
-    const unsetResult = runGsdTools('config-set context null', tmpDir);
+    const unsetResult = runMsdTools('config-set context null', tmpDir);
     assert.ok(unsetResult.success, `config-set context null must succeed (bypass enum validator), got error: ${unsetResult.error}`);
 
     const config = readConfig(tmpDir);
@@ -961,7 +961,7 @@ describe('config-set <key> null — unset/clear (#2046)', () => {
   });
 
   test('idempotent: config-set <never-set key> null succeeds with no crash and no key written', () => {
-    const result = runGsdTools('config-set git.base_branch null', tmpDir);
+    const result = runMsdTools('config-set git.base_branch null', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const config = readConfig(tmpDir);
@@ -972,12 +972,12 @@ describe('config-set <key> null — unset/clear (#2046)', () => {
   });
 
   test('literal-"null" guard: no config-set <key> null ever persists the literal string "null" on disk', () => {
-    runGsdTools('config-set review.models.codex foo', tmpDir);
-    runGsdTools('config-set review.models.codex null', tmpDir);
-    runGsdTools('config-set brave_search sk-test-1234', tmpDir);
-    runGsdTools('config-set brave_search null', tmpDir);
-    runGsdTools('config-set context dev', tmpDir);
-    runGsdTools('config-set context null', tmpDir);
+    runMsdTools('config-set review.models.codex foo', tmpDir);
+    runMsdTools('config-set review.models.codex null', tmpDir);
+    runMsdTools('config-set brave_search sk-test-1234', tmpDir);
+    runMsdTools('config-set brave_search null', tmpDir);
+    runMsdTools('config-set context dev', tmpDir);
+    runMsdTools('config-set context null', tmpDir);
 
     const configPath = path.join(tmpDir, '.planning', 'config.json');
     const rawText = fs.readFileSync(configPath, 'utf-8');
@@ -989,10 +989,10 @@ describe('config-set <key> null — unset/clear (#2046)', () => {
     // Create the intermediate so the unset walk reaches the leaf guard (a bare
     // dynamic-prefix key passes the schema gate, so this exercises the
     // _unsetNestedValue guard, not the schema gate — mirrors the set-path test).
-    const seed = runGsdTools('config-set agent_skills.sonnet-coder true', tmpDir);
+    const seed = runMsdTools('config-set agent_skills.sonnet-coder true', tmpDir);
     assert.ok(seed.success, `seed failed: ${seed.error}`);
 
-    const result = runGsdTools('config-set agent_skills.__proto__ null', tmpDir);
+    const result = runMsdTools('config-set agent_skills.__proto__ null', tmpDir);
     assert.strictEqual(result.success, false, `Expected rejection, got: ${result.output}`);
     assert.ok(
       result.error.includes('prototype pollution guard'),
@@ -1004,11 +1004,11 @@ describe('config-set <key> null — unset/clear (#2046)', () => {
   });
 
   test('deep (4-segment) nested key: config-set <deep> null removes only the leaf', () => {
-    const set = runGsdTools('config-set review.reviewer_instances.myinst.model some-model', tmpDir);
+    const set = runMsdTools('config-set review.reviewer_instances.myinst.model some-model', tmpDir);
     assert.ok(set.success, `deep set failed: ${set.error}`);
     assert.strictEqual(readConfig(tmpDir).review.reviewer_instances.myinst.model, 'some-model');
 
-    const unset = runGsdTools('config-set review.reviewer_instances.myinst.model null', tmpDir);
+    const unset = runMsdTools('config-set review.reviewer_instances.myinst.model null', tmpDir);
     assert.ok(unset.success, `deep unset failed: ${unset.error}`);
 
     const config = readConfig(tmpDir);
@@ -1032,7 +1032,7 @@ describe('config-set --dry-run (#4444)', () => {
   afterEach(() => { cleanup(tmpDir); });
 
   test('config-set --dry-run does not write to config.json (first call, key absent)', () => {
-    const result = runGsdTools('config-set model_profile quality --dry-run', tmpDir);
+    const result = runMsdTools('config-set model_profile quality --dry-run', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1050,13 +1050,13 @@ describe('config-set --dry-run (#4444)', () => {
   });
 
   test('config-set --dry-run does not persist across repeated dry-run calls (repro: previousValue must not reflect a prior dry run)', () => {
-    const first = runGsdTools('config-set review.timeouts.antigravity 1 --dry-run', tmpDir);
+    const first = runMsdTools('config-set review.timeouts.antigravity 1 --dry-run', tmpDir);
     assert.ok(first.success, `Command failed: ${first.error}`);
     const firstOutput = JSON.parse(first.output);
     assert.strictEqual(firstOutput.dry_run, true);
     assert.strictEqual(firstOutput.previousValue, undefined);
 
-    const second = runGsdTools('config-set review.timeouts.antigravity 3600 --dry-run', tmpDir);
+    const second = runMsdTools('config-set review.timeouts.antigravity 3600 --dry-run', tmpDir);
     assert.ok(second.success, `Command failed: ${second.error}`);
     const secondOutput = JSON.parse(second.output);
     assert.strictEqual(secondOutput.dry_run, true);
@@ -1070,17 +1070,17 @@ describe('config-set --dry-run (#4444)', () => {
   });
 
   test('config-set: a real write after dry-run calls sees the pre-dry-run value, not a dry-run leak', () => {
-    const seed = runGsdTools('config-set review.timeouts.antigravity 10', tmpDir);
+    const seed = runMsdTools('config-set review.timeouts.antigravity 10', tmpDir);
     assert.ok(seed.success, `seed failed: ${seed.error}`);
 
-    const dryRun = runGsdTools('config-set review.timeouts.antigravity 9999 --dry-run', tmpDir);
+    const dryRun = runMsdTools('config-set review.timeouts.antigravity 9999 --dry-run', tmpDir);
     assert.ok(dryRun.success, `Command failed: ${dryRun.error}`);
     assert.strictEqual(JSON.parse(dryRun.output).dry_run, true);
 
     // The dry-run must not have changed the on-disk value.
     assert.strictEqual(readConfig(tmpDir).review.timeouts.antigravity, 10);
 
-    const real = runGsdTools('config-set review.timeouts.antigravity 20', tmpDir);
+    const real = runMsdTools('config-set review.timeouts.antigravity 20', tmpDir);
     assert.ok(real.success, `Command failed: ${real.error}`);
     assert.strictEqual(
       JSON.parse(real.output).previousValue,
@@ -1091,10 +1091,10 @@ describe('config-set --dry-run (#4444)', () => {
   });
 
   test('config-set --dry-run correctly previews the current value without mutating it', () => {
-    const seed = runGsdTools('config-set model_profile quality', tmpDir);
+    const seed = runMsdTools('config-set model_profile quality', tmpDir);
     assert.ok(seed.success, `seed failed: ${seed.error}`);
 
-    const dryRun = runGsdTools('config-set model_profile speed --dry-run', tmpDir);
+    const dryRun = runMsdTools('config-set model_profile speed --dry-run', tmpDir);
     assert.ok(dryRun.success, `Command failed: ${dryRun.error}`);
     const output = JSON.parse(dryRun.output);
     assert.strictEqual(output.dry_run, true);
@@ -1106,7 +1106,7 @@ describe('config-set --dry-run (#4444)', () => {
   });
 
   test('config-set --dry-run still validates: an invalid value is still rejected, not silently previewed', () => {
-    const result = runGsdTools('config-set context badvalue --dry-run', tmpDir);
+    const result = runMsdTools('config-set context badvalue --dry-run', tmpDir);
     assert.strictEqual(result.success, false, 'an invalid enum value must still be rejected under --dry-run');
     assert.match(result.error, /Invalid context value/i);
 
@@ -1121,10 +1121,10 @@ describe('config-set --dry-run (#4444)', () => {
   });
 
   test('config-set --dry-run masks secret values in the preview exactly like the real write does', () => {
-    const seed = runGsdTools('config-set brave_search sk-test-original', tmpDir);
+    const seed = runMsdTools('config-set brave_search sk-test-original', tmpDir);
     assert.ok(seed.success, `seed failed: ${seed.error}`);
 
-    const dryRun = runGsdTools('config-set brave_search sk-test-newvalue --dry-run', tmpDir);
+    const dryRun = runMsdTools('config-set brave_search sk-test-newvalue --dry-run', tmpDir);
     assert.ok(dryRun.success, `Command failed: ${dryRun.error}`);
     const output = JSON.parse(dryRun.output);
     assert.strictEqual(output.dry_run, true);
@@ -1137,10 +1137,10 @@ describe('config-set --dry-run (#4444)', () => {
   });
 
   test('config-set <key> null --dry-run does not unset (dry-run covers the unset branch too)', () => {
-    const seed = runGsdTools('config-set review.models.codex foo', tmpDir);
+    const seed = runMsdTools('config-set review.models.codex foo', tmpDir);
     assert.ok(seed.success, `seed failed: ${seed.error}`);
 
-    const dryRun = runGsdTools('config-set review.models.codex null --dry-run', tmpDir);
+    const dryRun = runMsdTools('config-set review.models.codex null --dry-run', tmpDir);
     assert.ok(dryRun.success, `Command failed: ${dryRun.error}`);
     const output = JSON.parse(dryRun.output);
     assert.strictEqual(output.dry_run, true);
@@ -1158,7 +1158,7 @@ describe('config-set research_before_questions and discuss_mode', () => {
 
   beforeEach(() => {
     tmpDir = createTempProject();
-    runGsdTools('config-ensure-section', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir });
+    runMsdTools('config-ensure-section', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir });
   });
 
   afterEach(() => {
@@ -1166,7 +1166,7 @@ describe('config-set research_before_questions and discuss_mode', () => {
   });
 
   test('workflow.research_before_questions is a valid config key', () => {
-    const result = runGsdTools('config-set workflow.research_before_questions true', tmpDir);
+    const result = runMsdTools('config-set workflow.research_before_questions true', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const config = readConfig(tmpDir);
@@ -1174,7 +1174,7 @@ describe('config-set research_before_questions and discuss_mode', () => {
   });
 
   test('workflow.discuss_mode is a valid config key', () => {
-    const result = runGsdTools('config-set workflow.discuss_mode assumptions', tmpDir);
+    const result = runMsdTools('config-set workflow.discuss_mode assumptions', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const config = readConfig(tmpDir);
@@ -1192,7 +1192,7 @@ describe('config-set research_before_questions and discuss_mode', () => {
   });
 
   test('hooks.research_questions is rejected with suggestion', () => {
-    const result = runGsdTools('config-set hooks.research_questions true', tmpDir);
+    const result = runMsdTools('config-set hooks.research_questions true', tmpDir);
     assert.strictEqual(result.success, false);
     assert.ok(
       result.error.includes('Unknown config key'),
@@ -1212,7 +1212,7 @@ describe('config-set unknown key (no suggestion)', () => {
 
   beforeEach(() => {
     tmpDir = createTempProject();
-    runGsdTools('config-ensure-section', tmpDir);
+    runMsdTools('config-ensure-section', tmpDir);
   });
 
   afterEach(() => {
@@ -1220,7 +1220,7 @@ describe('config-set unknown key (no suggestion)', () => {
   });
 
   test('rejects a key that has no suggestion', () => {
-    const result = runGsdTools('config-set totally.unknown.key value', tmpDir);
+    const result = runMsdTools('config-set totally.unknown.key value', tmpDir);
     assert.strictEqual(result.success, false);
     assert.ok(
       result.error.includes('Unknown config key'),
@@ -1245,7 +1245,7 @@ describe('config-get edge cases', () => {
   test('errors when traversing a dot-path through a non-object value', () => {
     // model_profile is a string — requesting model_profile.something traverses into a non-object
     writeConfig(tmpDir, { model_profile: 'balanced' });
-    const result = runGsdTools('config-get model_profile.something', tmpDir);
+    const result = runMsdTools('config-get model_profile.something', tmpDir);
     assert.strictEqual(result.success, false);
     assert.ok(
       result.error.includes('Key not found'),
@@ -1257,7 +1257,7 @@ describe('config-get edge cases', () => {
     const configPath = path.join(tmpDir, '.planning', 'config.json');
     fs.mkdirSync(path.join(tmpDir, '.planning'), { recursive: true });
     fs.writeFileSync(configPath, '{not valid json', 'utf-8');
-    const result = runGsdTools('config-get model_profile', tmpDir);
+    const result = runMsdTools('config-get model_profile', tmpDir);
     assert.strictEqual(result.success, false);
     assert.ok(
       result.error.includes('Failed to read config.json'),
@@ -1273,7 +1273,7 @@ describe('config-set-model-profile command', () => {
 
   beforeEach(() => {
     tmpDir = createTempProject();
-    runGsdTools('config-ensure-section', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir });
+    runMsdTools('config-ensure-section', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir });
   });
 
   afterEach(() => {
@@ -1281,7 +1281,7 @@ describe('config-set-model-profile command', () => {
   });
 
   test('sets a valid profile and updates config', () => {
-    const result = runGsdTools('config-set-model-profile quality', tmpDir);
+    const result = runMsdTools('config-set-model-profile quality', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const out = JSON.parse(result.output);
@@ -1294,7 +1294,7 @@ describe('config-set-model-profile command', () => {
   });
 
   test('reports previous profile in output', () => {
-    const result = runGsdTools('config-set-model-profile budget', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir });
+    const result = runMsdTools('config-set-model-profile budget', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir });
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const out = JSON.parse(result.output);
@@ -1304,8 +1304,8 @@ describe('config-set-model-profile command', () => {
 
   test('setting the same profile is a no-op on config but still succeeds', () => {
     // Set to quality first, then set to quality again
-    runGsdTools('config-set-model-profile quality', tmpDir);
-    const result = runGsdTools('config-set-model-profile quality', tmpDir);
+    runMsdTools('config-set-model-profile quality', tmpDir);
+    const result = runMsdTools('config-set-model-profile quality', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const out = JSON.parse(result.output);
@@ -1314,7 +1314,7 @@ describe('config-set-model-profile command', () => {
   });
 
   test('is case-insensitive', () => {
-    const result = runGsdTools('config-set-model-profile BALANCED', tmpDir);
+    const result = runMsdTools('config-set-model-profile BALANCED', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const config = readConfig(tmpDir);
@@ -1322,7 +1322,7 @@ describe('config-set-model-profile command', () => {
   });
 
   test('rejects invalid profile', () => {
-    const result = runGsdTools('config-set-model-profile turbo', tmpDir);
+    const result = runMsdTools('config-set-model-profile turbo', tmpDir);
     assert.strictEqual(result.success, false);
     assert.ok(
       result.error.includes('Invalid profile'),
@@ -1331,7 +1331,7 @@ describe('config-set-model-profile command', () => {
   });
 
   test('errors when no profile provided', () => {
-    const result = runGsdTools('config-set-model-profile', tmpDir);
+    const result = runMsdTools('config-set-model-profile', tmpDir);
     assert.strictEqual(result.success, false);
   });
 
@@ -1347,7 +1347,7 @@ describe('config-set-model-profile command', () => {
     });
 
     test('creates config if missing before setting profile', () => {
-      const result = runGsdTools('config-set-model-profile budget', emptyDir);
+      const result = runMsdTools('config-set-model-profile budget', emptyDir);
       assert.ok(result.success, `Command failed: ${result.error}`);
 
       const config = readConfig(emptyDir);
@@ -1363,7 +1363,7 @@ describe('config-set workflow.skip_discuss', () => {
 
   beforeEach(() => {
     tmpDir = createTempProject();
-    runGsdTools('config-ensure-section', tmpDir);
+    runMsdTools('config-ensure-section', tmpDir);
   });
 
   afterEach(() => {
@@ -1371,7 +1371,7 @@ describe('config-set workflow.skip_discuss', () => {
   });
 
   test('workflow.skip_discuss is a valid config key', () => {
-    const result = runGsdTools('config-set workflow.skip_discuss true', tmpDir);
+    const result = runMsdTools('config-set workflow.skip_discuss true', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const config = readConfig(tmpDir);
@@ -1384,8 +1384,8 @@ describe('config-set workflow.skip_discuss', () => {
   });
 
   test('skip_discuss can be toggled back to false', () => {
-    runGsdTools('config-set workflow.skip_discuss true', tmpDir);
-    const result = runGsdTools('config-set workflow.skip_discuss false', tmpDir);
+    runMsdTools('config-set workflow.skip_discuss true', tmpDir);
+    const result = runMsdTools('config-set workflow.skip_discuss false', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const config = readConfig(tmpDir);
@@ -1404,7 +1404,7 @@ describe('config-set workflow.skip_discuss', () => {
     });
 
     test('skip_discuss is present in config-new-project output', () => {
-      const result = runGsdTools(['config-new-project', '{}'], emptyDir, { HOME: emptyDir, USERPROFILE: emptyDir });
+      const result = runMsdTools(['config-new-project', '{}'], emptyDir, { HOME: emptyDir, USERPROFILE: emptyDir });
       assert.ok(result.success, `Command failed: ${result.error}`);
 
       const config = readConfig(emptyDir);
@@ -1415,7 +1415,7 @@ describe('config-set workflow.skip_discuss', () => {
       const choices = JSON.stringify({
         workflow: { skip_discuss: true },
       });
-      const result = runGsdTools(['config-new-project', choices], emptyDir, { HOME: emptyDir, USERPROFILE: emptyDir });
+      const result = runMsdTools(['config-new-project', choices], emptyDir, { HOME: emptyDir, USERPROFILE: emptyDir });
       assert.ok(result.success, `Command failed: ${result.error}`);
 
       const config = readConfig(emptyDir);
@@ -1424,8 +1424,8 @@ describe('config-set workflow.skip_discuss', () => {
   });
 
   test('config-get workflow.skip_discuss returns the set value', () => {
-    runGsdTools('config-set workflow.skip_discuss true', tmpDir);
-    const result = runGsdTools('config-get workflow.skip_discuss', tmpDir);
+    runMsdTools('config-set workflow.skip_discuss true', tmpDir);
+    const result = runMsdTools('config-get workflow.skip_discuss', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1440,7 +1440,7 @@ describe('config-set/config-get workflow.use_worktrees', () => {
 
   beforeEach(() => {
     tmpDir = createTempProject();
-    runGsdTools('config-ensure-section', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir });
+    runMsdTools('config-ensure-section', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir });
   });
 
   afterEach(() => {
@@ -1448,8 +1448,8 @@ describe('config-set/config-get workflow.use_worktrees', () => {
   });
 
   test('config-get workflow.use_worktrees returns false after setting to false', () => {
-    runGsdTools('config-set workflow.use_worktrees false', tmpDir);
-    const result = runGsdTools('config-get workflow.use_worktrees', tmpDir);
+    runMsdTools('config-set workflow.use_worktrees false', tmpDir);
+    const result = runMsdTools('config-get workflow.use_worktrees', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1460,7 +1460,7 @@ describe('config-set/config-get workflow.use_worktrees', () => {
     // config-ensure-section does NOT include use_worktrees in hardcoded defaults,
     // so config-get should error with "Key not found". This is the expected behavior
     // that workflows rely on: the shell fallback `|| echo "true"` provides the default.
-    const result = runGsdTools('config-get workflow.use_worktrees', tmpDir);
+    const result = runMsdTools('config-get workflow.use_worktrees', tmpDir);
     assert.strictEqual(result.success, false);
     assert.ok(
       result.error.includes('Key not found'),
@@ -1469,8 +1469,8 @@ describe('config-set/config-get workflow.use_worktrees', () => {
   });
 
   test('config-get workflow.use_worktrees returns true after setting to true', () => {
-    runGsdTools('config-set workflow.use_worktrees true', tmpDir);
-    const result = runGsdTools('config-get workflow.use_worktrees', tmpDir);
+    runMsdTools('config-set workflow.use_worktrees true', tmpDir);
+    const result = runMsdTools('config-get workflow.use_worktrees', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1478,9 +1478,9 @@ describe('config-set/config-get workflow.use_worktrees', () => {
   });
 
   test('use_worktrees can be toggled back and forth', () => {
-    runGsdTools('config-set workflow.use_worktrees false', tmpDir);
-    runGsdTools('config-set workflow.use_worktrees true', tmpDir);
-    const result = runGsdTools('config-get workflow.use_worktrees', tmpDir);
+    runMsdTools('config-set workflow.use_worktrees false', tmpDir);
+    runMsdTools('config-set workflow.use_worktrees true', tmpDir);
+    const result = runMsdTools('config-get workflow.use_worktrees', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1495,7 +1495,7 @@ describe('config-set/config-get context', () => {
 
   beforeEach(() => {
     tmpDir = createTempProject();
-    runGsdTools('config-ensure-section', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir });
+    runMsdTools('config-ensure-section', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir });
   });
 
   afterEach(() => {
@@ -1503,7 +1503,7 @@ describe('config-set/config-get context', () => {
   });
 
   test('config set context dev succeeds', () => {
-    const result = runGsdTools('config-set context dev', tmpDir);
+    const result = runMsdTools('config-set context dev', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const config = readConfig(tmpDir);
@@ -1511,7 +1511,7 @@ describe('config-set/config-get context', () => {
   });
 
   test('config set context research succeeds', () => {
-    const result = runGsdTools('config-set context research', tmpDir);
+    const result = runMsdTools('config-set context research', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const config = readConfig(tmpDir);
@@ -1519,7 +1519,7 @@ describe('config-set/config-get context', () => {
   });
 
   test('config set context review succeeds', () => {
-    const result = runGsdTools('config-set context review', tmpDir);
+    const result = runMsdTools('config-set context review', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const config = readConfig(tmpDir);
@@ -1527,8 +1527,8 @@ describe('config-set/config-get context', () => {
   });
 
   test('config get context returns the set value', () => {
-    runGsdTools('config-set context dev', tmpDir);
-    const result = runGsdTools('config-get context', tmpDir);
+    runMsdTools('config-set context dev', tmpDir);
+    const result = runMsdTools('config-get context', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1536,7 +1536,7 @@ describe('config-set/config-get context', () => {
   });
 
   test('config set context rejects invalid values', () => {
-    const result = runGsdTools('config-set context foobar', tmpDir);
+    const result = runMsdTools('config-set context foobar', tmpDir);
     assert.strictEqual(result.success, false);
     assert.ok(
       result.error.includes('Invalid context value'),
@@ -1545,7 +1545,7 @@ describe('config-set/config-get context', () => {
   });
 
   test('all three context profile files exist', () => {
-    const contextsDir = path.join(__dirname, '..', 'gsd-core', 'contexts');
+    const contextsDir = path.join(__dirname, '..', 'msd-core', 'contexts');
     assert.ok(fs.existsSync(path.join(contextsDir, 'dev.md')), 'dev.md should exist');
     assert.ok(fs.existsSync(path.join(contextsDir, 'research.md')), 'research.md should exist');
     assert.ok(fs.existsSync(path.join(contextsDir, 'review.md')), 'review.md should exist');
@@ -1559,7 +1559,7 @@ describe('config-path command (#2282)', () => {
 
   beforeEach(() => {
     tmpDir = createTempProject();
-    runGsdTools('config-ensure-section', tmpDir);
+    runMsdTools('config-ensure-section', tmpDir);
   });
 
   afterEach(() => {
@@ -1567,24 +1567,24 @@ describe('config-path command (#2282)', () => {
   });
 
   test('returns root config path when no workstream is active', () => {
-    const result = runGsdTools('config-path', tmpDir);
+    const result = runMsdTools('config-path', tmpDir);
     assert.ok(result.success, `config-path failed: ${result.error}`);
     // Normalize separators: Windows emits backslashes in the resolved path.
     assert.ok(result.output.trim().replace(/\\/g, '/').endsWith('.planning/config.json'), `expected root config path, got: ${result.output}`);
     assert.ok(!result.output.includes('workstreams'), 'should not include workstreams in path');
   });
 
-  test('returns workstream config path when GSD_WORKSTREAM is set', () => {
-    const result = runGsdTools('config-path', tmpDir, { GSD_WORKSTREAM: 'my-stream' });
+  test('returns workstream config path when MSD_WORKSTREAM is set', () => {
+    const result = runMsdTools('config-path', tmpDir, { MSD_WORKSTREAM: 'my-stream' });
     assert.ok(result.success, `config-path failed: ${result.error}`);
     assert.ok(result.output.trim().replace(/\\/g, '/').includes('workstreams/my-stream/config.json'), `expected workstream config path, got: ${result.output}`);
   });
 
   test('config-path and config-get agree on the active path', () => {
     // Write a value via config-set (uses planningDir internally)
-    runGsdTools('config-set model_profile quality', tmpDir);
+    runMsdTools('config-set model_profile quality', tmpDir);
     // config-path should point to a file containing that value
-    const pathResult = runGsdTools('config-path', tmpDir);
+    const pathResult = runMsdTools('config-path', tmpDir);
     const configPath = pathResult.output.trim();
     const configContent = JSON.parse(require('fs').readFileSync(configPath, 'utf-8'));
     assert.strictEqual(configContent.model_profile, 'quality', 'config-path should point to the file config-set wrote');
@@ -1609,7 +1609,7 @@ describe('config-set prototype-pollution guard (#663)', () => {
   });
 
   test('rejects __proto__ key segment and does not pollute Object.prototype', () => {
-    const result = runGsdTools('config-set __proto__.polluted true', tmpDir);
+    const result = runMsdTools('config-set __proto__.polluted true', tmpDir);
 
     assert.strictEqual(result.success, false, `Expected failure but got: ${result.output}`);
 
@@ -1624,7 +1624,7 @@ describe('config-set prototype-pollution guard (#663)', () => {
   });
 
   test('rejects constructor.prototype key and does not pollute Object.prototype', () => {
-    const result = runGsdTools('config-set constructor.prototype.polluted2 true', tmpDir);
+    const result = runMsdTools('config-set constructor.prototype.polluted2 true', tmpDir);
 
     assert.strictEqual(result.success, false, `Expected failure but got: ${result.output}`);
 
@@ -1634,14 +1634,14 @@ describe('config-set prototype-pollution guard (#663)', () => {
   });
 
   test('rejects bare prototype key segment', () => {
-    const result = runGsdTools('config-set prototype.x true', tmpDir);
+    const result = runMsdTools('config-set prototype.x true', tmpDir);
 
     assert.strictEqual(result.success, false, `Expected failure but got: ${result.output}`);
     assert.strictEqual(Object.prototype.x, undefined, 'prototype.x should not leak onto Object.prototype');
   });
 
   test('positive control: legitimate nested key workflow.research succeeds', () => {
-    const result = runGsdTools('config-set workflow.research true', tmpDir);
+    const result = runMsdTools('config-set workflow.research true', tmpDir);
 
     assert.ok(result.success, `Legitimate key rejected unexpectedly: ${result.error}`);
 
@@ -1668,7 +1668,7 @@ describe('config-set prototype-pollution guard via dynamic-key prefixes (alert #
   });
 
   test('agent_skills.__proto__ is blocked by setConfigValue guard (not schema gate)', () => {
-    const result = runGsdTools('config-set agent_skills.__proto__ somevalue', tmpDir);
+    const result = runMsdTools('config-set agent_skills.__proto__ somevalue', tmpDir);
 
     assert.strictEqual(result.success, false, `Expected failure but got: ${result.output}`);
 
@@ -1690,7 +1690,7 @@ describe('config-set prototype-pollution guard via dynamic-key prefixes (alert #
   });
 
   test('agent_skills.constructor is blocked by setConfigValue guard (not schema gate)', () => {
-    const result = runGsdTools('config-set agent_skills.constructor somevalue', tmpDir);
+    const result = runMsdTools('config-set agent_skills.constructor somevalue', tmpDir);
 
     assert.strictEqual(result.success, false, `Expected failure but got: ${result.output}`);
 
@@ -1708,7 +1708,7 @@ describe('config-set prototype-pollution guard via dynamic-key prefixes (alert #
   });
 
   test('agent_skills.prototype is blocked by setConfigValue guard (not schema gate)', () => {
-    const result = runGsdTools('config-set agent_skills.prototype somevalue', tmpDir);
+    const result = runMsdTools('config-set agent_skills.prototype somevalue', tmpDir);
 
     assert.strictEqual(result.success, false, `Expected failure but got: ${result.output}`);
 
@@ -1726,7 +1726,7 @@ describe('config-set prototype-pollution guard via dynamic-key prefixes (alert #
   });
 
   test('features.__proto__ is blocked by setConfigValue guard (not schema gate)', () => {
-    const result = runGsdTools('config-set features.__proto__ somevalue', tmpDir);
+    const result = runMsdTools('config-set features.__proto__ somevalue', tmpDir);
 
     assert.strictEqual(result.success, false, `Expected failure but got: ${result.output}`);
 
@@ -1754,7 +1754,7 @@ describe('config-set prototype-pollution guard via dynamic-key prefixes (alert #
     // The GUARD still needs coverage, so this exercises it through a surviving
     // dynamic prefix. Losing this assertion would have quietly deleted the
     // regression test for alert #26 rather than relocating it.
-    const result = runGsdTools('config-set agent_skills.constructor somevalue', tmpDir);
+    const result = runMsdTools('config-set agent_skills.constructor somevalue', tmpDir);
 
     assert.strictEqual(result.success, false, `Expected failure but got: ${result.output}`);
 
@@ -1776,7 +1776,7 @@ describe('config-set prototype-pollution guard via dynamic-key prefixes (alert #
     // all, because no lane declares `review.models.constructor`. Rejecting
     // earlier is strictly safer than rejecting later — this locks that it is
     // still rejected, by whichever gate gets there first.
-    const result = runGsdTools('config-set review.models.constructor somevalue', tmpDir);
+    const result = runMsdTools('config-set review.models.constructor somevalue', tmpDir);
 
     assert.strictEqual(result.success, false, `Expected failure but got: ${result.output}`);
     assert.strictEqual(Object.prototype.hasOwnProperty.call(Object.prototype, 'somevalue'), false,
@@ -1784,7 +1784,7 @@ describe('config-set prototype-pollution guard via dynamic-key prefixes (alert #
   });
 
   test('positive control: agent_skills.sonnet-coder with valid value succeeds', () => {
-    const result = runGsdTools('config-set agent_skills.sonnet-coder true', tmpDir);
+    const result = runMsdTools('config-set agent_skills.sonnet-coder true', tmpDir);
 
     assert.ok(result.success, `Legitimate agent_skills key rejected unexpectedly: ${result.error}`);
 
@@ -1801,7 +1801,7 @@ describe('plan_review.source_grounding and plan_review.source_grounding_authorit
 
   beforeEach(() => {
     tmpDir = createTempProject();
-    runGsdTools('config-ensure-section', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir });
+    runMsdTools('config-ensure-section', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir });
   });
 
   afterEach(() => {
@@ -1830,7 +1830,7 @@ describe('plan_review.source_grounding and plan_review.source_grounding_authorit
 
   // (c) Both keys are recognized as valid config keys
   test('plan_review.source_grounding is a valid config key accepted by config-set', () => {
-    const result = runGsdTools('config-set plan_review.source_grounding false', tmpDir);
+    const result = runMsdTools('config-set plan_review.source_grounding false', tmpDir);
     assert.ok(result.success, `config-set plan_review.source_grounding failed: ${result.error}`);
 
     const config = readConfig(tmpDir);
@@ -1838,7 +1838,7 @@ describe('plan_review.source_grounding and plan_review.source_grounding_authorit
   });
 
   test('plan_review.source_grounding_authority is a valid config key accepted by config-set', () => {
-    const result = runGsdTools('config-set plan_review.source_grounding_authority intel', tmpDir);
+    const result = runMsdTools('config-set plan_review.source_grounding_authority intel', tmpDir);
     assert.ok(result.success, `config-set plan_review.source_grounding_authority failed: ${result.error}`);
 
     const config = readConfig(tmpDir);
@@ -1849,7 +1849,7 @@ describe('plan_review.source_grounding and plan_review.source_grounding_authorit
   test('plan_review.source_grounding_authority accepts all valid enum values', () => {
     const validValues = ['grep', 'intel', 'treesitter', 'lsp', 'scip'];
     for (const v of validValues) {
-      const result = runGsdTools(`config-set plan_review.source_grounding_authority ${v}`, tmpDir);
+      const result = runMsdTools(`config-set plan_review.source_grounding_authority ${v}`, tmpDir);
       assert.ok(result.success, `config-set plan_review.source_grounding_authority ${v} failed: ${result.error}`);
       const config = readConfig(tmpDir);
       assert.strictEqual(config.plan_review.source_grounding_authority, v);
@@ -1858,7 +1858,7 @@ describe('plan_review.source_grounding and plan_review.source_grounding_authorit
 
   // (d) NEGATIVE MATRIX — invalid enum values are rejected
   test('plan_review.source_grounding_authority rejects invalid value "bogus"', () => {
-    const result = runGsdTools('config-set plan_review.source_grounding_authority bogus', tmpDir);
+    const result = runMsdTools('config-set plan_review.source_grounding_authority bogus', tmpDir);
     assert.strictEqual(result.success, false, 'bogus should be rejected');
     assert.ok(
       result.error.includes('Invalid plan_review.source_grounding_authority'),
@@ -1867,7 +1867,7 @@ describe('plan_review.source_grounding and plan_review.source_grounding_authorit
   });
 
   test('plan_review.source_grounding_authority rejects flag-looking value "--grep"', () => {
-    const result = runGsdTools(['config-set', 'plan_review.source_grounding_authority', '--grep'], tmpDir);
+    const result = runMsdTools(['config-set', 'plan_review.source_grounding_authority', '--grep'], tmpDir);
     assert.strictEqual(result.success, false, '--grep should be rejected');
     assert.ok(
       result.error.includes('Invalid plan_review.source_grounding_authority'),
@@ -1876,12 +1876,12 @@ describe('plan_review.source_grounding and plan_review.source_grounding_authorit
   });
 
   test('plan_review.source_grounding_authority rejects empty string', () => {
-    const result = runGsdTools(['config-set', 'plan_review.source_grounding_authority', ''], tmpDir);
+    const result = runMsdTools(['config-set', 'plan_review.source_grounding_authority', ''], tmpDir);
     assert.strictEqual(result.success, false, 'empty string should be rejected');
   });
 
   test('plan_review.source_grounding rejects non-boolean value "yes"', () => {
-    const result = runGsdTools('config-set plan_review.source_grounding yes', tmpDir);
+    const result = runMsdTools('config-set plan_review.source_grounding yes', tmpDir);
     assert.strictEqual(result.success, false, '"yes" should be rejected as non-boolean');
     assert.ok(
       result.error.includes('Invalid plan_review.source_grounding'),
@@ -1890,7 +1890,7 @@ describe('plan_review.source_grounding and plan_review.source_grounding_authorit
   });
 
   test('plan_review.source_grounding rejects numeric value 1', () => {
-    const result = runGsdTools('config-set plan_review.source_grounding 1', tmpDir);
+    const result = runMsdTools('config-set plan_review.source_grounding 1', tmpDir);
     assert.strictEqual(result.success, false, 'numeric 1 should be rejected as non-boolean');
     assert.ok(
       result.error.includes('Invalid plan_review.source_grounding'),
@@ -1906,7 +1906,7 @@ describe('config-set workflow.test_command (#1216)', () => {
 
   beforeEach(() => {
     tmpDir = createTempProject();
-    runGsdTools('config-ensure-section', tmpDir);
+    runMsdTools('config-ensure-section', tmpDir);
   });
 
   afterEach(() => {
@@ -1914,29 +1914,29 @@ describe('config-set workflow.test_command (#1216)', () => {
   });
 
   test('config-set accepts workflow.test_command', () => {
-    const result = runGsdTools(['config-set', 'workflow.test_command', 'npm test'], tmpDir);
+    const result = runMsdTools(['config-set', 'workflow.test_command', 'npm test'], tmpDir);
     assert.ok(result.success, `config-set should accept workflow.test_command: ${result.error}`);
     const config = readConfig(tmpDir);
     assert.strictEqual(config.workflow?.test_command, 'npm test', 'value must be persisted');
   });
 
   test('config-set workflow.test_command persists a custom make command', () => {
-    const result = runGsdTools(['config-set', 'workflow.test_command', 'make test'], tmpDir);
+    const result = runMsdTools(['config-set', 'workflow.test_command', 'make test'], tmpDir);
     assert.ok(result.success, `config-set should accept workflow.test_command: ${result.error}`);
     const config = readConfig(tmpDir);
     assert.strictEqual(config.workflow?.test_command, 'make test', 'make test must be persisted');
   });
 
   test('config-get workflow.test_command returns the set value', () => {
-    runGsdTools(['config-set', 'workflow.test_command', 'cargo test'], tmpDir);
-    const result = runGsdTools('config-get workflow.test_command', tmpDir);
+    runMsdTools(['config-set', 'workflow.test_command', 'cargo test'], tmpDir);
+    const result = runMsdTools('config-get workflow.test_command', tmpDir);
     assert.ok(result.success, `config-get should return workflow.test_command: ${result.error}`);
     const output = JSON.parse(result.output);
     assert.strictEqual(output, 'cargo test', 'config-get must return the persisted value');
   });
 
   test('config-set accepts workflow.build_command', () => {
-    const result = runGsdTools(['config-set', 'workflow.build_command', 'npm run build'], tmpDir);
+    const result = runMsdTools(['config-set', 'workflow.build_command', 'npm run build'], tmpDir);
     assert.ok(result.success, `config-set should accept workflow.build_command: ${result.error}`);
     const config = readConfig(tmpDir);
     assert.strictEqual(config.workflow?.build_command, 'npm run build', 'value must be persisted');
@@ -1960,34 +1960,34 @@ describe('config-set workflow.test_command (#1216)', () => {
  * valid model_profile value meaning "inherit from parent configuration".
  *
  * Root cause: VALID_PROFILES in model-profiles.cjs is derived from
- * Object.keys(MODEL_PROFILES['gsd-planner']), which does not include 'inherit'.
+ * Object.keys(MODEL_PROFILES['msd-planner']), which does not include 'inherit'.
  * cmdConfigSetModelProfile() rejects any value not in VALID_PROFILES.
  */
 
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
-const { runGsdTools, createTempProject, cleanup } = require('./helpers.cjs');
+const { runMsdTools, createTempProject, cleanup } = require('./helpers.cjs');
 
 describe('bug #2601: config-set-model-profile accepts inherit', () => {
   test('config-set-model-profile inherit succeeds', (t) => {
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
-    const result = runGsdTools(['config-set-model-profile', 'inherit'], tmpDir);
+    const result = runMsdTools(['config-set-model-profile', 'inherit'], tmpDir);
     assert.ok(result.success, `should accept inherit: ${result.error}`);
   });
 
   test('config-set model_profile inherit succeeds', (t) => {
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
-    const result = runGsdTools(['config-set', 'model_profile', 'inherit'], tmpDir);
+    const result = runMsdTools(['config-set', 'model_profile', 'inherit'], tmpDir);
     assert.ok(result.success, `config-set model_profile inherit should succeed: ${result.error}`);
   });
 
   test('config-set-model-profile inherit writes inherit to config', (t) => {
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
-    runGsdTools(['config-set-model-profile', 'inherit'], tmpDir);
-    const getResult = runGsdTools(['config-get', 'model_profile'], tmpDir);
+    runMsdTools(['config-set-model-profile', 'inherit'], tmpDir);
+    const getResult = runMsdTools(['config-get', 'model_profile'], tmpDir);
     assert.ok(getResult.success, `config-get should succeed: ${getResult.error}`);
     assert.strictEqual(JSON.parse(getResult.output), 'inherit');
   });
@@ -1995,7 +1995,7 @@ describe('bug #2601: config-set-model-profile accepts inherit', () => {
   test('config-set-model-profile still rejects truly invalid profiles', (t) => {
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
-    const result = runGsdTools(['config-set-model-profile', 'not-a-real-profile'], tmpDir);
+    const result = runMsdTools(['config-set-model-profile', 'not-a-real-profile'], tmpDir);
     assert.ok(!result.success, 'should reject invalid profiles');
   });
 });
@@ -2004,18 +2004,18 @@ describe('bug #2601: config-set-model-profile accepts inherit', () => {
 
 
 // ────────────────────────────────────────────────────────────────────────
-// Folded from tests/bug-3197-gsd-tools-config-whitelist.test.cjs — consolidation epic #1969 (B2 #1971)
+// Folded from tests/bug-3197-msd-tools-config-whitelist.test.cjs — consolidation epic #1969 (B2 #1971)
 // ────────────────────────────────────────────────────────────────────────
 {
   const { describe: __foldDescribe } = require('node:test');
-  __foldDescribe("folded:bug-3197-gsd-tools-config-whitelist (consolidation epic #1969 B2 #1971)", () => {
+  __foldDescribe("folded:bug-3197-msd-tools-config-whitelist (consolidation epic #1969 B2 #1971)", () => {
 'use strict';
 
 /**
- * Regression test for #3197 — gsd-tools config-set rejects workflow._auto_chain_active.
+ * Regression test for #3197 — msd-tools config-set rejects workflow._auto_chain_active.
  *
  * Root cause: RUNTIME_STATE_KEYS was added to sdk/src/query/config-schema.ts in #3162
- * but not to gsd-core/bin/lib/config-schema.cjs, so gsd-tools.cjs users still hit
+ * but not to msd-core/bin/lib/config-schema.cjs, so msd-tools.cjs users still hit
  * "Unknown config key" when setting workflow._auto_chain_active.
  */
 
@@ -2023,14 +2023,14 @@ const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { createTempProject, cleanup, runGsdTools } = require('./helpers.cjs');
+const { createTempProject, cleanup, runMsdTools } = require('./helpers.cjs');
 
-describe('#3197 — gsd-tools.cjs config-set workflow._auto_chain_active', () => {
-  test('config-set workflow._auto_chain_active true succeeds via gsd-tools.cjs (CJS path)', (t) => {
+describe('#3197 — msd-tools.cjs config-set workflow._auto_chain_active', () => {
+  test('config-set workflow._auto_chain_active true succeeds via msd-tools.cjs (CJS path)', (t) => {
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
 
-    const result = runGsdTools(['config-set', 'workflow._auto_chain_active', 'true'], tmpDir);
+    const result = runMsdTools(['config-set', 'workflow._auto_chain_active', 'true'], tmpDir);
     assert.ok(
       result.success,
       `config-set workflow._auto_chain_active true should succeed, got:\nstdout: ${result.output}\nstderr: ${result.error}`
@@ -2041,7 +2041,7 @@ describe('#3197 — gsd-tools.cjs config-set workflow._auto_chain_active', () =>
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
 
-    runGsdTools(['config-set', 'workflow._auto_chain_active', 'true'], tmpDir);
+    runMsdTools(['config-set', 'workflow._auto_chain_active', 'true'], tmpDir);
 
     const configPath = path.join(tmpDir, '.planning', 'config.json');
     assert.ok(fs.existsSync(configPath), '.planning/config.json must exist after config-set');
@@ -2057,7 +2057,7 @@ describe('#3197 — gsd-tools.cjs config-set workflow._auto_chain_active', () =>
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
 
-    runGsdTools(['config-set', 'workflow._auto_chain_active', 'false'], tmpDir);
+    runMsdTools(['config-set', 'workflow._auto_chain_active', 'false'], tmpDir);
 
     const configPath = path.join(tmpDir, '.planning', 'config.json');
     assert.ok(fs.existsSync(configPath), '.planning/config.json must exist after config-set');
@@ -2100,22 +2100,22 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { createTempProject, cleanup, runGsdTools } = require('./helpers.cjs');
+const { createTempProject, cleanup, runMsdTools } = require('./helpers.cjs');
 
 const WORKFLOW_PATH = path.join(
   __dirname,
   '..',
-  'gsd-core',
+  'msd-core',
   'workflows',
   'complete-milestone.md',
 );
 
 describe('#3086: git.create_tag config key', () => {
   test('A. fresh project: config-get git.create_tag returns true (default)', (t) => {
-    const tmpDir = createTempProject('gsd-3086-default-');
+    const tmpDir = createTempProject('msd-3086-default-');
     t.after(() => cleanup(tmpDir));
 
-    const result = runGsdTools(['config-get', 'git.create_tag'], tmpDir, { HOME: tmpDir });
+    const result = runMsdTools(['config-get', 'git.create_tag'], tmpDir, { HOME: tmpDir });
     assert.ok(result.success, `config-get git.create_tag failed:\n${result.error}`);
     assert.strictEqual(
       result.output.trim(),
@@ -2125,15 +2125,15 @@ describe('#3086: git.create_tag config key', () => {
   });
 
   test('B. config-set git.create_tag false → config-get returns false', (t) => {
-    const tmpDir = createTempProject('gsd-3086-set-false-');
+    const tmpDir = createTempProject('msd-3086-set-false-');
     t.after(() => cleanup(tmpDir));
 
-    const setResult = runGsdTools(['config-set', 'git.create_tag', 'false'], tmpDir, {
+    const setResult = runMsdTools(['config-set', 'git.create_tag', 'false'], tmpDir, {
       HOME: tmpDir,
     });
     assert.ok(setResult.success, `config-set git.create_tag false failed:\n${setResult.error}`);
 
-    const getResult = runGsdTools(['config-get', 'git.create_tag'], tmpDir, { HOME: tmpDir });
+    const getResult = runMsdTools(['config-get', 'git.create_tag'], tmpDir, { HOME: tmpDir });
     assert.ok(getResult.success, `config-get after set failed:\n${getResult.error}`);
     assert.strictEqual(
       getResult.output.trim(),
@@ -2143,10 +2143,10 @@ describe('#3086: git.create_tag config key', () => {
   });
 
   test('C. config-set git.create_tag with invalid value "maybe" is rejected', (t) => {
-    const tmpDir = createTempProject('gsd-3086-invalid-');
+    const tmpDir = createTempProject('msd-3086-invalid-');
     t.after(() => cleanup(tmpDir));
 
-    const result = runGsdTools(['config-set', 'git.create_tag', 'maybe'], tmpDir, {
+    const result = runMsdTools(['config-set', 'git.create_tag', 'maybe'], tmpDir, {
       HOME: tmpDir,
     });
     assert.ok(
@@ -2156,26 +2156,26 @@ describe('#3086: git.create_tag config key', () => {
   });
 
   test('D. complete-milestone.md gates git_tag behind state:git-create-tag (#2994: <config-check> hoisted into cmdInitCompleteMilestone)', () => {
-    // #2994: the inline <config-check> (`gsd-tools.cjs query config-get
+    // #2994: the inline <config-check> (`msd-tools.cjs query config-get
     // git.create_tag ... || echo "true"`) that used to gate the git_tag step's
     // own inclusion was hoisted into `detectGitCreateTag` (src/init.cts),
     // consumed by the new `cmdInitCompleteMilestone` entry point and exposed
     // as the init-bundle's `git_create_tag` field / the `state:git-create-tag`
     // when= atom. The workflow markdown no longer contains a literal
     // <config-check> block or `git.create_tag` string — it gates the whole
-    // git_tag step behind a gsd:section marker instead.
+    // git_tag step behind a msd:section marker instead.
     const content = fs.readFileSync(WORKFLOW_PATH, 'utf8');
     assert.ok(
-      content.includes('<!-- gsd:section id="git-tag" when="state:git-create-tag" -->'),
+      content.includes('<!-- msd:section id="git-tag" when="state:git-create-tag" -->'),
       'complete-milestone.md must gate the git_tag step behind the state:git-create-tag section marker',
     );
     assert.ok(
-      content.includes('gsd-core/workflows/complete-milestone/steps/git-tag.md'),
+      content.includes('msd-core/workflows/complete-milestone/steps/git-tag.md'),
       'complete-milestone.md must point the git-tag section at its step file',
     );
 
     const stepFile = fs.readFileSync(
-      path.join(__dirname, '..', 'gsd-core', 'workflows', 'complete-milestone', 'steps', 'git-tag.md'),
+      path.join(__dirname, '..', 'msd-core', 'workflows', 'complete-milestone', 'steps', 'git-tag.md'),
       'utf8',
     );
     assert.ok(
@@ -2188,19 +2188,19 @@ describe('#3086: git.create_tag config key', () => {
   // that used to sit here. `detectGitCreateTag` (src/init.cts) is unexported,
   // but its EFFECT is observable through `init complete-milestone`'s
   // `git_create_tag` output field (wired at cmdInitCompleteMilestone,
-  // gsd-core/bin/lib/init-command-router.cjs's 'complete-milestone' handler)
+  // msd-core/bin/lib/init-command-router.cjs's 'complete-milestone' handler)
   // -- driving the real CLI with git.create_tag set both ways proves
   // detectGitCreateTag resolves THAT config key specifically (not just that
   // config-get does, which tests A/B above already cover) without reading
   // init.cts's source text.
   test('D2. init complete-milestone\'s git_create_tag field tracks the git.create_tag config key (behavioral form of detectGitCreateTag)', (t) => {
-    const tmpDir = createTempProject('gsd-3086-detect-git-create-tag-');
+    const tmpDir = createTempProject('msd-3086-detect-git-create-tag-');
     t.after(() => cleanup(tmpDir));
 
-    const setFalse = runGsdTools(['config-set', 'git.create_tag', 'false'], tmpDir, { HOME: tmpDir });
+    const setFalse = runMsdTools(['config-set', 'git.create_tag', 'false'], tmpDir, { HOME: tmpDir });
     assert.ok(setFalse.success, `config-set git.create_tag false failed:\n${setFalse.error}`);
 
-    const falseResult = runGsdTools(['init', 'complete-milestone'], tmpDir, { HOME: tmpDir });
+    const falseResult = runMsdTools(['init', 'complete-milestone'], tmpDir, { HOME: tmpDir });
     assert.ok(falseResult.success, `init complete-milestone failed:\n${falseResult.error}`);
     assert.strictEqual(
       JSON.parse(falseResult.output).git_create_tag,
@@ -2208,10 +2208,10 @@ describe('#3086: git.create_tag config key', () => {
       'init complete-milestone must report git_create_tag: false once git.create_tag is set false',
     );
 
-    const setTrue = runGsdTools(['config-set', 'git.create_tag', 'true'], tmpDir, { HOME: tmpDir });
+    const setTrue = runMsdTools(['config-set', 'git.create_tag', 'true'], tmpDir, { HOME: tmpDir });
     assert.ok(setTrue.success, `config-set git.create_tag true failed:\n${setTrue.error}`);
 
-    const trueResult = runGsdTools(['init', 'complete-milestone'], tmpDir, { HOME: tmpDir });
+    const trueResult = runMsdTools(['init', 'complete-milestone'], tmpDir, { HOME: tmpDir });
     assert.ok(trueResult.success, `init complete-milestone failed:\n${trueResult.error}`);
     assert.strictEqual(
       JSON.parse(trueResult.output).git_create_tag,
@@ -2231,7 +2231,7 @@ describe('#3086: git.create_tag config key', () => {
   const { describe: __foldDescribe } = require('node:test');
   __foldDescribe("folded:feat-3167-ship-pr-body-sections (consolidation epic #1969 B2 #1971)", () => {
 /**
- * Regression tests for issue #3167: configurable /gsd-ship PR body sections.
+ * Regression tests for issue #3167: configurable /msd-ship PR body sections.
  */
 
 // allow-test-rule: source-text-is-the-product (see #3167)
@@ -2241,7 +2241,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { describe, test, afterEach } = require('node:test');
-const { runGsdTools, createTempProject, cleanup } = require('./helpers.cjs');
+const { runMsdTools, createTempProject, cleanup } = require('./helpers.cjs');
 
 const repoRoot = path.resolve(__dirname, '..');
 const tmpDirs = [];
@@ -2251,7 +2251,7 @@ function readRepoFile(relativePath) {
 }
 
 function makeProject() {
-  const tmpDir = createTempProject('gsd-3167-');
+  const tmpDir = createTempProject('msd-3167-');
   tmpDirs.push(tmpDir);
   return tmpDir;
 }
@@ -2279,7 +2279,7 @@ describe('ship.pr_body_sections config (#3167)', () => {
       },
     ]);
 
-    const result = runGsdTools(['config-set', 'ship.pr_body_sections', value, '--raw'], cwd, { HOME: cwd });
+    const result = runMsdTools(['config-set', 'ship.pr_body_sections', value, '--raw'], cwd, { HOME: cwd });
 
     assert.equal(result.success, true, result.error);
     const config = JSON.parse(fs.readFileSync(path.join(cwd, '.planning', 'config.json'), 'utf8'));
@@ -2301,7 +2301,7 @@ describe('ship.pr_body_sections config (#3167)', () => {
   test('CLI config-set rejects malformed PR body section values before writing config', () => {
     const cwd = makeProject();
 
-    const notArray = runGsdTools(
+    const notArray = runMsdTools(
       ['config-set', 'ship.pr_body_sections', JSON.stringify({ heading: 'Not an array' }), '--raw'],
       cwd,
       { HOME: cwd }
@@ -2309,7 +2309,7 @@ describe('ship.pr_body_sections config (#3167)', () => {
     assert.equal(notArray.success, false);
     assert.match(notArray.error, /ship\.pr_body_sections.*JSON array/);
 
-    const missingHeading = runGsdTools(
+    const missingHeading = runMsdTools(
       ['config-set', 'ship.pr_body_sections', JSON.stringify([{ fallback: '- Missing heading' }]), '--raw'],
       cwd,
       { HOME: cwd }
@@ -2317,7 +2317,7 @@ describe('ship.pr_body_sections config (#3167)', () => {
     assert.equal(missingHeading.success, false);
     assert.match(missingHeading.error, /heading/);
 
-    const invalidEnabled = runGsdTools(
+    const invalidEnabled = runMsdTools(
       ['config-set', 'ship.pr_body_sections', JSON.stringify([{ heading: 'Toggle', enabled: 'yes', fallback: '- item' }]), '--raw'],
       cwd,
       { HOME: cwd }
@@ -2341,7 +2341,7 @@ describe('ship.pr_body_sections config (#3167)', () => {
       },
     });
 
-    const result = runGsdTools(['config-new-project', choices], cwd, { HOME: cwd });
+    const result = runMsdTools(['config-new-project', choices], cwd, { HOME: cwd });
 
     assert.equal(result.success, false);
     assert.match(result.error, /source must use selectors/);
@@ -2349,7 +2349,7 @@ describe('ship.pr_body_sections config (#3167)', () => {
   });
 
   test('ship workflow composes configured sections as append-only extensions', () => {
-    const workflow = readRepoFile('gsd-core/workflows/ship.md');
+    const workflow = readRepoFile('msd-core/workflows/ship.md');
 
     assert.match(workflow, /config-get ship\.pr_body_sections --default '\[\]'/);
     assert.match(workflow, /append-only/i);
@@ -2364,7 +2364,7 @@ describe('ship.pr_body_sections config (#3167)', () => {
   });
 
   test('default config and documentation describe ship.pr_body_sections', () => {
-    const template = JSON.parse(readRepoFile('gsd-core/templates/config.json'));
+    const template = JSON.parse(readRepoFile('msd-core/templates/config.json'));
     assert.deepEqual(template.ship.pr_body_sections, []);
 
     const docs = readRepoFile('docs/CONFIGURATION.md');
@@ -2374,12 +2374,12 @@ describe('ship.pr_body_sections config (#3167)', () => {
     assert.match(docs, /lean\/agile PRD/i);
     assert.match(docs, /Definition of Done/);
 
-    const planningConfig = readRepoFile('gsd-core/references/planning-config.md');
+    const planningConfig = readRepoFile('msd-core/references/planning-config.md');
     assert.match(planningConfig, /ship\.pr_body_sections/);
   });
 
   test('new-project onboarding can seed enabled or disabled PR body sections', () => {
-    const workflow = readRepoFile('gsd-core/workflows/new-project.md');
+    const workflow = readRepoFile('msd-core/workflows/new-project.md');
 
     assert.match(workflow, /ship\.pr_body_sections/);
     assert.match(workflow, /enabled.*true/);
@@ -2412,7 +2412,7 @@ describe('ship.pr_body_sections config (#3167)', () => {
 
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
-const { createTempProject, cleanup, runGsdTools } = require('./helpers.cjs');
+const { createTempProject, cleanup, runMsdTools } = require('./helpers.cjs');
 
 describe('feat-3210 / H5: enum validation for code_quality.fallow.scope and .profile', () => {
   // --- code_quality.fallow.scope ---
@@ -2421,7 +2421,7 @@ describe('feat-3210 / H5: enum validation for code_quality.fallow.scope and .pro
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['config-set', 'code_quality.fallow.scope', 'fullrepo'],
       tmpDir
     );
@@ -2440,7 +2440,7 @@ describe('feat-3210 / H5: enum validation for code_quality.fallow.scope and .pro
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['config-set', 'code_quality.fallow.scope', 'phase'],
       tmpDir
     );
@@ -2458,7 +2458,7 @@ describe('feat-3210 / H5: enum validation for code_quality.fallow.scope and .pro
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['config-set', 'code_quality.fallow.scope', 'repo'],
       tmpDir
     );
@@ -2476,7 +2476,7 @@ describe('feat-3210 / H5: enum validation for code_quality.fallow.scope and .pro
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['config-set', 'code_quality.fallow.scope', 'PHASE'],
       tmpDir
     );
@@ -2492,7 +2492,7 @@ describe('feat-3210 / H5: enum validation for code_quality.fallow.scope and .pro
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['config-set', 'code_quality.fallow.profile', 'aggressive'],
       tmpDir
     );
@@ -2511,7 +2511,7 @@ describe('feat-3210 / H5: enum validation for code_quality.fallow.scope and .pro
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['config-set', 'code_quality.fallow.profile', 'minimal'],
       tmpDir
     );
@@ -2529,7 +2529,7 @@ describe('feat-3210 / H5: enum validation for code_quality.fallow.scope and .pro
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['config-set', 'code_quality.fallow.profile', 'standard'],
       tmpDir
     );
@@ -2547,7 +2547,7 @@ describe('feat-3210 / H5: enum validation for code_quality.fallow.scope and .pro
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['config-set', 'code_quality.fallow.profile', 'strict'],
       tmpDir
     );
@@ -2565,7 +2565,7 @@ describe('feat-3210 / H5: enum validation for code_quality.fallow.scope and .pro
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['config-set', 'code_quality.fallow.profile', 'unknown'],
       tmpDir
     );
@@ -2605,8 +2605,8 @@ function read(relativePath) {
   return fs.readFileSync(path.join(ROOT, relativePath), 'utf8');
 }
 
-function runGsd(args, cwd) {
-  const result = runNode([path.join(ROOT, 'gsd-core/bin/gsd-tools.cjs'), ...args], {
+function runMsd(args, cwd) {
+  const result = runNode([path.join(ROOT, 'msd-core/bin/msd-tools.cjs'), ...args], {
     cwd,
     timeoutMs: PROBE_TIMEOUT_MS,
   });
@@ -2618,8 +2618,8 @@ describe('bug #3212 execute-phase stall detection and safe resume', () => {
     // After Cycle 5 (#3536), both CJS and SDK source from the manifest.
     // Use the CJS runtime Set for CJS; use the manifest directly for SDK-side
     // verification (since config-schema.ts no longer has inline literals).
-    const { VALID_CONFIG_KEYS: cjsKeys } = require('../gsd-core/bin/lib/config-schema.cjs');
-    const manifest = JSON.parse(read('gsd-core/bin/shared/config-schema.manifest.json'));
+    const { VALID_CONFIG_KEYS: cjsKeys } = require('../msd-core/bin/lib/config-schema.cjs');
+    const manifest = JSON.parse(read('msd-core/bin/shared/config-schema.manifest.json'));
     const manifestKeys = new Set(manifest.validKeys);
 
     for (const key of ['executor.stall_detect_interval_minutes', 'executor.stall_threshold_minutes']) {
@@ -2636,13 +2636,13 @@ describe('bug #3212 execute-phase stall detection and safe resume', () => {
   });
 
   test('config-get returns schema defaults for executor stall detector keys', (t) => {
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-3212-'));
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-3212-'));
     t.after(() => cleanup(tmp));
     fs.mkdirSync(path.join(tmp, '.planning'));
     fs.writeFileSync(path.join(tmp, '.planning/config.json'), '{}\n');
 
-    const interval = runGsd(['config-get', 'executor.stall_detect_interval_minutes', '--raw'], tmp);
-    const threshold = runGsd(['config-get', 'executor.stall_threshold_minutes', '--raw'], tmp);
+    const interval = runMsd(['config-get', 'executor.stall_detect_interval_minutes', '--raw'], tmp);
+    const threshold = runMsd(['config-get', 'executor.stall_threshold_minutes', '--raw'], tmp);
 
     assert.equal(interval.status, 0, interval.stderr);
     assert.equal(interval.stdout.trim(), '5');
@@ -2651,7 +2651,7 @@ describe('bug #3212 execute-phase stall detection and safe resume', () => {
   });
 
   test('execute-phase verifies partial-plan drift before dispatch', () => {
-    const workflow = read('gsd-core/workflows/execute-phase.md');
+    const workflow = read('msd-core/workflows/execute-phase.md');
 
     assert.match(workflow, /<step name="safe_resume_gate"/, 'execute-phase must define a safe_resume_gate step');
     // #4003: the gate greps an anchored, zero-pad-tolerant scope regex derived from the
@@ -2665,7 +2665,7 @@ describe('bug #3212 execute-phase stall detection and safe resume', () => {
   });
 
   test('execute-phase has configurable executor stall surveillance after dispatch', () => {
-    const workflow = read('gsd-core/workflows/execute-phase.md');
+    const workflow = read('msd-core/workflows/execute-phase.md');
 
     assert.match(workflow, /EXECUTOR_STALL_INTERVAL_MINUTES=.*executor\.stall_detect_interval_minutes/);
     assert.match(workflow, /EXECUTOR_STALL_THRESHOLD_MINUTES=.*executor\.stall_threshold_minutes/);
@@ -2678,7 +2678,7 @@ describe('bug #3212 execute-phase stall detection and safe resume', () => {
   });
 
   test('execute-plan documents atomic close-out invariant', () => {
-    const workflow = read('gsd-core/workflows/execute-plan.md');
+    const workflow = read('msd-core/workflows/execute-plan.md');
 
     assert.match(workflow, /<atomic_close_out_invariant>/, 'execute-plan must contain a formal atomic close-out invariant');
     assert.match(workflow, /production-code commit\(s\) -> SUMMARY commit -> STATE\/ROADMAP update/, 'invariant must name the legal close-out sequence');
@@ -2686,7 +2686,7 @@ describe('bug #3212 execute-phase stall detection and safe resume', () => {
   });
 
   test('forensics includes the partial-plan drift detector', () => {
-    const workflow = read('gsd-core/workflows/forensics.md');
+    const workflow = read('msd-core/workflows/forensics.md');
 
     assert.match(workflow, /Partial-plan Drift Detection/);
     assert.match(workflow, /commits exist but SUMMARY.md is missing/);
@@ -2708,7 +2708,7 @@ describe('bug #3212 execute-phase stall detection and safe resume', () => {
 /**
  * Regression test for bug #3227 — config-set rejects model_overrides.<agent-id>.
  *
- * `gsd-sdk query config-set model_overrides.gsd-plan-checker opus` was
+ * `msd-sdk query config-set model_overrides.msd-plan-checker opus` was
  * rejected with "Unknown config key" because `model_overrides.<agent-id>` was
  * missing from DYNAMIC_KEY_PATTERNS in both the CJS schema and the SDK schema.
  *
@@ -2720,22 +2720,22 @@ const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { createTempProject, cleanup, runGsdTools } = require('./helpers.cjs');
-const { DYNAMIC_KEY_PATTERNS, isValidConfigKey } = require('../gsd-core/bin/lib/config-schema.cjs');
+const { createTempProject, cleanup, runMsdTools } = require('./helpers.cjs');
+const { DYNAMIC_KEY_PATTERNS, isValidConfigKey } = require('../msd-core/bin/lib/config-schema.cjs');
 
 describe('#3227 — config-set accepts model_overrides.<agent-id>', () => {
-  test('isValidConfigKey accepts model_overrides.gsd-plan-checker', () => {
+  test('isValidConfigKey accepts model_overrides.msd-plan-checker', () => {
     assert.ok(
-      isValidConfigKey('model_overrides.gsd-plan-checker'),
-      'model_overrides.gsd-plan-checker must be accepted by isValidConfigKey'
+      isValidConfigKey('model_overrides.msd-plan-checker'),
+      'model_overrides.msd-plan-checker must be accepted by isValidConfigKey'
     );
   });
 
   test('isValidConfigKey accepts model_overrides with various agent-id formats', () => {
     const validKeys = [
-      'model_overrides.gsd-executor',
-      'model_overrides.gsd-planner',
-      'model_overrides.gsd-codebase-mapper',
+      'model_overrides.msd-executor',
+      'model_overrides.msd-planner',
+      'model_overrides.msd-codebase-mapper',
       'model_overrides.my_custom_agent',
       'model_overrides.agent123',
     ];
@@ -2758,18 +2758,18 @@ describe('#3227 — config-set accepts model_overrides.<agent-id>', () => {
     assert.ok(hasPattern, 'DYNAMIC_KEY_PATTERNS must have an entry covering model_overrides.<agent-id>');
   });
 
-  test('config-set model_overrides.gsd-plan-checker opus succeeds via gsd-tools.cjs', (t) => {
+  test('config-set model_overrides.msd-plan-checker opus succeeds via msd-tools.cjs', (t) => {
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
 
-    const result = runGsdTools(
-      ['config-set', 'model_overrides.gsd-plan-checker', 'opus'],
+    const result = runMsdTools(
+      ['config-set', 'model_overrides.msd-plan-checker', 'opus'],
       tmpDir
     );
     assert.ok(
       result.success,
       [
-        'config-set model_overrides.gsd-plan-checker opus should succeed,',
+        'config-set model_overrides.msd-plan-checker opus should succeed,',
         'got:',
         'stdout: ' + result.output,
         'stderr: ' + result.error,
@@ -2777,11 +2777,11 @@ describe('#3227 — config-set accepts model_overrides.<agent-id>', () => {
     );
   });
 
-  test('config-set model_overrides.gsd-plan-checker opus writes to config.json', (t) => {
+  test('config-set model_overrides.msd-plan-checker opus writes to config.json', (t) => {
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
 
-    runGsdTools(['config-set', 'model_overrides.gsd-plan-checker', 'opus'], tmpDir);
+    runMsdTools(['config-set', 'model_overrides.msd-plan-checker', 'opus'], tmpDir);
 
     const configPath = path.join(tmpDir, '.planning', 'config.json');
     assert.ok(fs.existsSync(configPath), '.planning/config.json must exist after config-set');
@@ -2789,28 +2789,28 @@ describe('#3227 — config-set accepts model_overrides.<agent-id>', () => {
     const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
     assert.ok(
       config.model_overrides !== undefined &&
-        config.model_overrides['gsd-plan-checker'] === 'opus',
+        config.model_overrides['msd-plan-checker'] === 'opus',
       [
-        'Expected model_overrides["gsd-plan-checker"]: "opus" in config.json,',
+        'Expected model_overrides["msd-plan-checker"]: "opus" in config.json,',
         'got: ' + JSON.stringify(config),
       ].join('\n')
     );
   });
 
-  test('config-get model_overrides.gsd-plan-checker returns opus after config-set', (t) => {
+  test('config-get model_overrides.msd-plan-checker returns opus after config-set', (t) => {
     const tmpDir = createTempProject();
     t.after(() => cleanup(tmpDir));
 
-    runGsdTools(['config-set', 'model_overrides.gsd-plan-checker', 'opus'], tmpDir);
+    runMsdTools(['config-set', 'model_overrides.msd-plan-checker', 'opus'], tmpDir);
 
-    const getResult = runGsdTools(
-      ['config-get', 'model_overrides.gsd-plan-checker'],
+    const getResult = runMsdTools(
+      ['config-get', 'model_overrides.msd-plan-checker'],
       tmpDir
     );
     assert.ok(
       getResult.success,
       [
-        'config-get model_overrides.gsd-plan-checker should succeed,',
+        'config-get model_overrides.msd-plan-checker should succeed,',
         'got:',
         'stdout: ' + getResult.output,
         'stderr: ' + getResult.error,
@@ -2846,7 +2846,7 @@ describe('#3227 — config-set accepts model_overrides.<agent-id>', () => {
  * context pressure using the degradation signals defined in context-budget.md.
  *
  * Modes:
- *   "warn"  (default) — emit a structured warning + recommend /gsd:pause-work
+ *   "warn"  (default) — emit a structured warning + recommend /msd:pause-work
  *   "auto"            — auto-invoke pause-work before the next wave
  *   "off"             — disable the guard entirely
  *
@@ -2859,7 +2859,7 @@ const { test, describe, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { runGsdTools, createTempProject, cleanup } = require('./helpers.cjs');
+const { runMsdTools, createTempProject, cleanup } = require('./helpers.cjs');
 
 function readConfig(tmpDir) {
   const configPath = path.join(tmpDir, '.planning', 'config.json');
@@ -2872,7 +2872,7 @@ const REPO_ROOT = path.join(__dirname, '..');
 
 describe('workflow.context_guard_mode in VALID_CONFIG_KEYS', () => {
   test('is a recognized config key', () => {
-    const { VALID_CONFIG_KEYS } = require('../gsd-core/bin/lib/config.cjs');
+    const { VALID_CONFIG_KEYS } = require('../msd-core/bin/lib/config.cjs');
     assert.ok(
       VALID_CONFIG_KEYS.has('workflow.context_guard_mode'),
       'workflow.context_guard_mode should be in VALID_CONFIG_KEYS',
@@ -2888,7 +2888,7 @@ describe('workflow.context_guard_mode default value', () => {
   afterEach(() => { cleanup(tmpDir); });
 
   test('defaults to warn in new project config', () => {
-    const result = runGsdTools('config-ensure-section', tmpDir, { HOME: tmpDir });
+    const result = runMsdTools('config-ensure-section', tmpDir, { HOME: tmpDir });
     assert.ok(result.success, `config-ensure-section failed: ${result.error}`);
 
     const config = readConfig(tmpDir);
@@ -2906,12 +2906,12 @@ describe('workflow.context_guard_mode config round-trip', () => {
   let tmpDir;
   beforeEach(() => {
     tmpDir = createTempProject();
-    runGsdTools('config-ensure-section', tmpDir, { HOME: tmpDir });
+    runMsdTools('config-ensure-section', tmpDir, { HOME: tmpDir });
   });
   afterEach(() => { cleanup(tmpDir); });
 
   test('config-set warn persists to config.json', () => {
-    const setResult = runGsdTools('config-set workflow.context_guard_mode warn', tmpDir);
+    const setResult = runMsdTools('config-set workflow.context_guard_mode warn', tmpDir);
     assert.ok(setResult.success, `config-set failed: ${setResult.error}`);
 
     const config = readConfig(tmpDir);
@@ -2919,7 +2919,7 @@ describe('workflow.context_guard_mode config round-trip', () => {
   });
 
   test('config-set auto persists to config.json', () => {
-    const setResult = runGsdTools('config-set workflow.context_guard_mode auto', tmpDir);
+    const setResult = runMsdTools('config-set workflow.context_guard_mode auto', tmpDir);
     assert.ok(setResult.success, `config-set failed: ${setResult.error}`);
 
     const config = readConfig(tmpDir);
@@ -2927,7 +2927,7 @@ describe('workflow.context_guard_mode config round-trip', () => {
   });
 
   test('config-set off persists to config.json', () => {
-    const setResult = runGsdTools('config-set workflow.context_guard_mode off', tmpDir);
+    const setResult = runMsdTools('config-set workflow.context_guard_mode off', tmpDir);
     assert.ok(setResult.success, `config-set failed: ${setResult.error}`);
 
     const config = readConfig(tmpDir);
@@ -2935,7 +2935,7 @@ describe('workflow.context_guard_mode config round-trip', () => {
   });
 
   test('persists in config.json as string', () => {
-    runGsdTools('config-set workflow.context_guard_mode warn', tmpDir);
+    runMsdTools('config-set workflow.context_guard_mode warn', tmpDir);
 
     const config = readConfig(tmpDir);
     assert.strictEqual(config.workflow.context_guard_mode, 'warn');
@@ -2943,14 +2943,14 @@ describe('workflow.context_guard_mode config round-trip', () => {
   });
 
   test('rejects unknown mode values with clear error', () => {
-    const result = runGsdTools('config-set workflow.context_guard_mode aggressive', tmpDir);
+    const result = runMsdTools('config-set workflow.context_guard_mode aggressive', tmpDir);
     assert.strictEqual(result.success, false);
     assert.match(result.error, /Invalid workflow\.context_guard_mode 'aggressive'/);
     assert.match(result.error, /auto, warn, off/);
   });
 
   test('rejects partial match values', () => {
-    const result = runGsdTools('config-set workflow.context_guard_mode warnmode', tmpDir);
+    const result = runMsdTools('config-set workflow.context_guard_mode warnmode', tmpDir);
     assert.strictEqual(result.success, false);
     assert.match(result.error, /Invalid workflow\.context_guard_mode 'warnmode'/);
   });
@@ -2964,12 +2964,12 @@ describe('execute-phase.md documents the context_guard step', () => {
 
   beforeEach(() => {
     executePhase = fs.readFileSync(
-      path.join(REPO_ROOT, 'gsd-core', 'workflows', 'execute-phase.md'),
+      path.join(REPO_ROOT, 'msd-core', 'workflows', 'execute-phase.md'),
       'utf-8',
     );
     // The step body is extracted to a reference file loaded via @-ref in execute-phase.md.
     // Both files together constitute the execute-phase wave-boundary contract.
-    const refPath = path.join(REPO_ROOT, 'gsd-core', 'references', 'execute-phase-context-guard.md');
+    const refPath = path.join(REPO_ROOT, 'msd-core', 'references', 'execute-phase-context-guard.md');
     contextGuardRef = fs.existsSync(refPath) ? fs.readFileSync(refPath, 'utf-8') : '';
   });
 
@@ -3004,7 +3004,7 @@ describe('context-budget.md documents POOR-tier trigger action', () => {
 
   beforeEach(() => {
     contextBudget = fs.readFileSync(
-      path.join(REPO_ROOT, 'gsd-core', 'references', 'context-budget.md'),
+      path.join(REPO_ROOT, 'msd-core', 'references', 'context-budget.md'),
       'utf-8',
     );
   });
@@ -3036,7 +3036,7 @@ describe('context-budget.md documents POOR-tier trigger action', () => {
 describe('planning-config.md documents workflow.context_guard_mode', () => {
   test('includes the key in the reference table', () => {
     const planningConfig = fs.readFileSync(
-      path.join(REPO_ROOT, 'gsd-core', 'references', 'planning-config.md'),
+      path.join(REPO_ROOT, 'msd-core', 'references', 'planning-config.md'),
       'utf-8',
     );
     assert.ok(
@@ -3084,7 +3084,7 @@ const { test, describe, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { runGsdTools, createTempProject, cleanup } = require('./helpers.cjs');
+const { runMsdTools, createTempProject, cleanup } = require('./helpers.cjs');
 
 function readConfig(tmpDir) {
   const configPath = path.join(tmpDir, '.planning', 'config.json');
@@ -3097,7 +3097,7 @@ const REPO_ROOT = path.join(__dirname, '..');
 
 describe('workflow.human_verify_mode in VALID_CONFIG_KEYS', () => {
   test('is a recognized config key', () => {
-    const { VALID_CONFIG_KEYS } = require('../gsd-core/bin/lib/config.cjs');
+    const { VALID_CONFIG_KEYS } = require('../msd-core/bin/lib/config.cjs');
     assert.ok(
       VALID_CONFIG_KEYS.has('workflow.human_verify_mode'),
       'workflow.human_verify_mode should be in VALID_CONFIG_KEYS',
@@ -3113,7 +3113,7 @@ describe('workflow.human_verify_mode default value', () => {
   afterEach(() => { cleanup(tmpDir); });
 
   test('defaults to end-of-phase in new project config', () => {
-    const result = runGsdTools('config-ensure-section', tmpDir, { HOME: tmpDir });
+    const result = runMsdTools('config-ensure-section', tmpDir, { HOME: tmpDir });
     assert.ok(result.success, `config-ensure-section failed: ${result.error}`);
 
     const config = readConfig(tmpDir);
@@ -3131,12 +3131,12 @@ describe('workflow.human_verify_mode config round-trip', () => {
   let tmpDir;
   beforeEach(() => {
     tmpDir = createTempProject();
-    runGsdTools('config-ensure-section', tmpDir, { HOME: tmpDir });
+    runMsdTools('config-ensure-section', tmpDir, { HOME: tmpDir });
   });
   afterEach(() => { cleanup(tmpDir); });
 
   test('config-set end-of-phase persists to config.json', () => {
-    const setResult = runGsdTools('config-set workflow.human_verify_mode end-of-phase', tmpDir);
+    const setResult = runMsdTools('config-set workflow.human_verify_mode end-of-phase', tmpDir);
     assert.ok(setResult.success, `config-set failed: ${setResult.error}`);
 
     const config = readConfig(tmpDir);
@@ -3144,9 +3144,9 @@ describe('workflow.human_verify_mode config round-trip', () => {
   });
 
   test('config-set mid-flight overwrites end-of-phase in config.json', () => {
-    runGsdTools('config-set workflow.human_verify_mode end-of-phase', tmpDir);
+    runMsdTools('config-set workflow.human_verify_mode end-of-phase', tmpDir);
 
-    const setResult = runGsdTools('config-set workflow.human_verify_mode mid-flight', tmpDir);
+    const setResult = runMsdTools('config-set workflow.human_verify_mode mid-flight', tmpDir);
     assert.ok(setResult.success, `config-set failed: ${setResult.error}`);
 
     const config = readConfig(tmpDir);
@@ -3154,7 +3154,7 @@ describe('workflow.human_verify_mode config round-trip', () => {
   });
 
   test('persists in config.json as string', () => {
-    runGsdTools('config-set workflow.human_verify_mode end-of-phase', tmpDir);
+    runMsdTools('config-set workflow.human_verify_mode end-of-phase', tmpDir);
 
     const config = readConfig(tmpDir);
     assert.strictEqual(config.workflow.human_verify_mode, 'end-of-phase');
@@ -3162,7 +3162,7 @@ describe('workflow.human_verify_mode config round-trip', () => {
   });
 
   test('rejects invalid mode values', () => {
-    const result = runGsdTools('config-set workflow.human_verify_mode midflight', tmpDir);
+    const result = runMsdTools('config-set workflow.human_verify_mode midflight', tmpDir);
     assert.strictEqual(result.success, false);
     assert.match(result.error, /Invalid workflow\.human_verify_mode 'midflight'/);
     assert.match(result.error, /mid-flight, end-of-phase/);
@@ -3171,16 +3171,16 @@ describe('workflow.human_verify_mode config round-trip', () => {
 
 // ─── Planner agent contract ──────────────────────────────────────────────────
 
-describe('agents/gsd-planner.md acknowledges workflow.human_verify_mode', () => {
+describe('agents/msd-planner.md acknowledges workflow.human_verify_mode', () => {
   let plannerSrc;
 
   test('loads', () => {
-    plannerSrc = fs.readFileSync(path.join(REPO_ROOT, 'agents', 'gsd-planner.md'), 'utf-8');
+    plannerSrc = fs.readFileSync(path.join(REPO_ROOT, 'agents', 'msd-planner.md'), 'utf-8');
     assert.ok(plannerSrc.length > 0);
   });
 
   test('mentions workflow.human_verify_mode by canonical name', () => {
-    plannerSrc = plannerSrc || fs.readFileSync(path.join(REPO_ROOT, 'agents', 'gsd-planner.md'), 'utf-8');
+    plannerSrc = plannerSrc || fs.readFileSync(path.join(REPO_ROOT, 'agents', 'msd-planner.md'), 'utf-8');
     assert.ok(
       plannerSrc.includes('workflow.human_verify_mode'),
       'planner must reference the flag by canonical key so the runtime can resolve config-driven behavior',
@@ -3188,7 +3188,7 @@ describe('agents/gsd-planner.md acknowledges workflow.human_verify_mode', () => 
   });
 
   test('explains the end-of-phase behavior (do NOT emit checkpoint:human-verify)', () => {
-    plannerSrc = plannerSrc || fs.readFileSync(path.join(REPO_ROOT, 'agents', 'gsd-planner.md'), 'utf-8');
+    plannerSrc = plannerSrc || fs.readFileSync(path.join(REPO_ROOT, 'agents', 'msd-planner.md'), 'utf-8');
     // The planner must instruct: when end-of-phase, do NOT emit checkpoint:human-verify
     assert.ok(
       /end-of-phase[\s\S]{0,400}checkpoint:human-verify/i.test(plannerSrc) ||
@@ -3198,7 +3198,7 @@ describe('agents/gsd-planner.md acknowledges workflow.human_verify_mode', () => 
   });
 
   test('routes deferred verification through the <verify><human-check> block on auto tasks', () => {
-    plannerSrc = plannerSrc || fs.readFileSync(path.join(REPO_ROOT, 'agents', 'gsd-planner.md'), 'utf-8');
+    plannerSrc = plannerSrc || fs.readFileSync(path.join(REPO_ROOT, 'agents', 'msd-planner.md'), 'utf-8');
     assert.ok(
       /`?<verify>`?\s*[\s\S]{0,200}`?<human-check>`?/i.test(plannerSrc) ||
       plannerSrc.includes('<verify><human-check>') ||
@@ -3210,9 +3210,9 @@ describe('agents/gsd-planner.md acknowledges workflow.human_verify_mode', () => 
 
 // ─── Verifier agent contract ─────────────────────────────────────────────────
 
-describe('agents/gsd-verifier.md harvests deferred human verification items', () => {
+describe('agents/msd-verifier.md harvests deferred human verification items', () => {
   test('Step 8 mentions harvesting <verify><human-check> blocks from PLAN.md', () => {
-    const verifierSrc = fs.readFileSync(path.join(REPO_ROOT, 'agents', 'gsd-verifier.md'), 'utf-8');
+    const verifierSrc = fs.readFileSync(path.join(REPO_ROOT, 'agents', 'msd-verifier.md'), 'utf-8');
     assert.ok(
       verifierSrc.includes('<verify><human-check>') || /<verify>[\s\S]{0,200}<human-check>/i.test(verifierSrc),
       'verifier must instruct itself to harvest <verify><human-check> blocks from PLAN.md when human_verify_mode = end-of-phase',
@@ -3229,7 +3229,7 @@ describe('agents/gsd-verifier.md harvests deferred human verification items', ()
 describe('references/checkpoints.md documents the flag', () => {
   test('mentions workflow.human_verify_mode in the human-verify section', () => {
     const refSrc = fs.readFileSync(
-      path.join(REPO_ROOT, 'gsd-core', 'references', 'checkpoints.md'),
+      path.join(REPO_ROOT, 'msd-core', 'references', 'checkpoints.md'),
       'utf-8',
     );
     assert.ok(
@@ -3246,7 +3246,7 @@ describe('config-set hooks.context_warning_threshold / hooks.context_critical_th
 
   beforeEach(() => {
     tmpDir = createTempProject();
-    runGsdTools('config-ensure-section', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir });
+    runMsdTools('config-ensure-section', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir });
   });
 
   afterEach(() => {
@@ -3260,7 +3260,7 @@ describe('config-set hooks.context_warning_threshold / hooks.context_critical_th
       ['hooks.context_warning_threshold', 45],
       ['hooks.context_critical_threshold', 30],
     ]) {
-      const result = runGsdTools(`config-set ${key} ${value}`, tmpDir);
+      const result = runMsdTools(`config-set ${key} ${value}`, tmpDir);
       assert.ok(result.success, `config-set ${key} failed: ${result.error}`);
       const config = readConfig(tmpDir);
       assert.strictEqual(config.hooks[key.split('.')[1]], value);
@@ -3285,7 +3285,7 @@ describe('config-set hooks.context_warning_threshold / hooks.context_critical_th
       ['hooks.context_critical_threshold', 100],
     ]) {
       const before = JSON.stringify(readConfig(tmpDir));
-      const result = runGsdTools(`config-set ${key} ${dead}`, tmpDir);
+      const result = runMsdTools(`config-set ${key} ${dead}`, tmpDir);
       assert.ok(!result.success, `config-set ${key} ${dead} must fail — no partner value can satisfy the pair check`);
       assert.strictEqual(JSON.stringify(readConfig(tmpDir)), before,
         `${key}: a refused write must leave the config byte-identical`);
@@ -3301,7 +3301,7 @@ describe('config-set hooks.context_warning_threshold / hooks.context_critical_th
       ['hooks.context_warning_threshold', 0.001], // just inside the dead endpoint
       ['hooks.context_critical_threshold', 99.999],
     ]) {
-      const result = runGsdTools(`config-set ${key} ${live}`, tmpDir);
+      const result = runMsdTools(`config-set ${key} ${live}`, tmpDir);
       assert.ok(result.success, `config-set ${key} ${live} must succeed: ${result.error}`);
       assert.strictEqual(readConfig(tmpDir).hooks[key.split('.')[1]], live);
     }
@@ -3314,12 +3314,12 @@ describe('config-set hooks.context_warning_threshold / hooks.context_critical_th
   // defaults — so this row pins the two copies against each other. If either
   // moves alone, this goes red.
   test('an absent threshold resolves to the hook\'s own constant, not "Key not found"', () => {
-    const monitor = require('../hooks/gsd-context-monitor.js');
+    const monitor = require('../hooks/msd-context-monitor.js');
     for (const [key, constant] of [
       ['hooks.context_warning_threshold', monitor.WARNING_THRESHOLD],
       ['hooks.context_critical_threshold', monitor.CRITICAL_THRESHOLD],
     ]) {
-      const result = runGsdTools(`config-get ${key}`, tmpDir);
+      const result = runMsdTools(`config-get ${key}`, tmpDir);
       assert.ok(result.success, `config-get ${key} failed: ${result.error}`);
       assert.strictEqual(Number(String(result.output).trim()), constant,
         `${key} must resolve to the hook's own default (${constant}); a drift here means ` +
@@ -3331,14 +3331,14 @@ describe('config-set hooks.context_warning_threshold / hooks.context_critical_th
   // default for a value outside 0-100, so config-set reporting success on such
   // a value would tell the operator a tuning took effect when it did not. The
   // agreement is per-key and no wider — an accepted value can still lose to the
-  // hook's pair check at read time, and a scoped write (GSD_PROJECT /
-  // GSD_WORKSTREAM) lands in a config the hook does not read at all.
+  // hook's pair check at read time, and a scoped write (MSD_PROJECT /
+  // MSD_WORKSTREAM) lands in a config the hook does not read at all.
   test('rejects values the hook would discard, and leaves the config untouched', () => {
     const before = JSON.stringify(readConfig(tmpDir));
 
     for (const value of ['101', '-1', 'high', 'true']) {
       for (const key of ['hooks.context_warning_threshold', 'hooks.context_critical_threshold']) {
-        const result = runGsdTools(`config-set ${key} ${value}`, tmpDir);
+        const result = runMsdTools(`config-set ${key} ${value}`, tmpDir);
         assert.ok(!result.success, `config-set ${key} ${value} must be rejected, not silently stored`);
       }
     }
@@ -3353,10 +3353,10 @@ describe('config-set hooks.context_warning_threshold / hooks.context_critical_th
   // a legitimate configuration; the hook resolves the pair at read time
   // instead, falling back to both defaults while it is inconsistent.
   test('does NOT enforce the pair ordering across two calls', () => {
-    const warn = runGsdTools('config-set hooks.context_warning_threshold 20', tmpDir);
+    const warn = runMsdTools('config-set hooks.context_warning_threshold 20', tmpDir);
     assert.ok(warn.success, `config-set must accept a warning threshold below the default critical: ${warn.error}`);
 
-    const crit = runGsdTools('config-set hooks.context_critical_threshold 10', tmpDir);
+    const crit = runMsdTools('config-set hooks.context_critical_threshold 10', tmpDir);
     assert.ok(crit.success, `config-set must accept the second half of the retune: ${crit.error}`);
 
     const config = readConfig(tmpDir);

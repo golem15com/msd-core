@@ -6,7 +6,7 @@ group: v1.29 Features
 
 **Part of:** `docs/`
 
-**Purpose:** Provide GSD documentation in Portuguese, Korean, and Japanese.
+**Purpose:** Provide MSD documentation in Portuguese, Korean, and Japanese.
 
 **Requirements:**
 - REQ-I18N-01: Documentation MUST be available in Portuguese (pt), Korean (ko), and Japanese (ja)

@@ -4,13 +4,13 @@
 // Per CONTRIBUTING.md exception matrix.
 
 /**
- * GSD Tools Tests - Route 0 resume-incomplete-phase invariant (#160)
+ * MSD Tools Tests - Route 0 resume-incomplete-phase invariant (#160)
  *
  * Validates that BOTH next.md and progress.md contain the Route 0 cross-phase
  * incomplete-execution scan that runs BEFORE any current_phase-based routing.
  * This prevents the data-loss scenario where a crashed session advances
  * current_phase past a phase that has PLAN.md files without matching
- * SUMMARY.md files, causing /gsd-next or /gsd-progress to silently skip
+ * SUMMARY.md files, causing /msd-next or /msd-progress to silently skip
  * partially-executed work.
  *
  * Closes: #160
@@ -23,8 +23,8 @@ const path = require('path');
 const { QUICK_SPAWN_TIMEOUT_MS, LOOP_HOOK_POINT_CLI_TIMEOUT_MS } = require('./helpers/timeouts.cjs');
 
 describe('Route 0: resume_incomplete_phase invariant (#160)', () => {
-  const nextMdPath = path.join(__dirname, '..', 'gsd-core', 'workflows', 'next.md');
-  const progressMdPath = path.join(__dirname, '..', 'gsd-core', 'workflows', 'progress.md');
+  const nextMdPath = path.join(__dirname, '..', 'msd-core', 'workflows', 'next.md');
+  const progressMdPath = path.join(__dirname, '..', 'msd-core', 'workflows', 'progress.md');
 
   // ── next.md ───────────────────────────────────────────────────────────────
 
@@ -87,7 +87,7 @@ describe('Route 0: resume_incomplete_phase invariant (#160)', () => {
         'Route 0 must record the lowest incomplete phase number'
       );
       assert.ok(
-        content.includes('gsd-execute-phase') || content.includes('gsd:execute-phase'),
+        content.includes('msd-execute-phase') || content.includes('msd:execute-phase'),
         'Route 0 must route to execute-phase to resume the incomplete phase'
       );
     });
@@ -242,21 +242,21 @@ describe('Route 0: resume_incomplete_phase invariant (#160)', () => {
 
     // ── SHOULD-FIX 2: SDK form and fail-closed error surfacing ──
 
-    test('scan uses gsd_run (canonical resolver form, not bare gsd-sdk)', () => {
+    test('scan uses msd_run (canonical resolver form, not bare msd-sdk)', () => {
       const content = fs.readFileSync(nextMdPath, 'utf8');
       const route0Start = content.indexOf('name="resume_incomplete_phase"');
       const route0End = content.indexOf('</step>', route0Start);
       const route0Block = content.slice(route0Start, route0End);
-      // Must use gsd_run, not bare gsd-sdk
+      // Must use msd_run, not bare msd-sdk
       assert.ok(
-        route0Block.includes('gsd_run'),
-        'Route 0 scan must use gsd_run (canonical resolver), not bare gsd-sdk'
+        route0Block.includes('msd_run'),
+        'Route 0 scan must use msd_run (canonical resolver), not bare msd-sdk'
       );
-      // Must NOT use bare gsd-sdk (without $)
-      const bareGsdSdkPattern = /(?<!\$)gsd-sdk/;
+      // Must NOT use bare msd-sdk (without $)
+      const bareMsdSdkPattern = /(?<!\$)msd-sdk/;
       assert.ok(
-        !bareGsdSdkPattern.test(route0Block),
-        'Route 0 must not use bare gsd-sdk — use gsd_run to match the file convention'
+        !bareMsdSdkPattern.test(route0Block),
+        'Route 0 must not use bare msd-sdk — use msd_run to match the file convention'
       );
     });
 
@@ -335,7 +335,7 @@ describe('Route 0: resume_incomplete_phase invariant (#160)', () => {
         'Route 0 in progress.md must record the lowest incomplete phase number'
       );
       assert.ok(
-        content.includes('gsd-execute-phase') || content.includes('gsd:execute-phase'),
+        content.includes('msd-execute-phase') || content.includes('msd:execute-phase'),
         'Route 0 in progress.md must route to execute-phase'
       );
     });
@@ -384,7 +384,7 @@ describe('Route 0: resume_incomplete_phase invariant (#160)', () => {
 
     // ── SHOULD-FIX 2: SDK form and fail-closed error surfacing (progress.md) ──
 
-    test('scan uses $ROADMAP already loaded (not a fresh bare gsd-sdk call)', () => {
+    test('scan uses $ROADMAP already loaded (not a fresh bare msd-sdk call)', () => {
       const content = fs.readFileSync(progressMdPath, 'utf8');
       const route0Start = content.indexOf('Step 0: Resume-incomplete-phase');
       const route0End = content.indexOf('Step 1:', route0Start);
@@ -489,7 +489,7 @@ describe('Route 0: resume_incomplete_phase invariant (#160)', () => {
       fs.writeFileSync(path.join(phaseDir, '01-02-PLAN.md'), '# Plan\n');
       // No SUMMARY.md — 2 plans, 0 summaries: plans > summaries.
 
-      const toolsBin = path.join(__dirname, '..', 'gsd-core', 'bin', 'gsd-tools.cjs');
+      const toolsBin = path.join(__dirname, '..', 'msd-core', 'bin', 'msd-tools.cjs');
       const roadmapJson = execFileSync(process.execPath, [toolsBin, 'roadmap', 'analyze'], {
         cwd: tmpDir,
         encoding: 'utf8',

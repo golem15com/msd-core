@@ -3,7 +3,7 @@
 /**
  * stats — phase-id shape contract (#3569)
  *
- * `gsd-tools stats` hand-rolls a phase-heading scan whose id capture accepted ANY
+ * `msd-tools stats` hand-rolls a phase-heading scan whose id capture accepted ANY
  * word (`[\w][\w.-]*`), so prose mentioning `` `### Phase N:` `` inside an inline
  * code span produced a phantom Not-Started row that could never complete — and
  * `phases_total` disagreed with `roadmap analyze`, whose canonical scan requires
@@ -14,25 +14,25 @@ const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { createTempProject, cleanup, runGsdTools } = require('./helpers.cjs');
+const { createTempProject, cleanup, runMsdTools } = require('./helpers.cjs');
 
 const ADVERSARIAL_ROADMAP_DIR = path.join(__dirname, 'fixtures', 'adversarial', 'roadmap');
 
 function projectWithRoadmap(t, markdown) {
-  const tmpDir = createTempProject('gsd-bug-3569-');
+  const tmpDir = createTempProject('msd-bug-3569-');
   fs.writeFileSync(path.join(tmpDir, '.planning', 'ROADMAP.md'), markdown);
   t.after(() => cleanup(tmpDir));
   return tmpDir;
 }
 
 function statsJson(tmpDir) {
-  const result = runGsdTools('stats json', tmpDir);
+  const result = runMsdTools('stats json', tmpDir);
   assert.ok(result.success, `stats json failed: ${result.error}`);
   return JSON.parse(result.output);
 }
 
 function analyzeJson(tmpDir) {
-  const result = runGsdTools('roadmap analyze json', tmpDir);
+  const result = runMsdTools('roadmap analyze json', tmpDir);
   assert.ok(result.success, `roadmap analyze json failed: ${result.error}`);
   return JSON.parse(result.output);
 }

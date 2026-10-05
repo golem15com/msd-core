@@ -1,30 +1,30 @@
 /**
- * Smart Entry — state-aware situation classifier for the /gsd front door.
+ * Smart Entry — state-aware situation classifier for the /msd front door.
  *
  * Reads project + workflow state (`.planning/STATE.md`, ROADMAP.md, git) and
  * classifies the user's situation into one of a small set of enumerated values,
  * each carrying a recommended next action and a menu of alternatives. Pure
  * detection → classification; no side effects, no writes.
  *
- * Surfaced as `gsd-tools smart-entry [--json]`. The markdown `/gsd` command +
+ * Surfaced as `msd-tools smart-entry [--json]`. The markdown `/msd` command +
  * workflow shells out to `smart-entry --json`, renders an AskUserQuestion menu
  * (with a --text numbered-list fallback for non-Claude runtimes), and dispatches
  * the chosen action to an existing slash command. See
- * docs/superpowers/specs/2026-06-27-gsd-smart-entry-design.md and
- * docs/adr/1787-gsd-next-smart-entry.md.
+ * docs/superpowers/specs/2026-06-27-msd-smart-entry-design.md and
+ * docs/adr/1787-msd-next-smart-entry.md.
  *
- * Relationship to `/gsd:progress --next`: this classifier is a *menu* front door,
+ * Relationship to `/msd:progress --next`: this classifier is a *menu* front door,
  * not a second router. For in-project forward motion (planning → executing →
- * verify-pending) the recommended action delegates to `/gsd:progress --next`
+ * verify-pending) the recommended action delegates to `/msd:progress --next`
  * (workflows/next.md) — the single, gated advancement engine (Route 0 resume-
  * incomplete-phase invariant + Gates 1-3). smart-entry never re-derives forward
  * routing itself; a standalone advancement command that bypassed those gates is
- * exactly what got the old flat `/gsd-next` removed (#3054). Its distinct value is
+ * exactly what got the old flat `/msd-next` removed (#3054). Its distinct value is
  * the states `--next` cannot reach: pre-project (no-project), remediation (paused,
  * blocked, verify-failed), and lifecycle exits (idle-stranded, complete).
  *
- * Design note: this is the gsd-core analog of gsd-pi's `showSmartEntry` branch
- * tree, redesigned for gsd-core's `.planning/` phase loop. gsd-pi's
+ * Design note: this is the msd-core analog of gsd-pi's `showSmartEntry` branch
+ * tree, redesigned for msd-core's `.planning/` phase loop. gsd-pi's
  * milestone/slice/task model does not exist here; the situation table is the
  * translation, not a port.
  */
@@ -64,7 +64,7 @@ const { warnUnusableInput, UNUSABLE_REASON } = unusableInput;
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-/** Situation id — the gsd-core analog of gsd-pi's phase enum. */
+/** Situation id — the msd-core analog of gsd-pi's phase enum. */
 export type Situation =
   | 'no-project'
   | 'paused'
@@ -194,7 +194,7 @@ function phaseTokenFromDirName(name: string): string | null {
  *
  * #2570: `last_activity` routinely carries a trailing " — <description>" — the
  * shape `templates/state.md` itself prescribes (`Last activity: [YYYY-MM-DD] —
- * [What happened]`), which gsd-core's own STATE.md mirrors into frontmatter.
+ * [What happened]`), which msd-core's own STATE.md mirrors into frontmatter.
  * `Date.parse` on the whole string returns NaN, and because `staleActivity`
  * treats null as "not stale" (fails open), the ONLY idle/staleness detector
  * never fired on any project whose last_activity retained its description.
@@ -425,7 +425,7 @@ export function detectSignals(cwd: string, now: () => number = Date.now): SmartE
   //   - nested frontmatter: `progress: { total_phases: 5, percent: 40 }`
   //   - body prose:         `Phase: 3`, `**Status:** verifying`, `Total Phases: 5`
   // Read each field across every form, scalar-first then nested then body, so
-  // the classifier works on real STATE.md files written by current GSD.
+  // the classifier works on real STATE.md files written by current MSD.
   const statusRaw = stateFieldValue(fm, body, 'status', 'Status').value;
   const pausedAtRaw = stateFieldValue(fm, body, 'paused_at', 'Paused At').value;
   const lastActivityRaw = stateFieldValue(fm, body, 'last_activity', 'Last Activity').value;
@@ -434,7 +434,7 @@ export function detectSignals(cwd: string, now: () => number = Date.now): SmartE
   // The body `Phase:` field is the canonical location in prose-form STATE.md
   // (e.g. "Phase: 3" or "Phase: 3 — ui-review"); parse the leading number.
   // #3187 / ADR-3180 Amendment 3 ("0.x split"): this read is DELIBERATELY
-  // unscoped — smart-entry classifies `gsd next` routing over the whole body,
+  // unscoped — smart-entry classifies `msd next` routing over the whole body,
   // whereas state.cts's copies of this same field scope it to `## Current
   // Position` (#1776/#2956). Those are two different questions sharing a
   // name; folding the scoped read in here would silently change smart-entry's
@@ -629,88 +629,88 @@ export function actionsFor(situation: Situation, s: SmartEntrySignals): SmartEnt
   switch (situation) {
     case 'no-project':
       return [
-        rec('new-project', 'Start a new project', '/gsd:new-project'),
-        action('map-codebase', 'Map an existing codebase', '/gsd:map-codebase'),
-        action('quick', 'Quick task', '/gsd:quick'),
-        action('help', 'Show help', '/gsd:help'),
+        rec('new-project', 'Start a new project', '/msd:new-project'),
+        action('map-codebase', 'Map an existing codebase', '/msd:map-codebase'),
+        action('quick', 'Quick task', '/msd:quick'),
+        action('help', 'Show help', '/msd:help'),
       ];
     case 'paused':
       return [
-        rec('resume-work', 'Resume work', '/gsd:resume-work'),
-        action('progress', 'Show progress', '/gsd:progress'),
-        action('quick', 'Quick task', '/gsd:quick'),
-        action('help', 'Show help', '/gsd:help'),
+        rec('resume-work', 'Resume work', '/msd:resume-work'),
+        action('progress', 'Show progress', '/msd:progress'),
+        action('quick', 'Quick task', '/msd:quick'),
+        action('help', 'Show help', '/msd:help'),
       ];
     case 'blocked':
       return [
-        rec('debug', 'Debug the blocker', '/gsd:debug'),
-        action('verify-work', 'Verify current work', '/gsd:verify-work'),
-        action('capture', 'Capture a note', '/gsd:capture'),
-        action('progress', 'Show progress', '/gsd:progress'),
+        rec('debug', 'Debug the blocker', '/msd:debug'),
+        action('verify-work', 'Verify current work', '/msd:verify-work'),
+        action('capture', 'Capture a note', '/msd:capture'),
+        action('progress', 'Show progress', '/msd:progress'),
       ];
     case 'verify-failed':
       return [
-        rec('verify-work', 'Re-verify work', '/gsd:verify-work'),
-        action('debug', 'Debug the failure', '/gsd:debug'),
-        action('code-review', 'Review recent work', '/gsd:code-review'),
-        action('progress', 'Show progress', '/gsd:progress'),
+        rec('verify-work', 'Re-verify work', '/msd:verify-work'),
+        action('debug', 'Debug the failure', '/msd:debug'),
+        action('code-review', 'Review recent work', '/msd:code-review'),
+        action('progress', 'Show progress', '/msd:progress'),
       ];
     case 'needs-first-phase':
       return [
-        rec('discuss-phase', 'Discuss the first phase', '/gsd:discuss-phase'),
-        action('plan-phase', 'Plan phase 1', '/gsd:plan-phase'),
-        action('quick', 'Quick task', '/gsd:quick'),
-        action('progress', 'Show progress', '/gsd:progress'),
+        rec('discuss-phase', 'Discuss the first phase', '/msd:discuss-phase'),
+        action('plan-phase', 'Plan phase 1', '/msd:plan-phase'),
+        action('quick', 'Quick task', '/msd:quick'),
+        action('progress', 'Show progress', '/msd:progress'),
       ];
     case 'planning':
       // Forward motion → delegate to the single gated engine (see 'executing').
       return [
-        rec('progress-next', `Advance to the next step (plan phase ${phaseN || 1})`, '/gsd:progress --next'),
-        action('plan-phase', `Plan phase ${phaseN || 1}`, '/gsd:plan-phase'),
-        action('discuss-phase', 'Discuss before planning', '/gsd:discuss-phase'),
-        action('progress', 'Show progress', '/gsd:progress'),
+        rec('progress-next', `Advance to the next step (plan phase ${phaseN || 1})`, '/msd:progress --next'),
+        action('plan-phase', `Plan phase ${phaseN || 1}`, '/msd:plan-phase'),
+        action('discuss-phase', 'Discuss before planning', '/msd:discuss-phase'),
+        action('progress', 'Show progress', '/msd:progress'),
       ];
     case 'executing':
       // In-project forward motion delegates to the single gated engine
-      // (/gsd:progress --next → workflows/next.md). Its Route 0 resume-incomplete
+      // (/msd:progress --next → workflows/next.md). Its Route 0 resume-incomplete
       // -phase invariant + Gates 1-3 must not be bypassed by dispatching a raw
-      // /gsd:execute-phase here — that divergence is why the old flat /gsd-next
+      // /msd:execute-phase here — that divergence is why the old flat /msd-next
       // was removed (#3054). Direct execute stays as an explicit secondary choice.
       return [
-        rec('progress-next', 'Advance to the next step', '/gsd:progress --next'),
-        action('execute-phase', execLabel, '/gsd:execute-phase'),
-        action('quick', 'Quick task', '/gsd:quick'),
-        action('code-review', 'Review recent work', '/gsd:code-review'),
+        rec('progress-next', 'Advance to the next step', '/msd:progress --next'),
+        action('execute-phase', execLabel, '/msd:execute-phase'),
+        action('quick', 'Quick task', '/msd:quick'),
+        action('code-review', 'Review recent work', '/msd:code-review'),
       ];
     case 'verify-pending':
       // Forward motion → delegate to the single gated engine (see 'executing').
       return [
-        rec('progress-next', 'Advance to the next step (verify)', '/gsd:progress --next'),
-        action('verify-work', 'Verify work', '/gsd:verify-work'),
-        action('code-review', 'Review recent work', '/gsd:code-review'),
-        action('ship', 'Ship completed work', '/gsd:ship'),
+        rec('progress-next', 'Advance to the next step (verify)', '/msd:progress --next'),
+        action('verify-work', 'Verify work', '/msd:verify-work'),
+        action('code-review', 'Review recent work', '/msd:code-review'),
+        action('ship', 'Ship completed work', '/msd:ship'),
       ];
     case 'idle-stranded':
       return [
-        rec('ship', 'Ship committed work', '/gsd:ship'),
-        action('complete-milestone', 'Complete the milestone', '/gsd:complete-milestone'),
-        action('progress', 'Show progress', '/gsd:progress'),
-        action('capture', 'Capture a note', '/gsd:capture'),
+        rec('ship', 'Ship committed work', '/msd:ship'),
+        action('complete-milestone', 'Complete the milestone', '/msd:complete-milestone'),
+        action('progress', 'Show progress', '/msd:progress'),
+        action('capture', 'Capture a note', '/msd:capture'),
       ];
     case 'complete':
       return [
-        rec('new-milestone', 'Start a new milestone', '/gsd:new-milestone'),
-        action('extract-learnings', 'Extract learnings', '/gsd:extract-learnings'),
-        action('quick', 'Quick task', '/gsd:quick'),
-        action('progress', 'Show progress', '/gsd:progress'),
+        rec('new-milestone', 'Start a new milestone', '/msd:new-milestone'),
+        action('extract-learnings', 'Extract learnings', '/msd:extract-learnings'),
+        action('quick', 'Quick task', '/msd:quick'),
+        action('progress', 'Show progress', '/msd:progress'),
       ];
     case 'unknown':
     default:
       return [
-        rec('progress', 'Show progress', '/gsd:progress'),
-        action('progress-next', 'Advance to the next step', '/gsd:progress --next'),
-        action('quick', 'Quick task', '/gsd:quick'),
-        action('help', 'Show help', '/gsd:help'),
+        rec('progress', 'Show progress', '/msd:progress'),
+        action('progress-next', 'Advance to the next step', '/msd:progress --next'),
+        action('quick', 'Quick task', '/msd:quick'),
+        action('help', 'Show help', '/msd:help'),
       ];
   }
 }
@@ -774,10 +774,10 @@ export function classifyProject(cwd: string, now: () => number = Date.now): Smar
 }
 
 /**
- * `gsd-tools smart-entry` entry point. `--json` emits machine JSON; default
+ * `msd-tools smart-entry` entry point. `--json` emits machine JSON; default
  * emits a human-readable summary line. Never throws for a missing `.planning/`
  * (returns `no-project`); other internal failures surface a typed error via
- * `output()` so the workflow can fall back to `/gsd:progress`.
+ * `output()` so the workflow can fall back to `/msd:progress`.
  */
 export function runSmartEntry(cwd: string, args: string[], raw: boolean): void {
   const json = args.includes('--json');
@@ -788,7 +788,7 @@ export function runSmartEntry(cwd: string, args: string[], raw: boolean): void {
   }
   // Human mode: a compact one-liner plus the recommended action.
   const human = `${result.summary}\nRecommended: ${result.recommended} → ${
-    result.actions.find((a) => a.id === result.recommended)?.command ?? '/gsd:progress'
+    result.actions.find((a) => a.id === result.recommended)?.command ?? '/msd:progress'
   }`;
   output(null, true, human);
 }

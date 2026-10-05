@@ -2,7 +2,7 @@
  * SPEC section-status helper tests.
  *
  * Asserts the LOCKED behaviour of `spec-section` against the BUILT artifact
- * (`gsd-core/bin/lib/spec-section.cjs`), which `npm run build:lib` (run by pretest) emits from
+ * (`msd-core/bin/lib/spec-section.cjs`), which `npm run build:lib` (run by pretest) emits from
  * `src/spec-section.cts`.
  *
  * This is the contract that pins the spec-less probe fallback's per-section absence detection
@@ -13,7 +13,7 @@
  * Both are regression-tested below.
  */
 'use strict';
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 const { test, describe, after } = require('node:test');
 const { cleanup } = require('./helpers.cjs'); // #4020: fixture-tree removal
@@ -33,7 +33,7 @@ const { runNode } = require('./helpers/process-seam.cjs');
 const { toLegacyResult } = require('./helpers/git-fixture.cjs');
 const { PROBE_TIMEOUT_MS } = require('./helpers/timeouts.cjs');
 
-const BUILT_SCRIPT = path.join(__dirname, '..', 'gsd-core', 'bin', 'lib', 'spec-section.cjs');
+const BUILT_SCRIPT = path.join(__dirname, '..', 'msd-core', 'bin', 'lib', 'spec-section.cjs');
 const ss = require(BUILT_SCRIPT);
 
 // #4020: every writeTmp tree is tracked and removed after the suite — writeTmp

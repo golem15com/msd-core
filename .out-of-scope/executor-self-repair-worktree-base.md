@@ -24,7 +24,7 @@ Reporter ran a controlled probe on Claude Code and reported two findings, plus a
    mismatch, let the executor **repair itself** — `git reset --hard <orchestrator HEAD>`
    on its own branch — and proceed, converting the halt into a self-heal.
 
-## Why GSD does not own this
+## Why MSD does not own this
 
 - **This is the exact primitive #48 removed, for the exact failure mode #48 was filed
   to fix.** #48 (closed, `approved-enhancement`, shipped) replaced sub-agent-side
@@ -38,7 +38,7 @@ Reporter ran a controlled probe on Claude Code and reported two findings, plus a
   reintroduces precisely this: the executor mutating its own worktree state in response
   to a detected mismatch, on the sub-agent side.
 - **The shipped design is live in current source, not just historically decided.**
-  `gsd-core/workflows/execute-phase/steps/worktree-recovery-policy.md:7` states, verbatim:
+  `msd-core/workflows/execute-phase/steps/worktree-recovery-policy.md:7` states, verbatim:
   *"`worktree_branch_check` is verify-only — an executor that hits a base/HEAD-namespace
   mismatch prints `FATAL:` and exits **42** instead of self-recovering... The orchestrator —
   the worktree lifecycle owner — performs any base correction... the sub-agent never does."*
@@ -81,6 +81,6 @@ Reporter ran a controlled probe on Claude Code and reported two findings, plus a
 ## Related
 
 - [#48](https://github.com/open-gsd/gsd-core/issues/48) — the decision this proposal reverses
-- `gsd-core/workflows/execute-phase/steps/worktree-recovery-policy.md` — the shipped fail-closed invariant
+- `msd-core/workflows/execute-phase/steps/worktree-recovery-policy.md` — the shipped fail-closed invariant
 - [#3659](https://github.com/open-gsd/gsd-core/issues/3659), [#3779](https://github.com/open-gsd/gsd-core/issues/3779), [#683](https://github.com/open-gsd/gsd-core/issues/683) — the fork-base family #4463's measurement bears on
 - [#4415](https://github.com/open-gsd/gsd-core/issues/4415) — adjacent cleanup-wave gap, unaffected by this decision

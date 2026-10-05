@@ -4,7 +4,7 @@ title: Test Generation
 group: Utility Features
 ---
 
-**Command:** `/gsd-add-tests [N]`
+**Command:** `/msd-add-tests [N]`
 
 **Purpose:** Generate tests for a completed phase based on UAT criteria and implementation.
 

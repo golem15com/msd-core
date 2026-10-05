@@ -13,7 +13,7 @@
  *
  * Chosen fix (user decision, 2026-08-13): option (b) — refuse unsafe (cross-
  * runtime) destinations with an actionable installer pointer; keep identity sync
- * as a no-op. See gsd-core/workflows/sync-skills.md Step 1 guard.
+ * as a no-op. See msd-core/workflows/sync-skills.md Step 1 guard.
  */
 
 'use strict';
@@ -23,7 +23,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const WORKFLOW = path.join(__dirname, '..', 'gsd-core', 'workflows', 'sync-skills.md');
+const WORKFLOW = path.join(__dirname, '..', 'msd-core', 'workflows', 'sync-skills.md');
 
 function readWorkflow() {
   return fs.readFileSync(WORKFLOW, 'utf8');
@@ -56,7 +56,7 @@ describe('#3025: sync-skills refuses cross-runtime skill sync', () => {
     // caller's fail-closed default merely happens to be claude, so calling it an alias
     // mischaracterised a deliberate unknown-id fallback as designed behavior.
     assert.match(text, /cross-runtime skill sync is not supported/, 'names the unsupported operation');
-    assert.match(text, /npx -y @opengsd\/gsd-core@latest --global --<runtime>/, 'prints the installer command');
+    assert.match(text, /npx -y @golem15\/msd-core@latest --global --<runtime>/, 'prints the installer command');
     assert.match(text, /\$DEST/, 'names the refused destination runtime');
     assert.match(text, /grok has no dedicated installer flag/, 'accurately notes grok aliasing rather than printing a wrong --grok flag');
   });

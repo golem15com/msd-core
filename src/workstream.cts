@@ -4,7 +4,7 @@
  * Workstreams enable parallel milestones by scoping ROADMAP.md, STATE.md,
  * REQUIREMENTS.md, and phases/ into .planning/workstreams/{name}/ directories.
  *
- * When no workstreams/ directory exists, GSD operates in "flat mode" with
+ * When no workstreams/ directory exists, MSD operates in "flat mode" with
  * everything at .planning/ — backward compatible with pre-workstream installs.
  *
  * ADR-457 build-at-publish: the hand-written bin/lib/workstream.cjs collapsed
@@ -34,7 +34,7 @@ import {
   isValidActiveWorkstreamName,
   INVALID_ACTIVE_WORKSTREAM_NAME_MESSAGE,
 } from './workstream-name-policy.cjs';
-import { formatGsdSlash, resolveRuntime } from './runtime-slash.cjs';
+import { formatMsdSlash, resolveRuntime } from './runtime-slash.cjs';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 import workstreamInventory = require('./workstream-inventory.cjs');
 const {
@@ -123,7 +123,7 @@ function cmdWorkstreamCreate(cwd: string, name: string | null | undefined, optio
 
   const baseDir = planningRoot(cwd);
   if (!fs.existsSync(baseDir)) {
-    error(`.planning/ directory not found — run ${formatGsdSlash('new-project', resolveRuntime(cwd)) as string} first`);
+    error(`.planning/ directory not found — run ${formatMsdSlash('new-project', resolveRuntime(cwd)) as string} first`);
   }
 
   const wsRoot = path.join(baseDir, 'workstreams');

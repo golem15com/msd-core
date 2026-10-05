@@ -86,7 +86,7 @@ Two trailer keys instead of one map. A growth acknowledgment can no longer satis
 
 `diffEmitted` already receives `ackEntries` as a plain `Map<key, {reason}>`. The storage medium lives entirely behind the IO shell in `tests/helpers/emitted-runtime.cjs`. Replacing `readAckSources` with a trailer reader is an adapter swap; `tests/helpers/emitted-diff.cjs` — the law — is untouched apart from the key-space split in §3.
 
-There is in-repo precedent for the mechanism: `gsd-core/workflows/ship.md:312` already parses a `gate_status:` trailer with `git log --format='...%(trailers:key=gate_status,valueonly,separator=%x2c)...'`.
+There is in-repo precedent for the mechanism: `msd-core/workflows/ship.md:312` already parses a `gate_status:` trailer with `git log --format='...%(trailers:key=gate_status,valueonly,separator=%x2c)...'`.
 
 ### 5. The PR test lane must fetch the commit range
 
@@ -129,7 +129,7 @@ The gate must be able to see the PR's commit range, and must fail closed when it
 
 **`next` can no longer be reddened by paperwork.** The guard that reds it is deleted along with the state it guards.
 
-**The acknowledgment does not survive to `next`, and that is the point.** The repo allows squash, merge, and rebase (`allow_squash_merge`, `allow_merge_commit`, `allow_rebase_merge` all true; `squash_merge_commit_message: COMMIT_MESSAGES`), and `gsd-core/workflows/ship.md:306` treats per-commit trailers as not reliably surviving squash-merge. Under `COMMIT_MESSAGES` the text does concatenate into the squash body, but that is a mutable repo setting and a merger can edit the body, so **this ADR claims no durable audit record on `next`**. The acknowledgment is read during the PR, which is the only window in which it is meaningful. An earlier framing of this design claimed trailers were "permanent and auditable, same as today"; that claim was wrong and is withdrawn here rather than shipped.
+**The acknowledgment does not survive to `next`, and that is the point.** The repo allows squash, merge, and rebase (`allow_squash_merge`, `allow_merge_commit`, `allow_rebase_merge` all true; `squash_merge_commit_message: COMMIT_MESSAGES`), and `msd-core/workflows/ship.md:306` treats per-commit trailers as not reliably surviving squash-merge. Under `COMMIT_MESSAGES` the text does concatenate into the squash body, but that is a mutable repo setting and a merger can edit the body, so **this ADR claims no durable audit record on `next`**. The acknowledgment is read during the PR, which is the only window in which it is meaningful. An earlier framing of this design claimed trailers were "permanent and auditable, same as today"; that claim was wrong and is withdrawn here rather than shipped.
 
 **Amending an acknowledgment means amending a commit.** Editing a file is cheaper than rewriting history. This is a real ergonomic cost. It is also a correctness property: the acknowledgment cannot drift out of sync with the diff it explains, because changing either changes the sha and re-runs the gate.
 
@@ -149,4 +149,4 @@ The gate must be able to see the PR's commit range, and must fail closed when it
 - #2789, #2914, #3078, #3823, #3842, #3875 — the six prior rounds
 - [PR #3927](https://github.com/open-gsd/gsd-core/pull/3927) — the sweeper's first production run
 - `docs/research/3875-ack-sweep-automation-failure.md` — full root-cause trace with line citations
-- `gsd-core/workflows/ship.md:306-348` — in-repo precedent for trailer parsing
+- `msd-core/workflows/ship.md:306-348` — in-repo precedent for trailer parsing

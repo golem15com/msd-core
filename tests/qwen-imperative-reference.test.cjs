@@ -25,13 +25,13 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { createImperativeAdapter } = require('../gsd-core/bin/lib/adapter-imperative.cjs');
+const { createImperativeAdapter } = require('../msd-core/bin/lib/adapter-imperative.cjs');
 const {
   profileOf,
   negotiateHostCapabilities,
   PROFILE_BASELINES,
   UNDOCUMENTED,
-} = require('../gsd-core/bin/lib/host-integration.cjs');
+} = require('../msd-core/bin/lib/host-integration.cjs');
 
 const QWEN_CAP = JSON.parse(
   fs.readFileSync(path.join(__dirname, '..', 'capabilities', 'qwen', 'capability.json'), 'utf8'),
@@ -98,9 +98,9 @@ test('qwen descriptor declares runtime.hostBehaviors (the folded-in behaviors)',
   assert.equal(hb.brandingRewrites['CLAUDE.md'], 'QWEN.md');
   assert.equal(hb.brandingRewrites['Claude Code'], 'Qwen Code');
   assert.equal(hb.brandingRewrites['.claude/'], '.qwen/');
-  assert.equal(hb.legacyCommandsGsdCleanup, true);
-  assert.equal(hb.legacyCommandsGsdInstallMigration, true);
-  assert.equal(hb.legacyCommandsGsdUninstall, true);
+  assert.equal(hb.legacyCommandsMsdCleanup, true);
+  assert.equal(hb.legacyCommandsMsdInstallMigration, true);
+  assert.equal(hb.legacyCommandsMsdUninstall, true);
   assert.equal(hb.hyphenNameAgentBody, true);
 });
 

@@ -4,7 +4,7 @@ title: Planner Reachability Check
 group: v1.32 Features
 ---
 
-**Part of:** `/gsd-plan-phase`
+**Part of:** `/msd-plan-phase`
 
 **Purpose:** Validate that plan steps are achievable before committing to execution.
 

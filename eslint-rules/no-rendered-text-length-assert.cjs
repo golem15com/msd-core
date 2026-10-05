@@ -81,7 +81,7 @@
  *     return value happens to embed the argument) is NOT detected by this
  *     rule — that would require tracing into the callee's body (a different,
  *     heavier kind of analysis, evaluated and rejected — see
- *     .gsd/phase/chore-4590-rendered-text-length-assert/40-design.md
+ *     .msd/phase/chore-4590-rendered-text-length-assert/40-design.md
  *     "Rejected" #2). What IS detected is the same defect class written
  *     directly in the test file: a template literal that itself interpolates
  *     a path-returning expression, then has its length/substring probed. A

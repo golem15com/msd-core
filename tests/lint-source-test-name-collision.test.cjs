@@ -55,7 +55,7 @@ describe('lint-source-test-name-collision', () => {
     // `throw · src/test-home-guard.cts` — a SOURCE module collected and
     // executed as a test by the remote push-gate runner. Two further live
     // instances found by this same trap before they were renamed:
-    //   scripts/test-failure-reasons.cjs (now scripts/gsd-test-gate-reasons.cjs)
+    //   scripts/test-failure-reasons.cjs (now scripts/msd-test-gate-reasons.cjs)
     //   scripts/lint-fix-has-regression-test.cjs (now
     //     scripts/lint-fix-has-regression-tests.cjs)
     const root = createTempDir('lint-collision-incident-');

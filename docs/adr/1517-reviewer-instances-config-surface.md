@@ -7,7 +7,7 @@
 
 ## Context
 
-`/gsd:review` exposes one reviewer identity per built-in slug (`KNOWN_REVIEWER_SLUGS`).
+`/msd:review` exposes one reviewer identity per built-in slug (`KNOWN_REVIEWER_SLUGS`).
 This works when reviewers are independent CLIs (`codex`, `gemini`), but breaks down when a
 single model-capable CLI can route to several models. The motivating adapter is **OpenCode**:
 a solo developer who wants two OpenCode-backed reviews with different models must manually
@@ -43,7 +43,7 @@ namespace. Each entry maps an instance name to `{ cli, model?, agent? }`:
   `config-set` time.
 - **`cli`:** MUST be a known adapter from `KNOWN_REVIEWER_SLUGS` — never an arbitrary shell
   command (Kerckhoffs / Postel: strict at the invocation boundary).
-- **`model`:** a single opaque `provider/model` string (OpenCode's native format). GSD does
+- **`model`:** a single opaque `provider/model` string (OpenCode's native format). MSD does
   NOT parse model IDs; pass through verbatim.
 - **`agent`:** opaque string; honoured only by adapters with a native agent concept
   (OpenCode `--agent` in v1). Ignored by other adapters.
@@ -51,7 +51,7 @@ namespace. Each entry maps an instance name to `{ cli, model?, agent? }`:
 ### Resolution contract (single source)
 
 Instance→cli resolution lives in ONE place: `resolveReviewerSelection` /
-`normalizeReviewerInstances` in `review-reviewer-selection.cjs`. The `/gsd:review` workflow
+`normalizeReviewerInstances` in `review-reviewer-selection.cjs`. The `/msd:review` workflow
 applies the SAME rules. A parity test (`tests/review-reviewer-instances.test.cjs`) asserts the
 resolved mapping never diverges from the configured `cli` field — the
 `DEFECT.GENERATIVE-FIX` guard against two surfaces drifting.
@@ -101,4 +101,4 @@ Rules:
 
 - #1517 — approved feature (spec-of-record in the triage comments)
 - `src/review-reviewer-selection.cts` — `normalizeReviewerInstances`, `resolveReviewerSelection`
-- `gsd-core/bin/shared/config-schema.manifest.json` — `review.reviewer_instances.*` dynamic pattern
+- `msd-core/bin/shared/config-schema.manifest.json` — `review.reviewer_instances.*` dynamic pattern

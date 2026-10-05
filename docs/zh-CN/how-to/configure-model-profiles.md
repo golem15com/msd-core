@@ -6,7 +6,7 @@
 
 ## 四种配置文件（以及 `adaptive` 和 `inherit`）
 
-在 `.planning/config.json` 中设置 `model_profile`，或通过 `/gsd-config --profile <name>` 设置：
+在 `.planning/config.json` 中设置 `model_profile`，或通过 `/msd-config --profile <name>` 设置：
 
 | 配置文件 | 规划器 | 执行器 | 研究员 | 验证器 | 适用场景 |
 |---------|---------|----------|-------------|----------|----------|
@@ -16,15 +16,15 @@
 | `adaptive` | Opus | Sonnet | Sonnet | Sonnet | 与其他层级在运行时感知配置文件下的解析方式相同；在频繁切换运行时环境时使用 |
 | `inherit` | （会话模型） | （会话模型） | （会话模型） | （会话模型） | 非 Anthropic 提供商（OpenRouter、本地模型）——所有代理遵循当前会话模型 |
 
-上表展示的是代表性子集。全部 33 个内置代理在 `gsd-core/bin/shared/model-catalog.json` 中均有明确的按配置文件层级分配。完整表格请参阅配置参考中的 [模型配置文件](../CONFIGURATION.md#model-profiles)。
+上表展示的是代表性子集。全部 33 个内置代理在 `msd-core/bin/shared/model-catalog.json` 中均有明确的按配置文件层级分配。完整表格请参阅配置参考中的 [模型配置文件](../CONFIGURATION.md#model-profiles)。
 
 **通过命令快速切换：**
 
 ```bash
-/gsd-config --profile balanced   # Normal development
-/gsd-config --profile budget     # Prototyping or high-cost phases
-/gsd-config --profile quality    # Production release
-/gsd-config --profile inherit    # OpenRouter, local models
+/msd-config --profile balanced   # Normal development
+/msd-config --profile budget     # Prototyping or high-cost phases
+/msd-config --profile quality    # Production release
+/msd-config --profile inherit    # OpenRouter, local models
 ```
 
 **或直接编辑 `.planning/config.json`：**
@@ -45,20 +45,20 @@
 {
   "model_profile": "balanced",
   "model_overrides": {
-    "gsd-executor": "opus",
-    "gsd-codebase-mapper": "haiku"
+    "msd-executor": "opus",
+    "msd-codebase-mapper": "haiku"
   }
 }
 ```
 
 有效值：`opus`、`sonnet`、`haiku`、`inherit`，或任何完全限定的模型 ID（例如 `"openai/o3"`、`"google/gemini-2.5-pro"`）。
 
-`model_overrides` 可在 `.planning/config.json` 中按项目设置，也可在 `~/.gsd/defaults.json` 中全局设置。项目级条目在冲突时优先；不冲突的全局条目会被保留。
+`model_overrides` 可在 `.planning/config.json` 中按项目设置，也可在 `~/.msd/defaults.json` 中全局设置。项目级条目在冲突时优先；不冲突的全局条目会被保留。
 
 **关于 Codex 和 OpenCode 的重要说明：** 这些运行时会在安装时将解析后的模型嵌入每个代理的静态配置中。编辑 `model_overrides` 后，需重新运行安装程序使更改生效：
 
 ```bash
-npx @opengsd/gsd-core@latest --codex --global   # or --opencode, --kilo, etc.
+npx @golem15/msd-core@latest --codex --global   # or --opencode, --kilo, etc.
 ```
 
 ---
@@ -85,11 +85,11 @@ npx @opengsd/gsd-core@latest --codex --global   # or --opencode, --kilo, etc.
 
 | 阶段类型 | 涵盖的代理 |
 |---|---|
-| `planning` | `gsd-planner`、`gsd-roadmapper`、`gsd-pattern-mapper` |
-| `research` | `gsd-phase-researcher`、`gsd-project-researcher`、`gsd-research-synthesizer`、`gsd-codebase-mapper`、`gsd-ui-researcher` |
-| `execution` | `gsd-executor`、`gsd-debugger`、`gsd-doc-writer` |
-| `verification` | `gsd-verifier`、`gsd-plan-checker`、`gsd-integration-checker`、`gsd-nyquist-auditor`、`gsd-ui-checker`、`gsd-ui-auditor`、`gsd-doc-verifier`、`gsd-code-reviewer` |
-| `discuss` | `gsd-assumptions-analyzer` |
+| `planning` | `msd-planner`、`msd-roadmapper`、`msd-pattern-mapper` |
+| `research` | `msd-phase-researcher`、`msd-project-researcher`、`msd-research-synthesizer`、`msd-codebase-mapper`、`msd-ui-researcher` |
+| `execution` | `msd-executor`、`msd-debugger`、`msd-doc-writer` |
+| `verification` | `msd-verifier`、`msd-plan-checker`、`msd-integration-checker`、`msd-nyquist-auditor`、`msd-ui-checker`、`msd-ui-auditor`、`msd-doc-verifier`、`msd-code-reviewer` |
+| `discuss` | `msd-assumptions-analyzer` |
 | `completion` | 保留——目前无子代理；已被模式接受以备向后兼容 |
 
 `models` 块仅接受层级别名（`opus`、`sonnet`、`haiku`、`inherit`）。如需使用完全限定的模型 ID，请改用按代理设置的 `model_overrides`。
@@ -103,12 +103,12 @@ npx @opengsd/gsd-core@latest --codex --global   # or --opencode, --kilo, etc.
     "research": "sonnet"
   },
   "model_overrides": {
-    "gsd-codebase-mapper": "haiku"
+    "msd-codebase-mapper": "haiku"
   }
 }
 ```
 
-全部五个研究代理解析为 `sonnet`，*除* `gsd-codebase-mapper` 被固定为 `haiku` 之外。
+全部五个研究代理解析为 `sonnet`，*除* `msd-codebase-mapper` 被固定为 `haiku` 之外。
 
 ---
 
@@ -131,7 +131,7 @@ npx @opengsd/gsd-core@latest --codex --global   # or --opencode, --kilo, etc.
 }
 ```
 
-每个代理都有一个默认层级（`light`、`standard` 或 `heavy`）。第一次尝试时，GSD Core 选择 `tier_models[default_tier]`。如果编排器检测到软失败（验证不确定、计划检查被标记等），则将代理提升一级重新启动。`max_escalations` 限制总重试次数。
+每个代理都有一个默认层级（`light`、`standard` 或 `heavy`）。第一次尝试时，MSD Core 选择 `tier_models[default_tier]`。如果编排器检测到软失败（验证不确定、计划检查被标记等），则将代理提升一级重新启动。`max_escalations` 限制总重试次数。
 
 已处于 `heavy` 层级的代理无法进一步升级。
 
@@ -152,9 +152,9 @@ npx @opengsd/gsd-core@latest --codex --global   # or --opencode, --kilo, etc.
 
 ---
 
-## 在非 Anthropic 运行时上使用 GSD Core
+## 在非 Anthropic 运行时上使用 MSD Core
 
-如果您为 Codex、OpenCode、Antigravity CLI 或 Kilo 安装了 GSD Core，安装程序已在您的配置中设置了 `resolve_model_ids: "omit"`。这告知 GSD Core 跳过 Anthropic 模型 ID 解析，让运行时选择其自己的默认模型。基本情况下无需手动设置。
+如果您为 Codex、OpenCode、Antigravity CLI 或 Kilo 安装了 MSD Core，安装程序已在您的配置中设置了 `resolve_model_ids: "omit"`。这告知 MSD Core 跳过 Anthropic 模型 ID 解析，让运行时选择其自己的默认模型。基本情况下无需手动设置。
 
 **如果您希望在 Codex 上使用分层模型：**
 
@@ -165,7 +165,7 @@ npx @opengsd/gsd-core@latest --codex --global   # or --opencode, --kilo, etc.
 }
 ```
 
-GSD Core 将每个层级别名解析为运行时层级映射中定义的 Codex 原生模型和推理力度。
+MSD Core 将每个层级别名解析为运行时层级映射中定义的 Codex 原生模型和推理力度。
 
 **如果您希望在任意非 Claude 运行时上使用按代理模型 ID：**
 
@@ -173,9 +173,9 @@ GSD Core 将每个层级别名解析为运行时层级映射中定义的 Codex �
 {
   "resolve_model_ids": "omit",
   "model_overrides": {
-    "gsd-planner":   "o3",
-    "gsd-executor":  "o4-mini",
-    "gsd-debugger":  "o3"
+    "msd-planner":   "o3",
+    "msd-executor":  "o4-mini",
+    "msd-debugger":  "o3"
   }
 }
 ```

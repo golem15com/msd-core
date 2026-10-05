@@ -1,6 +1,6 @@
 /**
  * Installer migration: retire pi's legacy `<piConfigDir>/hooks/` directory
- * after GSD's shared hook bundle moved to `<piConfigDir>/gsd-hooks/` (#3023).
+ * after MSD's shared hook bundle moved to `<piConfigDir>/msd-hooks/` (#3023).
  *
  * What old artifact is being retired?
  *   `hooks/` (and its `hooks/lib/` subdirectory) at the pi config root. pi
@@ -8,19 +8,19 @@
  *   warns on every startup whenever it exists — pi's
  *   `checkDeprecatedExtensionDirs()` fires on mere PATH EXISTENCE, not on the
  *   directory having contents (unlike the sibling `tools/` check, which does
- *   `readdir` first). GSD used to install its shared hook bundle at exactly
+ *   `readdir` first). MSD used to install its shared hook bundle at exactly
  *   that reserved path, so every pi install carried the warning permanently.
- *   The fix moved the install target to `gsd-hooks/`
+ *   The fix moved the install target to `msd-hooks/`
  *   (`hostBehaviors.sharedHooksDirName`), but an EXISTING install that
  *   upgrades still has the old `hooks/` tree sitting on disk — nothing
  *   removes it on its own, so the warning would persist forever without this
  *   migration.
  *
- * How do we prove it is GSD-owned?
+ * How do we prove it is MSD-owned?
  *   Per file, by manifest membership — the same `classifyArtifact()` check
  *   every other migration in this directory uses. Pre-#3023 pi installs
  *   record the shared hook bundle under `hooks/…` keys in
- *   `gsd-file-manifest.json`; the new install target writes `gsd-hooks/…`
+ *   `msd-file-manifest.json`; the new install target writes `msd-hooks/…`
  *   keys instead, which this migration structurally never sees because it
  *   only ever walks the `hooks/` subtree.
  *
@@ -108,24 +108,24 @@ interface InstallerMigration {
   plan: (ctx: MigrationPlanContext) => MigrationAction[];
 }
 
-/** pi's reserved (and, pre-#3023, GSD-populated) legacy hook directory name. */
+/** pi's reserved (and, pre-#3023, MSD-populated) legacy hook directory name. */
 const HOOKS_DIR = 'hooks';
 
 const FILE_REASON =
-  "pi's startup check warns whenever hooks/ exists (checkDeprecatedExtensionDirs), and GSD's shared " +
-  'hook bundle now installs at gsd-hooks/ instead (#3023), so the legacy files are superseded';
+  "pi's startup check warns whenever hooks/ exists (checkDeprecatedExtensionDirs), and MSD's shared " +
+  'hook bundle now installs at msd-hooks/ instead (#3023), so the legacy files are superseded';
 
 const FILE_OWNERSHIP_EVIDENCE =
-  'pre-#3023 pi installs record the shared hook bundle under hooks/… keys in gsd-file-manifest.json; ' +
-  'the new install target is gsd-hooks/…, which this migration never touches because it only walks the ' +
+  'pre-#3023 pi installs record the shared hook bundle under hooks/… keys in msd-file-manifest.json; ' +
+  'the new install target is msd-hooks/…, which this migration never touches because it only walks the ' +
   'hooks/ subtree';
 
 const DIR_REASON =
   "pi's checkDeprecatedExtensionDirs() warns on hooks/'s mere existence, not its contents (#3023); the " +
-  'reserved container is retired once every GSD-owned entry inside it is gone';
+  'reserved container is retired once every MSD-owned entry inside it is gone';
 
 const DIR_OWNERSHIP_EVIDENCE =
-  'hooks/ and hooks/lib/ are GSD-installed container directories under the pi config root (the pre-#3023 ' +
+  'hooks/ and hooks/lib/ are MSD-installed container directories under the pi config root (the pre-#3023 ' +
   'default of hostBehaviors.sharedHooksDirName); removal is gated on emptiness by the shared ' +
   'remove-empty-dir action, so a directory that still holds an unmanifested user file — or any file-level ' +
   'action that failed to apply — is left in place rather than assumed empty';
@@ -160,7 +160,7 @@ const migration: InstallerMigration = {
   title: "Retire pi's reserved hooks/ directory",
   description:
     'Remove manifest-managed files under <piConfigDir>/hooks/ and, once empty, the directory itself ' +
-    '(and its hooks/lib/ subdirectory), now that the shared hook bundle installs at gsd-hooks/ instead. pi ' +
+    '(and its hooks/lib/ subdirectory), now that the shared hook bundle installs at msd-hooks/ instead. pi ' +
     'reserves hooks/ as its own deprecated extension directory and warns on every startup while it exists (#3023).',
   introducedIn: '1.9.2',
   runtimes: ['pi'],

@@ -12,9 +12,9 @@ test('broken-windows capability description specifies enforcement is opt-in', ()
     `capability.json description should state enforcement is opt-in, got: ${capabilityJson.description}`
   );
 
-  // Re-anchored: the unqualified sentence on next ("Blocks /gsd-ship while any window is open") must not be present
+  // Re-anchored: the unqualified sentence on next ("Blocks /msd-ship while any window is open") must not be present
   assert.strictEqual(
-    capabilityJson.description.includes('Blocks /gsd-ship while any window is open'),
+    capabilityJson.description.includes('Blocks /msd-ship while any window is open'),
     false,
     'description must not contain unqualified unconditional ship blocking sentence'
   );
@@ -29,15 +29,15 @@ test('broken-windows capability description specifies enforcement is opt-in', ()
   );
 
   // Behavioral test for renderLedger
-  const bw = require('../gsd-core/bin/lib/broken-windows.cjs');
+  const bw = require('../msd-core/bin/lib/broken-windows.cjs');
   const rendered = bw.renderLedger(bw.emptyLedger());
   assert.strictEqual(
-    rendered.includes('> Cross-phase defect register. `/gsd-ship` blocks while `open_count > 0`.'),
+    rendered.includes('> Cross-phase defect register. `/msd-ship` blocks while `open_count > 0`.'),
     false,
     'renderLedger must not contain unqualified blocking sentence'
   );
   assert.ok(
-    rendered.includes('With `workflow.windows_enforce` enabled, `/gsd-ship` blocks'),
+    rendered.includes('With `workflow.windows_enforce` enabled, `/msd-ship` blocks'),
     'renderLedger must document opt-in enforcement'
   );
 });

@@ -20,9 +20,9 @@ const assert = require('node:assert/strict');
 
 const {
   transitionCore,
-} = require('../gsd-core/bin/lib/state-transition.cjs');
-const { stateExtractField } = require('../gsd-core/bin/lib/state-document.cjs');
-const { parseMarkdownTable } = require('../gsd-core/bin/lib/markdown-table.cjs');
+} = require('../msd-core/bin/lib/state-transition.cjs');
+const { stateExtractField } = require('../msd-core/bin/lib/state-document.cjs');
+const { parseMarkdownTable } = require('../msd-core/bin/lib/markdown-table.cjs');
 
 const fixedClock = Object.freeze({
   today: () => '2026-06-29',
@@ -54,7 +54,7 @@ const baseDeps = Object.freeze({
 function cleanState() {
   return [
     '---',
-    'gsd_state_version: \'1.0\'',
+    'msd_state_version: \'1.0\'',
     'status: executing',
     'milestone: 1.0.0',
     'milestone_name: Test Milestone',

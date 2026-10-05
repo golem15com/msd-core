@@ -4,7 +4,7 @@ title: Milestone Management
 group: Core Features
 ---
 
-**Commands:** `/gsd-audit-milestone`, `/gsd-complete-milestone`, `/gsd-new-milestone [name]`
+**Commands:** `/msd-audit-milestone`, `/msd-complete-milestone`, `/msd-new-milestone [name]`
 
 **Purpose:** Verify milestone completion, archive, tag release, and start the next development cycle.
 

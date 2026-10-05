@@ -10,20 +10,20 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = process.cwd();
-const AGENT = path.join(ROOT, 'agents/gsd-debugger.md');
-const REFERENCE = path.join(ROOT, 'gsd-core/references/debugger-semantic-recall.md');
+const AGENT = path.join(ROOT, 'agents/msd-debugger.md');
+const REFERENCE = path.join(ROOT, 'msd-core/references/debugger-semantic-recall.md');
 
 describe('semantic knowledge-base recall via MemPalace (#1964, epic #1957 Phase 3C)', () => {
   describe('reference extract exists and is wired in', () => {
-    test('gsd-core/references/debugger-semantic-recall.md exists', () => {
+    test('msd-core/references/debugger-semantic-recall.md exists', () => {
       assert.ok(fs.existsSync(REFERENCE), 'debugger-semantic-recall.md reference must exist');
     });
 
-    test('gsd-debugger.md @-includes the semantic-recall reference', () => {
+    test('msd-debugger.md @-includes the semantic-recall reference', () => {
       const content = fs.readFileSync(AGENT, 'utf8');
       assert.ok(
-        content.includes('@~/.claude/gsd-core/references/debugger-semantic-recall.md'),
-        'gsd-debugger.md must @-include the semantic-recall reference from the knowledge_base_protocol / Matching Logic'
+        content.includes('@~/.claude/msd-core/references/debugger-semantic-recall.md'),
+        'msd-debugger.md must @-include the semantic-recall reference from the knowledge_base_protocol / Matching Logic'
       );
     });
   });
@@ -77,7 +77,7 @@ describe('semantic knowledge-base recall via MemPalace (#1964, epic #1957 Phase 
   });
 
   describe('agent wiring — Phase 0 / Matching Logic is semantic-first', () => {
-    test('gsd-debugger.md knowledge_base_protocol describes semantic-first matching', () => {
+    test('msd-debugger.md knowledge_base_protocol describes semantic-first matching', () => {
       const content = fs.readFileSync(AGENT, 'utf8');
       // The Matching Logic section must now lead with semantic recall, not "keyword overlap, not semantic"
       assert.ok(/semantic/i.test(content), 'agent must reference semantic recall');

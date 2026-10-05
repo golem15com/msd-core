@@ -3,7 +3,7 @@
 /**
  * Property-based tests for runtime-homes.cjs dot-home-nested probe resolution.
  *
- * Module: gsd-core/bin/lib/runtime-homes.cjs
+ * Module: msd-core/bin/lib/runtime-homes.cjs
  * Exported: resolveConfigHomeFromDescriptor(descriptor, opts)
  *
  * `resolveConfigHomeFromDescriptor` (dot-home-nested kind) is a deterministic
@@ -26,10 +26,10 @@ const path = require('node:path');
 const fc = require('./helpers/fast-check-setup.cjs');
 
 const { resolveConfigHomeFromDescriptor } = require(
-  path.join(__dirname, '..', 'gsd-core', 'bin', 'lib', 'runtime-homes.cjs'),
+  path.join(__dirname, '..', 'msd-core', 'bin', 'lib', 'runtime-homes.cjs'),
 );
 
-const MARKER = 'gsd-core/VERSION';
+const MARKER = 'msd-core/VERSION';
 const CANDIDATE_POOL = ['antigravity', 'antigravity-ide', 'antigravity-cli', 'foo', 'bar'];
 
 describe('runtime-homes: dot-home-nested probe resolution properties', () => {
@@ -138,7 +138,7 @@ describe('runtime-homes: dot-home-nested probe resolution properties', () => {
 /**
  * Property-based tests for the relocated rewrite engine (ADR-1508 Phase 2).
  *
- * Module: gsd-core/bin/lib/runtime-artifact-conversion.cjs
+ * Module: msd-core/bin/lib/runtime-artifact-conversion.cjs
  * Exports under test:
  *   - _computePathPrefix (private; the path-prefix derivation owner)
  *   - _applyRuntimeRewrites (the per-runtime content-rewrite engine)
@@ -168,10 +168,10 @@ const path = require('node:path');
 const fc = require('./helpers/fast-check-setup.cjs');
 
 const conversion = require(
-  path.join(__dirname, '..', 'gsd-core', 'bin', 'lib', 'runtime-artifact-conversion.cjs'),
+  path.join(__dirname, '..', 'msd-core', 'bin', 'lib', 'runtime-artifact-conversion.cjs'),
 );
 const { getDirName } = require(
-  path.join(__dirname, '..', 'gsd-core', 'bin', 'lib', 'runtime-name-policy.cjs'),
+  path.join(__dirname, '..', 'msd-core', 'bin', 'lib', 'runtime-name-policy.cjs'),
 );
 
 // Runtimes whose _applyRuntimeRewrites branch performs real path rewrites

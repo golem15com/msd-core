@@ -6,7 +6,7 @@
 
 ## 네 가지 프로파일 (`adaptive`와 `inherit` 포함)
 
-`.planning/config.json`에서 `model_profile`을 설정하거나 `/gsd-config --profile <name>`을 사용하세요:
+`.planning/config.json`에서 `model_profile`을 설정하거나 `/msd-config --profile <name>`을 사용하세요:
 
 | 프로파일 | 플래너 | 실행자 | 리서처 | 검증자 | 사용 시기 |
 |---------|---------|----------|-------------|----------|----------|
@@ -16,15 +16,15 @@
 | `adaptive` | Opus | Sonnet | Sonnet | Sonnet | 런타임 간 자주 전환할 때 사용; 다른 티어와 동일하게 런타임 인식 프로파일로 해결됨 |
 | `inherit` | (세션 모델) | (세션 모델) | (세션 모델) | (세션 모델) | 비 Anthropic 프로바이더(OpenRouter, 로컬 모델) — 모든 에이전트가 현재 세션 모델을 따름 |
 
-위 테이블은 대표적인 하위 집합을 보여줍니다. 출시된 33개 에이전트 모두 `gsd-core/bin/shared/model-catalog.json`에 명시적인 프로파일별 티어 할당이 있습니다. 전체 테이블은 설정 참조의 [모델 프로파일](../CONFIGURATION.md#model-profiles)을 참고하세요.
+위 테이블은 대표적인 하위 집합을 보여줍니다. 출시된 33개 에이전트 모두 `msd-core/bin/shared/model-catalog.json`에 명시적인 프로파일별 티어 할당이 있습니다. 전체 테이블은 설정 참조의 [모델 프로파일](../CONFIGURATION.md#model-profiles)을 참고하세요.
 
 **명령으로 빠르게 전환:**
 
 ```bash
-/gsd-config --profile balanced   # 일반 개발
-/gsd-config --profile budget     # 프로토타이핑 또는 고비용 페이즈
-/gsd-config --profile quality    # 프로덕션 릴리스
-/gsd-config --profile inherit    # OpenRouter, 로컬 모델
+/msd-config --profile balanced   # 일반 개발
+/msd-config --profile budget     # 프로토타이핑 또는 고비용 페이즈
+/msd-config --profile quality    # 프로덕션 릴리스
+/msd-config --profile inherit    # OpenRouter, 로컬 모델
 ```
 
 **또는 `.planning/config.json` 직접 편집:**
@@ -45,20 +45,20 @@
 {
   "model_profile": "balanced",
   "model_overrides": {
-    "gsd-executor": "opus",
-    "gsd-codebase-mapper": "haiku"
+    "msd-executor": "opus",
+    "msd-codebase-mapper": "haiku"
   }
 }
 ```
 
 유효한 값: `opus`, `sonnet`, `haiku`, `inherit`, 또는 완전히 정규화된 모델 ID (예: `"openai/o3"`, `"google/gemini-2.5-pro"`).
 
-`model_overrides`는 `.planning/config.json`에서 프로젝트별로 설정하거나 `~/.gsd/defaults.json`에서 전역으로 설정할 수 있습니다. 충돌 시 프로젝트별 항목이 우선하며, 충돌하지 않는 전역 항목은 보존됩니다.
+`model_overrides`는 `.planning/config.json`에서 프로젝트별로 설정하거나 `~/.msd/defaults.json`에서 전역으로 설정할 수 있습니다. 충돌 시 프로젝트별 항목이 우선하며, 충돌하지 않는 전역 항목은 보존됩니다.
 
 **Codex와 OpenCode의 중요 사항:** 이러한 런타임은 설치 시 해결된 모델을 각 에이전트의 정적 설정에 임베드합니다. `model_overrides` 편집 후 변경 사항이 적용되도록 인스톨러를 다시 실행하세요:
 
 ```bash
-npx @opengsd/gsd-core@latest --codex --global   # 또는 --opencode, --kilo 등
+npx @golem15/msd-core@latest --codex --global   # 또는 --opencode, --kilo 등
 ```
 
 ---
@@ -85,11 +85,11 @@ npx @opengsd/gsd-core@latest --codex --global   # 또는 --opencode, --kilo 등
 
 | 페이즈 유형 | 포함된 에이전트 |
 |---|---|
-| `planning` | `gsd-planner`, `gsd-roadmapper`, `gsd-pattern-mapper` |
-| `research` | `gsd-phase-researcher`, `gsd-project-researcher`, `gsd-research-synthesizer`, `gsd-codebase-mapper`, `gsd-ui-researcher` |
-| `execution` | `gsd-executor`, `gsd-debugger`, `gsd-doc-writer` |
-| `verification` | `gsd-verifier`, `gsd-plan-checker`, `gsd-integration-checker`, `gsd-nyquist-auditor`, `gsd-ui-checker`, `gsd-ui-auditor`, `gsd-doc-verifier`, `gsd-code-reviewer` |
-| `discuss` | `gsd-assumptions-analyzer` |
+| `planning` | `msd-planner`, `msd-roadmapper`, `msd-pattern-mapper` |
+| `research` | `msd-phase-researcher`, `msd-project-researcher`, `msd-research-synthesizer`, `msd-codebase-mapper`, `msd-ui-researcher` |
+| `execution` | `msd-executor`, `msd-debugger`, `msd-doc-writer` |
+| `verification` | `msd-verifier`, `msd-plan-checker`, `msd-integration-checker`, `msd-nyquist-auditor`, `msd-ui-checker`, `msd-ui-auditor`, `msd-doc-verifier`, `msd-code-reviewer` |
+| `discuss` | `msd-assumptions-analyzer` |
 | `completion` | 예약됨 — 현재 서브에이전트 없음; 향후 호환성을 위해 스키마에서 허용 |
 
 `models` 블록은 티어 별칭만 허용합니다(`opus`, `sonnet`, `haiku`, `inherit`). 완전히 정규화된 모델 ID는 에이전트별 `model_overrides`를 사용하세요.
@@ -103,12 +103,12 @@ npx @opengsd/gsd-core@latest --codex --global   # 또는 --opencode, --kilo 등
     "research": "sonnet"
   },
   "model_overrides": {
-    "gsd-codebase-mapper": "haiku"
+    "msd-codebase-mapper": "haiku"
   }
 }
 ```
 
-5개의 리서치 에이전트 모두 `sonnet`으로 해결되지만, `gsd-codebase-mapper`는 `haiku`로 고정됩니다.
+5개의 리서치 에이전트 모두 `sonnet`으로 해결되지만, `msd-codebase-mapper`는 `haiku`로 고정됩니다.
 
 ---
 
@@ -131,7 +131,7 @@ npx @opengsd/gsd-core@latest --codex --global   # 또는 --opencode, --kilo 등
 }
 ```
 
-각 에이전트에는 기본 티어(`light`, `standard`, `heavy`)가 있습니다. 첫 번째 시도에서 GSD는 `tier_models[default_tier]`를 선택합니다. 오케스트레이터가 소프트 실패(검증 불확실, 플랜 체크 플래그 등)를 감지하면 한 티어 위로 에이전트를 재실행합니다. `max_escalations`는 총 재시도 횟수를 제한합니다.
+각 에이전트에는 기본 티어(`light`, `standard`, `heavy`)가 있습니다. 첫 번째 시도에서 MSD는 `tier_models[default_tier]`를 선택합니다. 오케스트레이터가 소프트 실패(검증 불확실, 플랜 체크 플래그 등)를 감지하면 한 티어 위로 에이전트를 재실행합니다. `max_escalations`는 총 재시도 횟수를 제한합니다.
 
 이미 `heavy`에 있는 에이전트는 더 이상 에스컬레이션할 수 없습니다.
 
@@ -152,9 +152,9 @@ npx @opengsd/gsd-core@latest --codex --global   # 또는 --opencode, --kilo 등
 
 ---
 
-## 비 Anthropic 런타임에서 GSD 사용
+## 비 Anthropic 런타임에서 MSD 사용
 
-Codex, OpenCode, Antigravity CLI, 또는 Kilo용으로 GSD를 설치한 경우 인스톨러가 이미 설정에 `resolve_model_ids: "omit"`을 설정했습니다. 이는 GSD가 Anthropic 모델 ID 해결을 건너뛰고 런타임이 자체 기본 모델을 선택하도록 합니다. 기본 사용 시 수동 설정이 필요 없습니다.
+Codex, OpenCode, Antigravity CLI, 또는 Kilo용으로 MSD를 설치한 경우 인스톨러가 이미 설정에 `resolve_model_ids: "omit"`을 설정했습니다. 이는 MSD가 Anthropic 모델 ID 해결을 건너뛰고 런타임이 자체 기본 모델을 선택하도록 합니다. 기본 사용 시 수동 설정이 필요 없습니다.
 
 **Codex에서 티어별 모델을 원하는 경우:**
 
@@ -165,7 +165,7 @@ Codex, OpenCode, Antigravity CLI, 또는 Kilo용으로 GSD를 설치한 경우 �
 }
 ```
 
-GSD는 각 티어 별칭을 런타임 티어 맵에 정의된 Codex 네이티브 모델 및 추론 노력으로 해결합니다.
+MSD는 각 티어 별칭을 런타임 티어 맵에 정의된 Codex 네이티브 모델 및 추론 노력으로 해결합니다.
 
 **비 Claude 런타임에서 에이전트별 모델 ID를 원하는 경우:**
 
@@ -173,9 +173,9 @@ GSD는 각 티어 별칭을 런타임 티어 맵에 정의된 Codex 네이티브
 {
   "resolve_model_ids": "omit",
   "model_overrides": {
-    "gsd-planner":   "o3",
-    "gsd-executor":  "o4-mini",
-    "gsd-debugger":  "o3"
+    "msd-planner":   "o3",
+    "msd-executor":  "o4-mini",
+    "msd-debugger":  "o3"
   }
 }
 ```

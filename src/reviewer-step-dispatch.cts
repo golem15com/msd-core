@@ -2,15 +2,15 @@
  * Reviewer Step Dispatch (#4209 Phase 1 Plan 2, ADR-2782 seam).
  *
  * ONE interpreter for "a step declares `supportsReviewerLanes: true`" — see
- * `gsd-core/references/loop-hook-dispatch.md` for the canonical explanation of the trait and how
+ * `msd-core/references/loop-hook-dispatch.md` for the canonical explanation of the trait and how
  * `review-lane dispatch-step` re-derives it. This module trusts `trait` exactly as given: it is
  * the CALLER's job to have derived it correctly. Every direct or lifecycle caller routes through
  * `dispatchReviewerLanes` so selection/plan/invoke logic is owned once, not re-derived per
  * feature. This module owns NONE of those primitives — it wires `resolveReviewerSelection`
  * (selection) and `resolveLanePlan` (planning), the same building blocks
- * `gsd-core/bin/gsd-tools.cjs`'s `review-lane plan` subcommand uses. Invocation (`runLane`) needs
+ * `msd-core/bin/msd-tools.cjs`'s `review-lane plan` subcommand uses. Invocation (`runLane`) needs
  * OS-aware spawn/probe plumbing this module does not own, so `deps.invoke` is the one required,
- * caller-supplied seam (wired for real in `gsd-core/bin/gsd-tools.cjs`'s `review-lane
+ * caller-supplied seam (wired for real in `msd-core/bin/msd-tools.cjs`'s `review-lane
  * dispatch-step` route).
  *
  * Fail-closed contract:
@@ -90,7 +90,7 @@ export interface ReviewerStepDispatchInput {
   depth: string;
   /** Base SHA the review is anchored to, carried into the bounded prompt as provenance. */
   baseSha: string;
-  /** Run-scoped directory; shared prompt file lands at `${runDir}/gsd-review-prompt.md`. */
+  /** Run-scoped directory; shared prompt file lands at `${runDir}/msd-review-prompt.md`. */
   runDir: string;
 }
 
@@ -113,7 +113,7 @@ export interface ReviewerStepDispatchDeps {
   resolveSelection?: (input: ReviewerSelectionInput) => ReviewerSelectionResult;
   /**
    * REQUIRED (#4209 R4). The one production caller always injects an overlay-merged lookup
-   * (`gsd-tools.cjs`'s `laneBySlug`); a first-party-only default would silently diverge from
+   * (`msd-tools.cjs`'s `laneBySlug`); a first-party-only default would silently diverge from
    * what actually ships, so there is no safe default to fall back to.
    */
   getLane: (slug: string) => ReviewerLane | undefined;
@@ -224,13 +224,13 @@ function validatePaths(
 
 /**
  * One-line depth definition for an external reviewer lane, condensed from `<depth_levels>` in
- * `agents/gsd-code-reviewer.md` (#4209 review: a bare `quick`/`standard`/`deep` label means
+ * `agents/msd-code-reviewer.md` (#4209 review: a bare `quick`/`standard`/`deep` label means
  * nothing to a third-party CLI that never sees that agent's system prompt — unlike the internal
  * reviewer, whose own persona fully defines these three terms). Every category named here must
  * stay a strict subset of what `<depth_levels>` actually does — `tests/reviewer-step-dispatch
  * .test.cjs`'s "depthMeaning tracks depth_levels" tests assert each case against the real agent
  * file, not just against this function, so the two cannot silently drift again. An unrecognised
- * depth normalizes to `standard`'s text, matching `agents/gsd-code-reviewer.md`'s own "if depth
+ * depth normalizes to `standard`'s text, matching `agents/msd-code-reviewer.md`'s own "if depth
  * is not one of quick/standard/deep, default to standard" rule — the raw label is not repeated
  * here since `buildSourceReviewPrompt` already states it once, verbatim, earlier in the prompt.
  */
@@ -392,7 +392,7 @@ export async function dispatchReviewerLanes(
     }
 
     // A single throwing plan()/invoke() must not take down every sibling lane already collected
-    // in `results` — same rationale as gsd-tools.cjs's resolveLanePlan guard
+    // in `results` — same rationale as msd-tools.cjs's resolveLanePlan guard
     // (#2494/#2605/#1698/#1936/#2073/#2176/#2589/#2794): belt and braces on purpose.
     let planOutcome: ResolveResult;
     try {

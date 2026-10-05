@@ -76,7 +76,7 @@ import frontmatterMod = require('./frontmatter.cjs');
 import stateMod = require('./state.cjs');
 import { platformWriteSync, platformReadSync, platformEnsureDir, retryRenameSync, contentChangedAfterNormalize } from './shell-command-projection.cjs';
 import { parsePlanningDoc, findField, readNode, setFieldValue, serialize } from './planning-document.cjs';
-import { formatGsdSlash, resolveRuntime } from './runtime-slash.cjs';
+import { formatMsdSlash, resolveRuntime } from './runtime-slash.cjs';
 import { realClock } from './clock.cjs';
 import { transitionCore } from './state-transition.cjs';
 import { updateTableCell, deleteTableRow, escapeCell } from './markdown-table.cjs';
@@ -134,7 +134,7 @@ const looksLikePlanFile = (f: string): boolean =>
  *
  * F1 (#2245 review, BLOCKER): `updateTableCell` binds to the FIRST GFM table
  * found in whatever text it is given. The shipped requirements template
- * (gsd-core/templates/requirements.md) puts an `## Out of Scope` table
+ * (msd-core/templates/requirements.md) puts an `## Out of Scope` table
  * (`| Feature | Reason |`, no `Status` column) BEFORE `## Traceability` — so
  * an unscoped whole-file call targets the Out-of-Scope table instead, fails
  * with `{ok:false, reason:'unknown column: Status'}`, and the real
@@ -193,7 +193,7 @@ function describeNonCanonicalPlans(dirFiles: string[], matchedFiles: string[]): 
     `naming convention "{padded_phase}-{NN}-PLAN.md" (or bare "PLAN.md") and were skipped: ` +
     offenders.map((f) => `"${f}"`).join(', ') +
     `. Rename to the canonical form (e.g. "01-01-PLAN.md") so the executor can detect them. ` +
-    `See agents/gsd-planner.md write_phase_prompt step for the full contract.`
+    `See agents/msd-planner.md write_phase_prompt step for the full contract.`
   );
 }
 
@@ -1235,12 +1235,12 @@ function phaseEntryInsertOffset(rawContent: string, cwd: string): number {
  *
  * #612: the predicate is convention-SELECTED, because the terminator
  * vocabulary it mirrors is. On an opted-in bracket repo the ADR-canonical
- * `## [GSD.09] Hidden` carries none of the markers listed above and yet
+ * `## [MSD.09] Hidden` carries none of the markers listed above and yet
  * terminates the window, so the blind call accepted the exact description the
  * guard exists to reject — measured at this CLI seam, two `phase add` calls,
  * the second phase silently outside the milestone phase set. Resolved through
  * the same tolerant shape the read path uses (`planningDir` throws on a
- * poisoned `GSD_PROJECT`/`GSD_WORKSTREAM` segment, and this guard runs BEFORE
+ * poisoned `MSD_PROJECT`/`MSD_WORKSTREAM` segment, and this guard runs BEFORE
  * `loadConfig` and the ROADMAP existence check — an unresolvable convention
  * must degrade to the pre-existing legacy vocabulary, never turn a rejection
  * into a crash).
@@ -1274,7 +1274,7 @@ function assertDescriptionPreservesMilestoneScope(cwd: string, description: stri
  * used under any milestone on another branch is still taken).
  *
  * #4225 — the horizon must track the ALLOCATION scope. When the allocation is
- * workstream-scoped (`--ws`/`GSD_WORKSTREAM`, resolved into the env before
+ * workstream-scoped (`--ws`/`MSD_WORKSTREAM`, resolved into the env before
  * dispatch), the sibling's copy of the SAME workstream is what carries that
  * scope's independent numbering; the sibling's ROOT roadmap and phases/
  * belong to a different numbering universe (docs/FEATURES.md §51 REQ-WS-01 —
@@ -1312,7 +1312,7 @@ function collectSiblingWorktreePhaseNums(cwd: string, used: Set<number>): void {
   // A poisoned value would already have thrown at the local `planningDir(cwd)`
   // call every allocator makes before reaching this horizon; the per-sibling
   // try/catch below still keeps any resolution failure fail-open.
-  const ws = process.env['GSD_WORKSTREAM'] ?? null;
+  const ws = process.env['MSD_WORKSTREAM'] ?? null;
   const siblingPlanningDir = (wt: string): string => planningDir(wt, ws);
   const dirNumPattern = /^(?:[A-Z][A-Z0-9]*-)?(\d+)-/;
   // Same header shape the allocators scan locally (#1729 tag tolerance).
@@ -1437,7 +1437,7 @@ function cmdPhaseAdd(cwd: string, description: string, raw: boolean, customId?: 
         ? ''
         : `\n**Depends on:** Phase ${typeof _newPhaseId === 'number' ? _newPhaseId - 1 : 'TBD'}`;
     const phaseEntry =
-      `\n### Phase ${_newPhaseId}: ${description}\n\n**Goal:** [To be planned]\n**Requirements**: TBD${dependsOn}\n**Plans:** 0 plans\n\nPlans:\n- [ ] TBD (run ${formatGsdSlash('plan-phase', resolveRuntime(cwd)) as string} ${_newPhaseId} to break down)\n`;
+      `\n### Phase ${_newPhaseId}: ${description}\n\n**Goal:** [To be planned]\n**Requirements**: TBD${dependsOn}\n**Plans:** 0 plans\n\nPlans:\n- [ ] TBD (run ${formatMsdSlash('plan-phase', resolveRuntime(cwd)) as string} ${_newPhaseId} to break down)\n`;
 
     const insertAt = phaseEntryInsertOffset(rawContent, cwd);
     const updatedContent = rawContent.slice(0, insertAt) + phaseEntry + rawContent.slice(insertAt);
@@ -1557,7 +1557,7 @@ function cmdPhaseAddBatch(cwd: string, descriptions: string[], raw: boolean): vo
           ? ''
           : `\n**Depends on:** Phase ${typeof newPhaseId === 'number' ? newPhaseId - 1 : 'TBD'}`;
       const phaseEntry =
-        `\n### Phase ${newPhaseId}: ${description}\n\n**Goal:** [To be planned]\n**Requirements**: TBD${dependsOn}\n**Plans:** 0 plans\n\nPlans:\n- [ ] TBD (run ${formatGsdSlash('plan-phase', resolveRuntime(cwd)) as string} ${newPhaseId} to break down)\n`;
+        `\n### Phase ${newPhaseId}: ${description}\n\n**Goal:** [To be planned]\n**Requirements**: TBD${dependsOn}\n**Plans:** 0 plans\n\nPlans:\n- [ ] TBD (run ${formatMsdSlash('plan-phase', resolveRuntime(cwd)) as string} ${newPhaseId} to break down)\n`;
       const insertAt = phaseEntryInsertOffset(rawContent, cwd);
       rawContent = rawContent.slice(0, insertAt) + phaseEntry + rawContent.slice(insertAt);
       added.push({
@@ -1778,7 +1778,7 @@ function cmdPhaseInsert(
         rawContent.slice(0, insertIdx) + bulletEntry + rawContent.slice(insertIdx);
     } else {
       const phaseEntry =
-        `\n### Phase ${_decimalPhase}: ${description} (INSERTED)\n\n**Goal:** [Urgent work - to be planned]\n**Requirements**: TBD\n**Depends on:** Phase ${afterPhase}\n**Plans:** 0 plans\n\nPlans:\n- [ ] TBD (run ${formatGsdSlash('plan-phase', resolveRuntime(cwd)) as string} ${_decimalPhase} to break down)\n`;
+        `\n### Phase ${_decimalPhase}: ${description} (INSERTED)\n\n**Goal:** [Urgent work - to be planned]\n**Requirements**: TBD\n**Depends on:** Phase ${afterPhase}\n**Plans:** 0 plans\n\nPlans:\n- [ ] TBD (run ${formatMsdSlash('plan-phase', resolveRuntime(cwd)) as string} ${_decimalPhase} to break down)\n`;
 
       const headerPattern = new RegExp(
         `(#{2,4}\\s*Phase\\s+${afterPhaseEscaped}${OPTIONAL_PHASE_TAG_SOURCE}:[^\\n]*\\n)`,
@@ -2614,7 +2614,7 @@ function phaseDisplayNameFromSlug(slug: string | null): string | null {
 // seed (three sites in this file — locate them by the literal
 // `Requirements**: TBD`, never by line number: an earlier revision of this
 // comment cited 833/920/1078, which had drifted to 1132/1237/1413 by round 3).
-// The shipped comma-list template is `gsd-core/templates/roadmap.md:32`.
+// The shipped comma-list template is `msd-core/templates/roadmap.md:32`.
 type RequirementsLineAnalysis = {
   /** The ledger-writing set — byte-identical to the pre-extraction selector. */
   citedReqIds: string[];
@@ -3073,7 +3073,7 @@ function analyzeRequirementsLine(rawLine: string): RequirementsLineAnalysis {
   });
   const leadToken = (tokens[0] ?? '').toUpperCase();
   // CENSUS (round 3, review finding Minor 4): the placeholder domain is what
-  // GSD itself seeds plus what an author writes for "deliberately empty".
+  // MSD itself seeds plus what an author writes for "deliberately empty".
   // Reached: `TBD` — the ONLY machine-written seed, at the three phase.add /
   // -batch / -insert sites — and `None`, the author convention. NOT reached:
   // `N/A`, `Deferred`, `Pending`, `TBA`, `-`. Consequence, and it is now
@@ -3389,8 +3389,8 @@ function cmdPhaseComplete(cwd: string, phaseNum: string, raw: boolean): void {
   // workstream and no --ws, planningDir(cwd) resolves to root .planning, so
   // phase.complete would write STATE.md/ROADMAP.md (and mislabel milestone status)
   // into the shared root that other workstreams read. Mirror the #1912 guard that
-  // init.progress got (resolution: GSD_WORKSTREAM env > stored active pointer; an
-  // explicit --ws sets GSD_WORKSTREAM upstream and satisfies the check).
+  // init.progress got (resolution: MSD_WORKSTREAM env > stored active pointer; an
+  // explicit --ws sets MSD_WORKSTREAM upstream and satisfies the check).
   const availableWorkstreams = listAvailableWorkstreams(cwd);
   // #3579 root-cause fix: this is a check, not a consuming read — use the
   // non-mutating peek so an unresolvable pointer isn't self-healed (cleared)
@@ -3408,7 +3408,7 @@ function cmdPhaseComplete(cwd: string, phaseNum: string, raw: boolean): void {
     if (diagnosis.present) {
       error(
         `phase.complete requires a workstream in workstream mode — the active-workstream marker names '${diagnosis.value}', but it did not resolve: ${describeUnresolvedWorkstreamReason(diagnosis.reason)}. Root STATE.md/ROADMAP.md (likely stale) would be written otherwise. ` +
-          `Pass --ws <name> or run ${formatGsdSlash('workstream set', resolveRuntime(cwd)) as string} to point it at an existing workstream. ` +
+          `Pass --ws <name> or run ${formatMsdSlash('workstream set', resolveRuntime(cwd)) as string} to point it at an existing workstream. ` +
           `Available workstreams: ${availableWorkstreams.join(', ')}`,
         ERROR_REASON.WORKSTREAM_MODE_MARKER_UNRESOLVED,
         { marker_value: diagnosis.value, marker_reason: diagnosis.reason },
@@ -3416,7 +3416,7 @@ function cmdPhaseComplete(cwd: string, phaseNum: string, raw: boolean): void {
     }
     error(
       `phase.complete requires a workstream in workstream mode — no active workstream is set, so root STATE.md/ROADMAP.md (likely stale) would be written. ` +
-        `Pass --ws <name> or run ${formatGsdSlash('workstream set', resolveRuntime(cwd)) as string} first. ` +
+        `Pass --ws <name> or run ${formatMsdSlash('workstream set', resolveRuntime(cwd)) as string} first. ` +
         `Available workstreams: ${availableWorkstreams.join(', ')}`,
       ERROR_REASON.WORKSTREAM_MODE_NONE_ACTIVE,
     );
@@ -3677,7 +3677,7 @@ function cmdPhaseComplete(cwd: string, phaseNum: string, raw: boolean): void {
     }
     // #2617: pass the project's runtime so the blocked-completion error below
     // suggests the command surface this runtime actually installs
-    // ($gsd-… on Codex) rather than a hard-coded Claude-style string.
+    // ($msd-… on Codex) rather than a hard-coded Claude-style string.
     const verificationStatus = readVerificationStatus(phaseFullDir, {
       runtime: resolveRuntime(cwd),
       convention: resolvePhaseIdConvention(cwd),
@@ -3732,14 +3732,14 @@ function cmdPhaseComplete(cwd: string, phaseNum: string, raw: boolean): void {
         // writePlansField below for the sites that were migrated onto
         // withPhaseSection instead.
         //
-        // #2245 review Fix 6: this is behaviour-preserving for GSD-GENERATED
+        // #2245 review Fix 6: this is behaviour-preserving for MSD-GENERATED
         // inputs (the only shape ROADMAP.md ever actually has), NOT byte-parity
         // across every conceivable input. `updateBullet` is fence-aware — a
         // checkbox-shaped line inside a fenced (``` / ~~~) code block is never
         // offered to `match`/`transform` — whereas the retired whole-slice
         // `.replace()` had no such fence tracking and would have flipped a
         // bullet-shaped line inside a fence too. That divergence has no live
-        // bug because a GSD-authored ROADMAP.md milestone checklist never puts
+        // bug because a MSD-authored ROADMAP.md milestone checklist never puts
         // its own `- [ ] Phase N: …` entries inside a fenced code block, but it
         // is a real (and correct) behavioural difference on pathological input.
         const checkboxPattern = new RegExp(
@@ -3805,7 +3805,7 @@ function cmdPhaseComplete(cwd: string, phaseNum: string, raw: boolean): void {
           }
           const fieldId = findField(parsed.value, 'Plans');
           if (!fieldId) {
-            // #4906 regression (#1163 parity, caught by gsd-test against
+            // #4906 regression (#1163 parity, caught by msd-test against
             // roadmap.cts's sibling site): a hand-edited or pre-template
             // ROADMAP.md may carry a PLAIN (non-bold) `Plans:` line rather
             // than the canonical `**Plans**:`/`**Plans:**` bold field.
@@ -4117,7 +4117,7 @@ function cmdPhaseComplete(cwd: string, phaseNum: string, raw: boolean): void {
           // Lines inside fenced code blocks (``` or ~~~) are treated as content, not
           // headings, to avoid false deferred-section detection from code examples.
           //
-          // #2334 BLOCKER fix (regresses closed bug #1159 against GSD's OWN
+          // #2334 BLOCKER fix (regresses closed bug #1159 against MSD's OWN
           // shipped template): #2316-4a dropped the bare `v\d+` alternative
           // entirely to stop it over-matching an ACTIVE heading like "## v1
           // Requirements" — but the shipped `templates/requirements.md:35`

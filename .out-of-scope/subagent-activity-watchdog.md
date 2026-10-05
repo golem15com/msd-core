@@ -17,10 +17,10 @@ tool-call start/end events, artifact creation and mtime changes, commits, and an
 `expectedArtifacts` declarations, a `watchdog.*` config block, and bounded chunk resume
 that preserves already-committed chunks. Explicitly not `ps aux`, explicitly no auto-kill.
 
-## Why GSD does not own this
+## Why MSD does not own this
 
 - **A narrower version already ships, and this proposal skips past it.**
-  `gsd-core/workflows/execute-phase.md` already implements artifact-aware stall detection
+  `msd-core/workflows/execute-phase.md` already implements artifact-aware stall detection
   for the executor: a SUMMARY-existence plus `git log --since` spot-check (`:742-744`), a
   periodic surveillance loop (`:755-762`) gated on `executor.stall_detect_interval_minutes`
   and `executor.stall_threshold_minutes` (read at `:100-101`; both registered in
@@ -39,9 +39,9 @@ that preserves already-committed chunks. Explicitly not `ps aux`, explicitly no 
   rearchitecture. Accepting #2699 would mean building the larger system on top of a
   foundation that has not landed.
 
-- **The event-driven model assumes an orchestrator GSD does not have.** The proposal
+- **The event-driven model assumes an orchestrator MSD does not have.** The proposal
   assumes a resident process with an event loop that can subscribe to hook callbacks and
-  maintain an in-memory `lastActivityAt`. GSD's orchestrator is an LLM interpreting
+  maintain an in-memory `lastActivityAt`. MSD's orchestrator is an LLM interpreting
   workflow markdown one turn at a time. Host-fired hooks run out-of-band and do not
   return control to the orchestrating prompt mid-spawn. The only mechanism that yields a
   turn in which a check can run is a backgrounded dispatch that returns control between
@@ -49,7 +49,7 @@ that preserves already-committed chunks. Explicitly not `ps aux`, explicitly no 
   resolve by picking a different host.
 
 - **The heartbeat has no place to live.** Agents emitting JSON every 30–60 seconds
-  requires wrapper-level control over agent execution that no GSD-supported runtime
+  requires wrapper-level control over agent execution that no MSD-supported runtime
   exposes. Absent a wrapper, the spawned agent would have to interleave heartbeat
   emission with its actual work, competing for the same turn.
 
@@ -84,7 +84,7 @@ overlaps request types this decision deliberately does not deny. Do not apply th
   denied by nothing here.
 - **Orphaned OS processes, containers, or bench resources.** Leaked test-runner containers
   and similar host-level cleanup share the words *orphan* and *recovery* with this entry
-  but are a different domain entirely — nothing about GSD subagent dispatch. This entry
+  but are a different domain entirely — nothing about MSD subagent dispatch. This entry
   says nothing about them.
 
 ## Re-open criteria
@@ -107,7 +107,7 @@ no longer sufficient — not before.
 
 ## Related
 
-- `gsd-core/workflows/execute-phase.md` — the shipped executor stall-detection pattern
+- `msd-core/workflows/execute-phase.md` — the shipped executor stall-detection pattern
 - `src/config.cts` — `SCHEMA_DEFAULTS`, where `executor.stall_*` keys are registered
 - `docs/reference/host-integration-capability-matrix.md` — per-runtime `hookBus` / `stateIO` surfaces
 - [#2650](https://github.com/open-gsd/gsd-core/issues/2650) — the confirmed defect this was redirected to

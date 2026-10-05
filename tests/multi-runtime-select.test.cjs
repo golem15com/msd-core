@@ -10,7 +10,7 @@
  * instead of regexing bin/install.js source text.
  *
  * #1928: Google sunset Gemini CLI (2026-06-18) and the `gemini` runtime was
- * removed from GSD (Antigravity CLI is the successor). The runtime option
+ * removed from MSD (Antigravity CLI is the successor). The runtime option
  * numbering below is renumbered accordingly — option 9 (formerly gemini) is
  * now hermes, and the "All" shortcut moved from 17 to 16.
  *
@@ -21,7 +21,7 @@
  * shortcut moves from 17 to 18.
  */
 
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');

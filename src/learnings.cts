@@ -1,7 +1,7 @@
 /**
  * Learnings — Global knowledge store with CRUD operations
  *
- * Provides a cross-project learnings store at ~/.gsd/knowledge/.
+ * Provides a cross-project learnings store at ~/.msd/knowledge/.
  * Each learning is stored as an individual JSON file with content-hash
  * deduplication. Supports write, read, list, query, delete, copy-from-project,
  * and prune operations.
@@ -70,7 +70,7 @@ interface PruneResult {
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
-const DEFAULT_STORE_DIR = path.join(os.homedir(), '.gsd', 'knowledge');
+const DEFAULT_STORE_DIR = path.join(os.homedir(), '.msd', 'knowledge');
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 

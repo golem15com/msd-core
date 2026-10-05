@@ -9,7 +9,7 @@
 // per-chunk timeout kills the child. This reporter runs ALONGSIDE the normal
 // human reporter (a second `--test-reporter` on the same invocation, per
 // Node's documented multi-reporter pairing) and appends one JSON object per
-// line to a path supplied via the GSD_RUN_TESTS_EVENTS_FILE env var. On a
+// line to a path supplied via the MSD_RUN_TESTS_EVENTS_FILE env var. On a
 // timeout, run-tests.cjs reads that file back to name the file(s) still
 // in flight (a `test:dequeue` with no matching `test:pass`/`test:fail`).
 //
@@ -29,7 +29,7 @@
 // sink. Node still requires a `--test-reporter-destination` to pair with
 // this `--test-reporter` (see run-tests.cjs's reporterArgsFor), but that
 // destination is a throwaway sink that stays empty by design — the durable
-// path is GSD_RUN_TESTS_EVENTS_FILE, not the destination Node manages.
+// path is MSD_RUN_TESTS_EVENTS_FILE, not the destination Node manages.
 //
 // Contract targeted: Node's "Custom reporters" contract
 // (https://nodejs.org/api/test.html#custom-reporters) — a reporter module's
@@ -66,7 +66,7 @@
 // interleave a partial write with the kill) never leaves more than one
 // dangling unparsable trailing line.
 module.exports = async function ndjsonEventReporter(source) {
-  const eventsPath = process.env.GSD_RUN_TESTS_EVENTS_FILE;
+  const eventsPath = process.env.MSD_RUN_TESTS_EVENTS_FILE;
   // #3889: an init marker, written as this reporter's FIRST action — before
   // the `for await` loop even begins consuming the event stream — so the
   // events file's mere existence (and its exact contents) can distinguish

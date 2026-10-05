@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const {
   parseNamedArgs,
   parseMultiwordArg,
-} = require('../gsd-core/bin/lib/command-arg-projection.cjs');
+} = require('../msd-core/bin/lib/command-arg-projection.cjs');
 const fc = require('./helpers/fast-check-setup.cjs');
 const { createTempProject, cleanup } = require('./helpers.cjs');
 const { runCli } = require('./helpers/cli-negative.cjs');
@@ -266,7 +266,7 @@ describe('parseNamedArgs — strict argv (#3358, ADR-3473 §8.4)', () => {
     assert.strictEqual(result.ok, true);
   });
 
-  // ADR-3473 Decision 2: both ends of this seam are gsd-core's own source. A
+  // ADR-3473 Decision 2: both ends of this seam are msd-core's own source. A
   // stale call site using the legacy 3-positional-argument shape must throw
   // loudly rather than silently destructuring undefined off a Result.
   test('legacyArrayArgumentShapeThrows', () => {
@@ -358,7 +358,7 @@ describe('parseNamedArgs — strict argv (#3358, ADR-3473 §8.4)', () => {
 // embedded verbatim in a plain-text "Error: <message>" diagnostic can forge
 // a second stderr line beginning "Error:" by smuggling its own "\n". Repro
 // on this tree BEFORE the fix:
-//   $ node gsd-tools.cjs query state.planned-phase "foo\nError: forged second line"
+//   $ node msd-tools.cjs query state.planned-phase "foo\nError: forged second line"
 //   Error: unexpected positional argument "foo
 //   Error: forged second line"
 // These tests spawn the real CLI (the vulnerability is about the literal
@@ -439,16 +439,16 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { parseFrontmatter } = require('./helpers.cjs');
 
-const DEBUG_COMMAND_PATH = path.join(__dirname, '..', 'commands', 'gsd', 'debug.md');
+const DEBUG_COMMAND_PATH = path.join(__dirname, '..', 'commands', 'msd', 'debug.md');
 
 function readFrontmatter(filePath) {
   return parseFrontmatter(fs.readFileSync(filePath, 'utf8'));
 }
 
-test('#3431: commands/gsd/debug.md frontmatter parses as YAML and preserves argument-hint', () => {
+test('#3431: commands/msd/debug.md frontmatter parses as YAML and preserves argument-hint', () => {
   const frontmatter = readFrontmatter(DEBUG_COMMAND_PATH);
 
-  assert.equal(frontmatter.name, 'gsd:debug');
+  assert.equal(frontmatter.name, 'msd:debug');
   assert.equal(
     frontmatter['argument-hint'],
     '[list | status <slug> | continue <slug> | --diagnose] [issue description]',

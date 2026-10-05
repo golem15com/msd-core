@@ -167,15 +167,15 @@ function recordedModel(raw: unknown, source: ModelSource): ResolvedModel {
 }
 
 /**
- * The reasoning effort GSD applied to this invocation, folded into the recorded value (#2295).
+ * The reasoning effort MSD applied to this invocation, folded into the recorded value (#2295).
  *
  * The issue asks for `gpt-5.6-sol (reasoning=high)`, and the Antigravity lane already reports its
  * own tier the same way (`Gemini 3.5 Flash (Medium)`) — so effort belongs in the model designation
  * a human compares, not in a separate field they would have to join by hand.
  *
- * The source is GSD's OWN resolved execution policy, not the CLI's config or banner, so this arm
+ * The source is MSD's OWN resolved execution policy, not the CLI's config or banner, so this arm
  * is certain in a way the banner and transcript arms are not. `MODEL_VALUE_MAX` bounds the model
- * id the suffix is appended to; the suffix itself is GSD-owned and bounded, so it is deliberately
+ * id the suffix is appended to; the suffix itself is MSD-owned and bounded, so it is deliberately
  * outside that cap rather than able to push a legitimate id over it.
  */
 function withEffort(resolved: ResolvedModel, effort: string | null): ResolvedModel {
@@ -570,7 +570,7 @@ interface TranscriptEntry {
  * exists — a process can stall pre-session and outlive its own native timeout, #2073 mode 3).
  *
  * KNOWN LIMIT — the watermark is sequential, not concurrent. `last_conversations.json` is keyed by
- * WORKSPACE, so two `/gsd:review` runs against the same repo at the same time resolve the same
+ * WORKSPACE, so two `/msd:review` runs against the same repo at the same time resolve the same
  * conversation id and share one transcript. The fallback then takes "the latest DONE
  * PLANNER_RESPONSE after the watermark" with nothing to tell the two runs apart, so one run could
  * read the other's response. This cannot be closed here: `agy` exposes no per-invocation id to

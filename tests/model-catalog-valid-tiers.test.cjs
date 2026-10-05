@@ -28,8 +28,8 @@
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { catalog, VALID_TIERS } = require('../gsd-core/bin/lib/model-catalog.cjs');
-const { RUNTIME_OVERRIDE_TIERS } = require('../gsd-core/bin/lib/config-loader.cjs');
+const { catalog, VALID_TIERS } = require('../msd-core/bin/lib/model-catalog.cjs');
+const { RUNTIME_OVERRIDE_TIERS } = require('../msd-core/bin/lib/config-loader.cjs');
 
 describe('model-catalog VALID_TIERS derivation (#2070)', () => {
   test('VALID_TIERS equals the catalog-derived set (adaptiveTierMap values plus "inherit") — catches impl/catalog divergence', () => {

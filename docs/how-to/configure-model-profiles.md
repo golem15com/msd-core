@@ -6,7 +6,7 @@ Choose the right model tier strategy for your project, then tune individual agen
 
 ## The four profiles (plus `adaptive` and `inherit`)
 
-Set `model_profile` in `.planning/config.json` or via `/gsd-config --profile <name>`:
+Set `model_profile` in `.planning/config.json` or via `/msd-config --profile <name>`:
 
 | Profile | Planner | Executor | Researchers | Verifier | Use when |
 |---------|---------|----------|-------------|----------|----------|
@@ -16,15 +16,15 @@ Set `model_profile` in `.planning/config.json` or via `/gsd-config --profile <na
 | `adaptive` | Opus | Sonnet | Sonnet | Sonnet | Resolves the same way as the other tiers under runtime-aware profiles; use when switching between runtimes frequently |
 | `inherit` | (session model) | (session model) | (session model) | (session model) | Non-Anthropic providers (OpenRouter, local models) — all agents follow your current session model |
 
-The table above shows a representative subset. All 33 shipped agents have explicit per-profile tier assignments in `gsd-core/bin/shared/model-catalog.json`. For the full table see [Model Profiles](../CONFIGURATION.md#model-profiles) in the configuration reference.
+The table above shows a representative subset. All 33 shipped agents have explicit per-profile tier assignments in `msd-core/bin/shared/model-catalog.json`. For the full table see [Model Profiles](../CONFIGURATION.md#model-profiles) in the configuration reference.
 
 **Quick switch via command:**
 
 ```bash
-/gsd-config --profile balanced   # Normal development
-/gsd-config --profile budget     # Prototyping or high-cost phases
-/gsd-config --profile quality    # Production release
-/gsd-config --profile inherit    # OpenRouter, local models
+/msd-config --profile balanced   # Normal development
+/msd-config --profile budget     # Prototyping or high-cost phases
+/msd-config --profile quality    # Production release
+/msd-config --profile inherit    # OpenRouter, local models
 ```
 
 **Or edit `.planning/config.json` directly:**
@@ -45,25 +45,25 @@ If a single agent needs a different tier without changing the whole profile, use
 {
   "model_profile": "balanced",
   "model_overrides": {
-    "gsd-executor": "opus",
-    "gsd-codebase-mapper": "haiku"
+    "msd-executor": "opus",
+    "msd-codebase-mapper": "haiku"
   }
 }
 ```
 
 Valid values: `opus`, `sonnet`, `haiku`, `fable`, `inherit`, or any fully-qualified model ID (e.g. `"openai/o3"`, `"google/gemini-2.5-pro"`).
 
-On the Claude runtime, fully-qualified Claude model IDs act as explicit generation pins (#4192): an ID naming the current tier default (e.g. `"claude-sonnet-5"`) resolves to its tier alias — the same model in the form Claude Code's Agent tool always accepts — while any other ID (e.g. `"claude-opus-4-7"`) resolves verbatim, with a warn-once stderr note that setups accepting only tier aliases will not honor a full ID. `fable` is a Claude Code Agent-tool alias, not a GSD profile tier: valid here, but it has no column in the profile table. To pin a generation for a whole tier instead of one agent, use `model_profile_overrides` (see below).
+On the Claude runtime, fully-qualified Claude model IDs act as explicit generation pins (#4192): an ID naming the current tier default (e.g. `"claude-sonnet-5"`) resolves to its tier alias — the same model in the form Claude Code's Agent tool always accepts — while any other ID (e.g. `"claude-opus-4-7"`) resolves verbatim, with a warn-once stderr note that setups accepting only tier aliases will not honor a full ID. `fable` is a Claude Code Agent-tool alias, not a MSD profile tier: valid here, but it has no column in the profile table. To pin a generation for a whole tier instead of one agent, use `model_profile_overrides` (see below).
 
-`model_overrides` can be set per-project in `.planning/config.json` or globally in `~/.gsd/defaults.json`. Per-project entries win on conflict; non-conflicting global entries are preserved.
+`model_overrides` can be set per-project in `.planning/config.json` or globally in `~/.msd/defaults.json`. Per-project entries win on conflict; non-conflicting global entries are preserved.
 
 **Important for Codex and OpenCode:** Those runtimes embed the model into each agent's static config at install time rather than choosing it per spawn, so after editing `model_overrides` you must re-run the installer for the change to take effect:
 
 ```bash
-npx @opengsd/gsd-core@latest --codex --global   # or --opencode, --kilo, etc.
+npx @golem15/msd-core@latest --codex --global   # or --opencode, --kilo, etc.
 ```
 
-GSD will also warn you if you forget: workflow entry commands (`gsd init plan-phase`, `gsd init execute-phase`, etc.) detect when `.planning/config.json` or `~/.gsd/defaults.json` is newer than your installed agent files and print a one-line stderr reminder naming the changed file and the re-install command. The check is read-only and runs only on `codex` and `opencode`; Claude Code resolves models at spawn time and is unaffected. (#1688)
+MSD will also warn you if you forget: workflow entry commands (`msd init plan-phase`, `msd init execute-phase`, etc.) detect when `.planning/config.json` or `~/.msd/defaults.json` is newer than your installed agent files and print a one-line stderr reminder naming the changed file and the re-install command. The check is read-only and runs only on `codex` and `opencode`; Claude Code resolves models at spawn time and is unaffected. (#1688)
 
 ---
 
@@ -89,11 +89,11 @@ Phase types and their agents:
 
 | Phase type | Agents covered |
 |---|---|
-| `planning` | `gsd-planner`, `gsd-roadmapper`, `gsd-pattern-mapper` |
-| `research` | `gsd-phase-researcher`, `gsd-project-researcher`, `gsd-research-synthesizer`, `gsd-codebase-mapper`, `gsd-ui-researcher` |
-| `execution` | `gsd-executor`, `gsd-debugger`, `gsd-doc-writer` |
-| `verification` | `gsd-verifier`, `gsd-plan-checker`, `gsd-integration-checker`, `gsd-nyquist-auditor`, `gsd-ui-checker`, `gsd-ui-auditor`, `gsd-doc-verifier`, `gsd-code-reviewer` |
-| `discuss` | `gsd-assumptions-analyzer` |
+| `planning` | `msd-planner`, `msd-roadmapper`, `msd-pattern-mapper` |
+| `research` | `msd-phase-researcher`, `msd-project-researcher`, `msd-research-synthesizer`, `msd-codebase-mapper`, `msd-ui-researcher` |
+| `execution` | `msd-executor`, `msd-debugger`, `msd-doc-writer` |
+| `verification` | `msd-verifier`, `msd-plan-checker`, `msd-integration-checker`, `msd-nyquist-auditor`, `msd-ui-checker`, `msd-ui-auditor`, `msd-doc-verifier`, `msd-code-reviewer` |
+| `discuss` | `msd-assumptions-analyzer` |
 | `completion` | Reserved — no subagent today; accepted by schema for forward compatibility |
 
 The `models` block accepts tier aliases only (`opus`, `sonnet`, `haiku`, `inherit`). For a fully-qualified model ID, use `model_overrides` per agent instead.
@@ -107,12 +107,12 @@ The `models` block accepts tier aliases only (`opus`, `sonnet`, `haiku`, `inheri
     "research": "sonnet"
   },
   "model_overrides": {
-    "gsd-codebase-mapper": "haiku"
+    "msd-codebase-mapper": "haiku"
   }
 }
 ```
 
-All five research agents resolve to `sonnet` *except* `gsd-codebase-mapper`, which is pinned to `haiku`.
+All five research agents resolve to `sonnet` *except* `msd-codebase-mapper`, which is pinned to `haiku`.
 
 ---
 
@@ -135,7 +135,7 @@ If you want to pay for cheaper tiers by default and only escalate when an agent 
 }
 ```
 
-Each agent has a default tier (`light`, `standard`, or `heavy`). On the first attempt, GSD picks `tier_models[default_tier]`. If the orchestrator detects a soft failure (verification inconclusive, plan-check flagged, etc.), it re-spawns the agent one tier up. `max_escalations` caps the total retries.
+Each agent has a default tier (`light`, `standard`, or `heavy`). On the first attempt, MSD picks `tier_models[default_tier]`. If the orchestrator detects a soft failure (verification inconclusive, plan-check flagged, etc.), it re-spawns the agent one tier up. `max_escalations` caps the total retries.
 
 Agents that already sit at `heavy` cannot escalate further.
 
@@ -172,10 +172,10 @@ instead of stopping for a manual restart:
 }
 ```
 
-When an executor dies on a rate limit, GSD classifies the error body, switches to the next
+When an executor dies on a rate limit, MSD classifies the error body, switches to the next
 model in the list, logs the swap (`sonnet → gpt-5`), and waits out any `Retry-After` the
 provider sent. The walk is capped at `min(max_escalations, provider_escalation.length)`.
-Once the list is spent, GSD names every model it tried and hands you the normal recovery
+Once the list is spent, MSD names every model it tried and hands you the normal recovery
 prompt — it never silently retries the exhausted one.
 
 This is most useful on providers without a guaranteed SLA (Nvidia NIM, OpenRouter, and
@@ -185,13 +185,13 @@ quota / rate-limit failures; other failures keep the tier ladder. Leaving
 
 ---
 
-## Using GSD on non-Anthropic runtimes
+## Using MSD on non-Anthropic runtimes
 
-If you installed GSD for Codex, OpenCode, Antigravity CLI, or Kilo, the installer already set `resolve_model_ids: "omit"` in the shared config. This prevents unresolved Anthropic model IDs from leaking into those runtimes. Your install's recorded runtime identity (the `.gsd-runtime` marker) tells GSD which runtime tier map to resolve instead, so runtime-native profile resolution still supplies any model and effort that the runtime adapter can transport. No manual setup is needed for the basic case.
+If you installed MSD for Codex, OpenCode, Antigravity CLI, or Kilo, the installer already set `resolve_model_ids: "omit"` in the shared config. This prevents unresolved Anthropic model IDs from leaking into those runtimes. Your install's recorded runtime identity (the `.msd-runtime` marker) tells MSD which runtime tier map to resolve instead, so runtime-native profile resolution still supplies any model and effort that the runtime adapter can transport. No manual setup is needed for the basic case.
 
 ### Codex routes tiers at spawn time when supported
 
-GSD deliberately writes no profile-resolved `model` line into
+MSD deliberately writes no profile-resolved `model` line into
 `~/.codex/agents/<agent>.toml` ([ADR-2313](../adr/2313-codex-passive-model-posture.md)).
 Instead, each Codex skill inspects the visible `spawn_agent` schema. When that schema advertises
 `model` and `reasoning_effort`, the skill passes the model and effort resolved from
@@ -199,7 +199,7 @@ Instead, each Codex skill inspects the visible `spawn_agent` schema. When that s
 the skill omits that field and the child inherits the session or static agent configuration.
 
 This keeps compatibility with older Codex schemas while allowing newer installations to route
-`gsd-planner`, `gsd-executor`, and other roles to their configured tiers. The fields are detected
+`msd-planner`, `msd-executor`, and other roles to their configured tiers. The fields are detected
 independently; support for typed `agent_type` dispatch does not imply support for either routing
 field.
 
@@ -209,8 +209,8 @@ field.
 {
   "runtime": "codex",
   "model_overrides": {
-    "gsd-planner":  "gpt-5.6-sol",
-    "gsd-executor": "gpt-5.6-terra"
+    "msd-planner":  "gpt-5.6-sol",
+    "msd-executor": "gpt-5.6-terra"
   }
 }
 ```
@@ -220,14 +220,14 @@ schemas that do not advertise inline `model` (see above).
 
 Two rules apply to what you can put there:
 
-- **It must be a real Codex model id.** A GSD tier alias (`opus`, `sonnet`, `haiku`, `fable`) or a
+- **It must be a real Codex model id.** A MSD tier alias (`opus`, `sonnet`, `haiku`, `fable`) or a
   `claude-*` id is dropped with a warning rather than written, because Codex rejects them.
-- **Your account must actually expose it.** GSD cannot check this — if you pin `gpt-5.6-sol` on an
+- **Your account must actually expose it.** MSD cannot check this — if you pin `gpt-5.6-sol` on an
   account that does not have it, you get the same 400. When in doubt, omit the pin and let the
   session model apply.
 
-`model_reasoning_effort` follows the model: with no pin, GSD writes no effort line either, so the
-Codex UI drives both rather than one following GSD and the other following your session.
+`model_reasoning_effort` follows the model: with no pin, MSD writes no effort line either, so the
+Codex UI drives both rather than one following MSD and the other following your session.
 
 > **Upgrading from v1.10 or earlier?** Codex installs used to embed a per-tier model
 > (`opus→gpt-5.6-sol`, `sonnet→gpt-5.6-terra`, `haiku→gpt-5.6-luna`). If you were on an API-key
@@ -237,14 +237,14 @@ Codex UI drives both rather than one following GSD and the other following your 
 
 ### Allocating for execution-heavy workflows on Codex
 
-Execution and verification account for most of the model calls in a long GSD run — planning happens
+Execution and verification account for most of the model calls in a long MSD run — planning happens
 once per phase, execution happens per plan, and verification runs over everything produced. On
 2026-07-30 OpenAI cut GPT-5.6 Luna API pricing by 80% and Terra by 20%, and reduced how many credits
 both consume against Codex paid-plan quotas while leaving subscription prices and quota budgets
 unchanged. Sol was unchanged. That makes the cheaper models materially cheaper for exactly the
 high-volume half of a workflow.
 
-GSD does not add a routing surface for this — the levers below already express it, and
+MSD does not add a routing surface for this — the levers below already express it, and
 [#2935](https://github.com/open-gsd/gsd-core/issues/2935) was closed as already-implemented on
 precisely that basis. Keep Sol where the reasoning is worth the spend, and put the volume on Terra
 or Luna:
@@ -253,10 +253,10 @@ or Luna:
 {
   "runtime": "codex",
   "model_overrides": {
-    "gsd-planner":   "gpt-5.6-sol",
-    "gsd-debugger":  "gpt-5.6-sol",
-    "gsd-executor":  "gpt-5.6-terra",
-    "gsd-verifier":  "gpt-5.6-luna"
+    "msd-planner":   "gpt-5.6-sol",
+    "msd-debugger":  "gpt-5.6-sol",
+    "msd-executor":  "gpt-5.6-terra",
+    "msd-verifier":  "gpt-5.6-luna"
   }
 }
 ```
@@ -286,9 +286,9 @@ Two things worth knowing before you tune this:
 {
   "resolve_model_ids": "omit",
   "model_overrides": {
-    "gsd-planner":   "o3",
-    "gsd-executor":  "o4-mini",
-    "gsd-debugger":  "o3"
+    "msd-planner":   "o3",
+    "msd-executor":  "o4-mini",
+    "msd-debugger":  "o3"
   }
 }
 ```

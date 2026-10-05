@@ -1,16 +1,16 @@
 // docs-guard-exempt: 'docs/readme.md' is a synthetic non-planning-path fixture, never read as content.
 'use strict';
 
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 /**
- * Failing-first suite for issue #2971 — `/gsd-pr-branch`'s `.planning/` path
+ * Failing-first suite for issue #2971 — `/msd-pr-branch`'s `.planning/` path
  * filter grows a `planning.pr_strict` config switch and its `verify` step
  * stops contradicting the `create_pr_branch` step it is supposed to validate.
  *
  * `tests/helpers/pr-branch-filter.cjs` is the seam this file drives: it
  * PARSES the two shell declarations (`TRANSIENT_DIRS="..."` and
- * `STRUCTURAL_RE="..."`) straight out of `gsd-core/workflows/pr-branch.md`,
+ * `STRUCTURAL_RE="..."`) straight out of `msd-core/workflows/pr-branch.md`,
  * so the shipped workflow — not a second, hand-copied list in this test file
  * — is the single source of truth for which `.planning/` subdirectories are
  * "transient" and which structural files are carved out of the default
@@ -36,7 +36,7 @@ process.env.GSD_TEST_MODE = '1';
  *   L5 — fast-check properties over the pure predicates, seeded and bounded.
  *   L6 — a drift guard over the shipped workflow's prose: this is the one
  *        layer allowed to source-grep, because the `.md` text IS the runtime
- *        contract GSD loads (CONTRIBUTING.md's source-text-is-the-product
+ *        contract MSD loads (CONTRIBUTING.md's source-text-is-the-product
  *        exception; the `local/no-source-grep` ESLint rule only covers
  *        `.cjs`/`.js`/`.ts`, never `.md`).
  *
@@ -60,7 +60,7 @@ const { execFileSync } = require('child_process');
 const fc = require('./helpers/fast-check-setup.cjs');
 
 const {
-  cleanup, createTempProject, runGsdTools, readFileNormalized,
+  cleanup, createTempProject, runMsdTools, readFileNormalized,
 } = require('./helpers.cjs');
 const { gitOrThrow, GIT_FIXTURE_TIMEOUT_MS } = require('./helpers/git-fixture.cjs');
 const {
@@ -74,14 +74,14 @@ const {
   classifyCommit,
   otherPlanningPaths,
 } = require('./helpers/pr-branch-filter.cjs');
-const { loadConfig } = require('../gsd-core/bin/lib/config-loader.cjs');
+const { loadConfig } = require('../msd-core/bin/lib/config-loader.cjs');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 const CONFIG_DEFAULTS_MANIFEST_PATH = path.join(
-  REPO_ROOT, 'gsd-core', 'bin', 'shared', 'config-defaults.manifest.json',
+  REPO_ROOT, 'msd-core', 'bin', 'shared', 'config-defaults.manifest.json',
 );
 const CONFIG_SCHEMA_MANIFEST_PATH = path.join(
-  REPO_ROOT, 'gsd-core', 'bin', 'shared', 'config-schema.manifest.json',
+  REPO_ROOT, 'msd-core', 'bin', 'shared', 'config-schema.manifest.json',
 );
 
 /**
@@ -327,7 +327,7 @@ describe('#2971 — pr-branch.md planning.pr_strict filter (failing-first)', () 
      *            commit on main, when conflict is true).
      */
     function buildFixture({ noPlanning = false, conflict = false, planningOnlySecondCommit = false } = {}) {
-      const dir = trackDir(fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-prbranch-')));
+      const dir = trackDir(fs.mkdtempSync(path.join(os.tmpdir(), 'msd-prbranch-')));
       initRepo(dir);
       writeFile(dir, 'code.txt', 'line1\n');
       if (!noPlanning) {
@@ -556,7 +556,7 @@ describe('#2971 — pr-branch.md planning.pr_strict filter (failing-first)', () 
     test('28: no config.json at all -> config-get planning.pr_strict --raw is false, not "Key not found"', () => {
       const dir = trackDir(createTempProject());
       try {
-        const res = runGsdTools(['query', 'config-get', 'planning.pr_strict', '--raw'], dir);
+        const res = runMsdTools(['query', 'config-get', 'planning.pr_strict', '--raw'], dir);
         assert.ok(res.success, `expected success, got: ${res.error}`);
         assert.strictEqual(res.output, 'false');
       } finally {
@@ -571,7 +571,7 @@ describe('#2971 — pr-branch.md planning.pr_strict filter (failing-first)', () 
           path.join(dir, '.planning', 'config.json'),
           JSON.stringify({ planning: { pr_strict: true } }),
         );
-        const res = runGsdTools(['query', 'config-get', 'planning.pr_strict', '--raw'], dir);
+        const res = runMsdTools(['query', 'config-get', 'planning.pr_strict', '--raw'], dir);
         assert.ok(res.success, `expected success, got: ${res.error}`);
         assert.strictEqual(res.output, 'true');
       } finally {
@@ -586,7 +586,7 @@ describe('#2971 — pr-branch.md planning.pr_strict filter (failing-first)', () 
           path.join(dir, '.planning', 'config.json'),
           JSON.stringify({ planning: { pr_strict: false } }),
         );
-        const res = runGsdTools(['query', 'config-get', 'planning.pr_strict', '--raw'], dir);
+        const res = runMsdTools(['query', 'config-get', 'planning.pr_strict', '--raw'], dir);
         assert.ok(res.success, `expected success, got: ${res.error}`);
         assert.strictEqual(res.output, 'false');
       } finally {
@@ -597,9 +597,9 @@ describe('#2971 — pr-branch.md planning.pr_strict filter (failing-first)', () 
     test('31: config-set planning.pr_strict true exits 0 and round-trips through config-get', () => {
       const dir = trackDir(createTempProject());
       try {
-        const setRes = runGsdTools(['config-set', 'planning.pr_strict', 'true'], dir);
+        const setRes = runMsdTools(['config-set', 'planning.pr_strict', 'true'], dir);
         assert.ok(setRes.success, `config-set failed: ${setRes.error}`);
-        const getRes = runGsdTools(['query', 'config-get', 'planning.pr_strict', '--raw'], dir);
+        const getRes = runMsdTools(['query', 'config-get', 'planning.pr_strict', '--raw'], dir);
         assert.ok(getRes.success, `config-get failed: ${getRes.error}`);
         assert.strictEqual(getRes.output, 'true');
       } finally {
@@ -610,7 +610,7 @@ describe('#2971 — pr-branch.md planning.pr_strict filter (failing-first)', () 
     test('32: config-set planning.pr_stric true (typo) is rejected with a non-zero exit', () => {
       const dir = trackDir(createTempProject());
       try {
-        const res = runGsdTools(['config-set', 'planning.pr_stric', 'true'], dir);
+        const res = runMsdTools(['config-set', 'planning.pr_stric', 'true'], dir);
         assert.ok(!res.success, 'a typo\'d key must not be accepted');
         assert.notStrictEqual(res.exitCode, 0);
       } finally {
@@ -680,7 +680,7 @@ describe('#2971 — pr-branch.md planning.pr_strict filter (failing-first)', () 
     }
 
     test('37: gitignored .planning/ never reaches a linked worktree (commit_docs:false is broken for parallel executors)', () => {
-      const repoDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-prbranch-wt-ignored-'));
+      const repoDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-prbranch-wt-ignored-'));
       activeDirs.push(repoDir);
       try {
         initRepo(repoDir);
@@ -690,7 +690,7 @@ describe('#2971 — pr-branch.md planning.pr_strict filter (failing-first)', () 
         commitAll(repoDir, 'chore: base (planning gitignored)');
         const sha = git(['rev-parse', 'HEAD'], repoDir).trim();
 
-        const worktreeDir = uniqueTmpPath('gsd-prbranch-wt-linked');
+        const worktreeDir = uniqueTmpPath('msd-prbranch-wt-linked');
         git(['worktree', 'add', worktreeDir, sha], repoDir);
         activeWorktrees.push({ repoDir, worktreeDir });
 
@@ -705,7 +705,7 @@ describe('#2971 — pr-branch.md planning.pr_strict filter (failing-first)', () 
     });
 
     test('38: committed .planning/PLAN.md exists in a linked worktree (commit_docs:true + planning.pr_strict is the working combination)', () => {
-      const repoDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-prbranch-wt-committed-'));
+      const repoDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-prbranch-wt-committed-'));
       activeDirs.push(repoDir);
       try {
         initRepo(repoDir);
@@ -714,7 +714,7 @@ describe('#2971 — pr-branch.md planning.pr_strict filter (failing-first)', () 
         commitAll(repoDir, 'chore: base (planning committed)');
         const sha = git(['rev-parse', 'HEAD'], repoDir).trim();
 
-        const worktreeDir = uniqueTmpPath('gsd-prbranch-wt-committed-linked');
+        const worktreeDir = uniqueTmpPath('msd-prbranch-wt-committed-linked');
         git(['worktree', 'add', worktreeDir, sha], repoDir);
         activeWorktrees.push({ repoDir, worktreeDir });
 

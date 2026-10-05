@@ -6,10 +6,10 @@
  * Background: the loop-resolver renders active gate hooks (carrying their
  * `check.predicate` declarations) but, prior to #2008, nothing EVALUATED a
  * declared predicate for non-built-in capabilities — `check.query` was the only
- * enforced shape (dispatched via `gsd_run check <query>`), and `check.predicate`
+ * enforced shape (dispatched via `msd_run check <query>`), and `check.predicate`
  * was declaration-only. This module is the generic evaluation path.
  *
- * The workflow gate-dispatch calls this evaluator (via the `gsd_run check predicate`
+ * The workflow gate-dispatch calls this evaluator (via the `msd_run check predicate`
  * subcommand in check-command-router) for any gate whose `check` carries a
  * `predicate` instead of a `query`. The evaluator dispatches by `predicate.kind`
  * and returns the existing `{ block, message }` gate contract. A THROWN error

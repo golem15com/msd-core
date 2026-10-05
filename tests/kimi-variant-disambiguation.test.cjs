@@ -3,7 +3,7 @@
 // is inline in bin/install.js (not exported) and emits no structured/JSON
 // output. Exporting the function and/or adding a --json notice mode is a
 // production change out of scope here. Tracked under #3090.
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 const { test, describe, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -17,7 +17,7 @@ const { PROBE_TIMEOUT_MS } = require('./helpers/timeouts.cjs');
 const INSTALL_JS = path.join(__dirname, '..', 'bin', 'install.js');
 
 function makeDisposableHome() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-kimi-disambig-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-kimi-disambig-'));
   return {
     dir,
     cleanup() { cleanup(dir); },
@@ -28,7 +28,7 @@ function runInstall(args, home) {
   // spawnSync captures stdout AND stderr separately regardless of exit code
   // (execFileSync drops stderr on success, which hid the console.error warnings).
   const r = spawnSync('node', [INSTALL_JS, ...args], {
-    env: { ...process.env, HOME: home, USERPROFILE: home, GSD_TEST_MODE: '1' },
+    env: { ...process.env, HOME: home, USERPROFILE: home, MSD_TEST_MODE: '1' },
     encoding: 'utf8',
     timeout: PROBE_TIMEOUT_MS,
   });

@@ -4,7 +4,7 @@ title: Health Validation
 group: Quality Assurance Features
 ---
 
-**Command:** `/gsd-health [--repair] [--backfill]`
+**Command:** `/msd-health [--repair] [--backfill]`
 
 **Purpose:** Validate `.planning/` directory integrity and auto-repair issues.
 

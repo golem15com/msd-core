@@ -29,7 +29,7 @@
  * read-only query addition.
  *
  * ADR-457 build-at-publish: source in src/plan-document.cts, compiled to
- * gsd-core/bin/lib/plan-document.cjs (gitignored).
+ * msd-core/bin/lib/plan-document.cjs (gitignored).
  */
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -69,7 +69,7 @@ interface PlanTask {
   /** `<done>` text, or null. */
   done: string | null;
   /**
-   * Verbatim `tracker-id` attribute value (e.g. `beads:GSD-42`), or null.
+   * Verbatim `tracker-id` attribute value (e.g. `beads:MSD-42`), or null.
    * Never split or parsed here — that belongs to the resolution seam
    * (ADR-3646), not this grammar layer. Null for a checkpoint task (never
    * read), an absent attribute, or an empty-string value (`tracker-id=""`
@@ -372,7 +372,7 @@ export = planDocument;
 /**
  * #4683 — first-cell IDs of the STRIDE register rows inside every
  * `<threat_model>` block. The register is a markdown table (the
- * `<threat_model>` template in agents/gsd-planner.md): one row per threat,
+ * `<threat_model>` template in agents/msd-planner.md): one row per threat,
  * first cell `T-{phase}-NN` — decimal phases included — or the reserved
  * `T-{phase}-SC` supply-chain row. Only digit-suffixed IDs match: `-SC` is
  * deliberately shared by EVERY plan in a phase (planner rule "Keep

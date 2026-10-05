@@ -8,7 +8,7 @@
  * shape — ADR-1239 lists the wire-shape as an open question:
  *   "Exact wire-shape of the initialize handshake … Where precisely to cut the
  *    engine↔host boundary"
- * (docs/adr/1239-gsd-embeddable-orchestration-engine.md#open-questions-narrowed-by-the-research).
+ * (docs/adr/1239-msd-embeddable-orchestration-engine.md#open-questions-narrowed-by-the-research).
  * Freezing a 6-point contract before the imperative adapter exists would risk
  * rework across Phases 3-6. This slice ships only what the declarative adapter
  * (AC1) needs: the kind discriminator + runtime + install/uninstall entry.

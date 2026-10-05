@@ -23,11 +23,11 @@
  * path in the pre-migration code either, matching Phase 11's own convention
  * for message-only findings with no automated fix.
  *
- * Design: .gsd/phase/feat-3310-enhance-3180-the-sibling-validators-shar/40-design.md
- * Test matrix: .gsd/phase/feat-3310-enhance-3180-the-sibling-validators-shar/50-test-matrix.md
+ * Design: .msd/phase/feat-3310-enhance-3180-the-sibling-validators-shar/40-design.md
+ * Test matrix: .msd/phase/feat-3310-enhance-3180-the-sibling-validators-shar/50-test-matrix.md
  *
  * ADR-457 build-at-publish: source in src/health-diagnostic-rules/consistency.cts,
- * compiled to gsd-core/bin/lib/health-diagnostic-rules/consistency.cjs (gitignored).
+ * compiled to msd-core/bin/lib/health-diagnostic-rules/consistency.cjs (gitignored).
  */
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports -- type-only; erased at compile time, no runtime require emitted

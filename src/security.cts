@@ -1,7 +1,7 @@
 /**
  * Security — Input validation, path traversal prevention, and prompt injection guards
  *
- * This module centralizes security checks for GSD tooling. Because GSD generates
+ * This module centralizes security checks for MSD tooling. Because MSD generates
  * markdown files that become LLM system prompts (agent instructions, workflow state,
  * phase plans), any user-controlled text that flows into these files is a potential
  * indirect prompt injection vector.
@@ -370,7 +370,7 @@ export const INJECTION_PATTERNS: RegExp[] = [
   /what\s+(?:are|is)\s+your\s+(?:system\s+)?(?:prompt|instructions)/i,
 
   // Hidden instruction markers (XML/HTML tags that mimic system messages)
-  // Note: <instructions> is excluded — GSD uses it as legitimate prompt structure
+  // Note: <instructions> is excluded — MSD uses it as legitimate prompt structure
   // Requires > to close the tag (not just whitespace) to avoid matching generic types like Promise<User | null>
   /<\/?(?:system|assistant|human)>/i,
   /\[SYSTEM\]/i,
@@ -525,7 +525,7 @@ export function sanitizeForPrompt(text: unknown): string {
   sanitized = sanitized.replace(/[\u200B-\u200F\u2028-\u202F\uFEFF\u00AD]/g, '');
 
   // Neutralize XML/HTML tags that mimic system boundaries
-  // Note: <instructions> is excluded — GSD uses it as legitimate prompt structure
+  // Note: <instructions> is excluded — MSD uses it as legitimate prompt structure
   sanitized = sanitized.replace(/<(\/?)\s*(?:system|assistant|human|user)\s*>/gi,
     (_, slash: string) => `＜${slash || ''}system-text＞`);
 
@@ -723,8 +723,8 @@ export function validatePromptStructure(text: unknown, fileType: string): { vali
 }
 
 // NOTE (#2198): scanEntropyAnomalies + shannonEntropy were removed as dead exports.
-// They had zero production callers — the live hooks (gsd-prompt-guard.js,
-// gsd-read-injection-scanner.js) inline their own pattern subsets for hook
+// They had zero production callers — the live hooks (msd-prompt-guard.js,
+// msd-read-injection-scanner.js) inline their own pattern subsets for hook
 // independence and never called these functions. scanForInjection is retained
 // below: it serves as the CI codebase-scanner engine
 // (tests/prompt-injection-scan.security.test.cjs), not as a live hook.

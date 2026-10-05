@@ -12,4 +12,4 @@ group: Quality Assurance Features
 - REQ-REGR-03: Regressions MUST be surfaced before post-execution verification
 - REQ-REGR-04: System MUST identify which prior phase's tests were broken
 
-**When:** Runs automatically during `/gsd-execute-phase` before the verifier step.
+**When:** Runs automatically during `/msd-execute-phase` before the verifier step.

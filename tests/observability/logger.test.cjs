@@ -17,13 +17,13 @@ const os = require('os');
 const {
   createDefaultLogger,
   createNoOpLogger,
-} = require('../../gsd-core/bin/lib/observability/logger.cjs');
+} = require('../../msd-core/bin/lib/observability/logger.cjs');
 const { cleanup } = require('../helpers.cjs');
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
 function makeTmpDir() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-logger-test-'));
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'msd-logger-test-'));
 }
 
 function captureStderr(fn) {
@@ -97,15 +97,15 @@ describe('createDefaultLogger — silent on success', () => {
 
   beforeEach(() => {
     tmpDir = makeTmpDir();
-    savedAudit = process.env.GSD_AUDIT;
-    savedAuditArgs = process.env.GSD_AUDIT_ARGS;
-    delete process.env.GSD_AUDIT;
-    delete process.env.GSD_AUDIT_ARGS;
+    savedAudit = process.env.MSD_AUDIT;
+    savedAuditArgs = process.env.MSD_AUDIT_ARGS;
+    delete process.env.MSD_AUDIT;
+    delete process.env.MSD_AUDIT_ARGS;
   });
 
   afterEach(() => {
-    if (savedAudit === undefined) delete process.env.GSD_AUDIT; else process.env.GSD_AUDIT = savedAudit;
-    if (savedAuditArgs === undefined) delete process.env.GSD_AUDIT_ARGS; else process.env.GSD_AUDIT_ARGS = savedAuditArgs;
+    if (savedAudit === undefined) delete process.env.MSD_AUDIT; else process.env.MSD_AUDIT = savedAudit;
+    if (savedAuditArgs === undefined) delete process.env.MSD_AUDIT_ARGS; else process.env.MSD_AUDIT_ARGS = savedAuditArgs;
     cleanup(tmpDir);
   });
 
@@ -115,11 +115,11 @@ describe('createDefaultLogger — silent on success', () => {
     assert.equal(stderrOutput, '', 'must not write to stderr on ok result');
   });
 
-  test('no audit file created on ok result (no GSD_AUDIT)', () => {
+  test('no audit file created on ok result (no MSD_AUDIT)', () => {
     const logger = createDefaultLogger({ cwd: tmpDir });
     logger.onEvent(makeOkEvent());
-    const auditPath = path.join(tmpDir, '.planning', '.gsd-trace.jsonl');
-    assert.ok(!fs.existsSync(auditPath), 'audit file must not be created without GSD_AUDIT=1');
+    const auditPath = path.join(tmpDir, '.planning', '.msd-trace.jsonl');
+    assert.ok(!fs.existsSync(auditPath), 'audit file must not be created without MSD_AUDIT=1');
   });
 });
 
@@ -132,15 +132,15 @@ describe('createDefaultLogger — stderr on error', () => {
 
   beforeEach(() => {
     tmpDir = makeTmpDir();
-    savedAudit = process.env.GSD_AUDIT;
-    savedAuditArgs = process.env.GSD_AUDIT_ARGS;
-    delete process.env.GSD_AUDIT;
-    delete process.env.GSD_AUDIT_ARGS;
+    savedAudit = process.env.MSD_AUDIT;
+    savedAuditArgs = process.env.MSD_AUDIT_ARGS;
+    delete process.env.MSD_AUDIT;
+    delete process.env.MSD_AUDIT_ARGS;
   });
 
   afterEach(() => {
-    if (savedAudit === undefined) delete process.env.GSD_AUDIT; else process.env.GSD_AUDIT = savedAudit;
-    if (savedAuditArgs === undefined) delete process.env.GSD_AUDIT_ARGS; else process.env.GSD_AUDIT_ARGS = savedAuditArgs;
+    if (savedAudit === undefined) delete process.env.MSD_AUDIT; else process.env.MSD_AUDIT = savedAudit;
+    if (savedAuditArgs === undefined) delete process.env.MSD_AUDIT_ARGS; else process.env.MSD_AUDIT_ARGS = savedAuditArgs;
     cleanup(tmpDir);
   });
 
@@ -192,8 +192,8 @@ describe('createDefaultLogger — stderr on error', () => {
     assert.ok(!('args' in parsed), 'args must be redacted from stderr output by default');
   });
 
-  test('stderr JSON includes args when GSD_AUDIT_ARGS=1', () => {
-    process.env.GSD_AUDIT_ARGS = '1';
+  test('stderr JSON includes args when MSD_AUDIT_ARGS=1', () => {
+    process.env.MSD_AUDIT_ARGS = '1';
     const logger = createDefaultLogger({ cwd: tmpDir });
     const errEvent = Object.assign(
       makeErrEvent({ kind: 'InvalidArgs', arg: '--bad', reason: 'oops' }),
@@ -201,12 +201,12 @@ describe('createDefaultLogger — stderr on error', () => {
     );
     const stderrOutput = captureStderr(() => logger.onEvent(errEvent));
     const parsed = JSON.parse(stderrOutput.trim());
-    assert.ok('args' in parsed, 'args must appear in stderr when GSD_AUDIT_ARGS=1');
+    assert.ok('args' in parsed, 'args must appear in stderr when MSD_AUDIT_ARGS=1');
     assert.deepStrictEqual(parsed.args, ['--bad', 'value']);
   });
 
-  test('no stderr output on ok result even when GSD_AUDIT=1', () => {
-    process.env.GSD_AUDIT = '1';
+  test('no stderr output on ok result even when MSD_AUDIT=1', () => {
+    process.env.MSD_AUDIT = '1';
     const logger = createDefaultLogger({ cwd: tmpDir });
     const stderrOutput = captureStderr(() => logger.onEvent(makeOkEvent()));
     assert.equal(stderrOutput, '', 'ok result must never produce stderr output');
@@ -222,28 +222,28 @@ describe('createDefaultLogger — audit file', () => {
 
   beforeEach(() => {
     tmpDir = makeTmpDir();
-    savedAudit = process.env.GSD_AUDIT;
-    savedAuditArgs = process.env.GSD_AUDIT_ARGS;
-    delete process.env.GSD_AUDIT;
-    delete process.env.GSD_AUDIT_ARGS;
+    savedAudit = process.env.MSD_AUDIT;
+    savedAuditArgs = process.env.MSD_AUDIT_ARGS;
+    delete process.env.MSD_AUDIT;
+    delete process.env.MSD_AUDIT_ARGS;
   });
 
   afterEach(() => {
-    if (savedAudit === undefined) delete process.env.GSD_AUDIT; else process.env.GSD_AUDIT = savedAudit;
-    if (savedAuditArgs === undefined) delete process.env.GSD_AUDIT_ARGS; else process.env.GSD_AUDIT_ARGS = savedAuditArgs;
+    if (savedAudit === undefined) delete process.env.MSD_AUDIT; else process.env.MSD_AUDIT = savedAudit;
+    if (savedAuditArgs === undefined) delete process.env.MSD_AUDIT_ARGS; else process.env.MSD_AUDIT_ARGS = savedAuditArgs;
     cleanup(tmpDir);
   });
 
-  test('creates .planning/.gsd-trace.jsonl when GSD_AUDIT=1 (ok result)', () => {
-    process.env.GSD_AUDIT = '1';
+  test('creates .planning/.msd-trace.jsonl when MSD_AUDIT=1 (ok result)', () => {
+    process.env.MSD_AUDIT = '1';
     const logger = createDefaultLogger({ cwd: tmpDir });
     logger.onEvent(makeOkEvent());
-    const auditPath = path.join(tmpDir, '.planning', '.gsd-trace.jsonl');
-    assert.ok(fs.existsSync(auditPath), 'audit file must be created when GSD_AUDIT=1');
+    const auditPath = path.join(tmpDir, '.planning', '.msd-trace.jsonl');
+    assert.ok(fs.existsSync(auditPath), 'audit file must be created when MSD_AUDIT=1');
   });
 
   test('creates .planning/ directory if absent', () => {
-    process.env.GSD_AUDIT = '1';
+    process.env.MSD_AUDIT = '1';
     // tmpDir has no .planning/ subdirectory
     assert.ok(!fs.existsSync(path.join(tmpDir, '.planning')));
     const logger = createDefaultLogger({ cwd: tmpDir });
@@ -252,12 +252,12 @@ describe('createDefaultLogger — audit file', () => {
   });
 
   test('audit file contains one valid JSON line per event', () => {
-    process.env.GSD_AUDIT = '1';
+    process.env.MSD_AUDIT = '1';
     const logger = createDefaultLogger({ cwd: tmpDir });
     logger.onEvent(makeOkEvent({ traceId: 'a1' }));
     logger.onEvent(makeOkEvent({ traceId: 'a2' }));
 
-    const auditPath = path.join(tmpDir, '.planning', '.gsd-trace.jsonl');
+    const auditPath = path.join(tmpDir, '.planning', '.msd-trace.jsonl');
     const content = fs.readFileSync(auditPath, 'utf8');
     const lines = content.split(/\r?\n/).filter(l => l.trim().length > 0);
     assert.equal(lines.length, 2, `expected 2 lines, got ${lines.length}`);
@@ -269,8 +269,8 @@ describe('createDefaultLogger — audit file', () => {
   });
 
   test('audit file is append-only (second run adds to existing content)', () => {
-    process.env.GSD_AUDIT = '1';
-    const auditPath = path.join(tmpDir, '.planning', '.gsd-trace.jsonl');
+    process.env.MSD_AUDIT = '1';
+    const auditPath = path.join(tmpDir, '.planning', '.msd-trace.jsonl');
 
     const logger1 = createDefaultLogger({ cwd: tmpDir });
     logger1.onEvent(makeOkEvent({ traceId: 'first' }));
@@ -286,12 +286,12 @@ describe('createDefaultLogger — audit file', () => {
   });
 
   test('audit file contains both ok and error events', () => {
-    process.env.GSD_AUDIT = '1';
+    process.env.MSD_AUDIT = '1';
     const logger = createDefaultLogger({ cwd: tmpDir });
     logger.onEvent(makeOkEvent({ traceId: 'ok-event' }));
     logger.onEvent(makeErrEvent({ kind: 'HandlerFailure', message: 'boom' }, { traceId: 'err-event' }));
 
-    const auditPath = path.join(tmpDir, '.planning', '.gsd-trace.jsonl');
+    const auditPath = path.join(tmpDir, '.planning', '.msd-trace.jsonl');
     const content = fs.readFileSync(auditPath, 'utf8');
     const lines = content.split(/\r?\n/).filter(l => l.trim().length > 0);
     assert.equal(lines.length, 2);
@@ -302,37 +302,37 @@ describe('createDefaultLogger — audit file', () => {
   });
 
   test('audit file does NOT contain args by default', () => {
-    process.env.GSD_AUDIT = '1';
+    process.env.MSD_AUDIT = '1';
     const logger = createDefaultLogger({ cwd: tmpDir });
     const event = Object.assign(makeOkEvent(), { args: ['secret-arg'] });
     logger.onEvent(event);
 
-    const auditPath = path.join(tmpDir, '.planning', '.gsd-trace.jsonl');
+    const auditPath = path.join(tmpDir, '.planning', '.msd-trace.jsonl');
     const content = fs.readFileSync(auditPath, 'utf8');
     const parsed = JSON.parse(content.trim());
     assert.ok(!('args' in parsed), 'args must be redacted from audit file by default');
   });
 
-  test('audit file DOES contain args when GSD_AUDIT_ARGS=1', () => {
-    process.env.GSD_AUDIT = '1';
-    process.env.GSD_AUDIT_ARGS = '1';
+  test('audit file DOES contain args when MSD_AUDIT_ARGS=1', () => {
+    process.env.MSD_AUDIT = '1';
+    process.env.MSD_AUDIT_ARGS = '1';
     const logger = createDefaultLogger({ cwd: tmpDir });
     const event = Object.assign(makeOkEvent(), { args: ['visible-arg'] });
     logger.onEvent(event);
 
-    const auditPath = path.join(tmpDir, '.planning', '.gsd-trace.jsonl');
+    const auditPath = path.join(tmpDir, '.planning', '.msd-trace.jsonl');
     const content = fs.readFileSync(auditPath, 'utf8');
     const parsed = JSON.parse(content.trim());
-    assert.ok('args' in parsed, 'args must appear in audit file when GSD_AUDIT_ARGS=1');
+    assert.ok('args' in parsed, 'args must appear in audit file when MSD_AUDIT_ARGS=1');
     assert.deepStrictEqual(parsed.args, ['visible-arg']);
   });
 
-  test('config.audit.enabled === true triggers audit file (without GSD_AUDIT env)', () => {
-    // GSD_AUDIT is not set, but config says enabled
+  test('config.audit.enabled === true triggers audit file (without MSD_AUDIT env)', () => {
+    // MSD_AUDIT is not set, but config says enabled
     const logger = createDefaultLogger({ cwd: tmpDir, config: { audit: { enabled: true } } });
     logger.onEvent(makeOkEvent({ traceId: 'config-triggered' }));
 
-    const auditPath = path.join(tmpDir, '.planning', '.gsd-trace.jsonl');
+    const auditPath = path.join(tmpDir, '.planning', '.msd-trace.jsonl');
     assert.ok(fs.existsSync(auditPath), 'audit file must be created when config.audit.enabled=true');
     const parsed = JSON.parse(fs.readFileSync(auditPath, 'utf8').trim());
     assert.equal(parsed.traceId, 'config-triggered');

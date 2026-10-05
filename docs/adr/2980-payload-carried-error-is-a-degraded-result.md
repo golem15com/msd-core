@@ -8,7 +8,7 @@
 
 ## Context
 
-`gsd-tools` reports failure through two different idioms, and they disagree about the exit code.
+`msd-tools` reports failure through two different idioms, and they disagree about the exit code.
 
 | Idiom | Stream | Exit | Honors `--json-errors` |
 |---|---|---|---|
@@ -37,7 +37,7 @@ The second idiom is used at **60 call sites across nine modules**:
 Observable today:
 
 ```console
-$ gsd-tools state-snapshot          # in a project with no STATE.md
+$ msd-tools state-snapshot          # in a project with no STATE.md
 {
   "error": "STATE.md not found"
 }
@@ -46,16 +46,16 @@ $ echo $?
 ```
 
 `docs/json-errors.md` described only the first idiom. A reader consulting it would conclude that
-every `gsd-tools` error goes to stderr with exit 1, and would write the obvious shell caller:
+every `msd-tools` error goes to stderr with exit 1, and would write the obvious shell caller:
 
 ```sh
-if ! gsd-tools state-snapshot > snap.json; then
+if ! msd-tools state-snapshot > snap.json; then
   echo "failed"        # never reached — the process exited 0
 fi
 ```
 
 The failure is visible only to a caller that parses the payload and knows to look for an `error`
-key. Workflows invoke `gsd_run <cmd>` and branch on exit status, so the gap is not hypothetical.
+key. Workflows invoke `msd_run <cmd>` and branch on exit status, so the gap is not hypothetical.
 
 This surfaced from the loop QA walk ([ADR-2966](2966-loop-qa-walk.md)) as a `soft-error-exit-zero`
 smell — *legal under today's implementation but structurally questionable*. That ADR measured the
@@ -180,14 +180,14 @@ long-lived observable behavior is to *document what is stable*, which is what th
 - The missing-required-argument sites (cost 1 above) produce a real caller bug. Those seven are the
   subset with the weakest claim to exit 0, and they could be moved to `error()` on their own, with a
   far smaller radius than the full 60.
-- A future `gsd-tools` major version provides a compatibility boundary that a CLI exit code
+- A future `msd-tools` major version provides a compatibility boundary that a CLI exit code
   otherwise lacks.
 
 ## Amendment — 2026-08-27: the compatibility boundary now exists (#3912, ADR-3889 §4)
 
-The third bullet above is answered. [ADR-3889](3889-process-exit-contract.md) §4 gives `gsd-tools`
+The third bullet above is answered. [ADR-3889](3889-process-exit-contract.md) §4 gives `msd-tools`
 a versioned exit-contract projection (`v1`/`v2`, selected by `--exit-contract=`/
-`GSD_EXIT_CONTRACT=`), and [#3912](https://github.com/open-gsd/gsd-core/issues/3912) is the phase
+`MSD_EXIT_CONTRACT=`), and [#3912](https://github.com/open-gsd/gsd-core/issues/3912) is the phase
 that lands the projection this idiom's population feeds.
 
 - **`output()` now declares an outcome.** A payload carrying a *serializable* `error` key — any key

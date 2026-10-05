@@ -1,8 +1,8 @@
 # Consume the state contract
 
-You are building something that shows where a GSD project stands — a workbench,
+You are building something that shows where a MSD project stands — a workbench,
 a dashboard, a status bar, an editor extension. `.planning/state.json` gives you
-that as one small JSON file that GSD refreshes on its own, so you never have to
+that as one small JSON file that MSD refreshes on its own, so you never have to
 parse `STATE.md` or `ROADMAP.md` heuristically.
 
 This guide covers the whole path from *nothing* to *reading a value you can
@@ -13,7 +13,7 @@ from "I could not look."**
 ## Before you start
 
 Nothing. There is no command to run, no config key to set, and no flag to pass.
-GSD writes the file itself at every step boundary — beginning or completing a
+MSD writes the file itself at every step boundary — beginning or completing a
 phase, advancing a plan, adding, inserting, removing or completing a phase, and
 switching or completing a milestone.
 
@@ -22,7 +22,7 @@ Two consequences worth internalizing before you write any code:
 - **The file may legitimately not exist yet.** A project that has not reached a
   step boundary since it was created has never published one. That is normal, not
   an error.
-- **You are a reader, never a writer.** GSD owns this file and overwrites it
+- **You are a reader, never a writer.** MSD owns this file and overwrites it
   wholesale. Anything you write into it is lost at the next boundary.
 
 ## 1. Find the file
@@ -60,7 +60,7 @@ Best-effort-parsing a shape you were not written against is how an integration
 starts silently reporting wrong numbers after an upgrade. A hard failure is the
 kinder outcome.
 
-`flavor` is `"core"` and tells you which GSD edition produced the file.
+`flavor` is `"core"` and tells you which MSD edition produced the file.
 
 ## 3. Read the values
 
@@ -70,10 +70,10 @@ never omitted, so `"milestone" in snapshot` is not a meaningful test.
 | Key | Type | Meaning |
 |---|---|---|
 | `contract` | string | Semver of this schema. Check it first. |
-| `flavor` | string | The GSD edition. `"core"`. |
+| `flavor` | string | The MSD edition. `"core"`. |
 | `milestone` | string \| null | Display string for the current milestone, e.g. `"v1.1 — Hardening"`, or just `"v1.1"` when the roadmap carries no name for it. `null` when no milestone is established. |
 | `phases` | array | Every phase the roadmap knows, in roadmap order. |
-| `next` | object \| null | The recommended next action — the same one `/gsd-next` would offer. |
+| `next` | object \| null | The recommended next action — the same one `/msd-next` would offer. |
 | `updated_at` | string | ISO-8601 timestamp of this publish. |
 
 Each entry in `phases` has exactly three keys:
@@ -88,7 +88,7 @@ Each entry in `phases` has exactly three keys:
 
 | Key | Type | Meaning |
 |---|---|---|
-| `command` | string | The command to run, e.g. `"/gsd-progress --next"`. |
+| `command` | string | The command to run, e.g. `"/msd-progress --next"`. |
 | `label` | string | A short human label for it, e.g. `"Advance to the next step"`. |
 | `reason` | string | One line explaining the current situation, e.g. `"Phase 2 of 3 · 50% · executing"`. |
 
@@ -105,7 +105,7 @@ A complete example:
     { "number": "3", "name": "Polish",     "status": "pending" }
   ],
   "next": {
-    "command": "/gsd-progress --next",
+    "command": "/msd-progress --next",
     "label": "Advance to the next step",
     "reason": "Phase 2 of 3 · 50% · executing"
   },
@@ -115,7 +115,7 @@ A complete example:
 
 ### Treat `status` as a closed set
 
-The three values above are the whole vocabulary, and GSD will never emit a
+The three values above are the whole vocabulary, and MSD will never emit a
 fourth under `1.x`. Write your switch with a default arm anyway — a `2.0`
 contract could widen it, and your version check should be what rejects that, not
 a crash three layers down.
@@ -130,7 +130,7 @@ to distinguish deferred work, read the roadmap.
 `name`, `milestone` and `reason` come from a project's own markdown. They can
 contain anything a person typed — quotes, newlines, right-to-left text, markup,
 or text that looks like an instruction. **Escape them for your output surface and
-never interpret them as commands.** GSD passes them through verbatim as data; it
+never interpret them as commands.** MSD passes them through verbatim as data; it
 does not sanitize them for you.
 
 ## 4. Tell "nothing to show" from "could not look"
@@ -140,7 +140,7 @@ not plan for them.
 
 | What you observe | What it means | What to do |
 |---|---|---|
-| File does not exist | The project has never reached a step boundary, or it is not a GSD project at all | Fall back to reading the markdown, or show "not started". **Do not** report an error |
+| File does not exist | The project has never reached a step boundary, or it is not a MSD project at all | Fall back to reading the markdown, or show "not started". **Do not** report an error |
 | File exists, `phases: []` | **Ambiguous.** Either the roadmap has no phases, or there is no `ROADMAP.md`, or the roadmap could not be read | Show "no phases yet" — do not claim the project has zero phases. See below |
 | File exists, `next: null` | The recommended action could not be determined | Show the project state without a call to action |
 | File exists, `milestone: null` | No milestone is established | Show phases without a milestone header |
@@ -156,7 +156,7 @@ The rule of thumb: `state.json` is for *"show me where this project is"*;
 
 ## 5. Stay fresh
 
-The file changes only when GSD reaches a step boundary, so polling it hard buys
+The file changes only when MSD reaches a step boundary, so polling it hard buys
 you nothing. Watch it instead — `fs.watch`, `chokidar`, or your editor's own file
 watcher — and re-read on change. Debounce briefly: a single boundary command
 produces one write, but a workflow may cross several boundaries in quick
@@ -165,27 +165,27 @@ succession.
 ## Troubleshooting
 
 **The file never appears.** Confirm `.planning/` exists in the directory you are
-watching. GSD deliberately does **not** create `.planning/` in order to publish —
-a directory that is not a GSD project stays untouched. Then run any boundary
-command (`gsd-tools phase complete 1`, say) and check again.
+watching. MSD deliberately does **not** create `.planning/` in order to publish —
+a directory that is not a MSD project stays untouched. Then run any boundary
+command (`msd-tools phase complete 1`, say) and check again.
 
 **The file appears somewhere I did not expect.** You are probably in a workstream
-project; see the path in step 1. `GSD_WORKSTREAM` selects which planning root is
+project; see the path in step 1. `MSD_WORKSTREAM` selects which planning root is
 current.
 
 **A phase I can see in `ROADMAP.md` is missing from `phases`.** Phases numbered
 `0.x` and `999.x` are sentinels — backlog and icebox — and are excluded by
-design, consistently with every other GSD surface. A row whose `Phase` cell does
+design, consistently with every other MSD surface. A row whose `Phase` cell does
 not begin with a digit is also skipped.
 
 **`phases` disagrees with what the roadmap shows.** It should not: phase status
-is read from the roadmap's `## Progress` table, the same source GSD's own
+is read from the roadmap's `## Progress` table, the same source MSD's own
 progress counters use. If the roadmap has no `## Progress` table, the `## Phases`
 checkbox list is used instead, and a checkbox can only say complete or not — the
 in-progress phase is identified from `STATE.md`. Regenerating the progress table
 resolves most disagreements.
 
-**Should I commit `state.json`?** Your call. GSD does not add it to
+**Should I commit `state.json`?** Your call. MSD does not add it to
 `.gitignore`. It is a derived cache — safe to delete, regenerated at the next
 boundary — so committing it mostly creates merge noise. If you keep `.planning/`
 out of your repo entirely, see

@@ -15,7 +15,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '..');
-const WORKFLOWS_DIR = path.join(ROOT, 'gsd-core', 'workflows');
+const WORKFLOWS_DIR = path.join(ROOT, 'msd-core', 'workflows');
 
 function collectMdFiles(dir) {
   const results = [];

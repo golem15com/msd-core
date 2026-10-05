@@ -7,7 +7,7 @@
   "tier": "core",
   "requires": [],
   "engines": {
-    "gsd": ">=1.6.0"
+    "msd": ">=1.6.0"
   },
   "runtime": {
     "configHome": {
@@ -25,7 +25,7 @@
         {
           "kind": "agents",
           "destSubpath": "agents",
-          "prefix": "gsd-",
+          "prefix": "msd-",
           "nesting": "flat",
           "recursive": false,
           "converter": "convertClaudeAgentToWindsurfAgent"
@@ -35,7 +35,7 @@
         {
           "kind": "commands",
           "destSubpath": "workflows",
-          "prefix": "gsd-",
+          "prefix": "msd-",
           "nesting": "flat",
           "recursive": false,
           "converter": "convertClaudeCommandToWindsurfWorkflow"
@@ -43,7 +43,7 @@
         {
           "kind": "agents",
           "destSubpath": "agents",
-          "prefix": "gsd-",
+          "prefix": "msd-",
           "nesting": "flat",
           "recursive": false,
           "converter": "convertClaudeAgentToWindsurfAgent"

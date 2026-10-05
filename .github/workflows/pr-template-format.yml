@@ -37,7 +37,7 @@ jobs:
           # (https://docs.github.com/actions/using-workflows/workflow-commands-for-github-actions#multiline-strings).
           # The length-vs-total check in the policy (fileListIsComplete) is
           # the second, independent layer.
-          delim="GSD_EOF_$(openssl rand -hex 16)"
+          delim="MSD_EOF_$(openssl rand -hex 16)"
           files=$(gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json files --jq '.files[].path')
           echo "files<<$delim" >> "$GITHUB_OUTPUT"
           echo "$files" >> "$GITHUB_OUTPUT"
@@ -57,7 +57,7 @@ jobs:
         uses: actions/github-script@d746ffe35508b1917358783b479e04febd2b8f71 # v9.0.0
         with:
           script: |
-            const marker = '<!-- gsd-pr-template-policy -->';
+            const marker = '<!-- msd-pr-template-policy -->';
             const pr = context.payload.pull_request;
             const policy = JSON.parse(${{ toJSON(steps.policy.outputs.result) }});
             const comments = await github.paginate(github.rest.issues.listComments, {
@@ -90,7 +90,7 @@ jobs:
         uses: actions/github-script@d746ffe35508b1917358783b479e04febd2b8f71 # v9.0.0
         with:
           script: |
-            const marker = '<!-- gsd-pr-template-policy -->';
+            const marker = '<!-- msd-pr-template-policy -->';
             const pr = context.payload.pull_request;
             const repoUrl = `https://github.com/${context.repo.owner}/${context.repo.repo}`;
             const policy = JSON.parse(${{ toJSON(steps.policy.outputs.result) }});

@@ -19,9 +19,9 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 
-const { evaluatePredicate } = require('../gsd-core/bin/lib/gate-predicate-evaluator.cjs');
-const { buildPredicateDeps, parsePredicateFlags } = require('../gsd-core/bin/lib/check-command-router.cjs');
-const { runGsdTools, createTempProject, cleanup } = require('./helpers.cjs');
+const { evaluatePredicate } = require('../msd-core/bin/lib/gate-predicate-evaluator.cjs');
+const { buildPredicateDeps, parsePredicateFlags } = require('../msd-core/bin/lib/check-command-router.cjs');
+const { runMsdTools, createTempProject, cleanup } = require('./helpers.cjs');
 const { PROBE_TIMEOUT_MS } = require('./helpers/timeouts.cjs');
 
 /**
@@ -140,7 +140,7 @@ describe('parsePredicateFlags', () => {
  * parsers cannot diverge because there is only one.
  */
 describe('partitionPredicateArgs (#4130 follow-up)', () => {
-  const { partitionPredicateArgs } = require('../gsd-core/bin/lib/check-command-router.cjs');
+  const { partitionPredicateArgs } = require('../msd-core/bin/lib/check-command-router.cjs');
 
   test('splits --flag value pairs from positionals', () => {
     const { flags, positionals } = partitionPredicateArgs(
@@ -194,7 +194,7 @@ describe('check predicate --phase-dir — containment boundary (#4354)', () => {
   beforeEach(() => {
     projDir = createTempProject();
     fs.mkdirSync(path.join(projDir, '.planning', 'phases', '05-x'), { recursive: true });
-    outsideDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-predicate-outside-'));
+    outsideDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-predicate-outside-'));
   });
 
   afterEach(() => {
@@ -215,7 +215,7 @@ describe('check predicate --phase-dir — containment boundary (#4354)', () => {
       equals: 'passed',
     });
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['--json-errors', 'check', 'predicate', '--predicate', predicate, '--phase-dir', outsideDir, '--raw'],
       projDir,
     );
@@ -240,7 +240,7 @@ describe('check predicate --phase-dir — containment boundary (#4354)', () => {
       command: 'test -f "${PHASE_DIR}/marker.txt"',
     });
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['--json-errors', 'check', 'predicate', '--predicate', predicate, '--phase-dir', outsideDir, '--raw'],
       projDir,
     );
@@ -266,7 +266,7 @@ describe('check predicate --phase-dir — containment boundary (#4354)', () => {
       equals: 'passed',
     });
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['check', 'predicate', '--predicate', predicate, '--phase-dir', phaseDir, '--raw'],
       projDir,
     );
@@ -295,7 +295,7 @@ describe('check predicate --phase-dir — containment boundary (#4354)', () => {
       equals: 'NOPE',
     });
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['--json-errors', 'check', 'predicate', '--cwd', projDir, '--predicate', predicate, '--phase-dir', '.', '--raw'],
       outsideDir,
     );
@@ -336,7 +336,7 @@ describe('check predicate --phase-dir — containment boundary (#4354)', () => {
       equals: 'passed',
     });
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['--json-errors', 'check', 'predicate', '--predicate', predicate, '--phase-dir', linkPath, '--raw'],
       projDir,
     );
@@ -358,7 +358,7 @@ describe('check predicate --phase-dir — containment boundary (#4354)', () => {
       command: 'echo "${PHASE_DIR}" > "${PHASE_DIR}/interpolated.txt"',
     });
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['check', 'predicate', '--predicate', predicate, '--phase-dir', '.planning/phases/05-x', '--raw'],
       projDir,
     );
@@ -384,7 +384,7 @@ describe('check predicate --phase-dir — containment boundary (#4354)', () => {
       equals: 'passed',
     });
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['check', 'predicate', '--predicate', predicate, '--raw'],
       projDir,
     );

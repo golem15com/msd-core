@@ -4,9 +4,9 @@ title: PR Branch Filtering
 group: v1.27 Features
 ---
 
-**Command:** `/gsd-pr-branch [target branch]`
+**Command:** `/msd-pr-branch [target branch]`
 
-**Purpose:** Create a clean branch suitable for pull requests by filtering out `.planning/` commits. Reviewers see only code changes, not GSD planning artifacts.
+**Purpose:** Create a clean branch suitable for pull requests by filtering out `.planning/` commits. Reviewers see only code changes, not MSD planning artifacts.
 
 **Requirements:**
 - REQ-PRBRANCH-01: System MUST identify commits that only modify `.planning/` files

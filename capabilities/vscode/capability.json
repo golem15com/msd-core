@@ -7,7 +7,7 @@
   "tier": "core",
   "requires": [],
   "engines": {
-    "gsd": ">=1.7.0"
+    "msd": ">=1.7.0"
   },
   "runtime": {
     "configHome": {

@@ -1,6 +1,6 @@
 // allow-test-rule: source-text-is-the-product
-// Structural guard: reads gsd-core/references/verifier-phase-gates.md (the
-// gsd-verifier agent's eagerly-imported gate reference; its content was
+// Structural guard: reads msd-core/references/verifier-phase-gates.md (the
+// msd-verifier agent's eagerly-imported gate reference; its content was
 // migrated from the retired workflows/verify-phase.md orphan in #1892) and
 // asserts that the audit_test_quality step contains the skip-pattern marker,
 // circular-detection marker, provenance-classification contract, and
@@ -17,7 +17,7 @@ const path = require('path');
 const WORKFLOW_PATH = path.join(
   __dirname,
   '..',
-  'gsd-core',
+  'msd-core',
   'references',
   'verifier-phase-gates.md'
 );
@@ -52,7 +52,7 @@ before(() => {
 });
 
 describe('verifier-phase-gates.md audit_test_quality structural guard', () => {
-  test('verifier-phase-gates.md exists at gsd-core/references/verifier-phase-gates.md', () => {
+  test('verifier-phase-gates.md exists at msd-core/references/verifier-phase-gates.md', () => {
     assert.ok(
       fs.existsSync(WORKFLOW_PATH),
       `missing workflow file: ${WORKFLOW_PATH}`

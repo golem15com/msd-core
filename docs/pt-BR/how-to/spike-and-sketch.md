@@ -2,7 +2,7 @@
 
 **Objetivo:** Reduzir riscos de implementação por meio de experimentos de viabilidade focados (spikes) e exploração de direções visuais com maquetes HTML descartáveis (sketches) antes de se comprometer com uma fase em uma abordagem específica.
 
-**Pré-requisitos:** Nenhum. `/gsd-spike` e `/gsd-sketch` criam seus próprios diretórios de armazenamento e não exigem um projeto GSD inicializado.
+**Pré-requisitos:** Nenhum. `/msd-spike` e `/msd-sketch` criam seus próprios diretórios de armazenamento e não exigem um projeto MSD inicializado.
 
 ---
 
@@ -10,8 +10,8 @@
 
 | Você quer responder… | Use |
 |---|---|
-| "Essa abordagem técnica vai funcionar de verdade?" | `/gsd-spike` |
-| "Este layout / interação / tratamento visual parece certo?" | `/gsd-sketch` |
+| "Essa abordagem técnica vai funcionar de verdade?" | `/msd-spike` |
+| "Este layout / interação / tratamento visual parece certo?" | `/msd-sketch` |
 | "Qual é a abordagem técnica correta e como ela deve parecer?" | Ambos, em ordem: spike primeiro, depois sketch |
 
 Spikes respondem perguntas binárias de viabilidade com código executável e um veredicto VALIDATED / INVALIDATED / PARTIAL. Sketches respondem perguntas visuais com 2 a 3 variantes HTML comparáveis no navegador. Eles são complementares — um spike prova que a abordagem é construível, um sketch prova que o design vale a pena construir.
@@ -23,21 +23,21 @@ Spikes respondem perguntas binárias de viabilidade com código executável e um
 ### Coleta interativa (padrão)
 
 ```bash
-/gsd-spike
+/msd-spike
 ```
 
-GSD pergunta sobre a questão técnica, a decompõe em 2 a 5 experimentos independentes estruturados como hipóteses **Given / When / Then**, e solicita confirmação antes de construir.
+MSD pergunta sobre a questão técnica, a decompõe em 2 a 5 experimentos independentes estruturados como hipóteses **Given / When / Then**, e solicita confirmação antes de construir.
 
 ### Fornecer a ideia diretamente
 
 ```bash
-/gsd-spike "can we stream LLM tokens through SSE"
+/msd-spike "can we stream LLM tokens through SSE"
 ```
 
 ### Pular a coleta e executar imediatamente
 
 ```bash
-/gsd-spike --quick "websocket vs SSE latency"
+/msd-spike --quick "websocket vs SSE latency"
 ```
 
 `--quick` ignora a conversa de decomposição e trata o argumento como uma única pergunta de spike. Use isso quando a pergunta já for específica o suficiente para executar sem refinamento.
@@ -59,10 +59,10 @@ Todos os spikes são indexados em `.planning/spikes/MANIFEST.md`.
 Quando você tiver um sinal, empacote os resultados em uma skill local do projeto para que sessões futuras os carreguem automaticamente:
 
 ```bash
-/gsd-spike --wrap-up
+/msd-spike --wrap-up
 ```
 
-Isso grava em `.claude/skills/spike-findings-[project]/`. A skill é descoberta automaticamente e carregada por execuções subsequentes de `/gsd-sketch`, `/gsd-ui-phase` e `/gsd-plan-phase` — você não precisa referenciá-la explicitamente.
+Isso grava em `.claude/skills/spike-findings-[project]/`. A skill é descoberta automaticamente e carregada por execuções subsequentes de `/msd-sketch`, `/msd-ui-phase` e `/msd-plan-phase` — você não precisa referenciá-la explicitamente.
 
 ---
 
@@ -71,21 +71,21 @@ Isso grava em `.claude/skills/spike-findings-[project]/`. A skill é descoberta 
 ### Coleta de mood (padrão)
 
 ```bash
-/gsd-sketch
+/msd-sketch
 ```
 
-GSD abre uma conversa breve para explorar sensação, referências visuais e a ação principal do usuário antes de qualquer código ser escrito. Faz uma pergunta por vez e só começa a construir quando você diz para ir.
+MSD abre uma conversa breve para explorar sensação, referências visuais e a ação principal do usuário antes de qualquer código ser escrito. Faz uma pergunta por vez e só começa a construir quando você diz para ir.
 
 ### Fornecer uma direção de design diretamente
 
 ```bash
-/gsd-sketch "dashboard layout"
+/msd-sketch "dashboard layout"
 ```
 
 ### Pular a coleta de mood e executar imediatamente
 
 ```bash
-/gsd-sketch --quick "sidebar navigation"
+/msd-sketch --quick "sidebar navigation"
 ```
 
 `--quick` ignora completamente a conversa de coleta e usa o argumento como direção de design.
@@ -93,7 +93,7 @@ GSD abre uma conversa breve para explorar sensação, referências visuais e a a
 ### Runtimes não-Claude (Codex, Antigravity CLI, etc.)
 
 ```bash
-/gsd-sketch --text "onboarding flow"
+/msd-sketch --text "onboarding flow"
 ```
 
 `--text` substitui prompts interativos por listas numeradas em texto simples. Use isso quando seu runtime não suporta `AskUserQuestion`.
@@ -115,10 +115,10 @@ Todos os sketches são indexados em `.planning/sketches/MANIFEST.md`.
 Após escolher uma variante, capture as decisões visuais em uma skill local do projeto:
 
 ```bash
-/gsd-sketch --wrap-up
+/msd-sketch --wrap-up
 ```
 
-Isso grava em `.claude/skills/sketch-findings-[project]/`. A skill é carregada automaticamente por `/gsd-ui-phase` — decisões pré-validadas (layout, paleta de cores, tipografia, espaçamento) são tratadas como bloqueadas e não serão solicitadas novamente.
+Isso grava em `.claude/skills/sketch-findings-[project]/`. A skill é carregada automaticamente por `/msd-ui-phase` — decisões pré-validadas (layout, paleta de cores, tipografia, espaçamento) são tratadas como bloqueadas e não serão solicitadas novamente.
 
 ---
 
@@ -127,26 +127,26 @@ Isso grava em `.claude/skills/sketch-findings-[project]/`. A skill é carregada 
 Esta é a sequência recomendada quando você está incerto tanto sobre a viabilidade técnica quanto sobre a direção visual:
 
 ```bash
-/gsd-spike "SSE vs WebSocket for real-time feed"
-/gsd-spike --wrap-up
+/msd-spike "SSE vs WebSocket for real-time feed"
+/msd-spike --wrap-up
 
-/gsd-sketch "real-time feed UI"
-/gsd-sketch --wrap-up
+/msd-sketch "real-time feed UI"
+/msd-sketch --wrap-up
 
-/gsd-discuss-phase N
-/gsd-plan-phase N
+/msd-discuss-phase N
+/msd-plan-phase N
 ```
 
-Os resultados do spike informam o sketch (formatos de dados reais, estados de interação reais, restrições realistas). Ambos os wrap-ups persistem decisões que o planejador e o pesquisador de UI carregam automaticamente, portanto você não precisa re-explicar escolhas durante `/gsd-discuss-phase` ou `/gsd-ui-phase`.
+Os resultados do spike informam o sketch (formatos de dados reais, estados de interação reais, restrições realistas). Ambos os wrap-ups persistem decisões que o planejador e o pesquisador de UI carregam automaticamente, portanto você não precisa re-explicar escolhas durante `/msd-discuss-phase` ou `/msd-ui-phase`.
 
 ---
 
 ## Como um spike ou sketch alimenta uma fase
 
-Artefatos de spike e sketch não precisam ser referenciados manualmente. GSD os lê automaticamente em dois pontos:
+Artefatos de spike e sketch não precisam ser referenciados manualmente. MSD os lê automaticamente em dois pontos:
 
-1. **`/gsd-sketch`** — carrega `.claude/skills/spike-findings-*/` antes de construir maquetes, para que as variantes reflitam restrições comprovadas (estados de streaming, nomes de campos reais, etc.)
-2. **`/gsd-ui-phase N`** — carrega `.claude/skills/sketch-findings-*/` antes de gerar o contrato de design de UI; decisões de design pré-validadas são tratadas como bloqueadas
+1. **`/msd-sketch`** — carrega `.claude/skills/spike-findings-*/` antes de construir maquetes, para que as variantes reflitam restrições comprovadas (estados de streaming, nomes de campos reais, etc.)
+2. **`/msd-ui-phase N`** — carrega `.claude/skills/sketch-findings-*/` antes de gerar o contrato de design de UI; decisões de design pré-validadas são tratadas como bloqueadas
 
 O planejador também lê os resultados do spike quando uma skill `spike-findings-*` está presente, de modo que escolhas técnicas validadas (qual biblioteca, qual protocolo, qual formato de dados) fluem diretamente para os planos de tarefas sem explicação repetida.
 

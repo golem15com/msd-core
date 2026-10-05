@@ -652,7 +652,7 @@ function countTopLevelKeyShapedLines(region: string): number {
  * negative on a file truncated after exactly one key; the benefit is silence on a very common
  * Markdown shape. That direction is deliberate and matches the choice already made at zero
  * keys: a false positive on valid Markdown is worse than a missed edge, because the
- * diagnostic is unconditional and cannot be turned off. Every GSD artefact this guards
+ * diagnostic is unconditional and cannot be turned off. Every MSD artefact this guards
  * (STATE.md, PLAN.md, ROADMAP.md, SUMMARY.md, agent/command docs) carries two or more
  * frontmatter keys, so the realistic interruption window stays covered.
  *
@@ -921,7 +921,7 @@ function agentScalarNeedsDoubleQuoting(s: string): boolean {
  * All-digit strings stay bare as a deliberate, scoped trade-off — not a
  * safety guarantee. A leading-zero value (`02`, `017`) also mis-parses under
  * a spec reader (to 2, 17). It is left unquoted because zero-padded ids
- * (`plan: 01`, `phase: 02`) are the pervasive GSD convention, quoting them
+ * (`plan: 01`, `phase: 02`) are the pervasive MSD convention, quoting them
  * all is the blanket quoting #4053 asked to avoid, and the loss is padding
  * rather than identity: `02` and `2` normalize to the same phase; `22.1` and
  * `22.10` do not.
@@ -1294,7 +1294,7 @@ function parseMustHavesBlock(content: string, blockName: string): unknown[] {
     // to Option C (LLM-derived truths) instead of checking documented contracts.
     if (block !== undefined && block !== null) {
       process.stderr.write(
-        `[gsd-tools] WARNING: must_haves.${blockName} block has content but parsed 0 items. ` +
+        `[msd-tools] WARNING: must_haves.${blockName} block has content but parsed 0 items. ` +
         `Possible YAML formatting issue — verification will fall back to LLM-derived truths.\n`
       );
     }
@@ -1349,7 +1349,7 @@ const FRONTMATTER_SCHEMAS: Record<string, { required: string[]; requiredValues?:
  * (e.g. from a botched merge) is fully removed, not just the first block.
  *
  * Pass `{ once: true }` to stop after the first block. Callers whose input is
- * an arbitrary user-authored document — rather than a GSD artefact with a
+ * an arbitrary user-authored document — rather than a MSD artefact with a
  * known doubling failure mode — need this: a body that opens with a
  * thematic-break-delimited section is lexically indistinguishable from a
  * second frontmatter block, and the greedy loop deletes it silently (#2703).
@@ -1522,7 +1522,7 @@ function cmdFrontmatterValidate(cwd: string, filePath: string, schemaName: strin
   // Object.prototype members instead of undefined, so a `!schema` check on the raw
   // lookup never fires and the code crashes later on `schema.required.filter` with an
   // uncaught TypeError instead of the intended "Unknown schema" message. Confirmed live
-  // with --schema __proto__. Now that --schema is agent-bound (agents/gsd-planner.md's
+  // with --schema __proto__. Now that --schema is agent-bound (agents/msd-planner.md's
   // $SCHEMA), this is reachable from prompt state, not just an unreachable literal.
   // Checked and rejected BEFORE the lookup (rather than `?? undefined`-ing the lookup
   // itself) so `schema`'s inferred type stays non-optional and needs no assertion below.

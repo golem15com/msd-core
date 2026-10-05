@@ -1,4 +1,4 @@
-// allow-test-rule: source-text-is-the-product — asserts GSD workflow/template markdown prose, the executable contract (#138, #2117)
+// allow-test-rule: source-text-is-the-product — asserts MSD workflow/template markdown prose, the executable contract (#138, #2117)
 'use strict';
 
 // Policy regression test for issue #138:
@@ -12,7 +12,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const WORKFLOWS_DIR = path.join(__dirname, '..', 'gsd-core', 'workflows');
+const WORKFLOWS_DIR = path.join(__dirname, '..', 'msd-core', 'workflows');
 
 function readWorkflow(name) {
   return fs.readFileSync(path.join(WORKFLOWS_DIR, name), 'utf8');
@@ -56,7 +56,7 @@ test('audit-milestone.md: Nyquist activation uses verify:post capability hook', 
 test('legacy Nyquist config helper still detects unsafe direct reads', () => {
   const tmp = path.join(os.tmpdir(), `policy-138-synthetic-${process.pid}.md`);
   try {
-    fs.writeFileSync(tmp, 'NYQUIST_CFG=$(gsd_run query config-get workflow.nyquist_validation --raw)\n');
+    fs.writeFileSync(tmp, 'NYQUIST_CFG=$(msd_run query config-get workflow.nyquist_validation --raw)\n');
     const result = findNyquistConfigLine(tmp);
     assert.ok(result, 'synthetic direct config read should be detected');
     assert.ok(!result.line.includes('--default'), 'synthetic unsafe read intentionally lacks --default');
@@ -116,7 +116,7 @@ test('#2117 audit-milestone.md buckets status: draft as NOT-VALIDATED, never PAR
 
 test('#2117 VALIDATION.md template seeds status: draft (the pre-validation state)', () => {
   const template = fs.readFileSync(
-    path.join(__dirname, '..', 'gsd-core', 'templates', 'VALIDATION.md'),
+    path.join(__dirname, '..', 'msd-core', 'templates', 'VALIDATION.md'),
     'utf8',
   );
   assert.ok(

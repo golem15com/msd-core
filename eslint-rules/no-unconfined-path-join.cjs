@@ -60,9 +60,9 @@ const path = require('path');
  *       condition, or identity matching.
  *   (b) it IS a containment decision, but the canonical predicate in
  *       `src/security.cts` is unreachable from this file. Two real cases:
- *       `gsd-core/bin/lib/capability-validator.cjs` is a committed `.cjs`
+ *       `msd-core/bin/lib/capability-validator.cjs` is a committed `.cjs`
  *       that must run before `npm run build:lib`, and
- *       `gsd-core/bin/lib/security.cjs` (the compiled predicate) is build
+ *       `msd-core/bin/lib/security.cjs` (the compiled predicate) is build
  *       output that is gitignored and untracked — requiring it would break
  *       a fresh clone. `scripts/lib/drift-scan.cjs` runs under `lint:ci`
  *       with the same exposure.
@@ -135,7 +135,7 @@ const path = require('path');
  *     bindings are deliberately left unresolved: this is targeted alias
  *     resolution for the one common shape, not general constant folding.
  *   - Four shipped installer-migration bodies —
- *     `src/installer-migrations/003-rename-get-shit-done-to-gsd-core.cts`,
+ *     `src/installer-migrations/003-rename-get-shit-done-to-msd-core.cts`,
  *     `004-prune-stale-pristine-snapshots.cts`,
  *     `009-pi-retire-reserved-hooks-dir.cts`, and
  *     `010-antigravity-retire-confighome-artifacts.cts` — are entirely

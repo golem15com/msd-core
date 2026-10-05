@@ -158,9 +158,9 @@ describe('no-unconfined-path-join: arm 1 silent', () => {
     });
   });
 
-  test('valid: x.startsWith("gsd-") — plain literal argument', () => {
+  test('valid: x.startsWith("msd-") — plain literal argument', () => {
     ruleTester.run('no-unconfined-path-join', rule, {
-      valid: [{ code: `x.startsWith('gsd-');`, filename: 'src/foo.cts' }],
+      valid: [{ code: `x.startsWith('msd-');`, filename: 'src/foo.cts' }],
       invalid: [],
     });
   });
@@ -386,7 +386,7 @@ describe('no-unconfined-path-join: marker escape', () => {
       valid: [
         {
           code: `resolved.startsWith(root + path.sep); // allow-handrolled-containment: this is a committed .cjs that must run before npm run build:lib, so src/security.cts is unreachable here`,
-          filename: 'gsd-core/bin/lib/capability-validator.cjs',
+          filename: 'msd-core/bin/lib/capability-validator.cjs',
         },
       ],
       invalid: [],

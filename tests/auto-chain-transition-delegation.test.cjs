@@ -23,8 +23,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const EXEC = path.join(__dirname, '..', 'gsd-core', 'workflows', 'execute-phase.md');
-const TRANS = path.join(__dirname, '..', 'gsd-core', 'workflows', 'transition.md');
+const EXEC = path.join(__dirname, '..', 'msd-core', 'workflows', 'execute-phase.md');
+const TRANS = path.join(__dirname, '..', 'msd-core', 'workflows', 'transition.md');
 
 describe('#1526: auto-chain completion delegates post-processing to transition', () => {
   const exec = fs.readFileSync(EXEC, 'utf8');
@@ -33,7 +33,7 @@ describe('#1526: auto-chain completion delegates post-processing to transition',
   test('execute-phase delegates to transition.md after phase.complete (post-completion)', () => {
     // The delegation step must include the transition workflow and name post-completion mode.
     const delegateIdx = exec.indexOf('delegate_post_completion_to_transition');
-    const includeIdx = exec.indexOf('@~/.claude/gsd-core/workflows/transition.md');
+    const includeIdx = exec.indexOf('@~/.claude/msd-core/workflows/transition.md');
     assert.notEqual(delegateIdx, -1, 'execute-phase must have a delegation step');
     assert.notEqual(includeIdx, -1, 'execute-phase must @-include transition.md');
     assert.ok(includeIdx > delegateIdx, 'the transition include must be inside the delegation step');

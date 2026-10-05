@@ -17,7 +17,7 @@ skipped verdict as fresh.
 
 This entry denies **the `commit_gates` config as filed.** It does not deny the underlying need.
 
-## Why GSD does not own this (as filed)
+## Why MSD does not own this (as filed)
 
 - **The exact mechanism already exists in the capability system.** Since
   [#2008](https://github.com/open-gsd/gsd-core/issues/2008) / ADR-2008, a capability can declare a
@@ -31,7 +31,7 @@ This entry denies **the `commit_gates` config as filed.** It does not deny the u
 - **A second config would fragment the architecture.** `commit_gates` in `.planning/config.json`,
   fired from `cmdCommit`, would coexist with capability `gates` in `capability.json`, fired from
   the loop-resolver — two config locations, two override paths, two evaluators, and ambiguity
-  about which fires when. GSD deliberately owns one gate system; the capability gate is it.
+  about which fires when. MSD deliberately owns one gate system; the capability gate is it.
 - **The right route is an extension of the existing system, not a parallel one.** There is **no
   `commit:pre` loop point today.** The 12 canonical loop points
   (`src/loop-resolver.cts` `CANONICAL_POINTS`: the `:pre`/`:post` pairs for `discuss`, `plan`,
@@ -57,7 +57,7 @@ not deny, and must never be cited against:
   it is welcome as a capability-system proposal (new loop point + ADR-level schema note).
 - **The companion defect.** [#3352](https://github.com/open-gsd/gsd-core/issues/3352) — reviewer
   evidence is never verified, raw per-lane output is `rm -rf`'d, and an ungrounded `REVIEWS.md`
-  feeds `/gsd-plan-phase --reviews` — is confirmed-bug on its own merits and stays open. That a
+  feeds `/msd-plan-phase --reviews` — is confirmed-bug on its own merits and stays open. That a
   full fix will likely *use* a commit-point gate does not make the `commit_gates` config the right
   home for the gate mechanism.
 - **New `check.predicate` kinds** added to the existing capability gate evaluator — a separate,
@@ -85,4 +85,4 @@ not deny, and must never be cited against:
   reference
 - [`docs/reference/capability-manifest.md`](../docs/reference/capability-manifest.md) — the 12
   closed/additive-only loop points
-- [ADR-1239](../docs/adr/1239-gsd-embeddable-orchestration-engine.md) — EoS (unaffected)
+- [ADR-1239](../docs/adr/1239-msd-embeddable-orchestration-engine.md) — EoS (unaffected)

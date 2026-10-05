@@ -18,7 +18,7 @@
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fc = require('./helpers/fast-check-setup.cjs');
-const { normalizeLegacyKeys } = require('../gsd-core/bin/lib/configuration.cjs');
+const { normalizeLegacyKeys } = require('../msd-core/bin/lib/configuration.cjs');
 
 /** Keys only a string/array spread can produce. */
 function numericKeys(obj) {

@@ -1,6 +1,6 @@
 # クイックタスクと高速タスクの処理方法
 
-すべての作業がフェーズの中に収まるわけではありません。GSD は、discuss → plan → execute → verify の完全なループを必要としない作業向けに 2 つの軽量コマンドを提供します。
+すべての作業がフェーズの中に収まるわけではありません。MSD は、discuss → plan → execute → verify の完全なループを必要としない作業向けに 2 つの軽量コマンドを提供します。
 
 フェーズパイプライン全体がそのオーバーヘッドに見合うかどうかの判断基準については [コンテキストエンジニアリング](../explanation/context-engineering.md) を参照してください。
 
@@ -10,30 +10,30 @@
 
 | 状況 | コマンド |
 |-----------|---------|
-| バグ修正、小さな機能追加、または単一の自明な編集として要約できないタスク | `/gsd-quick` |
-| タイポ修正、設定値の更新、`.gitignore` へのエントリ追加など、3 ファイル以下でかつ 1 分以内の変更 | `/gsd-fast` |
-| タスクに未知の要素があり、リサーチが必要、または複数のファイルに影響する場合 | `--research` 付きの `/gsd-quick` |
+| バグ修正、小さな機能追加、または単一の自明な編集として要約できないタスク | `/msd-quick` |
+| タイポ修正、設定値の更新、`.gitignore` へのエントリ追加など、3 ファイル以下でかつ 1 分以内の変更 | `/msd-fast` |
+| タスクに未知の要素があり、リサーチが必要、または複数のファイルに影響する場合 | `--research` 付きの `/msd-quick` |
 
-**目安:** タスクが自明かどうかを一瞬でも迷ったら `/gsd-quick` を使ってください。`/gsd-fast` はスコープが自明でないと判断した場合、自動的に `/gsd-quick` にリダイレクトします。
+**目安:** タスクが自明かどうかを一瞬でも迷ったら `/msd-quick` を使ってください。`/msd-fast` はスコープが自明でないと判断した場合、自動的に `/msd-quick` にリダイレクトします。
 
 ---
 
-## `/gsd-quick` — GSD の品質保証付きアドホックタスク
+## `/msd-quick` — MSD の品質保証付きアドホックタスク
 
-`/gsd-quick` はフルフェーズと同じアトミックコミットおよび STATE.md トラッキングの保証付きでプランナーとエグゼキュータを実行しますが、フェーズのオーバーヘッドなしに動きます（ROADMAP エントリなし、discuss-phase なし、複数プランにまたがるウェーブ調整なし）。
+`/msd-quick` はフルフェーズと同じアトミックコミットおよび STATE.md トラッキングの保証付きでプランナーとエグゼキュータを実行しますが、フェーズのオーバーヘッドなしに動きます（ROADMAP エントリなし、discuss-phase なし、複数プランにまたがるウェーブ調整なし）。
 
 ### 基本的な使い方
 
 ```bash
-/gsd-quick
+/msd-quick
 ```
 
-GSD がタスクの説明を求め、プランニングと実行を行います。成果物は `.planning/quick/` に配置されます。
+MSD がタスクの説明を求め、プランニングと実行を行います。成果物は `.planning/quick/` に配置されます。
 
 説明を直接渡すこともできます:
 
 ```bash
-/gsd-quick "Fix the login button not responding on mobile Safari"
+/msd-quick "Fix the login button not responding on mobile Safari"
 ```
 
 ### フラグ
@@ -50,9 +50,9 @@ GSD がタスクの説明を求め、プランニングと実行を行います�
 フラグは自由に組み合わせられます:
 
 ```bash
-/gsd-quick --research --validate   # リサーチ + プランチェック + 検証（検討なし）
-/gsd-quick --discuss               # プランニング前にグレーゾーンのみ確認
-/gsd-quick --full                  # 完全な品質パイプライン
+/msd-quick --research --validate   # リサーチ + プランチェック + 検証（検討なし）
+/msd-quick --discuss               # プランニング前にグレーゾーンのみ確認
+/msd-quick --full                  # 完全な品質パイプライン
 ```
 
 ### フラグを追加するタイミング
@@ -65,38 +65,38 @@ GSD がタスクの説明を求め、プランニングと実行を行います�
 ### クイックタスクの一覧と再開
 
 ```bash
-/gsd-quick list                    # すべてのクイックタスクとステータスを表示
-/gsd-quick status my-task-slug     # 特定のタスクのステータスを表示
-/gsd-quick resume my-task-slug     # 中断されたタスクを再開
+/msd-quick list                    # すべてのクイックタスクとステータスを表示
+/msd-quick status my-task-slug     # 特定のタスクのステータスを表示
+/msd-quick resume my-task-slug     # 中断されたタスクを再開
 ```
 
 ---
 
-## `/gsd-fast` — インラインでの自明な編集
+## `/msd-fast` — インラインでの自明な編集
 
-`/gsd-fast` は現在のコンテキストで直接作業を実行します。サブエージェント、`PLAN.md`、リサーチはありません。自分で 1 分以内に実行できる変更のみに適しています。
+`/msd-fast` は現在のコンテキストで直接作業を実行します。サブエージェント、`PLAN.md`、リサーチはありません。自分で 1 分以内に実行できる変更のみに適しています。
 
 ```bash
-/gsd-fast "fix typo in README"
-/gsd-fast "add .env to .gitignore"
+/msd-fast "fix typo in README"
+/msd-fast "add .env to .gitignore"
 ```
 
-説明を省略すると GSD が求めます。
+説明を省略すると MSD が求めます。
 
-`/gsd-fast` は続行前にタスクが実際に自明かどうかを確認します。スコープが大きすぎると判断した場合は停止してリダイレクトします:
+`/msd-fast` は続行前にタスクが実際に自明かどうかを確認します。スコープが大きすぎると判断した場合は停止してリダイレクトします:
 
 ```text
-This looks like it needs planning. Use /gsd-quick instead:
-  /gsd-quick "your task description"
+This looks like it needs planning. Use /msd-quick instead:
+  /msd-quick "your task description"
 ```
 
-変更後、`/gsd-fast` はアトミックにコミットし、`.planning/STATE.md` に `Quick Tasks Completed` テーブルが存在する場合はその行を追記します。
+変更後、`/msd-fast` はアトミックにコミットし、`.planning/STATE.md` に `Quick Tasks Completed` テーブルが存在する場合はその行を追記します。
 
 ---
 
-## `/gsd-quick` が `/gsd-fast` にない機能
+## `/msd-quick` が `/msd-fast` にない機能
 
-| 機能 | `/gsd-fast` | `/gsd-quick` |
+| 機能 | `/msd-fast` | `/msd-quick` |
 |------------|------------|--------------|
 | サブエージェントプランナー | なし | あり |
 | サブエージェントエグゼキュータ | なし | あり |
@@ -109,7 +109,7 @@ This looks like it needs planning. Use /gsd-quick instead:
 | STATE.md トラッキング | テーブルが存在すれば行を追記 | 常に更新 |
 | `.planning/quick/` 成果物 | なし | あり |
 
-主な違いはサブエージェントの分離です。`/gsd-quick` は新鮮なプランナーとエグゼキュータを別々のコンテキストウィンドウで起動するため、作業が適切にプランされ、コミットはタスクごとにアトミックになり、オーケストレータが結果を検証できます。`/gsd-fast` は現在のコンテキストウィンドウのみを使用し、それらを必要としないほど自明な変更に意図的に限定されています。
+主な違いはサブエージェントの分離です。`/msd-quick` は新鮮なプランナーとエグゼキュータを別々のコンテキストウィンドウで起動するため、作業が適切にプランされ、コミットはタスクごとにアトミックになり、オーケストレータが結果を検証できます。`/msd-fast` は現在のコンテキストウィンドウのみを使用し、それらを必要としないほど自明な変更に意図的に限定されています。
 
 ---
 

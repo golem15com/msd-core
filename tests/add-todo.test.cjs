@@ -19,7 +19,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const ADD_TODO = path.join(__dirname, '..', 'gsd-core', 'workflows', 'add-todo.md');
+const ADD_TODO = path.join(__dirname, '..', 'msd-core', 'workflows', 'add-todo.md');
 
 describe('add-todo.md severity capture (#2337)', () => {
   const md = fs.readFileSync(ADD_TODO, 'utf8');

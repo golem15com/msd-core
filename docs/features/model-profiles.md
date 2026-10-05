@@ -4,7 +4,7 @@ title: Model Profiles
 group: Context Engineering Features
 ---
 
-**Command:** `/gsd-config --profile <quality|balanced|budget|adaptive|inherit>`
+**Command:** `/msd-config --profile <quality|balanced|budget|adaptive|inherit>`
 
 **Purpose:** Control which AI model each agent uses, balancing quality vs cost.
 
@@ -21,15 +21,15 @@ group: Context Engineering Features
 
 | Agent | `quality` | `balanced` | `budget` | `inherit` |
 |-------|-----------|------------|----------|-----------|
-| gsd-planner | Opus | Opus | Sonnet | Inherit |
-| gsd-roadmapper | Opus | Sonnet | Sonnet | Inherit |
-| gsd-executor | Opus | Sonnet | Sonnet | Inherit |
-| gsd-phase-researcher | Opus | Sonnet | Haiku | Inherit |
-| gsd-project-researcher | Opus | Sonnet | Haiku | Inherit |
-| gsd-research-synthesizer | Sonnet | Sonnet | Haiku | Inherit |
-| gsd-debugger | Opus | Sonnet | Sonnet | Inherit |
-| gsd-codebase-mapper | Sonnet | Haiku | Haiku | Inherit |
-| gsd-verifier | Sonnet | Sonnet | Haiku | Inherit |
-| gsd-plan-checker | Sonnet | Sonnet | Haiku | Inherit |
-| gsd-integration-checker | Sonnet | Sonnet | Haiku | Inherit |
-| gsd-nyquist-auditor | Sonnet | Sonnet | Haiku | Inherit |
+| msd-planner | Opus | Opus | Sonnet | Inherit |
+| msd-roadmapper | Opus | Sonnet | Sonnet | Inherit |
+| msd-executor | Opus | Sonnet | Sonnet | Inherit |
+| msd-phase-researcher | Opus | Sonnet | Haiku | Inherit |
+| msd-project-researcher | Opus | Sonnet | Haiku | Inherit |
+| msd-research-synthesizer | Sonnet | Sonnet | Haiku | Inherit |
+| msd-debugger | Opus | Sonnet | Sonnet | Inherit |
+| msd-codebase-mapper | Sonnet | Haiku | Haiku | Inherit |
+| msd-verifier | Sonnet | Sonnet | Haiku | Inherit |
+| msd-plan-checker | Sonnet | Sonnet | Haiku | Inherit |
+| msd-integration-checker | Sonnet | Sonnet | Haiku | Inherit |
+| msd-nyquist-auditor | Sonnet | Sonnet | Haiku | Inherit |

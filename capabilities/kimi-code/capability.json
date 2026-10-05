@@ -7,7 +7,7 @@
   "tier": "core",
   "requires": [],
   "engines": {
-    "gsd": ">=1.7.0"
+    "msd": ">=1.7.0"
   },
   "runtime": {
     "configHome": {
@@ -28,7 +28,7 @@
         {
           "kind": "skills",
           "destSubpath": "skills",
-          "prefix": "gsd-",
+          "prefix": "msd-",
           "nesting": "flat",
           "recursive": false,
           "converter": "convertClaudeCommandToKimiCodeSkill"
@@ -36,7 +36,7 @@
         {
           "kind": "agents",
           "destSubpath": "agents",
-          "prefix": "gsd-",
+          "prefix": "msd-",
           "nesting": "flat",
           "recursive": false,
           "converter": null
@@ -46,7 +46,7 @@
         {
           "kind": "agents",
           "destSubpath": "agents",
-          "prefix": "gsd-",
+          "prefix": "msd-",
           "nesting": "flat",
           "recursive": false,
           "converter": null
@@ -102,7 +102,7 @@
       "promptFlag": "--prompt"
     },
     "hostBehaviors": {
-      "reapplyCommand": "/skill:gsd-update --reapply",
+      "reapplyCommand": "/skill:msd-update --reapply",
       "localInstallDeferred": true,
       "verificationStyle": "kimi-code",
       "agentManifestStyle": "none",

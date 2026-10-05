@@ -4,7 +4,7 @@ title: Workstream Namespacing
 group: v1.28 Features
 ---
 
-**Command:** `/gsd-workstreams`
+**Command:** `/msd-workstreams`
 
 **Purpose:** Parallel workstreams for concurrent work on different milestone areas.
 
@@ -20,5 +20,5 @@ group: v1.28 Features
 
 **Process:**
 1. **Create** — Initialize a named workstream with isolated `.planning/workstreams/{name}/` directory
-2. **Switch** — Change active workstream context for subsequent GSD commands
+2. **Switch** — Change active workstream context for subsequent MSD commands
 3. **Manage** — List, check status, track progress, complete, or resume workstreams

@@ -1,10 +1,10 @@
 'use strict';
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 // Issue #498 (candidate 3): resolveUpdateContext ports update.md's ~280-line
 // get_installed_version bash into a pure, injected-fs function. It returns the
 // same 4-field contract the workflow emits: { installedVersion, scope, runtime,
-// gsdDir }. The fs is injected (exists/readFile) so the precedence cascade is
+// msdDir }. The fs is injected (exists/readFile) so the precedence cascade is
 // finally testable without a live multi-runtime install.
 
 const { test, describe } = require('node:test');
@@ -17,10 +17,10 @@ const { throwIfFailed } = require('./helpers/git-fixture.cjs');
 const { PROBE_TIMEOUT_MS } = require('./helpers/timeouts.cjs');
 
 const ROOT = path.join(__dirname, '..');
-const GSD_TOOLS = path.join(ROOT, 'gsd-core', 'bin', 'gsd-tools.cjs');
+const MSD_TOOLS = path.join(ROOT, 'msd-core', 'bin', 'msd-tools.cjs');
 const { cleanup } = require('./helpers.cjs');
 const { RUNTIME_DIRS, inferPreferredRuntime, resolveUpdateContext } = require(
-  path.join(ROOT, 'gsd-core', 'bin', 'lib', 'update-context.cjs'),
+  path.join(ROOT, 'msd-core', 'bin', 'lib', 'update-context.cjs'),
 );
 
 // Normalize a path to a platform-agnostic key: resolve to absolute, then
@@ -46,8 +46,8 @@ function sameDir(a, b) { return normKey(a) === normKey(b); }
 const HOME = '/home/u';
 const CWD = '/work/proj';
 
-function ver(dir) { return `${dir}/gsd-core/VERSION`; }
-function marker(dir) { return `${dir}/gsd-core/workflows/update.md`; }
+function ver(dir) { return `${dir}/msd-core/VERSION`; }
+function marker(dir) { return `${dir}/msd-core/workflows/update.md`; }
 
 test('unknown preferred config does not infer Claude', () => {
   assert.equal(inferPreferredRuntime({ fs: fakeFs({}), env: {}, preferredConfigDir: '/opt/unknown' }), '');
@@ -71,7 +71,7 @@ describe('resolveUpdateContext: scope cascade', () => {
     assert.equal(r.installedVersion, '1.40.0');
     assert.equal(r.scope, 'GLOBAL');
     assert.equal(r.runtime, 'claude');
-    assert.ok(sameDir(r.gsdDir, `${HOME}/.claude`), `gsdDir was ${r.gsdDir}`);
+    assert.ok(sameDir(r.msdDir, `${HOME}/.claude`), `msdDir was ${r.msdDir}`);
   });
 
   test('LOCAL install under ./.claude takes priority over global', () => {
@@ -82,7 +82,7 @@ describe('resolveUpdateContext: scope cascade', () => {
     const r = resolveUpdateContext({ home: HOME, cwd: CWD, env: {}, fs });
     assert.equal(r.scope, 'LOCAL');
     assert.equal(r.installedVersion, '1.39.0');
-    assert.ok(sameDir(r.gsdDir, `${CWD}/.claude`), `gsdDir was ${r.gsdDir}`);
+    assert.ok(sameDir(r.msdDir, `${CWD}/.claude`), `msdDir was ${r.msdDir}`);
   });
 
   test('cwd === home does NOT misdetect as LOCAL (dedup)', () => {
@@ -99,9 +99,9 @@ describe('resolveUpdateContext: scope cascade', () => {
     assert.equal(r.runtime, 'codex');
   });
 
-  test('no install anywhere -> UNKNOWN / empty runtime / empty gsdDir', () => {
+  test('no install anywhere -> UNKNOWN / empty runtime / empty msdDir', () => {
     const r = resolveUpdateContext({ home: HOME, cwd: CWD, env: {}, fs: fakeFs({}) });
-    assert.deepEqual(r, { installedVersion: '0.0.0', scope: 'UNKNOWN', runtime: '', gsdDir: '' });
+    assert.deepEqual(r, { installedVersion: '0.0.0', scope: 'UNKNOWN', runtime: '', msdDir: '' });
     assert.deepEqual(
       resolveUpdateContext({ home: HOME, cwd: CWD, env: {}, fs: fakeFs({}) }),
       r,
@@ -121,7 +121,7 @@ describe('resolveUpdateContext: scope cascade', () => {
     });
     assert.equal(r.runtime, 'codex');
     assert.equal(r.scope, 'GLOBAL');
-    assert.ok(sameDir(r.gsdDir, codex), `gsdDir was ${r.gsdDir}`);
+    assert.ok(sameDir(r.msdDir, codex), `msdDir was ${r.msdDir}`);
   });
 });
 
@@ -131,7 +131,7 @@ describe('resolveUpdateContext: runtime probing + env overrides', () => {
     const fs = fakeFs({ [ver(dir)]: '1.40.0\n', [marker(dir)]: 'x' });
     const r = resolveUpdateContext({ home: HOME, cwd: CWD, env: {}, fs });
     assert.equal(r.runtime, 'opencode');
-    assert.ok(sameDir(r.gsdDir, dir), `gsdDir was ${r.gsdDir}`);
+    assert.ok(sameDir(r.msdDir, dir), `msdDir was ${r.msdDir}`);
   });
 
   test('CLAUDE_CONFIG_DIR env override locates a custom global dir', () => {
@@ -140,11 +140,11 @@ describe('resolveUpdateContext: runtime probing + env overrides', () => {
     const r = resolveUpdateContext({ home: HOME, cwd: CWD, env: { CLAUDE_CONFIG_DIR: custom }, fs });
     assert.equal(r.scope, 'GLOBAL');
     assert.equal(r.runtime, 'claude');
-    assert.ok(sameDir(r.gsdDir, custom), `gsdDir was ${r.gsdDir}`);
+    assert.ok(sameDir(r.msdDir, custom), `msdDir was ${r.msdDir}`);
   });
 
   test('preferredConfigDir fast-path: trusts a validated custom dir as GLOBAL', () => {
-    const custom = '/opt/gsd-x';
+    const custom = '/opt/msd-x';
     const fs = fakeFs({ [ver(custom)]: '1.41.0\n', [marker(custom)]: 'x' });
     const r = resolveUpdateContext({
       home: HOME, cwd: CWD, env: {}, fs,
@@ -152,12 +152,12 @@ describe('resolveUpdateContext: runtime probing + env overrides', () => {
     });
     assert.equal(r.scope, 'GLOBAL');
     assert.equal(r.runtime, 'kilo');
-    assert.ok(sameDir(r.gsdDir, custom), `gsdDir was ${r.gsdDir}`);
+    assert.ok(sameDir(r.msdDir, custom), `msdDir was ${r.msdDir}`);
     assert.equal(r.installedVersion, '1.41.0');
   });
 
   test('preferredConfigDir fast-path: unknown dir with no preferredRuntime resolves runtime empty (#4153)', () => {
-    const custom = '/opt/custom-gsd';
+    const custom = '/opt/custom-msd';
     const fs = fakeFs({ [ver(custom)]: '1.0.0\n', [marker(custom)]: 'x' });
     const r = resolveUpdateContext({ home: HOME, cwd: CWD, env: {}, fs, preferredConfigDir: custom });
     assert.equal(r.scope, 'GLOBAL');
@@ -204,7 +204,7 @@ describe('resolveUpdateContext: preferredConfigDir fast-path dedup (#4197)', () 
     });
     assert.equal(r.scope, 'LOCAL');
     assert.equal(r.installedVersion, '1.39.0');
-    assert.ok(sameDir(r.gsdDir, `${CWD}/.claude`), `gsdDir was ${r.gsdDir}`);
+    assert.ok(sameDir(r.msdDir, `${CWD}/.claude`), `msdDir was ${r.msdDir}`);
   });
 
   test('genuine project-local install stays LOCAL even with a global install also present', () => {
@@ -240,7 +240,7 @@ describe('resolveUpdateContext: preferredConfigDir fast-path dedup (#4197)', () 
     assert.equal(fast.scope, cascade.scope);
     assert.equal(fast.installedVersion, cascade.installedVersion);
     assert.equal(fast.runtime, cascade.runtime);
-    assert.ok(sameDir(fast.gsdDir, cascade.gsdDir), `fast gsdDir ${fast.gsdDir} vs cascade ${cascade.gsdDir}`);
+    assert.ok(sameDir(fast.msdDir, cascade.msdDir), `fast msdDir ${fast.msdDir} vs cascade ${cascade.msdDir}`);
   });
 
   test('env candidate IS the preferred dir: fast path answers GLOBAL, matching the cascade', () => {
@@ -257,24 +257,24 @@ describe('resolveUpdateContext: preferredConfigDir fast-path dedup (#4197)', () 
     assert.equal(fast.scope, cascade.scope);
     assert.equal(fast.installedVersion, cascade.installedVersion);
     assert.equal(fast.runtime, cascade.runtime);
-    assert.ok(sameDir(fast.gsdDir, cascade.gsdDir), `fast gsdDir ${fast.gsdDir} vs cascade ${cascade.gsdDir}`);
+    assert.ok(sameDir(fast.msdDir, cascade.msdDir), `fast msdDir ${fast.msdDir} vs cascade ${cascade.msdDir}`);
   });
 });
 
-describe('gsd-tools update-context (CLI): emits the JSON contract', () => {
+describe('msd-tools update-context (CLI): emits the JSON contract', () => {
   test('--config-dir fixture resolves to the documented 4-field JSON', () => {
-    const tmp = nodeFs.mkdtempSync(path.join(os.tmpdir(), 'gsd-uc-'));
+    const tmp = nodeFs.mkdtempSync(path.join(os.tmpdir(), 'msd-uc-'));
     try {
-      nodeFs.mkdirSync(path.join(tmp, 'gsd-core', 'workflows'), { recursive: true });
-      nodeFs.writeFileSync(path.join(tmp, 'gsd-core', 'VERSION'), '1.42.0\n');
-      nodeFs.writeFileSync(path.join(tmp, 'gsd-core', 'workflows', 'update.md'), 'x');
+      nodeFs.mkdirSync(path.join(tmp, 'msd-core', 'workflows'), { recursive: true });
+      nodeFs.writeFileSync(path.join(tmp, 'msd-core', 'VERSION'), '1.42.0\n');
+      nodeFs.writeFileSync(path.join(tmp, 'msd-core', 'workflows', 'update.md'), 'x');
       const r = runNode(
-        [GSD_TOOLS, 'update-context', '--config-dir', tmp, '--runtime', 'kilo', '--json'],
-        { env: { ...process.env, GSD_TEST_MODE: '1' }, timeoutMs: PROBE_TIMEOUT_MS },
+        [MSD_TOOLS, 'update-context', '--config-dir', tmp, '--runtime', 'kilo', '--json'],
+        { env: { ...process.env, MSD_TEST_MODE: '1' }, timeoutMs: PROBE_TIMEOUT_MS },
       );
-      throwIfFailed(r, 'gsd-tools update-context --json');
+      throwIfFailed(r, 'msd-tools update-context --json');
       const ctx = JSON.parse(r.stdout);
-      assert.deepEqual(Object.keys(ctx).sort(), ['gsdDir', 'installedVersion', 'runtime', 'scope']);
+      assert.deepEqual(Object.keys(ctx).sort(), ['installedVersion', 'msdDir', 'runtime', 'scope']);
       assert.equal(ctx.installedVersion, '1.42.0');
       assert.equal(ctx.scope, 'GLOBAL');
       assert.equal(ctx.runtime, 'kilo');
@@ -287,17 +287,17 @@ describe('gsd-tools update-context (CLI): emits the JSON contract', () => {
 describe('resolveUpdateContext: parity with the old inline bash (adversarial-review)', () => {
   test('preferredConfigDir with a leading ~/ is expanded before the fast path', () => {
     // The old inline bash ran `expand_home "$PREFERRED_CONFIG_DIR"` first, so a
-    // custom --config-dir like ~/custom-gsd must resolve, not fall to UNKNOWN.
+    // custom --config-dir like ~/custom-msd must resolve, not fall to UNKNOWN.
     const fs = fakeFs({
-      [ver(`${HOME}/custom-gsd`)]: '1.41.0\n',
-      [marker(`${HOME}/custom-gsd`)]: 'x',
+      [ver(`${HOME}/custom-msd`)]: '1.41.0\n',
+      [marker(`${HOME}/custom-msd`)]: 'x',
     });
     const r = resolveUpdateContext({
-      home: HOME, cwd: CWD, env: {}, fs, preferredConfigDir: '~/custom-gsd',
+      home: HOME, cwd: CWD, env: {}, fs, preferredConfigDir: '~/custom-msd',
     });
     assert.equal(r.installedVersion, '1.41.0');
     assert.equal(r.scope, 'GLOBAL');
-    assert.ok(sameDir(r.gsdDir, `${HOME}/custom-gsd`), `gsdDir was ${r.gsdDir}`);
+    assert.ok(sameDir(r.msdDir, `${HOME}/custom-msd`), `msdDir was ${r.msdDir}`);
   });
 
   test('a VERSION-only dir (no update.md marker) is NOT trusted as a real version', () => {
@@ -308,21 +308,21 @@ describe('resolveUpdateContext: parity with the old inline bash (adversarial-rev
     assert.equal(r.installedVersion, '0.0.0', 'VERSION-only dir must not be trusted');
     assert.equal(r.scope, 'GLOBAL');
     assert.equal(r.runtime, 'claude');
-    assert.ok(sameDir(r.gsdDir, `${HOME}/.claude`), `gsdDir was ${r.gsdDir}`);
+    assert.ok(sameDir(r.msdDir, `${HOME}/.claude`), `msdDir was ${r.msdDir}`);
   });
 
   test('fast path also requires the marker: VERSION-only preferredConfigDir -> 0.0.0', () => {
     // The "trust = VERSION + marker" rule is consistent across every path, not
     // just the cascade. A custom --config-dir with VERSION but no marker is a
     // partial install: keep the dir/scope, report 0.0.0.
-    const custom = '/opt/gsd-partial';
+    const custom = '/opt/msd-partial';
     const fs = fakeFs({ [ver(custom)]: '1.41.0\n' }); // marker absent
     const r = resolveUpdateContext({
       home: HOME, cwd: CWD, env: {}, fs, preferredConfigDir: custom, preferredRuntime: 'kilo',
     });
     assert.equal(r.installedVersion, '0.0.0', 'VERSION-only fast path must not be trusted');
     assert.equal(r.scope, 'GLOBAL');
-    assert.ok(sameDir(r.gsdDir, custom), `gsdDir was ${r.gsdDir}`);
+    assert.ok(sameDir(r.msdDir, custom), `msdDir was ${r.msdDir}`);
   });
 
   test('partial install with cwd===home does NOT misdetect as LOCAL (fallback dedup)', () => {
@@ -332,6 +332,6 @@ describe('resolveUpdateContext: parity with the old inline bash (adversarial-rev
     const r = resolveUpdateContext({ home: HOME, cwd: HOME, env: {}, fs });
     assert.equal(r.installedVersion, '0.0.0');
     assert.equal(r.scope, 'GLOBAL', 'cwd===home partial must be GLOBAL, not LOCAL');
-    assert.ok(sameDir(r.gsdDir, `${HOME}/.claude`), `gsdDir was ${r.gsdDir}`);
+    assert.ok(sameDir(r.msdDir, `${HOME}/.claude`), `msdDir was ${r.msdDir}`);
   });
 });

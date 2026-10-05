@@ -19,7 +19,7 @@
 |-------|-----------|----------------|
 | Normal | > 35% | 警告なし |
 | WARNING | <= 35% | 現在のタスクをまとめ、新しい複雑な作業の開始を避ける |
-| CRITICAL | <= 25% | 即座に停止し、状態を保存する（`/gsd-pause-work`） |
+| CRITICAL | <= 25% | 即座に停止し、状態を保存する（`/msd-pause-work`） |
 
 ## デバウンス
 
@@ -31,13 +31,13 @@
 ## アーキテクチャ
 
 ```
-Statusline Hook (gsd-statusline.js)
+Statusline Hook (msd-statusline.js)
     | writes
     v
 /tmp/claude-ctx-{session_id}.json
     ^ reads
     |
-Context Monitor (gsd-context-monitor.js, PostToolUse/AfterTool)
+Context Monitor (msd-context-monitor.js, PostToolUse/AfterTool)
     | injects
     v
 additionalContext -> Agent sees warning
@@ -54,15 +54,15 @@ additionalContext -> Agent sees warning
 }
 ```
 
-## GSD との統合
+## MSD との統合
 
-GSD の `/gsd-pause-work` コマンドは実行状態を保存します。WARNING メッセージはこのコマンドの使用を提案し、CRITICAL メッセージは即座の状態保存を指示します。
+MSD の `/msd-pause-work` コマンドは実行状態を保存します。WARNING メッセージはこのコマンドの使用を提案し、CRITICAL メッセージは即座の状態保存を指示します。
 
 ## セットアップ
 
-両フックは `npx @opengsd/gsd-core` のインストール時に自動的に登録されます——通常の状況では手動の手順は不要です。フック設定の詳細、しきい値のオーバーライド、手動登録の例については、[設定](CONFIGURATION.md) を参照してください。
+両フックは `npx @golem15/msd-core` のインストール時に自動的に登録されます——通常の状況では手動の手順は不要です。フック設定の詳細、しきい値のオーバーライド、手動登録の例については、[設定](CONFIGURATION.md) を参照してください。
 
-簡単な参考として：ステータスラインフックは `settings.json` に `statusLine` として登録されます；コンテキストモニター（`gsd-context-monitor.js`）は `PostToolUse` フックとして登録されます（Antigravity CLI の場合は `AfterTool`）。どちらのエントリも、インストーラーを実行した Node 実行ファイルの絶対パスを使います。Windows PowerShell では、引用符付きの実行ファイルパスに `&` をプレフィックスしてください。
+簡単な参考として：ステータスラインフックは `settings.json` に `statusLine` として登録されます；コンテキストモニター（`msd-context-monitor.js`）は `PostToolUse` フックとして登録されます（Antigravity CLI の場合は `AfterTool`）。どちらのエントリも、インストーラーを実行した Node 実行ファイルの絶対パスを使います。Windows PowerShell では、引用符付きの実行ファイルパスに `&` をプレフィックスしてください。
 
 ## 安全性
 

@@ -6,16 +6,16 @@
 
 ## The problem
 
-GSD's `execute-phase` is wave-based: plans carry a wave number, waves run
+MSD's `execute-phase` is wave-based: plans carry a wave number, waves run
 sequentially, and plans *within* a wave run in parallel when their
-`files_modified` sets don't overlap. On most runtimes GSD realizes that by
-fanning out one backgrounded `gsd-executor` agent (in a worktree) per plan.
+`files_modified` sets don't overlap. On most runtimes MSD realizes that by
+fanning out one backgrounded `msd-executor` agent (in a worktree) per plan.
 
 On **Claude Code** that fan-out degrades. Backgrounded agents on Claude Code have
 no `Agent`/`Task` tool, so they cannot nest subagents ([#853]). The autonomous
 loop therefore falls back to **inline sequential execution** — and with it
 silently drops wave parallelism, the plan-checker, and the verifier — on the one
-runtime most GSD users run.
+runtime most MSD users run.
 
 Claude Code ships an orchestration primitive that sidesteps exactly this: the
 **Workflow tool** (the engine behind `/effort ultracode`, Agent SDK ≥ v0.3.149).
@@ -30,7 +30,7 @@ invoking the tool.
 
 `claude-orchestration` is a **default-off, BETA, claude-only** capability that
 adopts the Workflow tool as an optional, runtime-gated parallel-execution
-backend, and folds the existing `gsd-ultraplan-phase` plan-offload under the same
+backend, and folds the existing `msd-ultraplan-phase` plan-offload under the same
 gate. It is blocked-on-nothing now that the ADR-857 capability system is released.
 
 - **`role: feature`**, `runtimeCompat.supported: ["claude"]`, `tier: full`.
@@ -70,17 +70,17 @@ Workflow backend activates only when *every* gate passes; any miss degrades to
 
 `emitWorkflowScript` maps the phase's wave/plan model onto Workflow primitives:
 
-| GSD concept | Workflow primitive |
+| MSD concept | Workflow primitive |
 |---|---|
 | Wave | `parallel()` stage barrier |
-| Plan (`use_worktree` not `false`) | `agent(brief, { agentType: 'gsd-executor', isolation: 'worktree' })` |
-| Plan (`use_worktree: false`) | `agent(brief, { agentType: 'gsd-executor' })` (no isolation) |
+| Plan (`use_worktree` not `false`) | `agent(brief, { agentType: 'msd-executor', isolation: 'worktree' })` |
+| Plan (`use_worktree: false`) | `agent(brief, { agentType: 'msd-executor' })` (no isolation) |
 | `files_modified` overlap | forces the plans into separate sequential stages |
 | Wave | a `phase("Wave <id>")` group, matching a `meta.phases` entry |
 | Phase run id | `summary.resumeRunId` → pass as the Workflow tool's `resumeFromRunId` **input** |
 | Phase token cap | recorded in `summary.budgetTokens`; `budget` is read-only in a script |
 
-Because the emitted script composes the **same** `gsd-executor` agent the
+Because the emitted script composes the **same** `msd-executor` agent the
 inline path uses, with worktree isolation applied **per plan** from the
 manifest's `use_worktree` field, it produces the same `SUMMARY.md` artifacts
 and commits — the only difference is the execution vehicle. `use_worktree`
@@ -102,7 +102,7 @@ The first slice ships **detection + emission + declarative ultraplan ownership**
 The emitter is exercised at the contract level (structure, overlap splitting,
 resume, budget, anti-injection). End-to-end execution through the Workflow tool
 is verifiable only inside Claude Code with the tool present. Full install-profile
-migration of the `gsd-ultraplan-phase` skill into the capability's `skills[]`
+migration of the `msd-ultraplan-phase` skill into the capability's `skills[]`
 array is a follow-up (it touches the cluster/profile machinery); for v1 the
 manifest *declares* ultraplan ownership at `plan:post` and the existing skill's
 own runtime gate continues to no-op on non-Claude runtimes.

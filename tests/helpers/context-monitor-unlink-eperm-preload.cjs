@@ -2,15 +2,15 @@
 
 /**
  * Preload fixture for #3709 review Blocker 2 — force `fs.unlinkSync` to throw
- * EPERM inside the SPAWNED gsd-context-monitor.js hook, so the PreCompact
+ * EPERM inside the SPAWNED msd-context-monitor.js hook, so the PreCompact
  * unlink-failure fallback branch is actually executed.
  *
- * `GSD_TEST_UNLINK_EPERM_MATCH` selects WHICH unlink fails: any path containing
+ * `MSD_TEST_UNLINK_EPERM_MATCH` selects WHICH unlink fails: any path containing
  * the substring throws EPERM; every other path unlinks for real. That lets one
  * row fail only the warn sentinel (`-warned.json`) and another only the metrics
  * bridge, so each half of the fallback is pinned separately.
  *
- * Loaded via `node --require <this file> hooks/gsd-context-monitor.js` — the
+ * Loaded via `node --require <this file> hooks/msd-context-monitor.js` — the
  * same seam as `shadow-report-throws-preload.cjs`, and for the same reasons:
  * this is NOT a chmod/mode-bit trick (CONTRIBUTING.md: those no-op under root,
  * so Docker/CI would pass the test with zero coverage), and NOT the in-process
@@ -21,7 +21,7 @@
 const fs = require('fs');
 
 const realUnlinkSync = fs.unlinkSync;
-const match = process.env.GSD_TEST_UNLINK_EPERM_MATCH || '';
+const match = process.env.MSD_TEST_UNLINK_EPERM_MATCH || '';
 
 if (match) {
   fs.unlinkSync = function unlinkSyncWithInjectedEperm(p) {
@@ -34,12 +34,12 @@ if (match) {
   };
 }
 
-// `GSD_TEST_LSTAT_CLAIMS_FILE_MATCH`: make lstat CLAIM a regular file for
+// `MSD_TEST_LSTAT_CLAIMS_FILE_MATCH`: make lstat CLAIM a regular file for
 // matching paths — the lstat→open substitution-race shape (a symlink swapped in
 // after the lstat), so the O_NOFOLLOW backstop is the guard actually under test
 // (review of #3808, round 3, Minor 3). The real stat object is returned with
 // only isFile overridden; everything else stays truthful.
-const lstatMatch = process.env.GSD_TEST_LSTAT_CLAIMS_FILE_MATCH || '';
+const lstatMatch = process.env.MSD_TEST_LSTAT_CLAIMS_FILE_MATCH || '';
 
 if (lstatMatch) {
   const realLstatSync = fs.lstatSync;
@@ -53,14 +53,14 @@ if (lstatMatch) {
       // being the guard under test (Codex review of #3808, round 3). The row
       // asserts this file exists.
       try {
-        fs.writeFileSync(`${p}.gsd-test-lstat-claimed`, '1');
+        fs.writeFileSync(`${p}.msd-test-lstat-claimed`, '1');
       } catch { /* marker is best-effort; the row will fail loudly without it */ }
     }
     return st;
   };
 }
 
-// `GSD_TEST_SHRINK_AFTER_LSTAT_MATCH`: TRUNCATE a matching file immediately after
+// `MSD_TEST_SHRINK_AFTER_LSTAT_MATCH`: TRUNCATE a matching file immediately after
 // `lstatSync` has measured it, so the subsequent `readSync` returns FEWER bytes than
 // the size the guard allocated for. That is the shape round 11's Minor names — a
 // concurrent legitimate writer truncating mid-write, independent of the planted-object
@@ -69,7 +69,7 @@ if (lstatMatch) {
 //
 // Layered over the lstat wrapper above rather than folded into it: the two injections
 // are selected by different env vars and a row may want either alone.
-const shrinkMatch = process.env.GSD_TEST_SHRINK_AFTER_LSTAT_MATCH || '';
+const shrinkMatch = process.env.MSD_TEST_SHRINK_AFTER_LSTAT_MATCH || '';
 
 if (shrinkMatch) {
   const beforeShrink = fs.lstatSync;
@@ -85,19 +85,19 @@ if (shrinkMatch) {
       // landed or not. The marker is the only durable evidence that this injection fired.
       try {
         fs.truncateSync(p, 1);
-        fs.writeFileSync(`${p}.gsd-test-shrunk`, '1');
+        fs.writeFileSync(`${p}.msd-test-shrunk`, '1');
       } catch { /* best effort — the row asserts the marker and fails loudly without it */ }
     }
     return st;
   };
 }
 
-// `GSD_TEST_SHORT_WRITE_MATCH`: make `fs.writeSync` write only the FIRST BYTE for a
+// `MSD_TEST_SHORT_WRITE_MATCH`: make `fs.writeSync` write only the FIRST BYTE for a
 // matching fd's payload, once. A short write is permitted by the syscall and was
 // previously discarded, so a truncated sentinel reached disk and every later read
 // rejected it — the debounce accounting and the compaction watermark silently lost.
 // The injection fires once so the retry loop under test can complete normally.
-const shortWriteMatch = process.env.GSD_TEST_SHORT_WRITE_MATCH || '';
+const shortWriteMatch = process.env.MSD_TEST_SHORT_WRITE_MATCH || '';
 
 if (shortWriteMatch) {
   const realWriteSync = fs.writeSync;
@@ -105,7 +105,7 @@ if (shortWriteMatch) {
   fs.writeSync = function writeSyncShort(fd, buf, off, len) {
     if (!fired && Buffer.isBuffer(buf) && len > 1) {
       fired = true;
-      try { fs.writeFileSync(`${shortWriteMatch}.gsd-test-short-write`, '1'); } catch { /* marker best effort */ }
+      try { fs.writeFileSync(`${shortWriteMatch}.msd-test-short-write`, '1'); } catch { /* marker best effort */ }
       return realWriteSync.call(fs, fd, buf, off, 1);
     }
     return realWriteSync.apply(fs, arguments);

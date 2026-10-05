@@ -2,7 +2,7 @@
 
 **Objetivo:** Executar trabalho simultâneo em diferentes áreas de um milestone — API backend, painel frontend, infraestrutura ou qualquer outra preocupação — sem que o estado de planejamento de uma área vaze para outra.
 
-**Pré-requisitos:** Um projeto GSD Core ativo (`.planning/ROADMAP.md` existe). Se não existir, execute `/gsd-new-project` primeiro.
+**Pré-requisitos:** Um projeto MSD Core ativo (`.planning/ROADMAP.md` existe). Se não existir, execute `/msd-new-project` primeiro.
 
 ---
 
@@ -28,24 +28,24 @@ Um workstream é um contexto de planejamento isolado dentro de um único reposit
         └── phases/
 ```
 
-Quando um workstream está ativo, todos os comandos GSD — `/gsd-progress`, `/gsd-discuss-phase`, `/gsd-plan-phase`, `/gsd-execute-phase` — leem e escrevem no diretório desse workstream. Alternar workstreams redireciona todos esses comandos para uma subárvore diferente sem tocar na árvore de código-fonte.
+Quando um workstream está ativo, todos os comandos MSD — `/msd-progress`, `/msd-discuss-phase`, `/msd-plan-phase`, `/msd-execute-phase` — leem e escrevem no diretório desse workstream. Alternar workstreams redireciona todos esses comandos para uma subárvore diferente sem tocar na árvore de código-fonte.
 
 ---
 
 ## Criar um workstream
 
 ```bash
-/gsd-workstreams create backend-api
+/msd-workstreams create backend-api
 ```
 
-O GSD cria o diretório do workstream em `.planning/workstreams/backend-api/` e o inicializa com um `STATE.md` e `ROADMAP.md` esqueleto. O workstream não é ativado automaticamente — você precisa alternar para ele explicitamente.
+O MSD cria o diretório do workstream em `.planning/workstreams/backend-api/` e o inicializa com um `STATE.md` e `ROADMAP.md` esqueleto. O workstream não é ativado automaticamente — você precisa alternar para ele explicitamente.
 
 ---
 
 ## Listar workstreams
 
 ```bash
-/gsd-workstreams list
+/msd-workstreams list
 ```
 
 Exibe todos os workstreams e qual está atualmente ativo na sua sessão.
@@ -55,26 +55,26 @@ Exibe todos os workstreams e qual está atualmente ativo na sua sessão.
 ## Alternar para um workstream
 
 ```bash
-/gsd-workstreams switch backend-api
+/msd-workstreams switch backend-api
 ```
 
-A partir deste ponto, todos os comandos de fluxo de trabalho GSD operam no contexto `backend-api`. A alternância é vinculada à sessão: quando múltiplos terminais do Claude Code estão abertos no mesmo repositório, cada sessão pode ter um workstream ativo diferente sem interferir nos demais.
+A partir deste ponto, todos os comandos de fluxo de trabalho MSD operam no contexto `backend-api`. A alternância é vinculada à sessão: quando múltiplos terminais do Claude Code estão abertos no mesmo repositório, cada sessão pode ter um workstream ativo diferente sem interferir nos demais.
 
 Após alternar, execute o fluxo normal de fases:
 
 ```bash
-/gsd-discuss-phase 1
-/gsd-plan-phase 1
-/gsd-execute-phase 1
-/gsd-verify-work 1
+/msd-discuss-phase 1
+/msd-plan-phase 1
+/msd-execute-phase 1
+/msd-verify-work 1
 ```
 
 Para trabalhar em outra área, alterne workstreams em um segundo terminal:
 
 ```bash
-/gsd-workstreams switch frontend-dash
-/gsd-discuss-phase 1
-/gsd-plan-phase 1
+/msd-workstreams switch frontend-dash
+/msd-discuss-phase 1
+/msd-plan-phase 1
 ```
 
 ---
@@ -82,7 +82,7 @@ Para trabalhar em outra área, alterne workstreams em um segundo terminal:
 ## Verificar o progresso em todos os workstreams
 
 ```bash
-/gsd-workstreams progress
+/msd-workstreams progress
 ```
 
 Exibe um resumo entre workstreams — status das fases, posição atual e trabalho pendente para cada workstream — sem exigir que você alterne entre eles.
@@ -90,7 +90,7 @@ Exibe um resumo entre workstreams — status das fases, posição atual e trabal
 Para status detalhado de um único workstream:
 
 ```bash
-/gsd-workstreams status backend-api
+/msd-workstreams status backend-api
 ```
 
 ---
@@ -100,10 +100,10 @@ Para status detalhado de um único workstream:
 Após uma redefinição de contexto ou uma nova sessão, restaure sua posição:
 
 ```bash
-/gsd-workstreams resume backend-api
+/msd-workstreams resume backend-api
 ```
 
-Isso ativa o workstream e restaura sua última posição conhecida dentro dele, equivalente a alternar e então executar `/gsd-resume-work`.
+Isso ativa o workstream e restaura sua última posição conhecida dentro dele, equivalente a alternar e então executar `/msd-resume-work`.
 
 ---
 
@@ -112,10 +112,10 @@ Isso ativa o workstream e restaura sua última posição conhecida dentro dele, 
 Quando o trabalho do milestone de um workstream estiver concluído:
 
 ```bash
-/gsd-workstreams complete backend-api
+/msd-workstreams complete backend-api
 ```
 
-O GSD marca o workstream como arquivado e o remove da listagem ativa. Os artefatos de planejamento são preservados em `.planning/workstreams/backend-api/` para fins de auditoria.
+O MSD marca o workstream como arquivado e o remove da listagem ativa. Os artefatos de planejamento são preservados em `.planning/workstreams/backend-api/` para fins de auditoria.
 
 ---
 
@@ -124,8 +124,8 @@ O GSD marca o workstream como arquivado e o remove da listagem ativa. Os artefat
 Se você precisar executar um comando em um workstream específico sem alterar o contexto ativo da sua sessão, use a flag `--ws`:
 
 ```bash
-/gsd-progress --ws frontend-dash
-/gsd-plan-phase 2 --ws backend-api
+/msd-progress --ws frontend-dash
+/msd-plan-phase 2 --ws backend-api
 ```
 
 `--ws` tem a maior prioridade na ordem de resolução e não altera o ponteiro vinculado à sessão.
@@ -145,7 +145,7 @@ Escolha [workspaces](isolate-work-with-workspaces.md) quando:
 
 - Você está trabalhando em **múltiplos repositórios** (por exemplo, `hr-ui` e `ZeymoAPI`)
 - Você precisa do isolamento de uma **worktree ou clone git separado** por funcionalidade — branches, arquivos de lock e artefatos de build totalmente independentes
-- Você quer executar `/gsd-new-project` independentemente em cada workspace com uma raiz `.planning/` completamente separada, não um subdiretório do `.planning/` do repositório principal
+- Você quer executar `/msd-new-project` independentemente em cada workspace com uma raiz `.planning/` completamente separada, não um subdiretório do `.planning/` do repositório principal
 
 ---
 

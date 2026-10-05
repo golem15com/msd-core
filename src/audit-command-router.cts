@@ -1,11 +1,11 @@
 'use strict';
 /**
- * Audit command routers — CLI dispatchers for `gsd-tools audit-uat` and
- * `gsd-tools audit-open`.
+ * Audit command routers — CLI dispatchers for `msd-tools audit-uat` and
+ * `msd-tools audit-open`.
  *
  * ADR-959 (phase 4d-impl-3): audit command family cutover.
  * Extracted from the hardcoded `case 'audit-uat':` and `case 'audit-open':`
- * arms in gsd-tools.cjs.  Behaviour is preserved byte-for-behaviour from the
+ * arms in msd-tools.cjs.  Behaviour is preserved byte-for-behaviour from the
  * prior inline cases; the dispatch path now flows:
  *   default → dispatchCapabilityCommand →
  *   require(audit-command-router.cjs) → routeAuditUat | routeAuditOpen.
@@ -88,7 +88,7 @@ function routeAuditUat({ args, cwd, raw, error, _uat }: RouteAuditUatOptions): v
   // Phase 2 (#1646): routes through the Hub for uniform observability and
   // HandlerFailure taxonomy. audit-uat has no subcommands — a synthetic 'run'
   // defaultSubcommand gives the Hub a single-handler manifest. The dispatch is
-  // trivial but the observability seam (DispatchEvent, GSD_AUDIT=1 trace) is
+  // trivial but the observability seam (DispatchEvent, MSD_AUDIT=1 trace) is
   // now consistent with graphify/intel/host routers.
   routeHubCommandFamily({
     family: 'audit-uat',

@@ -4,14 +4,14 @@ title: Update Banner Opt-In
 group: v1.41.0 Features
 ---
 
-**Purpose:** Surface update availability to users who have declined or bypassed the GSD statusline, without requiring the statusline.
+**Purpose:** Surface update availability to users who have declined or bypassed the MSD statusline, without requiring the statusline.
 
 **Behavior:**
-- At install time, if the installer detects no GSD statusline, it offers an opt-in `SessionStart` hook.
-- The hook reads the existing `~/.cache/gsd/gsd-update-check.json` cache — the same cache used by the statusline — and prints a banner only when an update is available.
+- At install time, if the installer detects no MSD statusline, it offers an opt-in `SessionStart` hook.
+- The hook reads the existing `~/.cache/msd/msd-update-check.json` cache — the same cache used by the statusline — and prints a banner only when an update is available.
 - Silent when up-to-date.
 - Failure diagnostics rate-limited to once per 24 h.
-- Cleanly removed by `npx @opengsd/gsd-core --uninstall`.
+- Cleanly removed by `npx @golem15/msd-core --uninstall`.
 
 **Requirements:**
 - REQ-BANNER-01: Banner does not install without explicit opt-in.

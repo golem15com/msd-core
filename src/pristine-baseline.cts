@@ -1,11 +1,11 @@
 /**
- * #4145: hash-first recovery for gsd-pristine/ baselines stored at an
+ * #4145: hash-first recovery for msd-pristine/ baselines stored at an
  * unexpected path.
  *
  * Some installs hold a pristine snapshot whose SHA-256 equals the hash recorded
  * in backup-meta.json.pristine_hashes for a manifest-keyed file, but at a path
  * that is not `path.join(pristineDir, relPath)` — e.g. stored without the
- * `gsd-core/` top-level segment by an earlier release's writer. Both readers
+ * `msd-core/` top-level segment by an earlier release's writer. Both readers
  * (verify-reapply-patches.cjs verifyFile and install.js saveLocalPatches)
  * resolved strictly by that join, missed the snapshot, and reported
  * ok_no_baseline / fell into regeneration that can never satisfy the recorded
@@ -13,12 +13,12 @@
  *
  * Hash equality with the recorded pristine_hashes entry is the same authority
  * the #3657 drift guard already trusts, so a match cannot be the wrong
- * baseline regardless of which release wrote it or where under gsd-pristine/
+ * baseline regardless of which release wrote it or where under msd-pristine/
  * it lives. This module owns the shared scan so the two readers cannot drift
  * apart again (two private strict joins drifting is exactly the bug class).
  *
  * ADR-457: runtime module in src/*.cts, compiled to
- * gsd-core/bin/lib/pristine-baseline.cjs.
+ * msd-core/bin/lib/pristine-baseline.cjs.
  */
 
 import fs from 'node:fs';
@@ -43,7 +43,7 @@ function walkSorted(dir: string, relPrefix: string, results: string[]): void {
   }
   entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   for (const entry of entries) {
-    // Never follow symlinks: gsd-pristine/ is installer-authored plain files;
+    // Never follow symlinks: msd-pristine/ is installer-authored plain files;
     // a link here is not a baseline and must not redirect the walk out of the
     // tree (same posture as migration 004's walker).
     if (entry.isSymbolicLink()) continue;
@@ -100,7 +100,7 @@ export function findPristineByHash(
  *
  * The #3407 promotion rule keeps only regeneration candidates byte-identical
  * across the whole version span, so a multi-version update leaves
- * gsd-pristine/ holding exactly the files upstream did NOT change — near-zero
+ * msd-pristine/ holding exactly the files upstream did NOT change — near-zero
  * coverage precisely where upstream churned the most. On a git-managed config
  * dir the outgoing bytes often still exist in history (the workflow's
  * documented Option A), and pristine_hashes is the same authority every other

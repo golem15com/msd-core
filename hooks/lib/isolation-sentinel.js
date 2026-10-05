@@ -1,7 +1,7 @@
 'use strict';
 // hooks/lib/isolation-sentinel.js — shared sentinel reader for the #3045
-// agent-dispatch isolation guards (hooks/gsd-agent-isolation-guard.js,
-// hooks/gsd-cursor-subagent-start.js).
+// agent-dispatch isolation guards (hooks/msd-agent-isolation-guard.js,
+// hooks/msd-cursor-subagent-start.js).
 //
 // #3045 BLOCKER: the guards previously keyed enforcement on the capability
 // REGISTRY's `dispatch.isolation` ("this host CAN isolate"), not the
@@ -10,12 +10,12 @@
 // harness-worktree-capable host — project-level `workflow.use_worktrees:
 // false`, the #2474 per-plan submodule degrade, and the #683/#3060
 // base-check auto-degrade all resolve to `none` and are NOT bugs
-// (gsd-core/workflows/execute-phase/steps/executor-isolation-dispatch.md:
+// (msd-core/workflows/execute-phase/steps/executor-isolation-dispatch.md:
 // "Sequential mode … Omit isolation=\"worktree\" from the Agent call").
 //
 // The workflow already computes ISOLATION deterministically in shell before
 // any executor dispatch. CORE REDESIGN (two-review follow-up): the PRIMARY
-// write path is now `dispatch-isolation` itself (gsd-tools.cjs
+// write path is now `dispatch-isolation` itself (msd-tools.cjs
 // routeDispatchIsolation) — it persists mode + harnessFlag + phase/plan
 // identifiers to the sentinel as an unconditional side effect of resolving
 // them, since the workflow must call it to learn ISOLATION at all.
@@ -23,8 +23,8 @@
 // explicit fallback for the per-plan submodule-degrade override and shares
 // the exact same atomic-write implementation.
 //
-// Sentinel path: `<cwd>/.gsd/dispatch-isolation-sentinel.json`. `.gsd` is
-// gitignored (root `.gitignore`'s bare `.gsd` entry matches at any depth),
+// Sentinel path: `<cwd>/.msd/dispatch-isolation-sentinel.json`. `.msd` is
+// gitignored (root `.gitignore`'s bare `.msd` entry matches at any depth),
 // and lives inside the checkout that ran the workflow — concurrent worktrees
 // of the same repo are separate directories on disk, so each gets its own
 // sentinel with no cross-worktree collision, no lock file needed.
@@ -42,7 +42,7 @@
 //     the primary checkout from an UNTRUSTED executor's own dispatch, not
 //     from a trusted orchestrator process choosing to reach across).
 //   - It DOES add an evasion path: silencing the guard via the sentinel
-//     leaves no trace in `git status` (`.gsd/` is gitignored), where a direct
+//     leaves no trace in `git status` (`.msd/` is gitignored), where a direct
 //     edit to a tracked file would.
 // Accepted because the threat model this guard defends against is an
 // UNCONSENTED, UNVERIFIED dispatch — not a deliberately adversarial
@@ -58,11 +58,11 @@ const fs = require('fs');
 const path = require('path');
 const { parseDispatchIdentity } = require('./dispatch-identity.js');
 
-// Isolation modes ADR-1239 declares (mirrors gsd-tools.cjs
+// Isolation modes ADR-1239 declares (mirrors msd-tools.cjs
 // routeDispatchIsolation / routeRecordDispatchIsolation).
 const VALID_ISOLATION = new Set(['harness-worktree', 'orchestrator-worktree', 'none']);
 
-const SENTINEL_RELATIVE_PATH = path.join('.gsd', 'dispatch-isolation-sentinel.json');
+const SENTINEL_RELATIVE_PATH = path.join('.msd', 'dispatch-isolation-sentinel.json');
 
 // #3045 SECURITY F2 fix: how long a written sentinel is trusted as "this
 // dispatch's decision" before a reader falls back to the conservative
@@ -70,7 +70,7 @@ const SENTINEL_RELATIVE_PATH = path.join('.gsd', 'dispatch-isolation-sentinel.js
 //
 // Previously 4h, on the theory that a slow multi-wave phase execution could
 // span well over an hour. That reasoning no longer holds: the #3045 CORE
-// REDESIGN makes `dispatch-isolation` (gsd-tools.cjs routeDispatchIsolation)
+// REDESIGN makes `dispatch-isolation` (msd-tools.cjs routeDispatchIsolation)
 // the sole write path, called as a side effect of resolving ISOLATION — and
 // the workflow now re-resolves (and therefore re-records) immediately before
 // EVERY plan's dispatch, at the per-plan worktree gate
@@ -97,9 +97,9 @@ function sentinelPath(cwd) {
 
 /**
  * Resolve the project root a sentinel should be read from/written to, using
- * the SAME derivation gsd-tools.cjs's dispatcher applies to every `--cwd`
+ * the SAME derivation msd-tools.cjs's dispatcher applies to every `--cwd`
  * before invoking a route handler: `findProjectRoot(resolveMainWorktreeCwd(cwd))`
- * (gsd-core/bin/gsd-tools.cjs main(), :3506/:3603 — `record-dispatch-isolation`
+ * (msd-core/bin/msd-tools.cjs main(), :3506/:3603 — `record-dispatch-isolation`
  * and `dispatch-isolation` are not in SKIP_ROOT_RESOLUTION, so every write
  * goes through both steps).
  *
@@ -109,17 +109,17 @@ function sentinelPath(cwd) {
  * (the common shape — `.planning/` lives in the main worktree only), the
  * writer resolves up to the MAIN worktree and writes there, while the reader
  * checked `.planning/config.json` at the raw (unresolved) linked-worktree
- * path, found nothing, and silently treated the dispatch as "not a GSD
+ * path, found nothing, and silently treated the dispatch as "not a MSD
  * project" (inert allow) — the guard was reading a sentinel that was never
  * written where it looked. Deriving both sides through this one function
  * closes that divergence.
  *
  * `findProjectRoot`/`resolveWorktreeRoot` are read from the sibling
- * `gsd-core/bin/lib/*.cjs` modules staged alongside these hooks at install
+ * `msd-core/bin/lib/*.cjs` modules staged alongside these hooks at install
  * time (same pattern the guard hooks already use for
  * capability-registry.cjs/runtime-name-policy.cjs) — two directories up from
  * `hooks/lib/` (`hooks/lib/isolation-sentinel.js` -> `hooks/` -> repo/install
- * root -> `gsd-core/bin/lib/`), mirroring the one-directory-up requires the
+ * root -> `msd-core/bin/lib/`), mirroring the one-directory-up requires the
  * top-level `hooks/*.js` guard scripts already use successfully.
  *
  * Never throws; any resolution failure (module missing, git unavailable,
@@ -138,11 +138,11 @@ function resolveSentinelRoot(cwd) {
     // to the existing catch's degrade-to-raw-`cwd` — unchanged behavior, just
     // now attempted-healed-first rather than silently degrading on the first
     // cold-tree encounter.
-    const { ensureRuntimeBuild } = require('../../gsd-core/bin/ensure-runtime-build.cjs');
+    const { ensureRuntimeBuild } = require('../../msd-core/bin/ensure-runtime-build.cjs');
     ensureRuntimeBuild();
-    const { resolveWorktreeRoot } = require('../../gsd-core/bin/lib/worktree-safety.cjs');
+    const { resolveWorktreeRoot } = require('../../msd-core/bin/lib/worktree-safety.cjs');
     const { root } = resolveWorktreeRoot(cwd);
-    const { findProjectRoot } = require('../../gsd-core/bin/lib/project-root.cjs');
+    const { findProjectRoot } = require('../../msd-core/bin/lib/project-root.cjs');
     return findProjectRoot(root);
   } catch {
     return cwd;
@@ -228,8 +228,8 @@ function readSentinel(cwd, { clock = Date } = {}) {
  * Agent()/Task() dispatch is FOR. Variadic — accepts any number of text
  * sources (short description, full prompt body, etc) and delegates to
  * `hooks/lib/dispatch-identity.js::parseDispatchIdentity`, the one canonical
- * owner of both the `[gsd:dispatch phase="…" plan="…"]` marker format and its
- * prose fallback (see `.gsd/phase/fix-4594-dispatch-identity-seam/40-design.md`).
+ * owner of both the `[msd:dispatch phase="…" plan="…"]` marker format and its
+ * prose fallback (see `.msd/phase/fix-4594-dispatch-identity-seam/40-design.md`).
  *
  * MARKER-FIRST CONTRACT: producers embed a structured marker carrying the
  * exact shell values the sentinel itself records (`$PHASE_NUMBER`,

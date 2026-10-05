@@ -3,7 +3,7 @@
 /**
  * readfilesync-trace-parity.test.cjs
  *
- * Row 14 of .gsd/phase/chore-3415-prohibition-with-teeth/50-test-matrix.md:
+ * Row 14 of .msd/phase/chore-3415-prohibition-with-teeth/50-test-matrix.md:
  * `no-crlf-fragile-split.cjs` and `no-unbounded-quantifier.cjs` both import
  * their readFileSync-derivation data-flow tracing from the shared
  * `eslint-rules/lib/readfilesync-trace.cjs` module (extracted from

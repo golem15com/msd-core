@@ -5,7 +5,7 @@
  * hand-written .cjs; only types are added.
  *
  * Privacy default: args are OMITTED from every emitted event (both stderr
- * and file audit). Opt-in: set GSD_AUDIT_ARGS=1 to include args verbatim.
+ * and file audit). Opt-in: set MSD_AUDIT_ARGS=1 to include args verbatim.
  *
  * This module is deliberately simple and has no side effects — redaction
  * decisions are stateless reads of process.env at call time so that tests
@@ -19,18 +19,18 @@ export type DispatchEvent = Record<string, unknown>;
 
 /**
  * Returns true when the caller has opted in to including args in events.
- * Only GSD_AUDIT_ARGS === '1' enables inclusion; any other value (including
+ * Only MSD_AUDIT_ARGS === '1' enables inclusion; any other value (including
  * empty string, 'true', 'yes') keeps the default of omitting args.
  */
 export function shouldIncludeArgs(): boolean {
-  return process.env.GSD_AUDIT_ARGS === '1';
+  return process.env.MSD_AUDIT_ARGS === '1';
 }
 
 /**
  * Return a redacted copy of a DispatchEvent.
  *
  * If args should be omitted (default), strips the `args` field entirely.
- * If args should be included (GSD_AUDIT_ARGS=1), passes the event through
+ * If args should be included (MSD_AUDIT_ARGS=1), passes the event through
  * unchanged (args were already set by makeDispatchEvent with includeArgs:true,
  * or absent — in which case they stay absent).
  *

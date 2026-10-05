@@ -16,7 +16,7 @@
  * so it is not checked here as a source-shape assertion. It is proven the way this repo
  * requires (`local/no-source-grep`, "behavioral tests are required") by
  * `tests/agent-skills.test.cjs`'s "#4407 compact payload selection" describe block, which
- * actually spawns `gsd_run agent-skills` against a real compact/canonical pair and asserts
+ * actually spawns `msd_run agent-skills` against a real compact/canonical pair and asserts
  * on the served payload — a test that can only pass if the seam genuinely reads and returns
  * the compact file, which is a stronger guarantee than a string search over source text.
  */
@@ -39,7 +39,7 @@ describe('agent-skills compact variant guard — real repo state (ADR-4139, Phas
     assert.deepStrictEqual(violations, [], `registration violations: ${JSON.stringify(violations, null, 2)}`);
   });
 
-  test('check 3 (protected content preserved): a canonical agent file\'s gsd:protected blocks, if any, survive in its compact sibling', () => {
+  test('check 3 (protected content preserved): a canonical agent file\'s msd:protected blocks, if any, survive in its compact sibling', () => {
     const pairs = discoverRegisteredVariants([AGENTS_ROOT]);
     const violations = checkProtectedContentPreserved(pairs);
     assert.deepStrictEqual(violations, [], `protected-content violations: ${JSON.stringify(violations, null, 2)}`);

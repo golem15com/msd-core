@@ -1,6 +1,6 @@
 # How to handle quick and fast tasks
 
-Not every piece of work fits inside a phase. GSD provides two lightweight commands for work that does not need the full discuss → plan → execute → verify loop.
+Not every piece of work fits inside a phase. MSD provides two lightweight commands for work that does not need the full discuss → plan → execute → verify loop.
 
 For context on when the full phase pipeline is worth its overhead, see [Context engineering](../explanation/context-engineering.md).
 
@@ -10,30 +10,30 @@ For context on when the full phase pipeline is worth its overhead, see [Context 
 
 | Situation | Command |
 |-----------|---------|
-| Fixing a bug, adding a small feature, or any task you cannot summarise as a single trivial edit | `/gsd-quick` |
-| Fixing a typo, updating a config value, adding a `.gitignore` entry, or any change that touches ≤ 3 files and takes under a minute | `/gsd-fast` |
-| The task has unknowns, needs research, or will touch more than a handful of files | `/gsd-quick` with `--research` |
+| Fixing a bug, adding a small feature, or any task you cannot summarise as a single trivial edit | `/msd-quick` |
+| Fixing a typo, updating a config value, adding a `.gitignore` entry, or any change that touches ≤ 3 files and takes under a minute | `/msd-fast` |
+| The task has unknowns, needs research, or will touch more than a handful of files | `/msd-quick` with `--research` |
 
-**The rule of thumb:** if you hesitate for even a moment about whether the task is trivial, use `/gsd-quick`. `/gsd-fast` redirects you to `/gsd-quick` automatically if the scope looks non-trivial.
+**The rule of thumb:** if you hesitate for even a moment about whether the task is trivial, use `/msd-quick`. `/msd-fast` redirects you to `/msd-quick` automatically if the scope looks non-trivial.
 
 ---
 
-## `/gsd-quick` — ad-hoc tasks with GSD guarantees
+## `/msd-quick` — ad-hoc tasks with MSD guarantees
 
-`/gsd-quick` runs a planner and executor with the same atomic-commit and STATE.md tracking guarantees as a full phase, but without the phase overhead (no ROADMAP entry, no discuss-phase, no wave coordination across multiple plans).
+`/msd-quick` runs a planner and executor with the same atomic-commit and STATE.md tracking guarantees as a full phase, but without the phase overhead (no ROADMAP entry, no discuss-phase, no wave coordination across multiple plans).
 
 ### Basic use
 
 ```bash
-/gsd-quick
+/msd-quick
 ```
 
-GSD prompts you for a task description, then plans and executes it. Artifacts land in `.planning/quick/`.
+MSD prompts you for a task description, then plans and executes it. Artifacts land in `.planning/quick/`.
 
 You can also pass the description directly:
 
 ```bash
-/gsd-quick "Fix the login button not responding on mobile Safari"
+/msd-quick "Fix the login button not responding on mobile Safari"
 ```
 
 ### Flags
@@ -50,9 +50,9 @@ Add flags to bring in more of the quality pipeline when the task warrants it.
 Flags compose freely:
 
 ```bash
-/gsd-quick --research --validate   # research + plan-checking + verification, no discuss
-/gsd-quick --discuss               # just surface grey areas before planning
-/gsd-quick --full                  # the complete quality pipeline
+/msd-quick --research --validate   # research + plan-checking + verification, no discuss
+/msd-quick --discuss               # just surface grey areas before planning
+/msd-quick --full                  # the complete quality pipeline
 ```
 
 ### When to add flags
@@ -65,38 +65,38 @@ Flags compose freely:
 ### Listing and resuming quick tasks
 
 ```bash
-/gsd-quick list                    # show all quick tasks with status
-/gsd-quick status my-task-slug     # show status of a specific task
-/gsd-quick resume my-task-slug     # resume an interrupted task
+/msd-quick list                    # show all quick tasks with status
+/msd-quick status my-task-slug     # show status of a specific task
+/msd-quick resume my-task-slug     # resume an interrupted task
 ```
 
 ---
 
-## `/gsd-fast` — inline trivial edits
+## `/msd-fast` — inline trivial edits
 
-`/gsd-fast` does the work directly in the current context. There are no subagents, no `PLAN.md`, and no research. It is suitable only for changes you could make yourself in under a minute.
+`/msd-fast` does the work directly in the current context. There are no subagents, no `PLAN.md`, and no research. It is suitable only for changes you could make yourself in under a minute.
 
 ```bash
-/gsd-fast "fix typo in README"
-/gsd-fast "add .env to .gitignore"
+/msd-fast "fix typo in README"
+/msd-fast "add .env to .gitignore"
 ```
 
-If you omit the description, GSD prompts you for it.
+If you omit the description, MSD prompts you for it.
 
-`/gsd-fast` checks whether the task is actually trivial before proceeding. If it judges the scope too large it stops and redirects you:
+`/msd-fast` checks whether the task is actually trivial before proceeding. If it judges the scope too large it stops and redirects you:
 
 ```text
-This looks like it needs planning. Use /gsd-quick instead:
-  /gsd-quick "your task description"
+This looks like it needs planning. Use /msd-quick instead:
+  /msd-quick "your task description"
 ```
 
-After making the change, `/gsd-fast` commits atomically and, if a `Quick Tasks Completed` table exists in `.planning/STATE.md`, appends a row to it.
+After making the change, `/msd-fast` commits atomically and, if a `Quick Tasks Completed` table exists in `.planning/STATE.md`, appends a row to it.
 
 ---
 
-## What `/gsd-quick` does that `/gsd-fast` does not
+## What `/msd-quick` does that `/msd-fast` does not
 
-| Capability | `/gsd-fast` | `/gsd-quick` |
+| Capability | `/msd-fast` | `/msd-quick` |
 |------------|------------|--------------|
 | Subagent planner | No | Yes |
 | Subagent executor | No | Yes |
@@ -109,19 +109,19 @@ After making the change, `/gsd-fast` commits atomically and, if a `Quick Tasks C
 | STATE.md tracking | Row appended if table exists | Always updated |
 | `.planning/quick/` artifacts | No | Yes |
 
-The key distinction is subagent isolation. `/gsd-quick` spawns a fresh planner and executor in separate context windows, which means the work is planned properly, commits are atomic per task, and the orchestrator can verify results. `/gsd-fast` uses only the current context window and is intentionally limited to changes trivial enough not to need any of that.
+The key distinction is subagent isolation. `/msd-quick` spawns a fresh planner and executor in separate context windows, which means the work is planned properly, commits are atomic per task, and the orchestrator can verify results. `/msd-fast` uses only the current context window and is intentionally limited to changes trivial enough not to need any of that.
 
 ---
 
 ## Archiving quick tasks
 
-`.planning/quick/` accumulates one directory per `/gsd-quick` task forever unless you archive it. Archival is **opt-in** (#2142) — it deliberately does not mirror phase-directory archival, which is default-ON. Do nothing and `.planning/quick/` stays exactly as it is.
+`.planning/quick/` accumulates one directory per `/msd-quick` task forever unless you archive it. Archival is **opt-in** (#2142) — it deliberately does not mirror phase-directory archival, which is default-ON. Do nothing and `.planning/quick/` stays exactly as it is.
 
 There are two paths in, depending on when you archive:
 
 ### Forward path — archive at milestone close-out
 
-When you run `/gsd-complete-milestone` and `.planning/quick/` has at least one directory, you are asked:
+When you run `/msd-complete-milestone` and `.planning/quick/` has at least one directory, you are asked:
 
 ```text
 Archive completed quick tasks into this milestone too?
@@ -129,11 +129,11 @@ Archive completed quick tasks into this milestone too?
   Skip
 ```
 
-Choosing "Yes" folds `--archive-quick` into the same `gsd-tools milestone complete` call that archives `ROADMAP.md`/`REQUIREMENTS.md` and phase directories — one command, one `STATE.md` write. "Skip" (or an empty `.planning/quick/`) leaves everything untouched.
+Choosing "Yes" folds `--archive-quick` into the same `msd-tools milestone complete` call that archives `ROADMAP.md`/`REQUIREMENTS.md` and phase directories — one command, one `STATE.md` write. "Skip" (or an empty `.planning/quick/`) leaves everything untouched.
 
 ### Retroactive path — archive an already-completed milestone
 
-`/gsd-complete-milestone` only runs once per milestone, so if quick tasks piled up after you already closed one out, use `/gsd-cleanup` instead. When it finds `.planning/quick/` non-empty, it offers to sweep it into the most recent completed milestone that doesn't yet have a `-quick` archive:
+`/msd-complete-milestone` only runs once per milestone, so if quick tasks piled up after you already closed one out, use `/msd-cleanup` instead. When it finds `.planning/quick/` non-empty, it offers to sweep it into the most recent completed milestone that doesn't yet have a `-quick` archive:
 
 ```text
 Archive ALL {N} quick-task directories into v{X.Y} — {Milestone Name}?
@@ -143,7 +143,7 @@ there is no way to split them per-milestone.
   Skip
 ```
 
-Under the hood this calls the narrower `gsd-tools milestone archive-quick <version>` command — the same move/index/reset logic as `--archive-quick`, but without touching `ROADMAP.md`, `REQUIREMENTS.md`, `MILESTONES.md`, or milestone-completion guards, so it is safe to run against a milestone that's already closed.
+Under the hood this calls the narrower `msd-tools milestone archive-quick <version>` command — the same move/index/reset logic as `--archive-quick`, but without touching `ROADMAP.md`, `REQUIREMENTS.md`, `MILESTONES.md`, or milestone-completion guards, so it is safe to run against a milestone that's already closed.
 
 ### What both paths do
 
@@ -160,15 +160,15 @@ Four cases look similar from the outside but mean different things:
 | What you see | Meaning |
 |---|---|
 | No archive prompt at all | `.planning/quick/` is absent or empty — nothing to archive, nothing reported |
-| Archive prompt appears, directories move, but `STATE.md` doesn't change | Your `STATE.md` has no `### Quick Tasks Completed` section yet — normal, since `/gsd-quick` creates that section lazily on first completion, not the project template. This is a silent no-op, not a failure |
-| Directories move, but you see a `warnings` entry naming `quick_tasks_table` | Your `### Quick Tasks Completed` table has a column set that matches neither registered variant. The reset is **refused** — every row is preserved untouched rather than risk destroying data under a schema GSD doesn't recognize |
+| Archive prompt appears, directories move, but `STATE.md` doesn't change | Your `STATE.md` has no `### Quick Tasks Completed` section yet — normal, since `/msd-quick` creates that section lazily on first completion, not the project template. This is a silent no-op, not a failure |
+| Directories move, but you see a `warnings` entry naming `quick_tasks_table` | Your `### Quick Tasks Completed` table has a column set that matches neither registered variant. The reset is **refused** — every row is preserved untouched rather than risk destroying data under a schema MSD doesn't recognize |
 | Fewer directories moved than existed in `.planning/quick/` | A rename failed partway through. The result's `archived` count reflects exactly what succeeded — never a false full count — and the directories that didn't move are still in `.planning/quick/` for a retry |
 
 ---
 
 ## Related
 
-- [Batch quick tasks](batch-quick-tasks.md) — run several `/gsd-quick`-shaped tasks together with `/gsd-quick-batch`
+- [Batch quick tasks](batch-quick-tasks.md) — run several `/msd-quick`-shaped tasks together with `/msd-quick-batch`
 - [The phase loop](../explanation/the-phase-loop.md)
 - [Context engineering](../explanation/context-engineering.md)
 - [Commands](../COMMANDS.md)

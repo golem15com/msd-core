@@ -10,7 +10,7 @@
  * consumer (workflows, docs, manifests, npm scripts, tests). #3316: root
  * `package-lock.json` was deleted while `package.json` still declares deps
  * and workflows still use `cache: 'npm'` + `npm ci` (which require a
- * lockfile). e3b52c70: docs referenced a removed `/gsd-new-workspace`
+ * lockfile). e3b52c70: docs referenced a removed `/msd-new-workspace`
  * workflow after it was deleted. #3560: a deleted workflow was pinned by an
  * existence assertion in `tests/phase.test.cjs` — the lint passed clean and
  * the breakage surfaced only as four red tests on the remote runner,
@@ -21,7 +21,7 @@
  * For every file deleted (`git diff --name-status <base>...HEAD`, status
  * `D`), grep the post-diff tree for the deleted file's basename:
  *
- * - `.github/workflows/`, `gsd-core/`, `docs/` (excluding `docs/adr/**` and
+ * - `.github/workflows/`, `msd-core/`, `docs/` (excluding `docs/adr/**` and
  *   `docs/research/**` — see "Historical-record exemption" below),
  *   `package.json` — ANY surviving reference fails (the original rule).
  * - `tests/` — scanned with a discriminator (#3565): a reference that PINS
@@ -51,7 +51,7 @@
  * ## Basename-collision refinement (#3907)
  *
  * #3907 deleted `bin/lib/ui-safety-gate.cjs` while the SEPARATE, still-live
- * `gsd-core/bin/lib/ui-safety-gate.cjs` survives — every reference to the
+ * `msd-core/bin/lib/ui-safety-gate.cjs` survives — every reference to the
  * survivor (including it referencing itself) was misattributed to the
  * deletion, 14 false violations on a correct tree. This epic is about
  * de-duplicating modules, so "delete one of two files sharing a basename"
@@ -62,7 +62,7 @@
  * post-diff tree — `git ls-files` (tracked files) UNIONED with the
  * already filesystem-walked corpus/testsCorpus file lists, because
  * `git ls-files` alone misses gitignored BUILD ARTIFACTS such as
- * `gsd-core/bin/lib/*.cjs` (compiled from `.cts`, never committed) —
+ * `msd-core/bin/lib/*.cjs` (compiled from `.cts`, never committed) —
  * matching switches from the bare basename to the deleted file's full
  * repo-relative path. Because the deletion is already committed on this
  * branch, none of these sources can list the deleted file itself, so any
@@ -91,7 +91,7 @@
  * The exemption is narrow and applies only to these two directories: every
  * other document under `docs/` (guides, `TESTING-SUITES.md`, generated
  * indexes, etc.) still enforces "ANY surviving reference fails" exactly as
- * before. `.github/workflows/`, `gsd-core/`, and `package.json` are
+ * before. `.github/workflows/`, `msd-core/`, and `package.json` are
  * likewise unaffected — none of those are historical-record surfaces.
  */
 
@@ -99,11 +99,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const cp = require('node:child_process');
 const { ExitError, runMain } = require('./lib/cli-exit.cjs');
-const { escapeRegex } = require('../gsd-core/bin/lib/pattern.cjs');
+const { escapeRegex } = require('../msd-core/bin/lib/pattern.cjs');
 const { sanitizeEcho } = require('./command-contract-helpers.cjs');
 
 const ROOT = path.join(__dirname, '..');
-const SCAN_ROOTS = ['.github/workflows', 'gsd-core', 'docs'];
+const SCAN_ROOTS = ['.github/workflows', 'msd-core', 'docs'];
 const EXTRA_FILES = ['package.json'];
 const TESTS_ROOT = 'tests';
 
@@ -133,7 +133,7 @@ function referencesBasename(content, basename) {
  * Same delimited-match idea as `referencesBasename`, but the left boundary
  * additionally excludes `/` — a `/` immediately to the left would mean the
  * matched text is really a SUFFIX of a longer path (e.g. content contains
- * `gsd-core/bin/lib/x.cjs` and `relPath` is `bin/lib/x.cjs`: without this,
+ * `msd-core/bin/lib/x.cjs` and `relPath` is `bin/lib/x.cjs`: without this,
  * the survivor's own path would be mistaken for a reference to the
  * deleted file it merely shares a basename with).
  * @param {string} content
@@ -425,7 +425,7 @@ function scan(root, baseRef) {
   // shares the basename, matching switches from basename to full path (see
   // the header's "Basename-collision refinement" section) for BOTH arms.
   // `git ls-files` alone misses gitignored BUILD ARTIFACTS (e.g.
-  // gsd-core/bin/lib/*.cjs, compiled from .cts and never committed) —
+  // msd-core/bin/lib/*.cjs, compiled from .cts and never committed) —
   // exactly the #3907 collision partner — so it is unioned with the
   // already filesystem-walked corpus/testsCorpus file lists, which do see
   // them.
@@ -440,7 +440,7 @@ function scan(root, baseRef) {
 }
 
 function main() {
-  const baseRef = `origin/${process.env.GSD_REMOVED_BUT_NEEDED_BASE || process.env.GITHUB_BASE_REF || 'next'}`;
+  const baseRef = `origin/${process.env.MSD_REMOVED_BUT_NEEDED_BASE || process.env.GITHUB_BASE_REF || 'next'}`;
   let violations;
   try {
     violations = scan(ROOT, baseRef);

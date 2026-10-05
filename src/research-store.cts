@@ -120,7 +120,7 @@ function tierForSource(source: string): 'user' | 'project' {
 
 function resolveStorePath(cwd: string, source: string, { homeDir = os.homedir() }: { homeDir?: string } = {}): string {
   if (tierForSource(source) === 'user') {
-    return path.join(homeDir, '.gsd', 'research-cache');
+    return path.join(homeDir, '.msd', 'research-cache');
   }
   return path.join(cwd, '.planning', 'research', '.cache');
 }
@@ -186,7 +186,7 @@ function getResearch(cwd: string, key: string, { clock = Date, homeDir = os.home
 
   try {
     // Search both physical tiers: user (curated) and project (web/etc.)
-    const userDir = path.join(homeDir, '.gsd', 'research-cache');
+    const userDir = path.join(homeDir, '.msd', 'research-cache');
     const projectDir = path.join(cwd, '.planning', 'research', '.cache');
     const tierDirs = [userDir, projectDir];
 

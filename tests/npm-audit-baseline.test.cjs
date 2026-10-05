@@ -49,7 +49,7 @@ function git(args, cwd) {
  * { dir, commitSha }.
  */
 function makeCommittedFixtureRepo(t, { subdir = '', pkgContent = '{"name":"fixture"}', lockContent = '{"lockfileVersion":3}' } = {}) {
-  const dir = createTempDir('gsd-audit-baseline-fixture-');
+  const dir = createTempDir('msd-audit-baseline-fixture-');
   t.after(() => cleanup(dir));
   git(['init', '-q'], dir);
   git(['config', 'user.email', 'test@example.com'], dir);
@@ -163,7 +163,7 @@ describe('resolveBaselineRef', () => {
   });
 
   test('neither set, push event, HEAD~1 resolves -> returns that parent sha', (t) => {
-    const dir = createTempDir('gsd-audit-baseline-fixture-');
+    const dir = createTempDir('msd-audit-baseline-fixture-');
     t.after(() => cleanup(dir));
     git(['init', '-q'], dir);
     git(['config', 'user.email', 'test@example.com'], dir);
@@ -188,7 +188,7 @@ describe('resolveBaselineRef', () => {
   });
 
   test('push event but only one commit (HEAD~1 does not exist) falls through without choking', (t) => {
-    const dir = createTempDir('gsd-audit-baseline-fixture-');
+    const dir = createTempDir('msd-audit-baseline-fixture-');
     t.after(() => cleanup(dir));
     git(['init', '-q'], dir);
     git(['config', 'user.email', 'test@example.com'], dir);
@@ -204,7 +204,7 @@ describe('resolveBaselineRef', () => {
   });
 
   test('no origin/next, but a plain local branch named next exists -> returns "next"', (t) => {
-    const dir = createTempDir('gsd-audit-baseline-fixture-');
+    const dir = createTempDir('msd-audit-baseline-fixture-');
     t.after(() => cleanup(dir));
     git(['init', '-q'], dir);
     git(['config', 'user.email', 'test@example.com'], dir);
@@ -213,7 +213,7 @@ describe('resolveBaselineRef', () => {
     git(['add', '-A'], dir);
     git(['commit', '-q', '-m', 'first commit'], dir);
     // rename the default branch to "next" so it's a plain LOCAL branch, not
-    // a remote-tracking origin/next ref -- mirrors gsd-test's sandbox shape.
+    // a remote-tracking origin/next ref -- mirrors msd-test's sandbox shape.
     git(['branch', '-M', 'next'], dir);
 
     process.env.GITHUB_EVENT_NAME = 'push';
@@ -221,7 +221,7 @@ describe('resolveBaselineRef', () => {
   });
 
   test('nothing resolves at all (no env vars, not a git repo) -> returns ""', (t) => {
-    const dir = createTempDir('gsd-audit-baseline-nongit-');
+    const dir = createTempDir('msd-audit-baseline-nongit-');
     t.after(() => cleanup(dir));
     assert.strictEqual(resolveBaselineRef(dir), '');
   });
@@ -263,7 +263,7 @@ describe('extractBaselineTree', () => {
   });
 
   test('ref exists but package-lock.json was never committed at that ref -> null', (t) => {
-    const dir = createTempDir('gsd-audit-baseline-nolock-');
+    const dir = createTempDir('msd-audit-baseline-nolock-');
     t.after(() => cleanup(dir));
     git(['init', '-q'], dir);
     git(['config', 'user.email', 'test@example.com'], dir);
@@ -281,7 +281,7 @@ describe('extractBaselineTree', () => {
 
 describe('runPackageLockAudit', () => {
   test('missing package.json -> null', () => {
-    const dir = createTempDir('gsd-audit-baseline-empty-');
+    const dir = createTempDir('msd-audit-baseline-empty-');
     try {
       assert.strictEqual(runPackageLockAudit(dir), null);
     } finally {
@@ -290,7 +290,7 @@ describe('runPackageLockAudit', () => {
   });
 
   test('package.json present but no package-lock.json -> null', () => {
-    const dir = createTempDir('gsd-audit-baseline-nolock2-');
+    const dir = createTempDir('msd-audit-baseline-nolock2-');
     try {
       fs.writeFileSync(path.join(dir, 'package.json'), '{"name":"nolock2"}');
       assert.strictEqual(runPackageLockAudit(dir), null);
@@ -304,7 +304,7 @@ describe('runPackageLockAudit', () => {
 
 describe('runInstalledTreeAudit', () => {
   test('missing package.json -> null', () => {
-    const dir = createTempDir('gsd-audit-installed-empty-');
+    const dir = createTempDir('msd-audit-installed-empty-');
     try {
       assert.strictEqual(runInstalledTreeAudit(dir), null);
     } finally {
@@ -313,7 +313,7 @@ describe('runInstalledTreeAudit', () => {
   });
 
   test('package.json present but no node_modules -> null', () => {
-    const dir = createTempDir('gsd-audit-installed-nomodules-');
+    const dir = createTempDir('msd-audit-installed-nomodules-');
     try {
       fs.writeFileSync(path.join(dir, 'package.json'), '{"name":"nomodules"}');
       assert.strictEqual(runInstalledTreeAudit(dir), null);
@@ -383,7 +383,7 @@ describe('buildTimeoutKillError', () => {
 
 describe('runPackageLockAudit — timeout-kill retry classification (#4250, #4260)', () => {
   function makeFixtureDir(t) {
-    const dir = createTempDir('gsd-audit-baseline-timeout-');
+    const dir = createTempDir('msd-audit-baseline-timeout-');
     t.after(() => cleanup(dir));
     fs.writeFileSync(path.join(dir, 'package.json'), '{"name":"fixture"}');
     fs.writeFileSync(path.join(dir, 'package-lock.json'), '{"lockfileVersion":3}');
@@ -480,7 +480,7 @@ describe('runPackageLockAudit — timeout-kill retry classification (#4250, #426
 
 describe('runNpmAuditWithRetry — backoff timing (#4260)', () => {
   test('a timeout-then-recover attempt sequence sleeps once with the base backoff value', (t) => {
-    const dir = createTempDir('gsd-audit-baseline-backoff-');
+    const dir = createTempDir('msd-audit-baseline-backoff-');
     t.after(() => cleanup(dir));
     const completeJson = JSON.stringify({ metadata: { vulnerabilities: {} }, vulnerabilities: {} });
     let calls = 0;

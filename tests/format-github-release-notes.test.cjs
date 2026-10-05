@@ -64,7 +64,7 @@ describe('classifyTitle', () => {
 
   test('returns Enhancement for [codex] Rebrand', () => {
     assert.equal(
-      classifyTitle('* [codex] Rebrand public docs as GSD Core by @jeremymcs in https://github.com/open-gsd/gsd-core/pull/524'),
+      classifyTitle('* [codex] Rebrand public docs as MSD Core by @jeremymcs in https://github.com/open-gsd/gsd-core/pull/524'),
       'Enhancement'
     );
   });
@@ -98,12 +98,12 @@ describe('formatReleaseNotes', () => {
       generatedBody: SAMPLE_BODY,
       version: '1.3.0-rc.1',
       prerelease: true,
-      packageName: '@opengsd/gsd-core',
+      packageName: '@golem15/msd-core',
     });
 
     assert.ok(out.startsWith('## Install'), 'should start with ## Install');
     assert.ok(out.includes('This pre-release is published to npm under the `next` dist-tag.'), 'should mention next dist-tag');
-    assert.ok(out.includes('npm i @opengsd/gsd-core@1.3.0-rc.1'), 'should contain versioned install');
+    assert.ok(out.includes('npm i @golem15/msd-core@1.3.0-rc.1'), 'should contain versioned install');
     assert.ok(out.includes('@next'), 'should contain @next tag');
   });
 
@@ -112,7 +112,7 @@ describe('formatReleaseNotes', () => {
       generatedBody: SAMPLE_BODY,
       version: '1.3.0-rc.1',
       prerelease: true,
-      packageName: '@opengsd/gsd-core',
+      packageName: '@golem15/msd-core',
     });
 
     const installIdx = out.indexOf('## Install');
@@ -136,7 +136,7 @@ describe('formatReleaseNotes', () => {
       generatedBody: SAMPLE_BODY,
       version: '1.3.0-rc.1',
       prerelease: true,
-      packageName: '@opengsd/gsd-core',
+      packageName: '@golem15/msd-core',
     });
 
     assert.ok(out.includes('## New Contributors'), 'should contain ## New Contributors');
@@ -151,7 +151,7 @@ describe('formatReleaseNotes', () => {
       generatedBody: SAMPLE_BODY,
       version: '1.3.0-rc.1',
       prerelease: true,
-      packageName: '@opengsd/gsd-core',
+      packageName: '@golem15/msd-core',
     });
 
     assert.ok(
@@ -166,7 +166,7 @@ describe('formatReleaseNotes', () => {
       generatedBody: SAMPLE_BODY,
       version: '1.3.0',
       prerelease: false,
-      packageName: '@opengsd/gsd-core',
+      packageName: '@golem15/msd-core',
     });
 
     assert.ok(out.includes('@latest'), 'should contain @latest');
@@ -174,7 +174,7 @@ describe('formatReleaseNotes', () => {
       !out.includes('This pre-release is published'),
       'should not contain pre-release sentence'
     );
-    assert.ok(out.includes('npm i @opengsd/gsd-core@1.3.0'), 'should contain versioned install');
+    assert.ok(out.includes('npm i @golem15/msd-core@1.3.0'), 'should contain versioned install');
   });
 
   test('empty-section omission: only fix bullets → no Feature or Enhancement headers', () => {
@@ -188,7 +188,7 @@ describe('formatReleaseNotes', () => {
       generatedBody: fixOnlyBody,
       version: '1.0.1',
       prerelease: false,
-      packageName: '@opengsd/gsd-core',
+      packageName: '@golem15/msd-core',
     });
 
     assert.ok(out.includes('### Fix'), 'should contain ### Fix');
@@ -208,7 +208,7 @@ describe('formatReleaseNotes', () => {
       generatedBody: twoFeatBody,
       version: '1.1.0',
       prerelease: false,
-      packageName: '@opengsd/gsd-core',
+      packageName: '@golem15/msd-core',
     });
 
     const firstIdx = out.indexOf('feat(#1): first feature');
@@ -231,7 +231,7 @@ describe('formatReleaseNotes', () => {
       generatedBody: body,
       version: '1.3.0-rc.1',
       prerelease: true,
-      packageName: '@opengsd/gsd-core',
+      packageName: '@golem15/msd-core',
     });
     // The feature bullet must appear under ### Feature.
     assert.ok(out.includes('feat(#39): real feature'), 'feature bullet must be present');

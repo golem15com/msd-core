@@ -14,7 +14,7 @@
 
 /**
  * Alias families the drift check validates. `router` is the module basename,
- * shared by the `src/<router>.cts` source and the `gsd-core/bin/lib/<router>.cjs`
+ * shared by the `src/<router>.cts` source and the `msd-core/bin/lib/<router>.cjs`
  * artifact it compiles to.
  */
 const FAMILIES = Object.freeze([
@@ -34,7 +34,7 @@ const ALIAS_TABLE = 'command-aliases';
 /**
  * Repo-relative TRACKED sources whose edit should re-run the drift check.
  *
- * Deliberately the `src/*.cts` sources, never the `gsd-core/bin/lib/*.cjs`
+ * Deliberately the `src/*.cts` sources, never the `msd-core/bin/lib/*.cjs`
  * build outputs they compile to: those are gitignored, so
  * `git diff --cached --name-only` can never list them and a pre-commit guard
  * keyed on them can never fire (#2725).

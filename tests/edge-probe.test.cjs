@@ -2,7 +2,7 @@
  * Edge-probe reference core unit tests.
  *
  * Asserts the LOCKED export surface of the spec-completeness edge-probe against
- * the BUILT artifact (`gsd-core/bin/lib/edge-probe.cjs`), which
+ * the BUILT artifact (`msd-core/bin/lib/edge-probe.cjs`), which
  * `npm run build:lib` (run by pretest) emits from `src/edge-probe.cts`.
  *
  * Post ADR-550 Decision 7: the generic resolution model lives in `probe-core`;
@@ -13,7 +13,7 @@
  * values — `covered → {resolved, explicit}`, `backstop → {resolved, backstop}`.
  */
 'use strict';
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
@@ -25,7 +25,7 @@ const { runNode } = require('./helpers/process-seam.cjs');
 const { throwIfFailed } = require('./helpers/git-fixture.cjs');
 const { PROBE_TIMEOUT_MS } = require('./helpers/timeouts.cjs');
 
-const BUILT_SCRIPT = path.join(__dirname, '..', 'gsd-core', 'bin', 'lib', 'edge-probe.cjs');
+const BUILT_SCRIPT = path.join(__dirname, '..', 'msd-core', 'bin', 'lib', 'edge-probe.cjs');
 const ep = require(BUILT_SCRIPT);
 
 describe('edge-probe: classifyShape', () => {
@@ -582,7 +582,7 @@ describe('edge-probe: SHAPE_CUES/VALID_SHAPES/Shape vocabulary stay single-sourc
 });
 
 describe('edge-probe: golden fixtures', () => {
-  const root = path.join(__dirname, '..', 'gsd-core', 'references', 'edge-probe-fixtures');
+  const root = path.join(__dirname, '..', 'msd-core', 'references', 'edge-probe-fixtures');
   const fixtures = fs.readdirSync(root).filter((d) =>
     fs.statSync(path.join(root, d)).isDirectory());
   assert.ok(fixtures.length >= 6, 'expected at least 6 fixtures');

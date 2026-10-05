@@ -11,9 +11,9 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 
-const { stripFencedCode } = require('../gsd-core/bin/lib/markdown-sectionizer.cjs');
+const { stripFencedCode } = require('../msd-core/bin/lib/markdown-sectionizer.cjs');
 
-const WORKFLOWS_DIR = path.join(__dirname, '..', 'gsd-core', 'workflows');
+const WORKFLOWS_DIR = path.join(__dirname, '..', 'msd-core', 'workflows');
 
 function topLevelWorkflowFiles() {
   return fs.readdirSync(WORKFLOWS_DIR)

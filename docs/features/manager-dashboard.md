@@ -4,7 +4,7 @@ title: Manager Dashboard
 group: v1.28 Features
 ---
 
-**Command:** `/gsd-manager`
+**Command:** `/msd-manager`
 
 **Purpose:** Interactive command center for managing multiple phases from one terminal.
 

@@ -11,10 +11,10 @@ const fs = require('fs');
 const path = require('path');
 const { cleanup } = require('./helpers.cjs');
 const { createFixture, seedWorkstream } = require('./fixtures/index.cjs');
-const { buildWorkstreamInventory, isCompletedInventory, pickRollupWinners } = require('../gsd-core/bin/lib/workstream-inventory-builder.cjs');
-const { inspectWorkstream } = require('../gsd-core/bin/lib/workstream-inventory.cjs');
-const { VERIFIER_STATUSES } = require('../gsd-core/bin/lib/verification.cjs');
-const { phaseKeyFromDir, phaseKeyFromProse, phaseKeyFromToken, normalizePhaseName } = require('../gsd-core/bin/lib/phase-id.cjs');
+const { buildWorkstreamInventory, isCompletedInventory, pickRollupWinners } = require('../msd-core/bin/lib/workstream-inventory-builder.cjs');
+const { inspectWorkstream } = require('../msd-core/bin/lib/workstream-inventory.cjs');
+const { VERIFIER_STATUSES } = require('../msd-core/bin/lib/verification.cjs');
+const { phaseKeyFromDir, phaseKeyFromProse, phaseKeyFromToken, normalizePhaseName } = require('../msd-core/bin/lib/phase-id.cjs');
 const fc = require('fast-check');
 
 const STALE_STATE = 'status: executing\n';
@@ -732,7 +732,7 @@ describe('#2562 — milestone scoping boundaries (one phase-key derivation)', ()
 
   // The scoping reads the WORKSTREAM's ROADMAP/STATE pair, not the project root's.
   // getMilestonePhaseFilter resolves via planningDir(cwd, ws); without the ws
-  // argument it falls back to GSD_WORKSTREAM, which a loop over workstreams
+  // argument it falls back to MSD_WORKSTREAM, which a loop over workstreams
   // cannot set per iteration.
   test('scoping reads the workstream ROADMAP, not the project-root ROADMAP', () => {
     const wsDir = seedWorkstream(tmpDir, { name: 'ws-not-root' });
@@ -755,7 +755,7 @@ describe('#2562 — milestone scoping boundaries (one phase-key derivation)', ()
 
   // ─── The declared-but-empty current milestone ──────────────────────────────
   //
-  // STATE.md's `milestone:` field updates the moment `/gsd-new-milestone` writes
+  // STATE.md's `milestone:` field updates the moment `/msd-new-milestone` writes
   // the heading; the Progress table and phase sections land later. In that
   // window nothing attributes a phase to the current milestone. Scoping used to
   // switch OFF there, and the fallback counted the project's ENTIRE phase

@@ -6,9 +6,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const UI_REVIEW = path.join(__dirname, '..', 'gsd-core', 'workflows', 'ui-review.md');
-const MANAGER = path.join(__dirname, '..', 'gsd-core', 'workflows', 'manager.md');
-const VERIFY_WORK = path.join(__dirname, '..', 'gsd-core', 'workflows', 'verify-work.md');
+const UI_REVIEW = path.join(__dirname, '..', 'msd-core', 'workflows', 'ui-review.md');
+const MANAGER = path.join(__dirname, '..', 'msd-core', 'workflows', 'manager.md');
+const VERIFY_WORK = path.join(__dirname, '..', 'msd-core', 'workflows', 'verify-work.md');
 
 describe('ui-review next guidance', () => {
   test('prioritizes current-phase verification over next-phase planning (#1528)', () => {
@@ -88,13 +88,13 @@ describe('manager verify dispatch', () => {
     );
 
     assert.match(compoundBlock, /recommended action's `command`/);
-    assert.match(compoundBlock, /gsd-execute-phase/);
-    assert.match(compoundBlock, /gsd-verify-work/);
+    assert.match(compoundBlock, /msd-execute-phase/);
+    assert.match(compoundBlock, /msd-verify-work/);
     assert.doesNotMatch(
       compoundBlock,
       // Not a fence PARSE — a negative-text probe asserting a banned prose
       // pattern is absent; there is no fence content being extracted.
-      /Inline verification:\s*```[\s\S]*Skill\(skill="gsd-verify-work", args="\{PHASE_NUM\}"\)/, // allow-adhoc-markdown: negative-text probe, not a fence parse
+      /Inline verification:\s*```[\s\S]*Skill\(skill="msd-verify-work", args="\{PHASE_NUM\}"\)/, // allow-adhoc-markdown: negative-text probe, not a fence parse
     );
   });
 });

@@ -19,7 +19,7 @@
 
 ### What #4139 asks for
 
-A per-project boolean that makes GSD load token-minimized variants of its own shipped prompt
+A per-project boolean that makes MSD load token-minimized variants of its own shipped prompt
 content, across four token streams: (1) workflow instruction files, (2) agent-skill payloads,
 (3) subagent spawn prompts, (4) planning-artifact templates. Approved 2026-09-01 with three
 conditions: rename off the sports metaphor, pilot before proliferation, and an end-to-end accuracy
@@ -32,16 +32,16 @@ directs the orchestrator to Read the golfed variant. `@`-includes are untouched 
 statically)."*
 
 The last clause is where it fails. **The top-level workflow files themselves are the
-`@`-includes.** `commands/gsd/plan-phase.md` reaches its workflow this way:
+`@`-includes.** `commands/msd/plan-phase.md` reaches its workflow this way:
 
 ```
 <execution_context>
-@~/.claude/gsd-core/workflows/plan-phase.md
-@~/.claude/gsd-core/references/ui-brand.md
+@~/.claude/msd-core/workflows/plan-phase.md
+@~/.claude/msd-core/references/ui-brand.md
 </execution_context>
 ```
 
-**58 of 72** shipped `commands/gsd/*.md` carry an `@~/.claude/gsd-core/workflows/<name>.md` line in
+**58 of 72** shipped `commands/msd/*.md` carry an `@~/.claude/msd-core/workflows/<name>.md` line in
 `<execution_context>`, and 58 of 72 `skills/*/SKILL.md` twins carry the same. Of the 14 that do
 not, exactly one — `discuss-phase` — reaches a workflow file another way: its `<execution_context>`
 says *"Workflow files are loaded on-demand in the `<process>` section below — not upfront"*, and its
@@ -51,14 +51,14 @@ The other 13 (`graphify`, `mempalace-capture`, `mempalace-recall`, the six `ns-*
 file at all.
 
 `manager` and `pause-work` are **inside** the 58, not outside it — both carry a plain eager
-`@`-include (`commands/gsd/manager.md:29`, `commands/gsd/pause-work.md:24`). Earlier research on
+`@`-include (`commands/msd/manager.md:29`, `commands/msd/pause-work.md:24`). Earlier research on
 this epic grouped them with `discuss-phase` as runtime-`Read` commands; that grouping is wrong, and
 it matters, because it would have made the deferred-load precedent look three times broader than it
 is. **`discuss-phase` is the only precedent, and it is a single file.**
 
 `@` is expanded by the host as static text substitution at load, before any project config exists
 in context. That is not this ADR's inference; it is stated by ADR-1610 Decision 4 (*"because
-`@~/.claude/gsd-core/references/...` imports are loaded **eagerly**, moving prose into an eagerly
+`@~/.claude/msd-core/references/...` imports are loaded **eagerly**, moving prose into an eagerly
 @-imported reference shrinks the measured file while leaving (or growing) total loaded context —
 that is gaming the proxy"*), by #4139's own rejected-alternative 4, and by the triage addendum's
 claim-verification pass against the host's memory documentation.
@@ -70,10 +70,10 @@ file contains.
 
 | Content | Bytes | Reachable by an in-content gate? |
 |---|--:|---|
-| The 75 distinct top-level `gsd-core/workflows/*.md` files named by an eager `@` | **1,517,683** | **no** |
+| The 75 distinct top-level `msd-core/workflows/*.md` files named by an eager `@` | **1,517,683** | **no** |
 | `workflows/<name>/{modes,steps,templates}/*.md` (runtime `Read`) | 358,482 | yes |
-| `gsd-core/templates/**` (referenced by path) | 273,589 | yes |
-| `agents/*.md` via the `gsd_run query agent-skills` CLI seam | 704,846 | yes (code seam) |
+| `msd-core/templates/**` (referenced by path) | 273,589 | yes |
+| `agents/*.md` via the `msd_run query agent-skills` CLI seam | 704,846 | yes (code seam) |
 
 Measured at `origin/next` (`708d9a0b82`). The 58 command files name 75 distinct workflow files
 between them, because several `@`-include more than one.
@@ -129,7 +129,7 @@ the key keeps today's static, host-guaranteed behavior, so the exposure is confi
 chose the trade. **That argument is false, and it is worth stating why, because it is the argument
 this ADR was expected to make.**
 
-A global install shares one `~/.claude/gsd-core/` tree and one set of skill files across every
+A global install shares one `~/.claude/msd-core/` tree and one set of skill files across every
 project on the machine — #4139's own rejected-alternative 3 says so, and its acceptance criteria
 forbid install-time file selection outright. The shipped `SKILL.md` is therefore a single artifact
 serving all projects, and an `@`-include in it is expanded unconditionally. There is no way to
@@ -177,11 +177,11 @@ workflow-size budget test says so in its own comments: the correct response to a
 
 For every covered top-level workflow:
 
-- **`gsd-core/workflows/<name>.md` becomes the spine.** Same path, same eager `@`-include, same
+- **`msd-core/workflows/<name>.md` becomes the spine.** Same path, same eager `@`-include, same
   host guarantee. It is complete enough to run the workflow correctly on its own.
-- **The elaborations move to `gsd-core/workflows/<name>/detail/*.md`** — one or more parts, read at
+- **The elaborations move to `msd-core/workflows/<name>/detail/*.md`** — one or more parts, read at
   runtime. Decision 6 explains why "one or more" rather than one.
-- **`gsd-core/references/compact-content-gate.md`** is the single shared gate. It states the config
+- **`msd-core/references/compact-content-gate.md`** is the single shared gate. It states the config
   check and the resolution rule once; workflows reference it and never restate it.
 
 Behavior:
@@ -267,7 +267,7 @@ otherwise would be the more comfortable sentence and the false one.
   detects some misses, not the ones that matter, and it adds machinery to every workflow. Rejected:
   strictly weaker than making the miss harmless.
 - *Content delivered by a real subprocess (ADR-3646 Decision 2's shape), with a content digest
-  verified on the next `gsd_run` call.* Genuinely converts a silent miss into a hard halt, and is
+  verified on the next `msd_run` call.* Genuinely converts a silent miss into a hard halt, and is
   the right answer for stream 2 where the payload is already served by a CLI seam. Rejected for
   stream 1 on two grounds: a 60 KB instruction body through a subprocess stdout is subject to
   harness output truncation in a way a `Read` is not, and the design still leaves a window in which
@@ -275,7 +275,7 @@ otherwise would be the more comfortable sentence and the false one.
   needing to halt is better than both.
 - *Keeping the `@`-include and adding a separate additive compact overlay* (the `text_mode` overlay
   shape — the `<progressive_disclosure>` dispatch table at
-  `gsd-core/workflows/discuss-phase.md:20-40`, whose `workflow.text_mode` row at `:30` is the
+  `msd-core/workflows/discuss-phase.md:20-40`, whose `workflow.text_mode` row at `:30` is the
   config-gated case). Preserves every guarantee. Rejected: it
   saves nothing on stream 1 — it can only add to an eager window that is already fully paid — so it
   is Option A wearing Option B's clothes.
@@ -331,16 +331,16 @@ prompt-injection language, and machine-parsed structural headings.
 sentence is "security language" — prose category membership is exactly the kind of judgment that
 degrades silently under time pressure, and a check that depends on it is a check that does not
 exist. So protection is declared at authoring time by a greppable HTML comment in the repo's
-existing `gsd:` comment namespace (the same namespace as the `<!-- gsd:loop-host -->` header
+existing `msd:` comment namespace (the same namespace as the `<!-- msd:loop-host -->` header
 `plan-phase.md` already carries):
 
 ```markdown
-<!-- gsd:protected -->
+<!-- msd:protected -->
 … one protected block …
 
-<!-- gsd:protected:start -->
+<!-- msd:protected:start -->
 … a protected region spanning several blocks …
-<!-- gsd:protected:end -->
+<!-- msd:protected:end -->
 ```
 
 The guard's rule is mechanical and has no discretion in it: **a sentinel present in the canonical
@@ -362,12 +362,12 @@ the workflow, the correct answer is a different split point, not a duplicated pa
 
 ### 6. Where the content lives, and what it collides with
 
-`gsd-core/workflows/<name>/detail/*.md` — a sibling of the existing `modes/`, `steps/` and
+`msd-core/workflows/<name>/detail/*.md` — a sibling of the existing `modes/`, `steps/` and
 `templates/` subdirectories, under the workflow it belongs to.
 
-Chosen over a parallel `gsd-core/workflows/compact/**` tree because a detail part has no meaning
+Chosen over a parallel `msd-core/workflows/compact/**` tree because a detail part has no meaning
 apart from its spine, and a parallel tree is the shape that invites the duplication Decision 5
-exists to prevent. Chosen over a home outside `gsd-core/workflows/` because the guards that sweep
+exists to prevent. Chosen over a home outside `msd-core/workflows/` because the guards that sweep
 that directory *should* see this content.
 
 **`<name>` is never user- or project-supplied.** It is the workflow stem the spine already occupies,
@@ -376,7 +376,7 @@ and each spine names its own detail parts literally rather than composing a path
 Nothing in `$ARGUMENTS`, `.planning/config.json`, or any tracker payload reaches this path. The
 config key selects *whether* the read happens; it never selects *what* is read. A project-local file
 does not shadow a shipped detail part either: the read resolves against the installed
-`~/.claude/gsd-core/` tree the same way the spine's own `@`-include does, so an untrusted repo
+`~/.claude/msd-core/` tree the same way the spine's own `@`-include does, so an untrusted repo
 cannot substitute instruction content by planting a path. This is stated rather than left to
 inference because the seam is new and a future phase reaching for a computed path would be a
 traversal vector where today there is none.
@@ -388,9 +388,9 @@ there (#4403):
 |---|---|---|
 | `scripts/workflow-size.cjs` `listWorkflowStems` (`:53`) | top-level `.md`, non-recursive | Detail files are outside it. Spines stay inside and get **smaller** — the direction the budget wants. |
 | `tests/workflow-size-budget.test.cjs` `listWorkflowFilesRecursive` (`:617`) | recursive (#3324 sub-guard) | Detail files are scanned for bare `@`-include-in-prompt patterns. An `@` line inside a runtime-read file is inert text, so it must not appear there — the guard already enforces this and is correct to. |
-| `tests/helpers/planning-add-guard.cjs` `SCAN_ROOTS` | fully recursive over `gsd-core/workflows` | Detail files are swept by `commit-docs-bypass`. Expected; no exemption sought. |
+| `tests/helpers/planning-add-guard.cjs` `SCAN_ROOTS` | fully recursive over `msd-core/workflows` | Detail files are swept by `commit-docs-bypass`. Expected; no exemption sought. |
 | `tests/emitted-attribution.test.cjs` | diffs installer output across 19 real installer spawns | New installable content enters scope automatically. Byte deltas are deliberate and carry ADR-3942 acknowledgement trailers. |
-| `tests/commit-files-pathspec.test.cjs` | every `.md` under `gsd-core/workflows/` (and five other roots), for `commit`-seam invocations without a `--files` scope (`CONTRIBUTING.md:1164-1170`) | Detail parts are in scope. A `commit` invocation that moves out of a spine into a part must keep its `--files` scope. Earlier research on this epic recorded this guard as "not a content-tree scanner; irrelevant here" — that is wrong, and an unscoped `commit` reaching the runtime is #2269, a CRITICAL-blast-radius defect. |
+| `tests/commit-files-pathspec.test.cjs` | every `.md` under `msd-core/workflows/` (and five other roots), for `commit`-seam invocations without a `--files` scope (`CONTRIBUTING.md:1164-1170`) | Detail parts are in scope. A `commit` invocation that moves out of a spine into a part must keep its `--files` scope. Earlier research on this epic recorded this guard as "not a content-tree scanner; irrelevant here" — that is wrong, and an unscoped `commit` reaching the runtime is #2269, a CRITICAL-blast-radius defect. |
 | `scripts/lint-response-language-coverage.cjs` | top-level, with `<workflow>/<modes\|steps\|templates>/<name>.md` inheriting parent coverage | `detail/` is a fourth subdirectory kind the recognizer does not know. #4403 extends the recognizer; it does not carve an exemption. |
 | `NEW_FILE_CAP` (`tests/helpers/emitted-diff.cjs:96`, checked at `:403`) | 32,768 B, applied to every file absent from the baseline and present now | **Hard. Not ack-able, and not exemptible by XL/LARGE tiering.** Detail content is therefore split into parts, each under the cap. |
 | tier hard caps (`tests/workflow-size-budget.test.cjs:102-104`) | `XL_CAP` 98,304 · `LARGE_CAP` 61,440 · `DEFAULT_CAP` 40,960 | Apply to spines, which are existing files keeping their tier. Spines only get smaller. |
@@ -409,8 +409,8 @@ So a single `detail.md` holding the ~63 KB that comes out of `plan-phase.md` is 
 friction — it is **blocked outright, with no exemption path**. The layout is therefore:
 
 ```text
-gsd-core/workflows/<name>.md            ← spine, existing path, existing tier, eagerly @-included
-gsd-core/workflows/<name>/detail/*.md   ← one or more parts, each < 32,768 B, read at runtime
+msd-core/workflows/<name>.md            ← spine, existing path, existing tier, eagerly @-included
+msd-core/workflows/<name>/detail/*.md   ← one or more parts, each < 32,768 B, read at runtime
 ```
 
 The spine names the parts it defers to, in the same dispatch-table shape `discuss-phase.md`'s
@@ -438,17 +438,17 @@ the one the criterion's wording assumed, argued below.
 | # | Criterion (verbatim from #4139) | Verdict | Evidence |
 |---|---|---|---|
 | 1 | `workflow.prompt_golf` is registered in the config schema; `config-set`/`config-get` persist and read it, invalid value rejected | Satisfied — key renamed to `workflow.compact_content` (Decision 1) | #4401 → [PR #4441](https://github.com/open-gsd/gsd-core/pull/4441) |
-| 2 | `/gsd-new-project` asks a Prompt Golf question and writes the answer | Satisfied | #4408 → this PR, `gsd-core/workflows/new-project.md` Round 2 |
-| 3 | `/gsd-settings` and `/gsd-config` can toggle the key on an already-initialized project | Satisfied | #4408 → this PR, `gsd-core/workflows/settings.md` (`/gsd-config` routes here with no flag) |
-| 4 | With golf on, workflows load golfed variants via a single shared gate reference file; gate logic exists in exactly one file | Satisfied | #4402 → [PR #4471](https://github.com/open-gsd/gsd-core/pull/4471), `gsd-core/references/compact-content-gate.md` |
+| 2 | `/msd-new-project` asks a Prompt Golf question and writes the answer | Satisfied | #4408 → this PR, `msd-core/workflows/new-project.md` Round 2 |
+| 3 | `/msd-settings` and `/msd-config` can toggle the key on an already-initialized project | Satisfied | #4408 → this PR, `msd-core/workflows/settings.md` (`/msd-config` routes here with no flag) |
+| 4 | With golf on, workflows load golfed variants via a single shared gate reference file; gate logic exists in exactly one file | Satisfied | #4402 → [PR #4471](https://github.com/open-gsd/gsd-core/pull/4471), `msd-core/references/compact-content-gate.md` |
 | 5 | Every shipped workflow instruction file and planning-artifact template has a golfed variant registered with the parity check — no unpaired canonical file remains | Reconciled (#1 below) | #4402/#4403/#4405/#4406 |
-| 6 | `gsd_run query agent-skills <agent>` returns the golfed payload for every agent when on, canonical when off | Reconciled (#2 below) | #4407 → [PR #4553](https://github.com/open-gsd/gsd-core/pull/4553) |
+| 6 | `msd_run query agent-skills <agent>` returns the golfed payload for every agent when on, canonical when off | Reconciled (#2 below) | #4407 → [PR #4553](https://github.com/open-gsd/gsd-core/pull/4553) |
 | 7 | Subagent prompts emitted by orchestrators follow golfed spawn patterns when golf is on | Satisfied — carried inside the workflow spine/detail splits, no separate mechanism needed | #4405 → [PR #4536](https://github.com/open-gsd/gsd-core/pull/4536) |
 | 8 | Behavior identical under global and local installs — per-project config decides, never install-time file selection | Satisfied — structural: the config key is read at runtime from `.planning/config.json`; no phase added install-time file selection | Design invariant, unchanged across all 8 phases |
 | 9 | A committed compression-rules document defines a protected-content denylist; no golfed variant weakens protected content | Satisfied | #4403 → [PR #4497](https://github.com/open-gsd/gsd-core/pull/4497), Decision 5 above |
 | 10 | Editing a canonical file without updating its golfed variant fails the drift-parity check, naming the stale pair | Reconciled (#3 below) | #4403 → PR #4497 |
 | 11 | The benchmark runs fully offline, reports per-file/aggregate reduction as a labeled proxy-tokenizer delta, reproduces its committed baseline deterministically, is reporting-only | Satisfied | #4404 → [PR #4502](https://github.com/open-gsd/gsd-core/pull/4502) |
-| 12 | The full existing test suite passes with golf enabled AND with golf disabled | Satisfied | Every phase's `gsd-test` run covers the key off (default, unset); `tests/agent-skills.test.cjs`'s stream-2 fixtures (#4407) and Phase 2's live end-to-end dogfooding (#4402 — a real phase planned twice against this repo, once with the key false, once true) cover it on |
+| 12 | The full existing test suite passes with golf enabled AND with golf disabled | Satisfied | Every phase's `msd-test` run covers the key off (default, unset); `tests/agent-skills.test.cjs`'s stream-2 fixtures (#4407) and Phase 2's live end-to-end dogfooding (#4402 — a real phase planned twice against this repo, once with the key false, once true) cover it on |
 | 13 | All golfed and gate-bearing shipped content passes the existing shipped-content guards: size budgets, emitted-attribution, `commit-files-pathspec`, `commit-docs-bypass` | Satisfied — ongoing, every phase | Recorded per-phase in each PR's own review artifact; no phase shipped with a red shipped-content guard |
 
 **Reconciled, with the reasoning** (numbered to match the ledger's "Reconciled (#N below)" cells):
@@ -464,8 +464,8 @@ the one the criterion's wording assumed, argued below.
    cover with a stated reason — which is the criterion's own spirit (a reviewed decision, not a
    silent gap).
 2. *(criterion 6)* "For every agent" reads as literally all 35. #4407 shipped 29 — six
-   (`gsd-debugger`, `gsd-executor`, `gsd-phase-researcher`, `gsd-plan-checker`, `gsd-planner`,
-   `gsd-verifier`) exceed the hard, non-ackable `NEW_FILE_CAP` even after aggressive compaction,
+   (`msd-debugger`, `msd-executor`, `msd-phase-researcher`, `msd-plan-checker`, `msd-planner`,
+   `msd-verifier`) exceed the hard, non-ackable `NEW_FILE_CAP` even after aggressive compaction,
    a structural constraint the seam's single-file read has no mechanism to route around without
    building a second spine/detail-style partition mechanism scoped for agents — out of proportion
    to #4407's own "the code delta is small" framing. The criterion's *purpose* — never fail or
@@ -481,7 +481,7 @@ the one the criterion's wording assumed, argued below.
    stronger invariant than "the parity check fails," and #4403's own failing-first fixtures prove
    each check can actually fail before either was trusted.
 
-**One item this ledger overturns rather than reconciles:** user story 3 ("with golf off, GSD
+**One item this ledger overturns rather than reconciles:** user story 3 ("with golf off, MSD
 behaves exactly as it does today") is **not fully achievable by any design that delivers
 stream-1 savings** — Decision 4(a) states the residual plainly: an opted-out project's
 elaborations arrive by a runtime `Read` that could be missed, and a miss yields the compact
@@ -557,12 +557,12 @@ condition 2. The pilot's end-to-end accuracy spot-check is Phase 2's, satisfying
 - Whether `discuss-phase` — the one command that already reaches its workflow by runtime `Read` —
   should be brought onto the spine shape too. It is the sole existing instance of the substitutive
   load this ADR declines to generalize, which means it already carries the failure mode this ADR
-  avoids, mitigated only by prose: `commands/gsd/discuss-phase.md:64` reads *"**MANDATORY:** Read
+  avoids, mitigated only by prose: `commands/msd/discuss-phase.md:64` reads *"**MANDATORY:** Read
   the appropriate workflow file BEFORE taking any action … Do not improvise from the summary."*
   Giving it a spine would remove that residual entirely, and it is the one place in the tree where
   this ADR's mechanism would be a strict safety improvement rather than a token trade. Scoped to
   Phase 5 (#4405) to decide with the rest of stream 1 in view.
-  **Resolved: not converted.** `gsd-core/workflows/discuss-phase/` carries no `detail/`
+  **Resolved: not converted.** `msd-core/workflows/discuss-phase/` carries no `detail/`
   subdirectory as of #4408; the prose-only mitigation quoted above is unchanged. This was not
   revisited with an explicit for/against argument in #4405 — recorded here as a genuine gap in
   the epic's own closure, not a reasoned decline. A future phase wanting the safety improvement

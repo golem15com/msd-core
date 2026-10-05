@@ -8,7 +8,7 @@
 
 ## Decidir quais revisores usar
 
-O GSD Core pode encaminhar solicitações de revisão para qualquer combinação de: Claude (sessão separada), Codex CLI, CodeRabbit, OpenCode, Qwen Code, Cursor, Antigravity CLI, Ollama, LM Studio e llama.cpp.
+O MSD Core pode encaminhar solicitações de revisão para qualquer combinação de: Claude (sessão separada), Codex CLI, CodeRabbit, OpenCode, Qwen Code, Cursor, Antigravity CLI, Ollama, LM Studio e llama.cpp.
 
 Cada revisor executa o mesmo prompt estruturado contra seus arquivos `PLAN.md` de forma independente. Como diferentes modelos têm diferentes pontos cegos, o consenso de múltiplos revisores detecta mais problemas do que qualquer revisor individual.
 
@@ -26,18 +26,18 @@ npm install -g @openai/codex
 
 ## Definir revisores padrão (opcional)
 
-Por padrão, `/gsd-review` executa todos os CLIs detectados. Para fixar um subconjunto como padrões do projeto:
+Por padrão, `/msd-review` executa todos os CLIs detectados. Para fixar um subconjunto como padrões do projeto:
 
 ```bash
-/gsd-config --integrations
+/msd-config --integrations
 ```
 
 O assistente de integrações cobre chaves de API, roteamento de CLIs para revisão de código e a lista `review.default_reviewers`. Defina a lista com os revisores que você deseja como padrão sem flags — por exemplo `["codex","claude"]`.
 
-Como alternativa, defina diretamente com `gsd-tools`:
+Como alternativa, defina diretamente com `msd-tools`:
 
 ```bash
-gsd config-set review.default_reviewers '["codex","claude"]'
+msd config-set review.default_reviewers '["codex","claude"]'
 ```
 
 Para o esquema completo de configurações de integração (chaves de API, substituições de modelo por revisor, endereços de servidor local), consulte [Configuração](../CONFIGURATION.md).
@@ -49,17 +49,17 @@ Para o esquema completo de configurações de integração (chaves de API, subst
 ### Revisão padrão (usa seus padrões configurados ou todos os CLIs detectados)
 
 ```bash
-/gsd-review --phase 3
+/msd-review --phase 3
 ```
 
-O GSD invoca cada revisor em sequência, coleta feedback estruturado (Resumo, Pontos Fortes, Preocupações em ALTA/MÉDIA/BAIXA, Sugestões, Avaliação de Risco) e grava a saída combinada em `.planning/phases/03-.../03-REVIEWS.md`.
+O MSD invoca cada revisor em sequência, coleta feedback estruturado (Resumo, Pontos Fortes, Preocupações em ALTA/MÉDIA/BAIXA, Sugestões, Avaliação de Risco) e grava a saída combinada em `.planning/phases/03-.../03-REVIEWS.md`.
 
 ### Selecionar um único revisor para uma execução pontual
 
 ```bash
-/gsd-review --phase 3 --agy
-/gsd-review --phase 3 --codex
-/gsd-review --phase 3 --cursor
+/msd-review --phase 3 --agy
+/msd-review --phase 3 --codex
+/msd-review --phase 3 --cursor
 ```
 
 Qualquer flag explícita substitui tanto o padrão `--all` quanto `review.default_reviewers` para aquela execução.
@@ -67,7 +67,7 @@ Qualquer flag explícita substitui tanto o padrão `--all` quanto `review.defaul
 ### Executar todos os revisores disponíveis em paralelo
 
 ```bash
-/gsd-review --phase 3 --all
+/msd-review --phase 3 --all
 ```
 
 `--all` sempre substitui a configuração e executa o conjunto completo detectado, incluindo quaisquer servidores de modelos locais configurados (Ollama, LM Studio, llama.cpp).
@@ -77,11 +77,11 @@ Qualquer flag explícita substitui tanto o padrão `--all` quanto `review.defaul
 Se você executa Ollama ou LM Studio localmente, eles são incluídos automaticamente com `--all` quando o servidor está acessível. Você também pode direcioná-los explicitamente:
 
 ```bash
-/gsd-review --phase 3 --ollama
-/gsd-review --phase 3 --lm-studio
+/msd-review --phase 3 --ollama
+/msd-review --phase 3 --lm-studio
 ```
 
-Configure os endereços de host e a seleção de modelo nas chaves `review.*` via `/gsd-config --integrations` se os padrões (`localhost:11434` / `localhost:1234`) não se aplicarem.
+Configure os endereços de host e a seleção de modelo nas chaves `review.*` via `/msd-config --integrations` se os padrões (`localhost:11434` / `localhost:1234`) não se aplicarem.
 
 ---
 
@@ -100,7 +100,7 @@ O arquivo `{padded_phase}-REVIEWS.md` contém:
 Após revisar a saída, replaneje incorporando o feedback:
 
 ```bash
-/gsd-plan-phase 3 --reviews
+/msd-plan-phase 3 --reviews
 ```
 
 O planejador lê `REVIEWS.md` e ajusta os planos para endereçar as preocupações antes de salvar.
@@ -112,7 +112,7 @@ O planejador lê `REVIEWS.md` e ajusta os planos para endereçar as preocupaçõ
 Para fases em que você deseja iterar até que todas as preocupações de severidade ALTA sejam resolvidas, use o ciclo de convergência:
 
 ```bash
-/gsd-plan-review-convergence 3
+/msd-plan-review-convergence 3
 ```
 
 Isso executa `plan-phase → review → replan → re-review` por até três ciclos (padrão). O ciclo termina quando a contagem de preocupações ALTAS chega a zero.
@@ -120,17 +120,17 @@ Isso executa `plan-phase → review → replan → re-review` por até três cic
 ### Convergência com um revisor específico
 
 ```bash
-/gsd-plan-review-convergence 3 --codex
-/gsd-plan-review-convergence 3 --agy
+/msd-plan-review-convergence 3 --codex
+/msd-plan-review-convergence 3 --agy
 ```
 
 ### Convergência com todos os revisores e um limite maior de ciclos
 
 ```bash
-/gsd-plan-review-convergence 3 --all --max-cycles 5
+/msd-plan-review-convergence 3 --all --max-cycles 5
 ```
 
-**Detecção de estagnação:** se a contagem de preocupações ALTAS não estiver diminuindo entre os ciclos, o GSD avisa você. Quando o limite de ciclos é atingido com preocupações ALTAS em aberto, um portão de escalação pergunta se você deseja prosseguir ou revisar manualmente.
+**Detecção de estagnação:** se a contagem de preocupações ALTAS não estiver diminuindo entre os ciclos, o MSD avisa você. Quando o limite de ciclos é atingido com preocupações ALTAS em aberto, um portão de escalação pergunta se você deseja prosseguir ou revisar manualmente.
 
 ---
 
@@ -143,8 +143,8 @@ Isso executa `plan-phase → review → replan → re-review` por até três cic
 | Seu projeto é fortemente baseado em OpenAI | adicione `--codex` para uma perspectiva de modelo OpenAI |
 | Você quer o modelo do GitHub Copilot | adicione `--opencode` |
 | Você quer evitar custos de API completamente | configure o Ollama com um modelo local e use `--ollama` |
-| Você precisa de cobertura máxima antes de um lançamento | `/gsd-plan-review-convergence N --all` |
-| Você está iterando rapidamente e quer feedback rápido | escolha um CLI: `/gsd-review --phase N --agy` |
+| Você precisa de cobertura máxima antes de um lançamento | `/msd-plan-review-convergence N --all` |
+| Você está iterando rapidamente e quer feedback rápido | escolha um CLI: `/msd-review --phase N --agy` |
 
 ---
 

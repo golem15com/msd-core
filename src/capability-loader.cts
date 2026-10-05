@@ -8,15 +8,15 @@
  * It composes the **first-party frozen registry** (the committed, generated
  * `capability-registry.cjs`) with a **validated installed overlay** — third-party
  * capability manifests read at runtime from per-scope install roots:
- *   - global:  $GSD_HOME/.gsd/capabilities/<id>/capability.json  (GSD_HOME defaults to ~)
- *   - project: <projectRoot>/.gsd/capabilities/<id>/capability.json
+ *   - global:  $MSD_HOME/.msd/capabilities/<id>/capability.json  (MSD_HOME defaults to ~)
+ *   - project: <projectRoot>/.msd/capabilities/<id>/capability.json
  *
  * Invariants enforced over the merged set (first-party ∪ overlay):
  *   - First-party always wins: an overlay whose `id`, owned skill/agent stem, or
- *     federated config key collides with first-party (or uses a reserved `gsd-` /
- *     `gsd-core-` / `anthropic-` id prefix) is rejected.
+ *     federated config key collides with first-party (or uses a reserved `msd-` /
+ *     `msd-core-` / `anthropic-` id prefix) is rejected.
  *   - Load-time re-gate (default-resilient): an overlay that fails validation or
- *     whose `engines.gsd` does not satisfy the running GSD version is SKIPPED
+ *     whose `engines.msd` does not satisfy the running MSD version is SKIPPED
  *     with a warning — it never crashes the loop. A skipped capability that
  *     declares a `gate` is additionally recorded in
  *     `_overlay.incompatibleGateCapIds` / `_overlay.blockedGates` so the loop
@@ -50,7 +50,7 @@ interface CapManifest {
   commands?: Array<Record<string, unknown>>;
   config?: Record<string, unknown>;
   gates?: unknown[];
-  engines?: { gsd?: string };
+  engines?: { msd?: string };
 }
 
 interface ValidatorModule {
@@ -63,7 +63,7 @@ interface ValidatorModule {
   /**
    * ADR-2782 D4.3 — NON-FATAL diagnostics for an ACCEPTED capability (e.g. an
    * unknown field inside a `reviewer` body, which is ignored with a warning
-   * rather than failing validation so a manifest built for a newer GSD degrades
+   * rather than failing validation so a manifest built for a newer MSD degrades
    * visibly instead of being rejected). Returns warnings; never throws.
    * Optional so an older built validator without it still loads.
    */
@@ -93,7 +93,7 @@ interface ConsentModule {
    * the repo-plantable ledger integrity nor the executable-only disclosure signature.
    */
   hasProjectConsent: (args: {
-    gsdHome?: string;
+    msdHome?: string;
     projectRoot: string;
     id: string;
     contentHash: string;
@@ -107,9 +107,9 @@ export interface LoadRegistryOptions {
   includeInstalled?: boolean;
   /** Working directory used to locate the project-scoped overlay root. */
   cwd?: string;
-  /** Override the global overlay home (defaults to GSD_HOME env or os.homedir()). */
-  gsdHome?: string;
-  /** Override the running GSD version used for engines.gsd satisfaction. */
+  /** Override the global overlay home (defaults to MSD_HOME env or os.homedir()). */
+  msdHome?: string;
+  /** Override the running MSD version used for engines.msd satisfaction. */
   hostVersion?: string;
   /**
    * Optional configHome root for load-time write-confinement of installed
@@ -126,7 +126,7 @@ export interface OverlaySkip {
   scope: 'global' | 'project';
   reason: string;
   /**
-   * #1459 IC-02: a STRUCTURAL discriminant for the skip so consumers (gsd-tools `list`) classify a
+   * #1459 IC-02: a STRUCTURAL discriminant for the skip so consumers (msd-tools `list`) classify a
    * warning by `kind`, not by matching the human-readable `reason` prose (which is free to change).
    * `'unconsented'` is the project-scope no-consent-record case the list command marks INACTIVE; other
    * skips carry no `kind` (they are first-party-wins / validation / engines / pending diagnostics).
@@ -151,7 +151,7 @@ export interface OverlayMeta {
    * Distinct from `warnings`, which records capabilities that were SKIPPED: a
    * consumer that treats every `warnings` entry as "inactive" would mislabel an
    * active capability if these were folded in. Today this carries unknown-field
-   * notices from a `reviewer` body built for a newer GSD — the case D4.3 exists
+   * notices from a `reviewer` body built for a newer MSD — the case D4.3 exists
    * for, which validates cleanly and so would otherwise surface nowhere at all.
    */
   diagnostics: string[];
@@ -165,7 +165,7 @@ export interface OverlayMeta {
   blockedGates: BlockedGate[];
   /**
    * Absolute install-root directory for each ACCEPTED OVERLAY (third-party) capability that
-   * declares `commands` — `capId → <scope>/.gsd/capabilities/<capId>`. First-party capabilities
+   * declares `commands` — `capId → <scope>/.msd/capabilities/<capId>`. First-party capabilities
    * are NOT listed here (their command modules ship in `bin/lib/`). ADR-1244 Phase 5 (D7) uses this
    * to dispatch a third-party command family by `require()`-ing its router module FROM the install
    * root, confined to that root. Only committed (non-`_pending`) capabilities reach this map, so its
@@ -174,8 +174,8 @@ export interface OverlayMeta {
   commandRoots: Record<string, string>;
 }
 
-const RESERVED_ID_PREFIX = /^(gsd-|gsd-core-|anthropic-)/;
-const GSD_HOME_DIRNAME = '.gsd';
+const RESERVED_ID_PREFIX = /^(msd-|msd-core-|anthropic-)/;
+const MSD_HOME_DIRNAME = '.msd';
 /**
  * GENEROUS DoS backstop for the bounded per-scope ledger read (mirrors capability-ledger's
  * LEDGER_MAX_BYTES). The project-scope ledger is repo-plantable untrusted content; reading it via
@@ -218,10 +218,10 @@ function _setGeneratorForTest(g: GeneratorModule | null): void {
 }
 
 /**
- * Resolve the running GSD version; fail-closed to '0.0.0' if it cannot be read.
+ * Resolve the running MSD version; fail-closed to '0.0.0' if it cannot be read.
  *
- * Prefer the authoritative `gsd-core/VERSION` the installer writes for EVERY runtime
- * (libDir = gsd-core/bin/lib/, so `../../VERSION` = gsd-core/VERSION). This is reliable
+ * Prefer the authoritative `msd-core/VERSION` the installer writes for EVERY runtime
+ * (libDir = msd-core/bin/lib/, so `../../VERSION` = msd-core/VERSION). This is reliable
  * across all installed layouts — including runtimes that get no marker package.json, and
  * local installs where the walked-up `../../../package.json` would resolve to the USER's
  * own project and report a wrong version (#1920). Fall back to the runtime-root
@@ -233,7 +233,7 @@ export function readHostVersion(libDir: string = __dirname): string {
   try {
     const v = fs.readFileSync(path.join(libDir, '..', '..', 'VERSION'), 'utf8').trim();
     if (SEMVER_PREFIX.test(v)) return v;
-  } catch { /* not an installed tree (no gsd-core/VERSION) */ }
+  } catch { /* not an installed tree (no msd-core/VERSION) */ }
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports, @typescript-eslint/no-unsafe-assignment
     const pkg: { version?: string } = require(path.join(libDir, '..', '..', '..', 'package.json'));
@@ -245,14 +245,14 @@ export function readHostVersion(libDir: string = __dirname): string {
 /**
  * Canonicalize a directory path for dedup/scope-escalation comparison. #1459 finding 1 (HIGH): the dedup
  * MUST collapse two DIFFERENT LEXICAL paths that name the SAME PHYSICAL directory (a symlink) to one key,
- * else a symlinked GSD_HOME aliasing the project root is scanned once as trusted 'global' BEFORE the
- * 'project' scan and the in-repo `.gsd/capabilities` bundle bypasses the CB-3 consent gate via aliasing.
+ * else a symlinked MSD_HOME aliasing the project root is scanned once as trusted 'global' BEFORE the
+ * 'project' scan and the in-repo `.msd/capabilities` bundle bypasses the CB-3 consent gate via aliasing.
  * `fs.realpathSync` resolves symlinks to the physical path; on ENOENT/IO error it falls back to
  * `path.resolve` (a not-yet-created overlay dir cannot be realpath'd).
  *
  * #1459 CONVERGENCE finding 3 (LOW/MED): the realpath FAILURE must be reported to the caller (the
  * `realpathFailed` flag), NOT silently swallowed. The old behavior — fall back to `path.resolve` while
- * preserving the candidate's ORIGINAL scope — was not strictly fail-safe: a symlinked GSD_HOME whose
+ * preserving the candidate's ORIGINAL scope — was not strictly fail-safe: a symlinked MSD_HOME whose
  * realpath THROWS (a race / odd-FS) would key on its SYMLINK-LEXICAL path, which differs from the
  * project candidate's realpath'd key, so the two would NOT merge and the aliased global root would be
  * scanned as trusted-'global' (no consent record required) — parking an aliased project tree in the
@@ -280,26 +280,26 @@ function canonicalDir(dir: string): { path: string; realpathFailed: boolean; eno
  * The ordered overlay install roots (global first, then project), deduped by
  * CANONICAL (realpath'd) absolute path so a single physical directory is never scanned twice (which
  * would otherwise self-report a spurious id collision when the project lives
- * under the GSD home, or in tests where both resolve to the same fixture).
+ * under the MSD home, or in tests where both resolve to the same fixture).
  *
- * #1459 CB-3: when the consent-global home resolves EQUAL to (or an ancestor whose .gsd collides with)
+ * #1459 CB-3: when the consent-global home resolves EQUAL to (or an ancestor whose .msd collides with)
  * a GENUINE project root, the global overlay dir and the project overlay dir are the SAME directory.
  * The dedup must NOT then keep it as 'global' (trusted, no consent record required) — that would let an
- * in-repo bundle bypass consent simply because GSD_HOME pointed at the repo. On a collision the
+ * in-repo bundle bypass consent simply because MSD_HOME pointed at the repo. On a collision the
  * surviving scope escalates to the MORE RESTRICTIVE 'project' (consent-required), but ONLY when the
  * colliding root is a GENUINE marker'd project (a `.planning/` dir or a `.git`). `findProjectRoot` is
- * total — it returns `cwd` itself when no marker exists — so a bare GSD_HOME with no project marker
+ * total — it returns `cwd` itself when no marker exists — so a bare MSD_HOME with no project marker
  * (the user's own home; also the test-fixture `cwd === home` no-op) must stay 'global' and NOT spuriously
  * demand consent.
  *
  * #1459 finding 1 (HIGH): BOTH the dedup key AND the CB-3 collision comparison are keyed on the
- * realpath'd path (canonicalDir), so a symlinked GSD_HOME that physically IS the project root collides
+ * realpath'd path (canonicalDir), so a symlinked MSD_HOME that physically IS the project root collides
  * and escalates to consent-required 'project' — it can no longer be aliased into the trusted-global slot.
  *
  * #1459 finding 1 (HIGH, ROUND 6): the trusted-global slot is now gated on PROVABLE distinctness from the
  * project tree — realpath(global) AND realpath(project) must BOTH succeed AND resolve to DIFFERENT physical
  * paths. The earlier one-sided rule (demote only a realpath-FAILED *global* candidate) still allowed the
- * symlinked-GSD_HOME bypass: when GSD_HOME aliases the project root, the GLOBAL candidate realpaths fine
+ * symlinked-MSD_HOME bypass: when MSD_HOME aliases the project root, the GLOBAL candidate realpaths fine
  * while the PROJECT candidate's realpath fails, so the keys never collide and the in-repo bundle stays in
  * the no-consent global slot. If distinctness cannot be proven (either realpath throws, or both resolve
  * EQUAL) AND there is a genuine project root, the global is demoted to consent-required 'project'.
@@ -315,13 +315,13 @@ function hasGenuineProjectMarker(dir: string): boolean {
   return false;
 }
 
-function overlayRoots(cwd: string, gsdHome?: string): Array<{ dir: string; scope: 'global' | 'project' }> {
+function overlayRoots(cwd: string, msdHome?: string): Array<{ dir: string; scope: 'global' | 'project' }> {
   const roots: Array<{ dir: string; scope: 'global' | 'project' }> = [];
   const byPath = new Map<string, { dir: string; scope: 'global' | 'project' }>();
   const add = (dir: string, scope: 'global' | 'project', canonical: { path: string; realpathFailed: boolean }, genuineProject = false): void => {
     const resolved = path.resolve(dir);
     // #1459 finding 1: the DEDUP KEY (and thus the CB-3 scope-escalation comparison) is the CANONICAL
-    // (realpath'd) path, so a symlinked GSD_HOME that physically IS the project root collides here (and
+    // (realpath'd) path, so a symlinked MSD_HOME that physically IS the project root collides here (and
     // escalates below) instead of being scanned as a distinct trusted 'global' root. The SCANNED path
     // (`entry.dir`) stays the lexical `path.resolve` value — the readdir/commandRoots path is unchanged
     // for the common (non-symlinked) case; only the dedup/escalation decision is realpath-aware.
@@ -329,7 +329,7 @@ function overlayRoots(cwd: string, gsdHome?: string): Array<{ dir: string; scope
     const existing = byPath.get(key);
     if (existing) {
       // CB-3: a dir already claimed escalates to the more restrictive scope ONLY for a GENUINE project
-      // root — so a real GSD_HOME == projectRoot (incl. via a symlink) still requires consent, while a
+      // root — so a real MSD_HOME == projectRoot (incl. via a symlink) still requires consent, while a
       // marker-less home stays trusted-global (and the test-fixture cwd===home no-op is preserved).
       if (existing.scope === 'global' && scope === 'project' && genuineProject) existing.scope = 'project';
       return;
@@ -338,8 +338,8 @@ function overlayRoots(cwd: string, gsdHome?: string): Array<{ dir: string; scope
     byPath.set(key, entry);
     roots.push(entry);
   };
-  const home = gsdHome || process.env['GSD_HOME'] || os.homedir();
-  const globalDir = path.join(home, GSD_HOME_DIRNAME, 'capabilities');
+  const home = msdHome || process.env['MSD_HOME'] || os.homedir();
+  const globalDir = path.join(home, MSD_HOME_DIRNAME, 'capabilities');
   const globalCanon = canonicalDir(globalDir);
   let projectRoot: string | null = null;
   try {
@@ -349,13 +349,13 @@ function overlayRoots(cwd: string, gsdHome?: string): Array<{ dir: string; scope
   } catch {
     projectRoot = null;
   }
-  const projectDir = projectRoot ? path.join(projectRoot, GSD_HOME_DIRNAME, 'capabilities') : null;
+  const projectDir = projectRoot ? path.join(projectRoot, MSD_HOME_DIRNAME, 'capabilities') : null;
   const projectCanon = projectDir ? canonicalDir(projectDir) : null;
 
   // #1459 finding 1 (HIGH, round 6): the global overlay root is trusted (consent-FREE) ONLY when we can
   // PROVE it is a distinct physical directory from the project overlay tree — i.e. realpath(global) AND
   // realpath(project) BOTH succeed AND resolve to DIFFERENT physical paths. A one-sided rule (demote only a
-  // realpath-FAILED *global* candidate) left the symlinked-GSD_HOME bypass open: when GSD_HOME is a symlink
+  // realpath-FAILED *global* candidate) left the symlinked-MSD_HOME bypass open: when MSD_HOME is a symlink
   // alias of the project root, the GLOBAL candidate realpaths fine (stays trusted-global) while the PROJECT
   // candidate's realpath fails → the two keys never collide → the in-repo bundle stays in the no-consent
   // global slot. So the global is demoted to consent-required 'project' (only when there IS a GENUINE
@@ -373,7 +373,7 @@ function overlayRoots(cwd: string, gsdHome?: string): Array<{ dir: string; scope
     // demote the global to consent-required 'project' UNLESS we can PROVE physical distinctness:
     //   - the project overlay actually exists (or can't be proven absent), AND
     //   - either realpath can't canonicalize one side (race/odd-FS → can't prove distinct), OR
-    //   - both canonicalize EQUAL (an alias — GSD_HOME physically IS the project root).
+    //   - both canonicalize EQUAL (an alias — MSD_HOME physically IS the project root).
     const projectAbsent = projectCanon.realpathFailed && projectCanon.enoent;
     if (!projectAbsent) {
       const provablyDistinct =
@@ -407,8 +407,8 @@ function projectRootFor(cwd: string): string {
 }
 
 /**
- * Read the per-scope ledger co-located with an overlay root (the root is `<scope>/.gsd/capabilities`,
- * so its ledger is `<scope>/.gsd-capabilities.json`) and classify its ids:
+ * Read the per-scope ledger co-located with an overlay root (the root is `<scope>/.msd/capabilities`,
+ * so its ledger is `<scope>/.msd-capabilities.json`) and classify its ids:
  *   - `pending`:   ids carrying an in-flight `_pending` intent (crashed/uncommitted install/upgrade)
  *                  — must not be activated until reconciliation completes.
  *   - `committed`: ids with a ledger entry and NO `_pending` — i.e. an install the user actually
@@ -438,7 +438,7 @@ function ledgerOverlayIds(ledger: LedgerModule, rootDir: string): {
   const pending = new Set<string>();
   const committed = new Set<string>();
   try {
-    const ledgerPath = path.join(rootDir, '..', '..', '.gsd-capabilities.json');
+    const ledgerPath = path.join(rootDir, '..', '..', '.msd-capabilities.json');
     // #1459 (HIGH): read the per-scope ledger via the SHARED fd-based bounded reader (open → fstat →
     // require regular file → size cap → read exactly size). The previous raw `fs.readFileSync` BLOCKED
     // forever on a repo-planted FIFO ledger (a project-scope DoS) and read an oversized file whole.
@@ -504,7 +504,7 @@ function centralConfigKeys(): Set<string> {
  * cross-capability suite against. Built the way `loadRegistry` builds its
  * accepted map: first-party registry capabilities, then each COMMITTED overlay
  * of the TARGET (global) install scope accepted INCREMENTALLY — structural
- * validation, engines.gsd against the running host, then the FULL
+ * validation, engines.msd against the running host, then the FULL
  * cross-capability suite; an overlay joins only if the suite stays clean
  * after adding it (load's invariant: first-party alone is clean, so any new
  * error is that overlay's fault — skip it, never fail the seed). The seed is
@@ -515,7 +515,7 @@ function centralConfigKeys(): Set<string> {
  * (#1459 CB-3).
  *
  * Scope: only the install TARGET scope is walked — `stageValidated` promotes
- * into `${gsdHome}/.gsd/capabilities`, so target scope == global.
+ * into `${msdHome}/.msd/capabilities`, so target scope == global.
  * Project-scope overlays are deliberately NOT seeded (they additionally
  * require user consent to activate at load; the issue asks for overlays "in
  * the target scope"). The candidate is added by the caller LAST, mirroring
@@ -528,7 +528,7 @@ function centralConfigKeys(): Set<string> {
  */
 export function crossValidationSeed(
   cwd: string,
-  gsdHome: string,
+  msdHome: string,
   hostVersion: string,
   validator: ValidatorModule,
   semver: SemverModule,
@@ -538,7 +538,7 @@ export function crossValidationSeed(
   const centralKeys = centralConfigKeys();
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const ledger: LedgerModule = require('./capability-ledger.cjs') as LedgerModule;
-  for (const root of overlayRoots(cwd, gsdHome)) {
+  for (const root of overlayRoots(cwd, msdHome)) {
     if (root.scope !== 'global') continue; // seed the TARGET scope only
     const { committed } = ledgerOverlayIds(ledger, root.dir);
     for (const id of committed) {
@@ -557,7 +557,7 @@ export function crossValidationSeed(
         continue; // unreadable overlay — skip (same rule as load)
       }
       // Same per-overlay pre-filters load applies before the cross suite:
-      // structural validity, then engines.gsd against the running host.
+      // structural validity, then engines.msd against the running host.
       // validateCapability itself is not total over malformed array entries
       // (#1461 finding 1) — a throw skips the overlay, as load skips it.
       try {
@@ -567,7 +567,7 @@ export function crossValidationSeed(
       }
       const engines = (cap as Record<string, unknown>)['engines'];
       if (engines && typeof engines === 'object' && !Array.isArray(engines)) {
-        const range = (engines as Record<string, unknown>)['gsd'];
+        const range = (engines as Record<string, unknown>)['msd'];
         if (typeof range === 'string' && range && !semver.semverSatisfies(hostVersion, range)) continue;
       }
       // Incremental accept: the overlay joins only if the FULL suite stays
@@ -653,9 +653,9 @@ export function loadRegistry(options: LoadRegistryOptions = {}): Registry {
 
   const cwd = options.cwd || process.cwd();
   const hostVersion = options.hostVersion || readHostVersion();
-  // The user-owned consent home — SAME `gsdHome || GSD_HOME || homedir()` rule the CLI uses, so the
+  // The user-owned consent home — SAME `msdHome || MSD_HOME || homedir()` rule the CLI uses, so the
   // consent the CLI records is the consent the loader checks. The consent store NEVER lives in a repo.
-  const gsdHome = options.gsdHome || process.env['GSD_HOME'] || os.homedir();
+  const msdHome = options.msdHome || process.env['MSD_HOME'] || os.homedir();
 
   const warnings: OverlaySkip[] = [];
   // ADR-2782 D4.3 — non-fatal notices for capabilities that are ACCEPTED (see OverlayMeta).
@@ -708,7 +708,7 @@ export function loadRegistry(options: LoadRegistryOptions = {}): Registry {
     return centralKeys;
   };
 
-  for (const root of overlayRoots(cwd, options.gsdHome)) {
+  for (const root of overlayRoots(cwd, options.msdHome)) {
     let entries: fs.Dirent[];
     try {
       entries = fs.readdirSync(root.dir, { withFileTypes: true });
@@ -767,7 +767,7 @@ export function loadRegistry(options: LoadRegistryOptions = {}): Registry {
       // manifest with `gates: [null]` (or `steps: [null]` / `contributions: [null]`) makes
       // validateCapability THROW `Cannot read properties of null (reading 'point')`. That throw was
       // OUTSIDE any per-candidate guard → it escaped loadRegistry and crashed EVERY consumer
-      // (loop-resolver, config-loader, surface, capability-state, gsd-tools). ADR-1244 D2 mandates a
+      // (loop-resolver, config-loader, surface, capability-state, msd-tools). ADR-1244 D2 mandates a
       // malformed overlay is SKIPPED with a warning, never crashes the loop. Wrapping the whole body
       // (manifest already parsed above) means ANY throw from ANY validator/step becomes a structured
       // `skip()` + continue to the next candidate — which ALSO fail-closes a declared gate (the `skip`
@@ -778,7 +778,7 @@ export function loadRegistry(options: LoadRegistryOptions = {}): Registry {
       try {
       // 1. Reserved namespace — third-party may not impersonate first-party.
       if (RESERVED_ID_PREFIX.test(id)) {
-        skip('id uses a reserved first-party prefix (gsd-/gsd-core-/anthropic-)');
+        skip('id uses a reserved first-party prefix (msd-/msd-core-/anthropic-)');
         continue;
       }
       // 2. Per-capability structural + version-envelope validation.
@@ -809,10 +809,10 @@ export function loadRegistry(options: LoadRegistryOptions = {}): Registry {
         : [];
       const familyClash = families.find((f) => claimedFamilies.has(f));
       if (familyClash) { skip('owns command family "' + familyClash + '" already owned by another capability'); continue; }
-      // 4. Load-time engines.gsd re-gate.
-      const range = cap.engines?.gsd;
+      // 4. Load-time engines.msd re-gate.
+      const range = cap.engines?.msd;
       if (typeof range === 'string' && range && !semver.semverSatisfies(hostVersion, range)) {
-        skip('incompatible with GSD ' + hostVersion + ' (requires engines.gsd "' + range + '")');
+        skip('incompatible with MSD ' + hostVersion + ' (requires engines.msd "' + range + '")');
         continue;
       }
       // 5. #1459 — USER-OWNED CONSENT GATE (TRUST-1 + TRUST-3). For a PROJECT-scope overlay the
@@ -860,7 +860,7 @@ export function loadRegistry(options: LoadRegistryOptions = {}): Registry {
         let consented = false;
         try {
           consented = consentMod.hasProjectConsent({
-            gsdHome,
+            msdHome,
             projectRoot: projectRootFor(cwd),
             id,
             contentHash: consentMod.bundleContentHash(capDir),
@@ -872,7 +872,7 @@ export function loadRegistry(options: LoadRegistryOptions = {}): Registry {
           // DISCOVERED-BUT-INACTIVE: no user consent record on this machine. NOT a gate block (an
           // unconsented project gate is not a real installed gate — same fail-open posture as
           // `_pending`); it simply does not contribute any surface. #1459 IC-02: tag the skip with the
-          // structural `kind: 'unconsented'` so gsd-tools `list` marks it INACTIVE by discriminant, not
+          // structural `kind: 'unconsented'` so msd-tools `list` marks it INACTIVE by discriminant, not
           // by matching the (changeable) reason prose. NOTE (convergence finding 1): we `continue` here
           // BEFORE materializeHookFragments, so an unconsented project overlay's fragment files are never
           // read — a forged FIFO/oversized fragment cannot hang/OOM the loop.
@@ -905,7 +905,7 @@ export function loadRegistry(options: LoadRegistryOptions = {}): Registry {
       // #1461 OVL-1 (HIGH): these validators are CONTRACTED to RETURN error arrays, but one can THROW
       // (e.g. validateConsumesGlobal asserting on a duplicate producer). An unguarded throw here
       // escapes loadRegistry and crashes EVERY consumer (loop-resolver, config-loader, surface,
-      // capability-state, gsd-tools). ADR-1244 D2: a malformed overlay is SKIPPED with a warning,
+      // capability-state, msd-tools). ADR-1244 D2: a malformed overlay is SKIPPED with a warning,
       // never crashes the loop. So a throwing validator is treated EXACTLY like a validation failure:
       // drop this one candidate (with a warning) and continue — the rest of the overlay set is
       // unaffected. (The returns-errors path below is unchanged.)
@@ -944,7 +944,7 @@ export function loadRegistry(options: LoadRegistryOptions = {}): Registry {
       // Accepted.
       //
       // ADR-2782 D4.3: an unknown field inside a `reviewer` body is IGNORED WITH A
-      // WARNING rather than failing validation, so a lane built for a newer GSD
+      // WARNING rather than failing validation, so a lane built for a newer MSD
       // degrades to accepted-but-partially-understood instead of being rejected.
       // That case validates cleanly, so without this call it would surface
       // nowhere at runtime — the build-time generator only ever sees first-party

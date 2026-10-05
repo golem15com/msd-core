@@ -31,7 +31,7 @@ Ratified by explicit maintainer directive after independent re-verification of t
 
 ## Context
 
-`gsd-core/workflows/*.md` and `agents/*.md` are loaded **verbatim into agent context** every
+`msd-core/workflows/*.md` and `agents/*.md` are loaded **verbatim into agent context** every
 time the corresponding command/agent runs. Unbounded growth is paid on every invocation across
 every session, and — more importantly — degrades quality: larger context erodes recall and
 reasoning ("context rot" / finite attention budget). With prompt caching the per-invocation
@@ -42,7 +42,7 @@ The prior mechanism (#597) was a **tier-max tighten-only ratchet**: it bound onl
 largest file per tier, leaving the other ~85 files free to grow silently. That left the actual
 risk — broad, quiet creep across many files — unguarded.
 
-No ADR governs how GSD bounds instruction-document size. The decision currently lives only in
+No ADR governs how MSD bounds instruction-document size. The decision currently lives only in
 test doc comments, so it is invisible to anyone browsing `docs/adr/` and at risk of being
 weakened (e.g. "just bump the baseline") without encountering its rationale.
 
@@ -77,7 +77,7 @@ weakened (e.g. "just bump the baseline") without encountering its rationale.
      the Codex 32 KiB anchor (`NEW_FILE_CAP = 32768`) unless explicitly tiered in the same PR.
 
 4. **The metric is a proxy for bounded *loaded* context — do not game it.** The real target is
-   total context loaded at runtime. Because `@~/.claude/gsd-core/references/...` imports are
+   total context loaded at runtime. Because `@~/.claude/msd-core/references/...` imports are
    loaded **eagerly**, moving prose into an eagerly @-imported reference shrinks the measured
    file while leaving (or growing) total loaded context — that is gaming the proxy (Goodhart's
    Law: the moment the byte count is the target, the cheapest way to satisfy it is to relocate

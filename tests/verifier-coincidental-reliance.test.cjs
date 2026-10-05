@@ -1,8 +1,8 @@
 // allow-test-rule: source-text-is-the-product (see #1955)
 // allow-test-rule: docs-parity (see #1955)
 // Two categories from CONTRIBUTING.md's exception matrix, deliberately both:
-//   source-text-is-the-product — agents/gsd-verifier.md and
-//     gsd-core/templates/verification-report.md are shipped .md whose text IS
+//   source-text-is-the-product — agents/msd-verifier.md and
+//     msd-core/templates/verification-report.md are shipped .md whose text IS
 //     what the runtime loads, so asserting on the text asserts the deployed
 //     contract. Same category tests/verifier-behavior-unverified.test.cjs uses
 //     for the sibling #966 axis.
@@ -40,7 +40,7 @@ const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { splitTableRow } = require('../gsd-core/bin/lib/markdown-table.cjs');
+const { splitTableRow } = require('../msd-core/bin/lib/markdown-table.cjs');
 
 const ROOT = path.join(__dirname, '..');
 
@@ -49,10 +49,10 @@ const ROOT = path.join(__dirname, '..');
 // false-pass against a stale local sync.
 const read = (...p) => fs.readFileSync(path.join(ROOT, ...p), 'utf-8');
 
-const verifier = read('agents', 'gsd-verifier.md');
-const template = read('gsd-core', 'templates', 'verification-report.md');
+const verifier = read('agents', 'msd-verifier.md');
+const template = read('msd-core', 'templates', 'verification-report.md');
 const agentsDoc = read('docs', 'AGENTS.md');
-const verifyPhase = read('gsd-core', 'references', 'verifier-phase-gates.md');
+const verifyPhase = read('msd-core', 'references', 'verifier-phase-gates.md');
 
 const QUALIFIER = '✓ VERIFIED (coincidental-reliance)';
 const REASONS = ['undeclared-precondition', 'incidental-ordering', 'fixture-only'];
@@ -249,7 +249,7 @@ describe('#1955: cross-surface parity (agent, template, verifier gate reference)
   });
 
   test('verifier gate reference reaches the rule through the canonical template', () => {
-    // The third surface. `gsd-core/references/verifier-phase-gates.md` is the
+    // The third surface. `msd-core/references/verifier-phase-gates.md` is the
     // verifier agent's eagerly-imported gate reference (migrated from the
     // retired workflows/verify-phase.md in #1892). It does NOT reimplement the
     // truth rubric — the rule is NOT duplicated into it. It reaches the rule
@@ -259,7 +259,7 @@ describe('#1955: cross-surface parity (agent, template, verifier gate reference)
     // failing turns the reference surface into an undetected divergence.
     assert.match(
       verifyPhase,
-      /@[^\n]*gsd-core\/templates\/verification-report\.md/,
+      /@[^\n]*msd-core\/templates\/verification-report\.md/,
       'verifier-phase-gates.md must point at the verification-report template',
     );
     const guidelines = template.slice(template.indexOf('**Per-truth states'));

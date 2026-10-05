@@ -2,7 +2,7 @@
 
 **Goal:** Turn each must-NOT the spec phase surfaces into an explicit, checkable spec decision — so a constraint the author assumed but never wrote (the reminder that must not shame the user, the model that must not proxy on protected attributes, the log that must not store raw PII) becomes an acceptance criterion the verifier can enforce *before* any code exists, instead of an unwritten intent a literal `✅ done` can silently violate.
 
-**Prerequisites:** A phase whose `/gsd-spec-phase` run has passed the ambiguity gate and the edge-completeness probe (Step 5.5). The prohibition probe (Step 5.6) then runs automatically over the same requirements and presents its findings — you do not invoke it separately.
+**Prerequisites:** A phase whose `/msd-spec-phase` run has passed the ambiguity gate and the edge-completeness probe (Step 5.5). The prohibition probe (Step 5.6) then runs automatically over the same requirements and presents its findings — you do not invoke it separately.
 
 For the two-stage recall→precision protocol, the canon-referral rule, and the `status × verification` schema, see [Spec-Phase Prohibition Probe](../FEATURES.md#146-spec-phase-prohibition-probe). This guide covers only how to *act* on the findings.
 
@@ -49,7 +49,7 @@ A wrong dismissal is the exact silent failure this probe exists to prevent, so d
 
 ## When a finding is canon, not yours
 
-Some candidates are **canon** security/compliance constraints a dedicated tool already owns (OWASP / prototype-pollution / path-traversal / injection → `/gsd-secure-phase` + eslint; GDPR retention / consent → `/gsd-secure-phase`). The probe does not surface these as findings to resolve — it emits a one-line breadcrumb and drops them, so the list you triage stays the ~2–3 **bespoke** prohibitions no other tool would catch. You do not act on a breadcrumb here; pick it up in `/gsd-secure-phase`.
+Some candidates are **canon** security/compliance constraints a dedicated tool already owns (OWASP / prototype-pollution / path-traversal / injection → `/msd-secure-phase` + eslint; GDPR retention / consent → `/msd-secure-phase`). The probe does not surface these as findings to resolve — it emits a one-line breadcrumb and drops them, so the list you triage stays the ~2–3 **bespoke** prohibitions no other tool would catch. You do not act on a breadcrumb here; pick it up in `/msd-secure-phase`.
 
 ---
 
@@ -72,7 +72,7 @@ The gate is *soft*: it never blocks you, but every unresolved prohibition stays 
 **If the prohibitions are low-stakes or already settled by earlier phases**, run the spec phase in auto mode:
 
 ```bash
-/gsd-spec-phase 3 --auto
+/msd-spec-phase 3 --auto
 ```
 
 In `--auto`, Claude marks a prohibition `resolved` where it can write a defensible negative acceptance criterion (at the `test` or `judgment` tier), and leaves it `unresolved` otherwise. It **never auto-dismisses** — dismissing a prohibition requires a human reason, because a wrong auto-dismissal is precisely the silent failure being eliminated. Claude logs the tally, for example:
@@ -87,7 +87,7 @@ Review the logged choices afterwards; auto mode is a fast first pass, not a subs
 
 ## What happens to resolved findings downstream
 
-When you next run `/gsd-plan-phase`, the planner reads the spec's `## Prohibitions` section and:
+When you next run `/msd-plan-phase`, the planner reads the spec's `## Prohibitions` section and:
 
 - lifts every confirmed prohibition into the plan's `must_haves.prohibitions`,
 - carries the `test`-tier and `judgment`-tier distinction with it,
@@ -103,7 +103,7 @@ This is the payoff: a resolved prohibition becomes a checkable negative the goal
 
 - [Spec-Phase Prohibition Probe](../FEATURES.md#146-spec-phase-prohibition-probe) — protocol, schema, host-mapping table, and the front-of-pipeline rationale
 - [Resolve edge-coverage findings](resolve-edge-coverage-findings.md) — the sibling probe on the data/behavior-shape axis
-- [`/gsd-spec-phase`](../COMMANDS.md#gsd-spec-phase) — command reference and flags
+- [`/msd-spec-phase`](../COMMANDS.md#msd-spec-phase) — command reference and flags
 - [Plan a phase](plan-a-phase.md) — where resolved prohibitions become `must_haves.prohibitions`
 - [docs index](../README.md)
 </content>

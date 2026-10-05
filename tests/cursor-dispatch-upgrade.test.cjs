@@ -3,7 +3,7 @@
 /**
  * cursor dispatch UPGRADE — ADR-1239 / #2089 AC4b.
  *
- * Proves GSD's wave-based execution drives Cursor's native named/background
+ * Proves MSD's wave-based execution drives Cursor's native named/background
  * nested subagent dispatch (background:true, backgroundDispatch:true,
  * nested:true, maxDepth:2) instead of flattening to inline sequential calls.
  *
@@ -17,7 +17,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { shouldFlattenDispatch } = require('../gsd-core/bin/lib/host-integration.cjs');
+const { shouldFlattenDispatch } = require('../msd-core/bin/lib/host-integration.cjs');
 
 const CUR_CAP = JSON.parse(
   fs.readFileSync(path.join(__dirname, '..', 'capabilities', 'cursor', 'capability.json'), 'utf8'),
@@ -44,9 +44,9 @@ test('cursor dispatch respects maxDepth: 2 (the documented constraint)', () => {
 
 // -- AC4b: shouldFlattenDispatch returns false (NOT force-flattened) ----------
 
-test('shouldFlattenDispatch(cursor) is false — GSD uses native background dispatch', () => {
+test('shouldFlattenDispatch(cursor) is false — MSD uses native background dispatch', () => {
   assert.equal(shouldFlattenDispatch(CUR_DISPATCH), false,
-    'cursor has background:true + backgroundDispatch:true → GSD must NOT force-flatten');
+    'cursor has background:true + backgroundDispatch:true → MSD must NOT force-flatten');
 });
 
 test('pre-upgrade cursor axes (background:false) DID force-flatten', () => {

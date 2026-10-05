@@ -10,7 +10,7 @@ group: v1.42.1 Features
 - First-time baseline migration records managed files.
 - Legacy stale-file cleanup uses ownership evidence before deleting or rewriting.
 - User-owned artifacts are preserved.
-- Ambiguous GSD-looking files block with a clear report instead of being silently overwritten.
+- Ambiguous MSD-looking files block with a clear report instead of being silently overwritten.
 - Migration plans support dry-run reporting and rollback protection.
 
 **Requirements:**

@@ -7,7 +7,7 @@
  *
  * ADR-1372 — T0 foundational seam. Migration tiers T1–T7 progressively adopt this seam.
  *
- * ADR-457 build-at-publish: compiled by tsc to gsd-core/bin/lib/markdown-sectionizer.cjs.
+ * ADR-457 build-at-publish: compiled by tsc to msd-core/bin/lib/markdown-sectionizer.cjs.
  */
 
 import { escapeRegex } from './pattern.cjs';
@@ -1127,5 +1127,5 @@ export function deleteSection(
   return collapsedBefore + after;
 }
 
-// Consumers: require('../gsd-core/bin/lib/markdown-sectionizer.cjs')
+// Consumers: require('../msd-core/bin/lib/markdown-sectionizer.cjs')
 // Named CJS exports are the canonical surface (ADR-457 .cts → .cjs build-at-publish).

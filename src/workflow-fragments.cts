@@ -1,7 +1,7 @@
 /**
- * Workflow Fragments — in-file `<!-- gsd:section -->` marker parser/composer
- * for GSD workflow markdown files (ADR-1671 epic #1671, Phase 3 / issue #2930,
- * `.gsd/phase/chore-2930-fragmentize-xl-workflow/40-design.md`).
+ * Workflow Fragments — in-file `<!-- msd:section -->` marker parser/composer
+ * for MSD workflow markdown files (ADR-1671 epic #1671, Phase 3 / issue #2930,
+ * `.msd/phase/chore-2930-fragmentize-xl-workflow/40-design.md`).
  *
  * Pure module: no I/O, no dependency beyond node built-ins and the shared
  * budget-trim seam `context-composer.cjs` (issue #2929). Emission order is
@@ -12,8 +12,8 @@
  * ## Marker grammar (CLOSED)
  *
  * Open:  a line whose only content (after trimming leading/trailing
- *        whitespace) is `<!-- gsd:section id="<id>" when="<when>" -->`.
- * Close: a line whose only content is `<!-- /gsd:section -->`.
+ *        whitespace) is `<!-- msd:section id="<id>" when="<when>" -->`.
+ * Close: a line whose only content is `<!-- /msd:section -->`.
  *
  * Attribute order is free and inner spacing is flexible (Postel on FORMAT);
  * `id` and `when` VALUES are validated strictly and fail closed (Postel is
@@ -43,9 +43,9 @@
  * ## Fence + comment interleaving (the highest-risk code here)
  *
  * A marker is structural only when it is NOT inside a fenced code block and
- * NOT inside an unrelated HTML comment (`<!-- gsd:loop-host ... -->` is a
+ * NOT inside an unrelated HTML comment (`<!-- msd:loop-host ... -->` is a
  * different marker family entirely and is left untouched by construction —
- * it does not match the `gsd:section` token). Fences and comments are
+ * it does not match the `msd:section` token). Fences and comments are
  * scanned in ONE left-to-right interleaved pass with two mutually exclusive
  * states (`fence`, `inComment`), copying the discipline documented in
  * `src/context-predicates.cts`'s module comment (DEFECT.CONTEXT-PREDICATES-
@@ -66,21 +66,21 @@
  * appear anywhere on the line), not by `.endsWith('-->')`. A line like
  * `<!-- TODO: fix --> some trailing prose` closes its comment on the same
  * line and must not swallow the rest of the document — it is simply not a
- * `gsd:section` marker (a marker's grammar requires the comment to be the
+ * `msd:section` marker (a marker's grammar requires the comment to be the
  * line's ONLY content), and is left as ordinary content in whichever
  * section/gap contains it.
  *
  * Known inherited limitation (shared with `context-predicates.cts`, not a
  * regression introduced here): comment-open detection is anchored to the
  * start of the trimmed line. An HTML comment that opens *mid-line* (prose
- * followed by an unclosed `<!--`) is not tracked, so a `gsd:section`-shaped
+ * followed by an unclosed `<!--`) is not tracked, so a `msd:section`-shaped
  * line appearing on a later line inside that comment would be misread as
- * real. GSD workflow markers are always authored on their own line, so this
+ * real. MSD workflow markers are always authored on their own line, so this
  * does not affect the production shape; documented here rather than papered
  * over.
  *
  * ADR-457 build-at-publish: compiled by tsc to
- * gsd-core/bin/lib/workflow-fragments.cjs (gitignored).
+ * msd-core/bin/lib/workflow-fragments.cjs (gitignored).
  */
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports -- context-composer.cjs is a CommonJS module compiled from a sibling .cts source; `import x = require()` reads its module.exports namespace directly.
@@ -92,9 +92,9 @@ import contextComposer = require('./context-composer.cjs');
  * (Greenspun's Tenth Rule — see the module doc comment).
  *
  * Widened from 4 to 14 entries via the ADR-1671 amendment for #2992 (epic
- * #1671 Phase 6.1; see `.gsd/phase/chore-2992-widen-when-vocabulary/
+ * #1671 Phase 6.1; see `.msd/phase/chore-2992-widen-when-vocabulary/
  * 40-design.md`), then from 14 to 19 via the ADR-1671 amendment for #2993
- * (epic #1671 Phase 6.2; see `.gsd/phase/chore-2993-fragmentize-plan-phase/
+ * (epic #1671 Phase 6.2; see `.msd/phase/chore-2993-fragmentize-plan-phase/
  * 40-design.md`), then from 19 to 20 via the ADR-1671 amendment for #2994
  * (epic #1671 Phase 6.3, `verify-work.md`), then from 20 to 23 via a further
  * #2994 amendment fragmentizing `code-review.md` and `complete-milestone.md`,
@@ -187,7 +187,7 @@ import contextComposer = require('./context-composer.cjs');
  * The FINAL #2994 widening (epic #1671 Phase 6.3) adds 4 entries, closing
  * out the last four workflows on ADR-1671's fragmentization list —
  * `docs-update.md`, `update.md`, `transition.md`, `new-milestone.md` — none
- * of which carried a `gsd_run query init.*` call before this slice:
+ * of which carried a `msd_run query init.*` call before this slice:
  * `state:is-monorepo` (`dispatch-monorepo-packages` section, new
  * `cmdInitDocsUpdate` entry point — reuses `docs.cts`'s own
  * `detectMonorepoWorkspaces` detector rather than a second scan);
@@ -197,7 +197,7 @@ import contextComposer = require('./context-composer.cjs');
  * which issue #815's regression test requires to stay literal in the
  * workflow); `state:workstream-active` (`workstream-collision-check`
  * section, new `cmdInitTransition` entry point — a workstream is active,
- * `GSD_WORKSTREAM` env falling back to the stored active-workstream
+ * `MSD_WORKSTREAM` env falling back to the stored active-workstream
  * pointer, the same authoritative source `cmdInitProgress` already uses);
  * and `state:flat-mode` (`project-md-milestone-write` section,
  * `cmdInitNewMilestone` — the positively-phrased INVERSE of
@@ -242,7 +242,7 @@ export const WHEN_VOCABULARY: readonly string[] = Object.freeze([
  * Tests assert via `assert.equal(err.reason, REASON.X)` rather than
  * regex-/substring-matching the human-readable message (CONTRIBUTING.md
  * "Prohibited: Raw Text Matching on Test Outputs"; shape copied from this
- * repo's own `gsd-core/bin/verify-reapply-patches.cjs` REASON enum) — a
+ * repo's own `msd-core/bin/verify-reapply-patches.cjs` REASON enum) — a
  * message reword must never silently pass a test that exists to catch a
  * behavior regression.
  *
@@ -270,7 +270,7 @@ export interface WorkflowSection {
   readonly body: string;
   /** false for a synthesized gap fragment (unmarked text between/around marker pairs). */
   readonly explicit: boolean;
-  /** 1-based. The `<!-- gsd:section -->` open marker's line for an explicit section, or the first line of the gap for a synthesized one. */
+  /** 1-based. The `<!-- msd:section -->` open marker's line for an explicit section, or the first line of the gap for a synthesized one. */
   readonly startLine: number;
 }
 
@@ -314,12 +314,12 @@ function splitLinesPreservingEol(content: string): LineRecord[] {
 // (no `[\s\S]` multiline body in the pattern).
 const FENCE_DELIM_RE = /^( {0,3})(`{3,}|~{3,})(.*)$/;
 
-const OPEN_TAG_RE = /^gsd:section(?=\s|$)/;
-const CLOSE_TAG = '/gsd:section';
+const OPEN_TAG_RE = /^msd:section(?=\s|$)/;
+const CLOSE_TAG = '/msd:section';
 const ID_RE = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
 
 /**
- * Parse a candidate marker's attribute string (everything after `gsd:section`,
+ * Parse a candidate marker's attribute string (everything after `msd:section`,
  * already trimmed) into a `key -> value` map, or `null` if it does not
  * consist entirely of zero-or-more `key="value"` tokens (attribute order is
  * free; spacing around `=` and between tokens is flexible — Postel on
@@ -367,13 +367,13 @@ type MarkerClassification =
 
 /**
  * Classify a complete one-line HTML comment's inner text (already stripped
- * of `<!--`/`-->` and trimmed) as a `gsd:section` open attempt, a close
- * marker, or "not a marker at all" — including `gsd:loop-host` and any
- * other unrelated comment, which never match the `gsd:section` token and
+ * of `<!--`/`-->` and trimmed) as a `msd:section` open attempt, a close
+ * marker, or "not a marker at all" — including `msd:loop-host` and any
+ * other unrelated comment, which never match the `msd:section` token and
  * fall through to `{kind: 'none'}` untouched. Throws on any STRUCTURAL
  * violation of a recognized open/close attempt (fail-closed grammar).
  *
- * @param inner - the comment's inner text, e.g. `gsd:section id="x" when="always"`
+ * @param inner - the comment's inner text, e.g. `msd:section id="x" when="always"`
  * @param sourcePath - optional file path named in thrown errors
  * @param lineNo - 1-based line number named in thrown errors
  */
@@ -388,7 +388,7 @@ function classifyMarker(inner: string, sourcePath: string | undefined, lineNo: n
     return { kind: 'none' };
   }
 
-  const attrsPart = inner.slice('gsd:section'.length).trim();
+  const attrsPart = inner.slice('msd:section'.length).trim();
   const attrs = parseAttrs(attrsPart);
   if (attrs === null) {
     fail(sourcePath, lineNo, REASON.MALFORMED_ATTRIBUTES, 'malformed section marker attributes');
@@ -415,7 +415,7 @@ function classifyMarker(inner: string, sourcePath: string | undefined, lineNo: n
 }
 
 /**
- * Parse a workflow document's `<!-- gsd:section -->` markers into a
+ * Parse a workflow document's `<!-- msd:section -->` markers into a
  * document-order partition of {@link WorkflowSection}s. See the module doc
  * comment for the full grammar, partition invariant, and fence/comment
  * interleaving discipline.
@@ -496,7 +496,7 @@ export function parseWorkflowSections(content: string, sourcePath?: string): Wor
         const classification = classifyMarker(inner, sourcePath, lineNo);
         if (classification.kind === 'open') {
           if (currentOpen !== null) {
-            fail(sourcePath, lineNo, REASON.NESTED_SECTION, `nested gsd:section marker (already inside "${currentOpen.id}")`);
+            fail(sourcePath, lineNo, REASON.NESTED_SECTION, `nested msd:section marker (already inside "${currentOpen.id}")`);
           }
           if (seenIds.has(classification.id)) {
             fail(sourcePath, lineNo, REASON.DUPLICATE_ID, `duplicate section id "${classification.id}"`);
@@ -507,7 +507,7 @@ export function parseWorkflowSections(content: string, sourcePath?: string): Wor
           cursor = i + 1;
         } else if (classification.kind === 'close') {
           if (currentOpen === null) {
-            fail(sourcePath, lineNo, REASON.UNMATCHED_CLOSE, 'unmatched /gsd:section close marker');
+            fail(sourcePath, lineNo, REASON.UNMATCHED_CLOSE, 'unmatched /msd:section close marker');
           }
           sections.push({
             id: currentOpen.id,
@@ -520,7 +520,7 @@ export function parseWorkflowSections(content: string, sourcePath?: string): Wor
           cursor = i + 1;
         }
         // classification.kind === 'none': ordinary self-contained comment
-        // (e.g. a one-line `gsd:loop-host` or unrelated comment) — no state change.
+        // (e.g. a one-line `msd:loop-host` or unrelated comment) — no state change.
       }
       if (!hasClose) {
         inComment = true; // multi-line: stays open until a later '-->'
@@ -541,7 +541,7 @@ export function parseWorkflowSections(content: string, sourcePath?: string): Wor
   }
 
   if (currentOpen !== null) {
-    fail(sourcePath, currentOpen.startLineIndex + 1, REASON.UNCLOSED_SECTION, `unclosed gsd:section marker "${currentOpen.id}"`);
+    fail(sourcePath, currentOpen.startLineIndex + 1, REASON.UNCLOSED_SECTION, `unclosed msd:section marker "${currentOpen.id}"`);
   }
 
   flushGapBefore(lines.length);

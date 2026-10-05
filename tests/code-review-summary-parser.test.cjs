@@ -13,7 +13,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-// Replicates the inline node -e parser from gsd-core/workflows/code-review.md
+// Replicates the inline node -e parser from msd-core/workflows/code-review.md
 // step compute_file_scope, Tier 2 (lines ~172-181).
 //
 // Bug #2134: the section-reset regex uses \s+ (requires leading whitespace), so
@@ -169,7 +169,7 @@ const FRONTMATTER_BOUNDARY_RE = new RegExp('^---\\n([\\s\\S]*?)\\n---');
 
 /**
  * Replicates the FIXED boundary extraction shipped in
- * gsd-core/workflows/code-review.md (compute_file_scope) and code-review-fix.md:
+ * msd-core/workflows/code-review.md (compute_file_scope) and code-review-fix.md:
  * normalize CRLF to LF, then locate the YAML block between the first two `---`.
  * Returns the captured YAML body, or null if no frontmatter block is present.
  */
@@ -298,7 +298,7 @@ describe('code-review frontmatter boundary extraction (#2694 CRLF)', () => {
 
 /**
  * Replicates the FULL shipped Tier-2 file-scope extractor from
- * gsd-core/workflows/code-review.md (compute_file_scope): normalize -> boundary
+ * msd-core/workflows/code-review.md (compute_file_scope): normalize -> boundary
  * -> inner key_files.created/modified parse. Returns the extracted file list
  * for one SUMMARY.md document, exactly as the shipped `node -e` one-liner does.
  */
@@ -380,10 +380,10 @@ describe('code-review mixed CRLF/LF phase scope (#2694 criterion 2)', () => {
 describe('shipped workflow frontmatter boundary is CRLF-safe (#2694 structural guard)', () => {
   // The two shipped workflow files whose inline `node -e` one-liners extract
   // frontmatter. Resolved relative to the repo root (the test runner's CWD is the
-  // repo root under gsd-test).
+  // repo root under msd-test).
   const WORKFLOW_FILES = [
-    path.join('gsd-core', 'workflows', 'code-review.md'),
-    path.join('gsd-core', 'workflows', 'code-review-fix.md'),
+    path.join('msd-core', 'workflows', 'code-review.md'),
+    path.join('msd-core', 'workflows', 'code-review-fix.md'),
   ];
 
   for (const rel of WORKFLOW_FILES) {

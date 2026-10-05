@@ -29,8 +29,8 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const runtimeNamePolicy = require('../gsd-core/bin/lib/runtime-name-policy.cjs');
-const registry = require('../gsd-core/bin/lib/capability-registry.cjs');
+const runtimeNamePolicy = require('../msd-core/bin/lib/runtime-name-policy.cjs');
+const registry = require('../msd-core/bin/lib/capability-registry.cjs');
 
 const { getRuntimeLabel, getRuntimeNewProjectCommand } = runtimeNamePolicy;
 
@@ -68,17 +68,17 @@ test('getRuntimeLabel fallback: unknown / empty / alias inputs return "Claude Co
 
 // ---------------------------------------------------------------------------
 // getRuntimeNewProjectCommand (ADR-1239 Phase B / #1679 AC2) — the per-runtime
-// /gsd-new-project invocation syntax for the post-install next-step message.
+// /msd-new-project invocation syntax for the post-install next-step message.
 // ---------------------------------------------------------------------------
 
-// CURATED override table — runtimes whose /gsd-new-project invocation differs
+// CURATED override table — runtimes whose /msd-new-project invocation differs
 // from the default. All other registry runtimes resolve to the default.
 const NEW_PROJECT_OVERRIDES = {
-  codex: '$gsd-new-project',
-  cursor: 'gsd-new-project (mention the skill name)',
-  kimi: '/skill:gsd-new-project',
+  codex: '$msd-new-project',
+  cursor: 'msd-new-project (mention the skill name)',
+  kimi: '/skill:msd-new-project',
 };
-const DEFAULT_CMD = '/gsd-new-project';
+const DEFAULT_CMD = '/msd-new-project';
 
 test('getRuntimeNewProjectCommand: each override runtime resolves to its curated command', () => {
   for (const [id, expected] of Object.entries(NEW_PROJECT_OVERRIDES)) {

@@ -2,23 +2,23 @@
 
 **Objetivo:** Transformar decisões de fase e pesquisa em um plano de tarefas atômico e verificável, pronto para execução.
 
-**Pré-requisitos:** `.planning/ROADMAP.md` deve existir. Um `{fase}-CONTEXT.md` gerado pelo `/gsd-discuss-phase` é fortemente recomendado, mas não obrigatório.
+**Pré-requisitos:** `.planning/ROADMAP.md` deve existir. Um `{fase}-CONTEXT.md` gerado pelo `/msd-discuss-phase` é fortemente recomendado, mas não obrigatório.
 
 ---
 
 ## Execute o fluxo de planejamento padrão
 
 ```bash
-/gsd-plan-phase 2
+/msd-plan-phase 2
 ```
 
 Isso executa três estágios em sequência:
 
-1. **Pesquisa** — Um subagente `gsd-phase-researcher` investiga o domínio e escreve `{fase}-RESEARCH.md`.
-2. **Planejamento** — Um subagente `gsd-planner` lê o contexto, a pesquisa e os requisitos, e então escreve um ou mais arquivos `{fase}-{N}-PLAN.md`.
-3. **Verificação** — Um subagente `gsd-plan-checker` valida a qualidade do plano em oito dimensões e aciona um ciclo de revisão (até três iterações) até que os critérios de qualidade sejam aprovados.
+1. **Pesquisa** — Um subagente `msd-phase-researcher` investiga o domínio e escreve `{fase}-RESEARCH.md`.
+2. **Planejamento** — Um subagente `msd-planner` lê o contexto, a pesquisa e os requisitos, e então escreve um ou mais arquivos `{fase}-{N}-PLAN.md`.
+3. **Verificação** — Um subagente `msd-plan-checker` valida a qualidade do plano em oito dimensões e aciona um ciclo de revisão (até três iterações) até que os critérios de qualidade sejam aprovados.
 
-Se nenhum número de fase for fornecido, o GSD Core seleciona a próxima fase não planejada do roadmap.
+Se nenhum número de fase for fornecido, o MSD Core seleciona a próxima fase não planejada do roadmap.
 
 ---
 
@@ -27,34 +27,34 @@ Se nenhum número de fase for fornecido, o GSD Core seleciona a próxima fase n�
 **Se o domínio for familiar e não houver necessidade de nova pesquisa:**
 
 ```bash
-/gsd-plan-phase 3 --skip-research
+/msd-plan-phase 3 --skip-research
 ```
 
 **Se o RESEARCH.md já existir, mas você quiser forçar uma atualização:**
 
 ```bash
-/gsd-plan-phase 3 --research
+/msd-plan-phase 3 --research
 ```
 
 **Se você quiser executar apenas a pesquisa** — escrever o RESEARCH.md e encerrar antes do planejamento:
 
 ```bash
-/gsd-plan-phase --research-phase 4
+/msd-plan-phase --research-phase 4
 ```
 
 Se o RESEARCH.md já existir, será solicitado que você atualize, visualize ou pule. Para forçar a atualização sem o prompt:
 
 ```bash
-/gsd-plan-phase --research-phase 4 --research
+/msd-plan-phase --research-phase 4 --research
 ```
 
 Para imprimir o RESEARCH.md existente no stdout sem acionar o pesquisador:
 
 ```bash
-/gsd-plan-phase --research-phase 4 --view
+/msd-plan-phase --research-phase 4 --view
 ```
 
-Nota: `--research-phase <N>` é uma flag do `/gsd-plan-phase`. Não existe um comando standalone de fase de pesquisa — o comando standalone foi removido em favor desta flag.
+Nota: `--research-phase <N>` é uma flag do `/msd-plan-phase`. Não existe um comando standalone de fase de pesquisa — o comando standalone foi removido em favor desta flag.
 
 ---
 
@@ -63,7 +63,7 @@ Nota: `--research-phase <N>` é uma flag do `/gsd-plan-phase`. Não existe um co
 **Se você quiser tarefas organizadas como fatias finas de ponta a ponta** (UI → API → BD por funcionalidade) em vez de por camada técnica:
 
 ```bash
-/gsd-plan-phase 1 --mvp
+/msd-plan-phase 1 --mvp
 ```
 
 Na Fase 1 de um novo projeto sem resumos de fases anteriores, `--mvp` também produz `SKELETON.md` — um Walking Skeleton que cobre o scaffold do projeto, roteamento, uma leitura/escrita real no BD, uma interação real de UI e implantação de desenvolvimento.
@@ -77,13 +77,13 @@ Na Fase 1 de um novo projeto sem resumos de fases anteriores, `--mvp` também pr
 **Se você quiser a aplicação de TDD** — cada tarefa que adiciona comportamento começa com um teste falho antes da implementação:
 
 ```bash
-/gsd-plan-phase 1 --tdd
+/msd-plan-phase 1 --tdd
 ```
 
 Combinável com `--mvp`:
 
 ```bash
-/gsd-plan-phase 1 --mvp --tdd
+/msd-plan-phase 1 --mvp --tdd
 ```
 
 Isso produz fatias verticais onde cada tarefa que adiciona comportamento segue o ciclo RED → GREEN → REFACTOR. O planejador aplica `type: tdd` às tarefas elegíveis (lógica de negócio, endpoints de API, transformações de dados) e usa o `type: execute` padrão para UI, configuração e código de integração.
@@ -91,17 +91,17 @@ Isso produz fatias verticais onde cada tarefa que adiciona comportamento segue o
 O modo TDD também pode ser persistido em config:
 
 ```bash
-node gsd-tools.cjs config-set workflow.tdd_mode true
+node msd-tools.cjs config-set workflow.tdd_mode true
 ```
 
 ---
 
 ## Replanejar usando feedback de revisão cruzada por IA
 
-**Se você executou `/gsd-review --phase N` e um `REVIEWS.md` existe:**
+**Se você executou `/msd-review --phase N` e um `REVIEWS.md` existe:**
 
 ```bash
-/gsd-plan-phase 3 --reviews
+/msd-plan-phase 3 --reviews
 ```
 
 O planejador lê o `REVIEWS.md` e revisa os planos para endereçar o feedback. Não pode ser combinado com `--gaps`.
@@ -109,7 +109,7 @@ O planejador lê o `REVIEWS.md` e revisa os planos para endereçar o feedback. N
 **Se você quiser um ciclo automatizado** — replanejar e revisar até que não restem preocupações de nível HIGH:
 
 ```bash
-/gsd-plan-review-convergence 3
+/msd-plan-review-convergence 3
 ```
 
 O ciclo de convergência executa ciclos de planejar → revisar → replanejar → revisar novamente (até três por padrão). Use `--max-cycles N` para substituir o limite máximo.
@@ -121,7 +121,7 @@ O ciclo de convergência executa ciclos de planejar → revisar → replanejar �
 **Se o `VERIFICATION.md` existir com lacunas não resolvidas e você quiser replanejar apenas para essas lacunas:**
 
 ```bash
-/gsd-plan-phase 3 --gaps
+/msd-plan-phase 3 --gaps
 ```
 
 A pesquisa é ignorada; o planejador lê as lacunas de verificação diretamente.
@@ -133,13 +133,13 @@ A pesquisa é ignorada; o planejador lê as lacunas de verificação diretamente
 **Se `workflow.plan_bounce_script` estiver configurado e você quiser validação externa do plano concluído:**
 
 ```bash
-/gsd-plan-phase 1 --bounce
+/msd-plan-phase 1 --bounce
 ```
 
 Para pular o bounce mesmo que esteja habilitado em config:
 
 ```bash
-/gsd-plan-phase 1 --skip-bounce
+/msd-plan-phase 1 --skip-bounce
 ```
 
 ---
@@ -147,7 +147,7 @@ Para pular o bounce mesmo que esteja habilitado em config:
 ## Suprimir confirmações interativas
 
 ```bash
-/gsd-plan-phase --auto
+/msd-plan-phase --auto
 ```
 
 Ignora todos os prompts. Útil em pipelines automatizados. A pesquisa é ignorada se `research_enabled` for false em config.
@@ -171,7 +171,7 @@ Para a referência completa de campos, consulte o [schema do PLAN.md](../referen
 
 ### Dimensões de qualidade do plano
 
-O `gsd-plan-checker` valida os planos em oito dimensões antes de permitir a execução:
+O `msd-plan-checker` valida os planos em oito dimensões antes de permitir a execução:
 
 1. Atomicidade das tarefas — cada tarefa abrange uma única preocupação
 2. Correção das dependências — a ordenação de waves é consistente
@@ -191,7 +191,7 @@ O ciclo de revisão executa até três vezes. Se os critérios de qualidade não
 Se uma fase possui `VERIFICATION.md` com `status: passed`, ela é considerada encerrada. Tentar replanejá-la resulta em erro. Se o encerramento foi incorreto, substitua com `--force`:
 
 ```bash
-/gsd-plan-phase 2 --force
+/msd-plan-phase 2 --force
 ```
 
 Um aviso é emitido na transcrição e em quaisquer documentos de plano confirmados.

@@ -4,7 +4,7 @@ title: Multi-Runtime Installer Selection
 group: v1.28 Features
 ---
 
-**Part of:** `npx @opengsd/gsd-core`
+**Part of:** `npx @golem15/msd-core`
 
 **Purpose:** Select multiple runtimes in a single interactive install session.
 
@@ -15,4 +15,4 @@ group: v1.28 Features
 **Process:**
 1. **Detect** — Identify available AI CLI runtimes on the system
 2. **Prompt** — Present multi-select interface for runtime selection
-3. **Install** — Configure GSD for all selected runtimes in a single session
+3. **Install** — Configure MSD for all selected runtimes in a single session

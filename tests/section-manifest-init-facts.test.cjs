@@ -2,21 +2,21 @@
 
 /**
  * Prod-shape integration tests for `src/init.cts`'s `buildSectionManifestField`
- * seam (compiled into `gsd-core/bin/lib/init.cjs`) — #2994 (epic #1671 Phase
- * 6.3), `.gsd/phase/chore-2994-fragment-model-workflows/50-test-matrix.md`
+ * seam (compiled into `msd-core/bin/lib/init.cjs`) — #2994 (epic #1671 Phase
+ * 6.3), `.msd/phase/chore-2994-fragment-model-workflows/50-test-matrix.md`
  * sections B (compound-fact folding), D (flag value shapes), and E (the
  * `null` vs `[]` distinction).
  *
- * Every test drives the REAL CLI (`runGsdTools`, spawns `gsd-tools.cjs`) —
+ * Every test drives the REAL CLI (`runMsdTools`, spawns `msd-tools.cjs`) —
  * never a direct `require()` of `cmdInit*`, since `buildSectionManifestField`
  * itself is not exported and the whole point of this suite is proving the
  * flag/config plumbing that only exists at the CLI seam (`init-command-router.cjs`'s
  * `parseNamedArgs` calls) actually reaches `section_manifest`.
  *
- * Group E uses the `GSD_SECTION_MANIFEST` env override
- * (`gsd-core/bin/lib/init.cjs`'s `_sectionManifestCandidatePath`) to point the
+ * Group E uses the `MSD_SECTION_MANIFEST` env override
+ * (`msd-core/bin/lib/init.cjs`'s `_sectionManifestCandidatePath`) to point the
  * CLI at a temp fixture manifest instead of the shipped
- * `gsd-core/workflows/section-manifest.json` — this is the ONLY way to
+ * `msd-core/workflows/section-manifest.json` — this is the ONLY way to
  * exercise "workflow absent from the manifest" today, because every
  * `cmdInit*` this repo currently wires (#2994's own completion) already has
  * an explicit key in the shipped artifact; Groups B and D deliberately do NOT
@@ -29,7 +29,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 
-const { runGsdTools, cleanup, createTempDir, createTempProject } = require('./helpers.cjs');
+const { runMsdTools, cleanup, createTempDir, createTempProject } = require('./helpers.cjs');
 const { seedPhase } = require('./fixtures/index.cjs');
 
 function writeConfig(tmpDir, config) {
@@ -38,7 +38,7 @@ function writeConfig(tmpDir, config) {
 }
 
 function runInitJson(argv, cwd, env = {}) {
-  const result = runGsdTools(argv, cwd, env);
+  const result = runMsdTools(argv, cwd, env);
   assert.ok(result.success, `Command failed: ${result.error}`);
   return JSON.parse(result.output);
 }
@@ -63,7 +63,7 @@ describe('section_manifest: null (degraded) vs [] (computed, nothing applicable)
     const manifestPath = path.join(manifestDir, 'manifest.json');
     fs.writeFileSync(manifestPath, JSON.stringify({ workflows: {} }));
 
-    const output = runInitJson(['init', 'quick', 'desc'], tmpDir, { GSD_SECTION_MANIFEST: manifestPath });
+    const output = runInitJson(['init', 'quick', 'desc'], tmpDir, { MSD_SECTION_MANIFEST: manifestPath });
     assert.equal(output.section_manifest, null, 'an absent workflow key must degrade to null, never []');
   });
 
@@ -71,7 +71,7 @@ describe('section_manifest: null (degraded) vs [] (computed, nothing applicable)
     const manifestPath = path.join(manifestDir, 'manifest.json');
     fs.writeFileSync(manifestPath, JSON.stringify({ workflows: { quick: [] } }));
 
-    const output = runInitJson(['init', 'quick', 'desc'], tmpDir, { GSD_SECTION_MANIFEST: manifestPath });
+    const output = runInitJson(['init', 'quick', 'desc'], tmpDir, { MSD_SECTION_MANIFEST: manifestPath });
     assert.notEqual(output.section_manifest, null, 'a present (even empty) workflow key must NOT degrade to null');
     assert.deepEqual(output.section_manifest.included, []);
     assert.deepEqual(output.section_manifest.excluded, []);
@@ -84,8 +84,8 @@ describe('section_manifest: null (degraded) vs [] (computed, nothing applicable)
     const emptyListManifest = path.join(manifestDir, 'empty.json');
     fs.writeFileSync(emptyListManifest, JSON.stringify({ workflows: { quick: [] } }));
 
-    const degraded = runInitJson(['init', 'quick', 'desc'], tmpDir, { GSD_SECTION_MANIFEST: absentKeyManifest });
-    const computed = runInitJson(['init', 'quick', 'desc'], tmpDir, { GSD_SECTION_MANIFEST: emptyListManifest });
+    const degraded = runInitJson(['init', 'quick', 'desc'], tmpDir, { MSD_SECTION_MANIFEST: absentKeyManifest });
+    const computed = runInitJson(['init', 'quick', 'desc'], tmpDir, { MSD_SECTION_MANIFEST: emptyListManifest });
 
     assert.equal(degraded.section_manifest, null);
     assert.notEqual(computed.section_manifest, null);
@@ -99,11 +99,11 @@ describe('section_manifest: null (degraded) vs [] (computed, nothing applicable)
     const manifestPath = path.join(manifestDir, 'manifest.json');
     fs.writeFileSync(manifestPath, JSON.stringify({
       workflows: {
-        quick: [{ id: 'discussion-phase', when: 'flag:--discuss', read: 'gsd-core/workflows/quick/steps/discussion-phase.md' }],
+        quick: [{ id: 'discussion-phase', when: 'flag:--discuss', read: 'msd-core/workflows/quick/steps/discussion-phase.md' }],
       },
     }));
 
-    const output = runInitJson(['init', 'quick', 'desc'], tmpDir, { GSD_SECTION_MANIFEST: manifestPath });
+    const output = runInitJson(['init', 'quick', 'desc'], tmpDir, { MSD_SECTION_MANIFEST: manifestPath });
     assert.notEqual(output.section_manifest, null);
     assert.deepEqual(output.section_manifest.included, []);
     assert.deepEqual(output.section_manifest.excluded, ['discussion-phase']);
@@ -113,7 +113,7 @@ describe('section_manifest: null (degraded) vs [] (computed, nothing applicable)
     const neverCreatedPath = path.join(manifestDir, 'does-not-exist.json');
     assert.equal(fs.existsSync(neverCreatedPath), false, 'sanity: file must not exist');
 
-    const result = runGsdTools(['init', 'quick', 'desc'], tmpDir, { GSD_SECTION_MANIFEST: neverCreatedPath });
+    const result = runMsdTools(['init', 'quick', 'desc'], tmpDir, { MSD_SECTION_MANIFEST: neverCreatedPath });
     assert.ok(result.success, `a missing manifest file must not crash the command: ${result.error}`);
     const output = JSON.parse(result.output);
     assert.equal(output.section_manifest, null);
@@ -123,7 +123,7 @@ describe('section_manifest: null (degraded) vs [] (computed, nothing applicable)
     const manifestPath = path.join(manifestDir, 'malformed.json');
     fs.writeFileSync(manifestPath, '{ this is not valid JSON');
 
-    const result = runGsdTools(['init', 'quick', 'desc'], tmpDir, { GSD_SECTION_MANIFEST: manifestPath });
+    const result = runMsdTools(['init', 'quick', 'desc'], tmpDir, { MSD_SECTION_MANIFEST: manifestPath });
     assert.ok(result.success, `a malformed manifest file must not crash the command: ${result.error}`);
     const output = JSON.parse(result.output);
     assert.equal(output.section_manifest, null);
@@ -282,7 +282,7 @@ describe('flag value shapes drive section_manifest by truthiness, not semantic v
   });
 
   test('duplicate flag tokens (--prd a --prd b) resolve to a single membership, no crash (row D5)', () => {
-    const result = runGsdTools(['init', 'plan-phase', '1', '--prd', 'a', '--prd', 'b'], tmpDir);
+    const result = runMsdTools(['init', 'plan-phase', '1', '--prd', 'a', '--prd', 'b'], tmpDir);
     assert.ok(result.success, `duplicate --prd tokens must not crash the command: ${result.error}`);
     const output = JSON.parse(result.output);
     assert.ok(output.section_manifest.included.includes('prd-express-gate'));
@@ -304,7 +304,7 @@ describe('flag value shapes drive section_manifest by truthiness, not semantic v
     // `--reviews`, a real declared plan-phase boolean flag, matching the same
     // substitution already used by the sibling row
     // tests/init.test.cjs:emptyPrdValueIsFalsyAndTreatedAsAbsent (row B5).
-    const result = runGsdTools(['init', 'plan-phase', '1', '--prd', '--reviews'], tmpDir);
+    const result = runMsdTools(['init', 'plan-phase', '1', '--prd', '--reviews'], tmpDir);
     assert.ok(result.success, `a flag-shaped value must not crash the command: ${result.error}`);
     const output = JSON.parse(result.output);
     assert.ok(output.section_manifest.excluded.includes('prd-express-gate'), '--prd immediately followed by another --flag token must resolve to absent, per parseNamedArgs');
@@ -312,7 +312,7 @@ describe('flag value shapes drive section_manifest by truthiness, not semantic v
 
   test('unicode / very long value does not crash and is included as present (row D7)', () => {
     const longUnicodeValue = `产品需求文档-🚀-${'x'.repeat(2000)}`;
-    const result = runGsdTools(['init', 'plan-phase', '1', '--prd', longUnicodeValue], tmpDir);
+    const result = runMsdTools(['init', 'plan-phase', '1', '--prd', longUnicodeValue], tmpDir);
     assert.ok(result.success, `a unicode/very-long --prd value must not crash the command: ${result.error}`);
     const output = JSON.parse(result.output);
     assert.ok(output.section_manifest.included.includes('prd-express-gate'));

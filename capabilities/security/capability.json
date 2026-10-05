@@ -7,7 +7,7 @@
   "tier": "full",
   "requires": [],
   "engines": {
-    "gsd": ">=1.6.0"
+    "msd": ">=1.6.0"
   },
   "runtimeCompat": {
     "supported": [
@@ -19,7 +19,7 @@
     "secure-phase"
   ],
   "agents": [
-    "gsd-security-auditor"
+    "msd-security-auditor"
   ],
   "hooks": [],
   "config": {

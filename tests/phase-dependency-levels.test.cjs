@@ -9,8 +9,8 @@
 
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
-const { computeDependencyLevels, buildShortFormToId } = require('../gsd-core/bin/lib/phase.cjs');
-const { extractCanonicalPlanId } = require('../gsd-core/bin/lib/core-utils.cjs');
+const { computeDependencyLevels, buildShortFormToId } = require('../msd-core/bin/lib/phase.cjs');
+const { extractCanonicalPlanId } = require('../msd-core/bin/lib/core-utils.cjs');
 
 // Helper: build rawPlans + planMap + canonicalToId from a simple spec.
 // spec is an array of { id, dependsOn } objects.

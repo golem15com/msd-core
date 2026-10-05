@@ -4,7 +4,7 @@ title: Phase Management
 group: Planning Features
 ---
 
-**Commands:** `/gsd-phase`, `/gsd-phase --insert [N]`, `/gsd-phase --remove [N]`
+**Commands:** `/msd-phase`, `/msd-phase --insert [N]`, `/msd-phase --remove [N]`
 
 **Purpose:** Dynamic roadmap modification during development.
 

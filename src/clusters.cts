@@ -4,7 +4,7 @@
  * TypeScript source of truth). Behaviour is preserved byte-for-behaviour from
  * the prior hand-written .cjs; only types are added.
  *
- * Each cluster is a named group of skill stems. Clusters are used by /gsd:surface
+ * Each cluster is a named group of skill stems. Clusters are used by /msd:surface
  * to enable/disable a cohesive group of skills without reinstall.
  *
  * Cluster membership may overlap (a skill can live in two clusters). The union
@@ -12,7 +12,7 @@
  * are flagged by surface-clusters.test.cjs.
  *
  * Source: docs/research/2026-05-12-skill-surface-budget.md §3.2 (verified
- * against commands/gsd/ listing in surface-clusters.test.cjs).
+ * against commands/msd/ listing in surface-clusters.test.cjs).
  */
 
 export type ClusterName =

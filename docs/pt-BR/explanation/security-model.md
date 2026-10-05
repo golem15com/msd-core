@@ -1,8 +1,8 @@
-# Modelo de segurança do GSD Core
+# Modelo de segurança do MSD Core
 
-> **Explicação** — Este documento descreve *por que* o GSD Core possui a
+> **Explicação** — Este documento descreve *por que* o MSD Core possui a
 > postura de segurança que possui e *como as camadas se articulam*. Não é uma
-> referência para todos os parâmetros de hook. Para o comando `/gsd-secure-phase`
+> referência para todos os parâmetros de hook. Para o comando `/msd-secure-phase`
 > e suas opções, consulte [Comandos](../COMMANDS.md). Para a arquitetura de
 > hooks em nível de implementação, consulte
 > [Arquitetura § Sistema de Hooks](../ARCHITECTURE.md#hook-system).
@@ -15,13 +15,13 @@
 ## Por que o desenvolvimento orientado por IA precisa de uma postura de segurança dedicada
 
 Um editor de código convencional não executa pacotes arbitrários em seu nome.
-O GSD Core sim. O pipeline pesquisa → plano → execução automatiza o caminho
+O MSD Core sim. O pipeline pesquisa → plano → execução automatiza o caminho
 completo de "nomear um pacote" até "executar `npm install <package>`", de
 "escrever um artefato de planejamento" até "usar esse artefato como prompt de
 sistema de um LLM". Cada etapa de automação remove um humano do ciclo — e cada
 remoção é uma superfície de ataque potencial.
 
-O modelo de segurança do GSD Core é construído em torno de um princípio
+O modelo de segurança do MSD Core é construído em torno de um princípio
 organizador: **defesa em profundidade**. Nenhum controle isolado é assumido
 como perfeito. Várias camadas sobrepostas reduzem, cada uma, uma classe distinta
 de risco e, juntas, tornam a superfície de ataque substancialmente mais difícil
@@ -48,21 +48,21 @@ A qualidade insidiosa do slopsquatting é que um nome alucinado que passa no
 registrou o nome — não que o pacote faz o que a IA disse que faz, não que
 possui usuários legítimos e não que seus scripts de instalação são seguros.
 Sem uma barreira, um nome alucinado fluiria sem ser detectado pelo pipeline
-pesquisador → planejador → executor do GSD e eventualmente seria executado como
+pesquisador → planejador → executor do MSD e eventualmente seria executado como
 `npm install <attacker-package>` na sua máquina.
 
 ### Como a barreira funciona
 
 A barreira opera em três estágios do pipeline:
 
-**Estágio de pesquisa.** Quando `gsd-phase-researcher` recomenda pacotes
-externos, executa `gsd-tools query package-legitimacy check --ecosystem <npm|pypi|crates> <pkgs>` para cada um. Os resultados
+**Estágio de pesquisa.** Quando `msd-phase-researcher` recomenda pacotes
+externos, executa `msd-tools query package-legitimacy check --ecosystem <npm|pypi|crates> <pkgs>` para cada um. Os resultados
 são gravados em uma tabela `## Package Legitimacy Audit` no `RESEARCH.md`.
 Pacotes marcados com `[SLOP]` (alucinação de alta confiança ou registrado por
 atacante) são **removidos inteiramente do `RESEARCH.md`** antes de o arquivo
 ser salvo. Eles nunca chegam ao planejador.
 
-**Estágio de planejamento.** `gsd-planner` lê a tabela de auditoria. Para
+**Estágio de planejamento.** `msd-planner` lê a tabela de auditoria. Para
 qualquer pacote marcado com `[SUS]` (suspeito: recém-registrado, baixa contagem
 de downloads, sem repositório de código-fonte ou padrão de nomenclatura próximo
 a um pacote popular) ou `[ASSUMED]` (originado de WebSearch em vez de
@@ -72,7 +72,7 @@ um link direto para a página do registro e aspectos específicos a verificar:
 histórico do mantenedor, atividade no rastreador de problemas, ausência de
 scripts de instalação suspeitos.
 
-**Estágio de execução.** Se uma instalação falhar, `gsd-executor` **exibe um
+**Estágio de execução.** Se uma instalação falhar, `msd-executor` **exibe um
 checkpoint e para**. Ele não tenta silenciosamente um nome de pacote alternativo
 — que poderia ser malicioso. Esta é uma regra explícita no comportamento do
 executor (RULE 3 na definição do agente executor).
@@ -104,7 +104,7 @@ em uso.
 ### Degradação graciosa
 
 Se `slopcheck` não estiver disponível (não instalado, ou se a instalação via
-pip falhar no momento da pesquisa), o GSD aplica o fallback mais restrito
+pip falhar no momento da pesquisa), o MSD aplica o fallback mais restrito
 possível: **todo pacote recomendado é marcado como `[ASSUMED]`**, e o planejador
 bloqueia cada instalação com uma tarefa `checkpoint:human-verify`. Pesquisa e
 planejamento prosseguem normalmente — o sistema nunca falha irrecuperavelmente
@@ -122,7 +122,7 @@ checkpoint humano seja mantida independentemente.
 
 ### A ameaça
 
-O GSD Core gera arquivos Markdown que se tornam prompts de sistema de LLMs. O
+O MSD Core gera arquivos Markdown que se tornam prompts de sistema de LLMs. O
 pipeline de pesquisa lê conteúdo externo da web; o pipeline de planejamento
 incorpora texto fornecido pelo usuário (`--text-file`, `--prd`); o pipeline de
 execução grava artefatos de planejamento que são relidos posteriormente como
@@ -133,10 +133,10 @@ substituir as instruções do agente ou exfiltrar informações.
 
 ### Como as defesas funcionam
 
-O GSD Core trata a injeção de prompt em três níveis.
+O MSD Core trata a injeção de prompt em três níveis.
 
 **Validação de entrada (`security.cjs`).** O módulo
-`gsd-core/bin/lib/security.cjs` é o utilitário central de segurança.
+`msd-core/bin/lib/security.cjs` é o utilitário central de segurança.
 Ele fornece:
 
 - Prevenção de path traversal: caminhos de arquivo fornecidos pelo usuário
@@ -151,7 +151,7 @@ Ele fornece:
 - Validação de argumentos de shell: argumentos passados a comandos de subshell
   são validados antes do uso
 
-**Hook de runtime: `gsd-prompt-guard.js`.** Este hook é acionado a cada
+**Hook de runtime: `msd-prompt-guard.js`.** Este hook é acionado a cada
 chamada de Write ou Edit que tem como alvo arquivos `.planning/`. Ele escaneia
 o conteúdo sendo gravado em busca dos mesmos padrões de injeção que o
 `security.cjs` (um subconjunto inlinado diretamente no hook para independência
@@ -162,24 +162,24 @@ bloqueio falso-positivo em uma gravação de planejamento legítima seria mais
 disruptivo do que uma injeção não detectada em uma camada de varredura
 secundária.
 
-**Hook de runtime: `gsd-read-injection-scanner.js`.** Este hook é acionado na
+**Hook de runtime: `msd-read-injection-scanner.js`.** Este hook é acionado na
 saída de cada chamada da ferramenta Read. Ele escaneia o *conteúdo que acabou
 de ser lido* em busca de instruções injetadas em conteúdo não confiável —
 capturando casos em que um atacante incorporou instruções em um arquivo que o
-GSD está prestes a incorporar ao contexto de um agente.
+MSD está prestes a incorporar ao contexto de um agente.
 
 **Scanner de CI.** `prompt-injection-scan.security.test.cjs` escaneia todos os arquivos
 de agente, workflow e comando em busca de vetores de injeção embutidos como
 parte do conjunto de testes. Isso detecta tentativas de injeção no próprio
-código-fonte do GSD — por exemplo, um ataque de cadeia de suprimentos que
+código-fonte do MSD — por exemplo, um ataque de cadeia de suprimentos que
 modificou um arquivo de workflow para adicionar uma instrução de sobrescrita de
 papel.
 
 ### Read Injection Scanner vs Prompt Guard
 
-Os dois hooks cobrem superfícies complementares. `gsd-prompt-guard.js` monitora
+Os dois hooks cobrem superfícies complementares. `msd-prompt-guard.js` monitora
 *gravações em artefatos de planejamento* — ele detecta injeções sendo plantadas.
-`gsd-read-injection-scanner.js` monitora *leituras de qualquer arquivo* — ele
+`msd-read-injection-scanner.js` monitora *leituras de qualquer arquivo* — ele
 detecta injeções sendo ingeridas a partir de conteúdo externo (o README de uma
 dependência, um arquivo de configuração de terceiros, um documento fornecido
 pelo usuário). Juntos, eles delimitam o ciclo de vida ingestão → armazenamento
@@ -189,7 +189,7 @@ pelo usuário). Juntos, eles delimitam o ciclo de vida ingestão → armazenamen
 
 ## Camada 3 — Integridade do repositório e das dependências
 
-Acima do comportamento de runtime do GSD, a organização `open-gsd` aplica
+Acima do comportamento de runtime do MSD, a organização `open-gsd` aplica
 controles nos níveis de repositório e pacote. Eles estão documentados
 integralmente em [`docs/security/baseline.md`](../../security/baseline.md) e são
 resumidos aqui para completude.
@@ -199,7 +199,7 @@ fixadas via `package-lock.json` e verificadas em relação aos checksums
 publicados antes da instalação. Uma barreira `scripts/check-npm-integrity.cjs`
 detecta versões inválidas, pacotes ausentes e pacotes estranhos no momento do
 CI. Isso mitiga ataques de confusão de dependências e typosquatting contra as
-próprias dependências do GSD.
+próprias dependências do MSD.
 
 **Varredura de segredos.** Cada commit e PR é escaneado em busca de segredos
 codificados no código. Fixtures de teste intencionais devem ser anotadas com a
@@ -259,8 +259,8 @@ de resposta e a política de divulgação.
 
 ## Relacionados
 
-- [Comandos](../COMMANDS.md) — inclui `/gsd-secure-phase` e
-  `/gsd-code-review` com flags relevantes para segurança
+- [Comandos](../COMMANDS.md) — inclui `/msd-secure-phase` e
+  `/msd-code-review` com flags relevantes para segurança
 - [Arquitetura § Sistema de Hooks](../ARCHITECTURE.md#hook-system) —
   detalhes de implementação de cada hook, seu gatilho de evento e propriedades
   de segurança

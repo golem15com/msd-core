@@ -1,8 +1,8 @@
 # How to enable cross-session memory with MemPalace
 
-Give GSD durable memory across sessions and projects. When MemPalace is connected, GSD recalls prior decisions and patterns before you plan, and captures phase artifacts verbatim at each phase boundary.
+Give MSD durable memory across sessions and projects. When MemPalace is connected, MSD recalls prior decisions and patterns before you plan, and captures phase artifacts verbatim at each phase boundary.
 
-**What you need:** [MemPalace](https://github.com/MemPalace/mempalace) installed locally. GSD never installs MemPalace for you — `pip install mempalace` is your action. A working MemPalace install is not required to complete GSD work; the capability is `onError: skip` at every hook, so an absent or unreachable MemPalace leaves the loop unchanged.
+**What you need:** [MemPalace](https://github.com/MemPalace/mempalace) installed locally. MSD never installs MemPalace for you — `pip install mempalace` is your action. A working MemPalace install is not required to complete MSD work; the capability is `onError: skip` at every hook, so an absent or unreachable MemPalace leaves the loop unchanged.
 
 ---
 
@@ -22,10 +22,10 @@ For interactive use (Claude Code), MemPalace's MCP server must be running so `me
 
 ## Step 2 — Enable the capability
 
-Inside your GSD project:
+Inside your MSD project:
 
 ```bash
-gsd-tools query config-set mempalace.enabled true
+msd-tools query config-set mempalace.enabled true
 ```
 
 That is the only required step — `mempalace.enabled` is the master switch that gates all loop hooks. All other `mempalace.*` keys are optional refinements of the enabled behavior; they are honored at runtime by the skills, curator, and fragments.
@@ -34,7 +34,7 @@ That is the only required step — `mempalace.enabled` is the master switch that
 
 ## Step 3 — Choose a memory mode
 
-The `mempalace.memory_mode` key controls how authoritative MemPalace is during recall and capture — how tightly it couples to GSD's native memory (`.planning/graphs/`, STATE, learnings). All three modes are wired. Every mode is `onError: skip` and default-resilient: an unreachable palace degrades to native memory, and GSD keeps writing `.planning/graphs/`, so no mode risks memory loss.
+The `mempalace.memory_mode` key controls how authoritative MemPalace is during recall and capture — how tightly it couples to MSD's native memory (`.planning/graphs/`, STATE, learnings). All three modes are wired. Every mode is `onError: skip` and default-resilient: an unreachable palace degrades to native memory, and MSD keeps writing `.planning/graphs/`, so no mode risks memory loss.
 
 | Mode | What it does | When to use it |
 |------|-------------|----------------|
@@ -46,7 +46,7 @@ Set the mode with:
 
 ```bash
 # augment is the default; most users need no change.
-gsd-tools query config-set mempalace.memory_mode kg_backend   # or: replace
+msd-tools query config-set mempalace.memory_mode kg_backend   # or: replace
 ```
 
 > **Note — cross-mode migration.** Switching an established project to `kg_backend` or `replace` changes how *new* recall and capture resolve; it does **not** retro-migrate memory already written to `.planning/graphs/` into the palace. Backfilling existing native memory into the palace is a separate, not-yet-implemented concern — choose the mode you want at the start of a project for the cleanest result.
@@ -57,21 +57,21 @@ gsd-tools query config-set mempalace.memory_mode kg_backend   # or: replace
 
 With `mempalace.enabled: true`, here is what you will see at each loop point:
 
-**Discuss phase (`/gsd-discuss-phase`):**
+**Discuss phase (`/msd-discuss-phase`):**
 1. At `discuss:pre` — MemPalace recall fires: prior decisions, patterns, and surprises are surfaced as context before the discussion begins.
 2. At `discuss:post` — `CONTEXT.md` is filed into the `decisions` room in MemPalace.
 
-**Plan phase (`/gsd-plan-phase`):**
+**Plan phase (`/msd-plan-phase`):**
 3. At `plan:pre` — a `MEMORY-RECALL.md` file appears in the phase directory containing prior decisions, patterns, and surprises retrieved from the palace.
 4. At `plan:post` — `PLAN.md` is filed into the `planning` room.
 
-**Verify phase (`/gsd-verify-work`):**
+**Verify phase (`/msd-verify-work`):**
 5. At `verify:post` — `SUMMARY.md` is filed into `milestones` in MemPalace.
 
-**Ship phase (`/gsd-ship`):**
-6. At `ship:post` — the `gsd-mempalace-curator` agent writes a diary entry and (if enabled) proposes cross-project tunnels.
+**Ship phase (`/msd-ship`):**
+6. At `ship:post` — the `msd-mempalace-curator` agent writes a diary entry and (if enabled) proposes cross-project tunnels.
 
-**Execute phase (`/gsd-execute-phase`, each wave):**
+**Execute phase (`/msd-execute-phase`, each wave):**
 7. At `execute:wave:post` — confirmed problem→fix pairs are captured into the `problems` room via the `capture-problems` fragment.
 
 If MemPalace is unreachable at any step, a skip-notice is written and the loop continues normally.
@@ -84,13 +84,13 @@ If MemPalace is unreachable at any step, a skip-notice is written and the loop c
 
 ```bash
 # Disable recall injection at discuss:pre (keeps capture)
-gsd-tools query config-set mempalace.recall_on_discuss false
+msd-tools query config-set mempalace.recall_on_discuss false
 
 # Disable the MEMORY-RECALL.md step at plan:pre
-gsd-tools query config-set mempalace.recall_on_plan false
+msd-tools query config-set mempalace.recall_on_plan false
 
 # Disable artifact capture at phase boundaries
-gsd-tools query config-set mempalace.capture_artifacts false
+msd-tools query config-set mempalace.capture_artifacts false
 ```
 
 ### Cross-project tunnels
@@ -98,7 +98,7 @@ gsd-tools query config-set mempalace.capture_artifacts false
 Enable tunnel proposals at `ship:post` to connect related rooms across projects:
 
 ```bash
-gsd-tools query config-set mempalace.cross_project_tunnels true
+msd-tools query config-set mempalace.cross_project_tunnels true
 ```
 
 The curator agent will call `mempalace_find_tunnels` and propose connections to the wings it finds semantically related to this project's wing.
@@ -109,7 +109,7 @@ The curator agent will call `mempalace_find_tunnels` and propose connections to 
 
 ```bash
 # Not yet functional — reserved for a future release
-# gsd-tools query config-set mempalace.auto_capture_hooks true
+# msd-tools query config-set mempalace.auto_capture_hooks true
 ```
 
 ### Override the wing name
@@ -117,7 +117,7 @@ The curator agent will call `mempalace_find_tunnels` and propose connections to 
 By default, the wing name derives from `project_code` or the project directory. Override it:
 
 ```bash
-gsd-tools query config-set mempalace.wing my-project-name
+msd-tools query config-set mempalace.wing my-project-name
 ```
 
 ---

@@ -24,14 +24,14 @@ const path = require('path');
 // into separate table fixtures) — grouping has no ADR-2143 equivalent and is
 // test-fixture-specific, not a GFM parsing concern; every actual PARSE is
 // delegated to the seam.
-const { parseMarkdownTable: parseTable } = require('../gsd-core/bin/lib/markdown-table.cjs');
+const { parseMarkdownTable: parseTable } = require('../msd-core/bin/lib/markdown-table.cjs');
 
 const AGENTS = path.join(__dirname, '..', 'agents');
-const RESEARCHER = path.join(AGENTS, 'gsd-phase-researcher.md');
-const PLANNER = path.join(AGENTS, 'gsd-planner.md');
-const EXECUTOR = path.join(AGENTS, 'gsd-executor.md');
+const RESEARCHER = path.join(AGENTS, 'msd-phase-researcher.md');
+const PLANNER = path.join(AGENTS, 'msd-planner.md');
+const EXECUTOR = path.join(AGENTS, 'msd-executor.md');
 
-const WORKFLOWS = path.join(__dirname, '..', 'gsd-core', 'workflows');
+const WORKFLOWS = path.join(__dirname, '..', 'msd-core', 'workflows');
 const EXECUTE_PHASE = path.join(WORKFLOWS, 'execute-phase.md');
 
 function parseSections(md) {
@@ -269,14 +269,14 @@ function readModel(filePath) {
 // Testing text content tests the deployed contract.
 // Per CONTRIBUTING.md exception matrix.
 
-describe('gsd-phase-researcher.md — package-legitimacy seam invocation', () => {
+describe('msd-phase-researcher.md — package-legitimacy seam invocation', () => {
   let model;
 
   before(() => {
     model = readModel(RESEARCHER);
   });
 
-  test('invokes gsd-tools query package-legitimacy check inside a fenced code block', () => {
+  test('invokes msd-tools query package-legitimacy check inside a fenced code block', () => {
     const found = model.codeBlocks.some((block) =>
       hasAllTokens(block, ['package-legitimacy', 'check'])
     );
@@ -309,7 +309,7 @@ describe('gsd-phase-researcher.md — package-legitimacy seam invocation', () =>
   });
 });
 
-describe('gsd-phase-researcher.md — Package Legitimacy Audit section in template', () => {
+describe('msd-phase-researcher.md — Package Legitimacy Audit section in template', () => {
   let templateSections;
 
   before(() => {
@@ -330,7 +330,7 @@ describe('gsd-phase-researcher.md — Package Legitimacy Audit section in templa
     const result = parseTable(section.body.join('\n'));
     assert.ok(result.ok, 'Package Legitimacy Audit section must include a valid markdown table');
 
-    // 'slopcheck' column renamed to 'Verdict' to reflect the code seam (gsd-tools query package-legitimacy)
+    // 'slopcheck' column renamed to 'Verdict' to reflect the code seam (msd-tools query package-legitimacy)
     const expected = ['Package', 'Registry', 'Age', 'Downloads', 'Verdict', 'Disposition'];
     for (const column of expected) {
       assert.ok(result.value.columns.includes(column), `audit table must have "${column}" column`);
@@ -355,7 +355,7 @@ describe('gsd-phase-researcher.md — Package Legitimacy Audit section in templa
   });
 });
 
-describe('gsd-phase-researcher.md — ecosystem-specific package verification', () => {
+describe('msd-phase-researcher.md — ecosystem-specific package verification', () => {
   let model;
 
   before(() => {
@@ -371,7 +371,7 @@ describe('gsd-phase-researcher.md — ecosystem-specific package verification', 
   });
 });
 
-describe('gsd-phase-researcher.md — no npx --yes auto-download', () => {
+describe('msd-phase-researcher.md — no npx --yes auto-download', () => {
   let model;
 
   before(() => {
@@ -391,7 +391,7 @@ describe('gsd-phase-researcher.md — no npx --yes auto-download', () => {
   });
 });
 
-describe('gsd-phase-researcher.md — WebSearch-origin package tagging', () => {
+describe('msd-phase-researcher.md — WebSearch-origin package tagging', () => {
   let model;
 
   before(() => {
@@ -411,7 +411,7 @@ describe('gsd-phase-researcher.md — WebSearch-origin package tagging', () => {
   });
 });
 
-describe('gsd-planner.md — checkpoint gate for [ASSUMED]/[SUS] packages', () => {
+describe('msd-planner.md — checkpoint gate for [ASSUMED]/[SUS] packages', () => {
   let model;
 
   before(() => {
@@ -449,7 +449,7 @@ describe('gsd-planner.md — checkpoint gate for [ASSUMED]/[SUS] packages', () =
   });
 });
 
-describe('gsd-planner.md — supply-chain row in threat_model template', () => {
+describe('msd-planner.md — supply-chain row in threat_model template', () => {
   let planTemplate;
   let threatModelBlock;
 
@@ -478,7 +478,7 @@ describe('gsd-planner.md — supply-chain row in threat_model template', () => {
   });
 });
 
-describe('gsd-planner.md — no npx --yes auto-download', () => {
+describe('msd-planner.md — no npx --yes auto-download', () => {
   test('does not invoke npx --yes inside a code block', () => {
     const model = readModel(PLANNER);
     const found = model.codeBlocks.some((block) => hasAllTokens(block, ['npx', '--yes']));
@@ -486,7 +486,7 @@ describe('gsd-planner.md — no npx --yes auto-download', () => {
   });
 });
 
-describe('gsd-executor.md — package installs excluded from RULE 3 auto-fix', () => {
+describe('msd-executor.md — package installs excluded from RULE 3 auto-fix', () => {
   let model;
 
   before(() => {

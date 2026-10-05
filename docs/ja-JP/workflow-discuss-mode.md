@@ -1,6 +1,6 @@
 # ディスカッションモード：仮定 vs インタビュー
 
-GSD Core のディスカッションフェーズは、計画を開始する前に実装コンテキストを収集するための 2 つのモードを提供します。どちらを使用するかを理解することで、質疑応答から確定した `CONTEXT.md` へとより少ない往復でたどり着けます。
+MSD Core のディスカッションフェーズは、計画を開始する前に実装コンテキストを収集するための 2 つのモードを提供します。どちらを使用するかを理解することで、質疑応答から確定した `CONTEXT.md` へとより少ない往復でたどり着けます。
 
 どちらのモードを実行するかのステップバイステップの手順については、[フェーズ議論の how-to](how-to/discuss-a-phase.md) を参照してください。
 
@@ -26,10 +26,10 @@ GSD Core のディスカッションフェーズは、計画を開始する前�
 
 ```bash
 # assumptions モードを有効にする
-node gsd-tools.cjs config-set workflow.discuss_mode assumptions
+node msd-tools.cjs config-set workflow.discuss_mode assumptions
 
 # インタビューモードに戻す
-node gsd-tools.cjs config-set workflow.discuss_mode discuss
+node msd-tools.cjs config-set workflow.discuss_mode discuss
 ```
 
 この設定はプロジェクトごとです（`.planning/config.json` に保存されます）。両方のモードが生成するファイルの完全な構造については、[CONTEXT.md スキーマ](reference/context-md.md) を参照してください。
@@ -69,7 +69,7 @@ node gsd-tools.cjs config-set workflow.discuss_mode discuss
 
 ## Related
 
-- [フェーズの議論](how-to/discuss-a-phase.md) — どちらのモードでも `/gsd-discuss-phase` を実行するためのステップバイステップの how-to。
+- [フェーズの議論](how-to/discuss-a-phase.md) — どちらのモードでも `/msd-discuss-phase` を実行するためのステップバイステップの how-to。
 - [CONTEXT.md スキーマ](reference/context-md.md) — 両方のモードが生成するファイルの完全なフィールドリファレンス。
 - [フェーズループ](explanation/the-phase-loop.md) — discuss がより広い discuss → plan → execute → verify → ship サイクルにどう組み込まれるか。
-- [ドキュメント索引](README.md) — GSD Core ドキュメントの完全な目次。
+- [ドキュメント索引](README.md) — MSD Core ドキュメントの完全な目次。

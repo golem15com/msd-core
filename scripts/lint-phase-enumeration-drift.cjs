@@ -202,8 +202,8 @@
  *     all; only shaped like one because `phasesDir` is a substring of the
  *     joined path.
  *   - `src/audit.cts` `listAuditPhaseTargets` (#3458): the shared active-root
- *     enumeration for the pre-milestone-close audit gate (`gsd-tools.cjs
- *     audit-open`, called by `/gsd:complete-milestone`'s pre-close gate).
+ *     enumeration for the pre-milestone-close audit gate (`msd-tools.cjs
+ *     audit-open`, called by `/msd:complete-milestone`'s pre-close gate).
  *     `scanUatGaps`, `scanVerificationGaps`, `scanContextQuestions`, and
  *     `scanDeferredItems` used to each hand-roll this same readdirSync
  *     independently (four copies of one re-derivation — the very drift class

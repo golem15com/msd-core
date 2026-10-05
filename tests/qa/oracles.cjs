@@ -93,7 +93,7 @@ const SENTINEL_STRINGS = new Set(['undefined', 'null', 'NaN', '[object Object]']
  *   `checkAgentsInstalled`, surfaced on every `init` subcommand's response via
  *   `init.cts`'s `withProjectRoot`. Points at the INSTALL tree (the runtime's
  *   global config dir, or — for the `claude` runtime — the `agents/` directory
- *   bundled as a sibling of `gsd-core/`), never at the project: agents are
+ *   bundled as a sibling of `msd-core/`), never at the project: agents are
  *   installed once, not per-project.
  */
 const EXTERNAL_PATH_ALLOWED_KEYS = Object.freeze(new Set(['agents_dir']));
@@ -334,11 +334,11 @@ const ORACLES = Object.freeze([
       '(VIOLATION). When ctx.projectDir is supplied, an absolute-path string outside it is reported as a SMELL — ' +
       'never a violation — UNLESS its leaf key name is in EXTERNAL_PATH_ALLOWED_KEYS (a field whose contract is to ' +
       'point outside the project, e.g. agents_dir) or the string\'s FIRST WHITESPACE-DELIMITED WORD is an EXACT ' +
-      'member of getLiveCommandTokens() (e.g. `/gsd:progress`, or `/gsd-plan-phase 2` where the token carries ' +
+      'member of getLiveCommandTokens() (e.g. `/msd:progress`, or `/msd-plan-phase 2` where the token carries ' +
       'trailing arguments — see isLiveCommandToken in tests/helpers/live-command-registry.cjs, the single predicate ' +
       'shared with routing-validity), either of which is skipped entirely: not a smell, not a violation. Exact ' +
       'membership, never a `startsWith` prefix test with an unconstrained remainder — a string merely SHARING a ' +
-      'prefix with a real token (e.g. `/gsd-x/../../../etc/passwd`) is not exempted and still surfaces as a SMELL. ' +
+      'prefix with a real token (e.g. `/msd-x/../../../etc/passwd`) is not exempted and still surfaces as a SMELL. ' +
       'Without ctx.projectDir the path check is skipped rather than guessed.',
     check(ctx) {
       try {
@@ -555,14 +555,14 @@ const ORACLES = Object.freeze([
       'Every command token actually carried by the payload must name a command present in ctx.liveCommands. ' +
       'Rather than enumerating fixed field paths (`actions[].command` / `next.command`), this walks the ENTIRE ' +
       'payload for any string whose first whitespace-delimited word starts with one of LIVE_COMMAND_TOKEN_PREFIXES ' +
-      '(`/gsd-`, `/gsd:`, `$gsd-`) — catching the token wherever it is actually carried: `recommended_command`, a ' +
+      '(`/msd-`, `/msd:`, `$msd-`) — catching the token wherever it is actually carried: `recommended_command`, a ' +
       'bare-string `next`, `next` as an array of `{command}`, `actions` as an object map, `steps[].command`, ' +
       '`actions[].next.command`, etc (#3913 P9 SEC-2 — the fixed-path version missed all of these). A candidate ' +
       'passes only when its first word is an EXACT member of ctx.liveCommands (via the shared ' +
       '`isLiveCommandToken` predicate, tests/helpers/live-command-registry.cjs — the SAME predicate ' +
       'value-hygiene\'s command-token exemption uses, so the two can never drift on what a live token is); a ' +
       'pleasing consequence is that value-hygiene therefore exempts exactly the strings routing-validity vouches ' +
-      'for. A bare `recommended` id (no `/gsd-`-style prefix — e.g. `discuss-phase`, by design ' +
+      'for. A bare `recommended` id (no `/msd-`-style prefix — e.g. `discuss-phase`, by design ' +
       '`src/smart-entry.cts` `actions.find(a => a.recommended)?.id`, an action id, not a command token) is never a ' +
       'candidate. Engages only when at least one prefix-shaped string is present; a payload with no such string is ' +
       'not engaged (ok).',

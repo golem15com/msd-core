@@ -1,6 +1,6 @@
 /**
  * Installer migrations engine — plan, apply, and track filesystem-mutation
- * migrations for GSD runtime config directories.
+ * migrations for MSD runtime config directories.
  *
  * ADR-457 build-at-publish: the hand-written bin/lib/installer-migrations.cjs
  * collapsed to a TypeScript source of truth. Behaviour is preserved
@@ -36,9 +36,9 @@ import { tryWithinRootLexical } from './security.cjs';
 import installFsAdapter = require('./install-fs-adapter.cjs');
 const { installFs } = installFsAdapter;
 
-const MANIFEST_NAME = 'gsd-file-manifest.json';
-const INSTALL_STATE_NAME = 'gsd-install-state.json';
-const INSTALL_MIGRATION_LOCK_NAME = 'gsd-install-migration.lock';
+const MANIFEST_NAME = 'msd-file-manifest.json';
+const INSTALL_STATE_NAME = 'msd-install-state.json';
+const INSTALL_MIGRATION_LOCK_NAME = 'msd-install-migration.lock';
 const DEFAULT_MIGRATIONS_DIR = path.join(__dirname, 'installer-migrations');
 const DEFAULT_LOCK_TIMEOUT_MS = 30_000;
 const STRICT_JSON = Symbol('strict-json');
@@ -159,9 +159,9 @@ function evaluateRemoveEmptyDir(configDir: string, fullPath: string): string {
  *
  * `fs.copyFileSync` follows symlinks, so a managed path that has been replaced
  * by a link (tampering, or an unexpected user layout) would have had the
- * LINK TARGET's bytes copied into `gsd-migration-journal/…-backups/` — e.g. a
- * `gsd.cjs` symlinked at `~/.ssh/id_rsa` would land that key's contents in the
- * backup tree. Nothing GSD installs is ever a symlink, so the faithful snapshot
+ * LINK TARGET's bytes copied into `msd-migration-journal/…-backups/` — e.g. a
+ * `msd.cjs` symlinked at `~/.ssh/id_rsa` would land that key's contents in the
+ * backup tree. Nothing MSD installs is ever a symlink, so the faithful snapshot
  * of a symlinked managed path is the link itself: recreating it preserves
  * rollback fidelity (restore re-creates the same link) while never reading the
  * referent. Deletion was already safe — `fs.rmSync` unlinks the link, never the
@@ -216,7 +216,7 @@ interface InstallManifest {
   files: Record<string, string>;
   /**
    * Schema version of the manifest DOCUMENT (#2872, ADR-2866 Phase 3) — NOT
-   * the GSD package version, which `version` above already carries. The two
+   * the MSD package version, which `version` above already carries. The two
    * are deliberately separate fields: `version` holds `pkg.version` and is
    * read by the golden-parity fixtures, so overloading it with a schema
    * number would be the textbook Hyrum break (same key, new meaning).
@@ -229,8 +229,8 @@ interface InstallManifest {
    *            requiring a reinstall.
    *   `>= 2` — records `runtime` and `scope`.
    *
-   * A value written by a NEWER GSD is reported verbatim rather than clamped
-   * or rejected: two GSD versions on one machine is a supported state, and an
+   * A value written by a NEWER MSD is reported verbatim rather than clamped
+   * or rejected: two MSD versions on one machine is a supported state, and an
    * older reader must not crash on a newer writer. Consumers branch on
    * `>= 2`, never `=== 2`.
    */
@@ -689,7 +689,7 @@ interface EnsureInsideConfigResult {
 // as a link, restored as a link, and backed up as a link. The realpath-based
 // predicate dereferences exactly the symlinks this module exists to preserve
 // and then rejects them for escaping configDir
-// ("migration path escapes configDir: extensions/gsd.cjs"). Four tests in
+// ("migration path escapes configDir: extensions/msd.cjs"). Four tests in
 // tests/installer-migrations.test.cjs pin that behavior.
 //
 // The containment DECISION now routes through the canonical LEXICAL predicate
@@ -976,11 +976,11 @@ function applyInstallerMigrationPlan({
 
   const appliedAt = now();
   const runId = migrationRunId(appliedAt);
-  const journalRelPath = path.posix.join('gsd-migration-journal', `${runId}.json`);
+  const journalRelPath = path.posix.join('msd-migration-journal', `${runId}.json`);
   const journalPath = path.join(configDir, journalRelPath);
-  const rollbackRootRelPath = path.posix.join('gsd-migration-journal', `${runId}-rollback`);
+  const rollbackRootRelPath = path.posix.join('msd-migration-journal', `${runId}-rollback`);
   const rollbackRoot = path.join(configDir, rollbackRootRelPath);
-  const backupRootRelPath = path.posix.join('gsd-migration-journal', `${runId}-backups`);
+  const backupRootRelPath = path.posix.join('msd-migration-journal', `${runId}-backups`);
   const backupRoot = path.join(configDir, backupRootRelPath);
   const journal: { schemaVersion: number; appliedAt: string; appliedMigrationIds: string[]; actions: JournalAction[] } = {
     schemaVersion: 1,

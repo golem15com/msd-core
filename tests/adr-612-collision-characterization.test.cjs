@@ -7,7 +7,7 @@
  * See docs/adr/612-bracket-phase-id-convention.md, Decision 3.
  *
  * This test captures the CURRENT behavior of `normalizePhaseName`
- * (src/phase-id.cts:66 → gsd-core/bin/lib/phase-id.cjs). It is NOT a bug the
+ * (src/phase-id.cts:66 → msd-core/bin/lib/phase-id.cjs). It is NOT a bug the
  * PR fixes — PR-0 is zero behavior change. It "proves the defect first":
  * a fully-specified milestone/phase/subphase/plan token silently collapses to
  * a bare two-digit integer under the milestone-prefixed (M-NN) grammar, because
@@ -30,7 +30,7 @@
  * expected to be REPLACED — not merely to keep passing — when PR-1 lands the
  * bracket grammar (parsePhaseId/renderPhaseId/toDir) behind
  * `phase_id_convention: 'bracket'`, at which point a full bracket token
- * (`GSD.02-05.03-01`) parses to exactly one tuple and the collapse no longer
+ * (`MSD.02-05.03-01`) parses to exactly one tuple and the collapse no longer
  * occurs on the bracket path. Until then, this file documents the ambiguity.
  *
  * All assertions are BEHAVIORAL (call the exported function, assert its typed
@@ -40,7 +40,7 @@
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 
-const phaseId = require('../gsd-core/bin/lib/phase-id.cjs');
+const phaseId = require('../msd-core/bin/lib/phase-id.cjs');
 const { normalizePhaseName } = phaseId;
 const fc = require('fast-check');
 

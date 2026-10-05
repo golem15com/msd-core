@@ -57,7 +57,7 @@ const DOCS_GUARD_EXEMPT_BASELINE = [
   'estimate-calibrate.test.cjs',
   'gen-context-index.test.cjs',
   'gen-registry.test.cjs',
-  'gsd-agent-isolation-guard.test.cjs',
+  'msd-agent-isolation-guard.test.cjs',
   'hermes-dispatch-upgrade.test.cjs',
   'install-minimal-hooks.test.cjs',
   'install-runtime-artifacts.test.cjs',
@@ -115,7 +115,7 @@ const DOCS_GUARD_EXEMPT_DOCS_PATHS = {
   'adr-parser.unit.test.cjs': ['docs/adr/0001.md', 'docs/adr/0099.md', 'docs/adr/NNNN.md'],
   'agent-marker-documentation-guard.test.cjs': ['docs/reference', 'docs/reference/workflow-fragments.md'],
   'antigravity-upgrades.test.cjs': ['docs/cli', 'docs/cli/gcli-migration', 'docs/cli/permissions'],
-  'capability-cli.test.cjs': ['docs/reference/gsd-capability-command.md'],
+  'capability-cli.test.cjs': ['docs/reference/msd-capability-command.md'],
   // #3970: cites docs/adr/3646-per-task-content-resolution-seam.md in an
   // explanatory comment describing ADR-3646's Decision 3; the file never
   // reads that (or any) docs/ file.
@@ -165,7 +165,7 @@ const DOCS_GUARD_EXEMPT_DOCS_PATHS = {
   ],
   'gen-context-index.test.cjs': ['docs/CONTEXT-INDEX.json', 'docs/INVENTORY-MANIFEST.json'],
   'gen-registry.test.cjs': ['docs/registries', 'docs/registries/reviewers.json'],
-  'gsd-agent-isolation-guard.test.cjs': ['docs/adr/1239-...md', 'docs/adr/1239-gsd-embeddable-orchestration-engine.md'],
+  'msd-agent-isolation-guard.test.cjs': ['docs/adr/1239-...md', 'docs/adr/1239-msd-embeddable-orchestration-engine.md'],
   'hermes-dispatch-upgrade.test.cjs': ['docs/guides/delegation-patterns.md'],
   'install-minimal-hooks.test.cjs': ['docs/en/hooks', 'docs/en/users/features/hooks'],
   'install-runtime-artifacts.test.cjs': ['docs/CONFIGURATION.md', 'docs/adr/58-...md', 'docs/adr/58-runtime-install-policy-module.md', 'docs/cli/slash-commands'],
@@ -217,9 +217,9 @@ const DOCS_GUARD_EXEMPT_DOCS_PATHS = {
   'opencode-command-dir-plural.test.cjs': ['docs/commands'],
   'phase.test.cjs': ['docs/adr/3524-...md', 'docs/adr/3524-cjs-sdk-hard-seam.md'],
   'pr-branch-planning-filter.test.cjs': ['docs/readme.md'],
-  'precommit-alias-drift-hook.test.cjs': ['docs/adr/0174-...md', 'docs/adr/0174-retire-gsd-sdk-package-boundary.md'],
+  'precommit-alias-drift-hook.test.cjs': ['docs/adr/0174-...md', 'docs/adr/0174-retire-msd-sdk-package-boundary.md'],
   'removed-but-needed-lint.test.cjs': [
-    'docs/README.md', 'docs/getting-started.md', 'docs/gsd-new-workspace.md', 'docs/setup.md', 'docs/some-doc.md',
+    'docs/README.md', 'docs/getting-started.md', 'docs/msd-new-workspace.md', 'docs/setup.md', 'docs/some-doc.md',
   ],
   'repo-invariants.test.cjs': ['docs/FEATURES.md', 'docs/workflows/README'],
   'require-issue-link-policy.test.cjs': ['docs/-prefixed', 'docs/CONFIGURATION.md', 'docs/a.md', 'docs/b.md', 'docs/guide.md'],

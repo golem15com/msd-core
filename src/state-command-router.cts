@@ -1,11 +1,11 @@
 /**
  * Manifest-backed state subcommand router.
- * Keeps gsd-tools.cjs thin while preserving existing command semantics.
+ * Keeps msd-tools.cjs thin while preserving existing command semantics.
  *
  * Phase 5.1: handlers that have SDK equivalents are dispatched via
  * executeForCjs (the sync bridge). CJS fallback is retained for:
  * - complete-phase: no SDK counterpart.
- * - Any command when GSD_WORKSTREAM is active (GSDTransport forces subprocess
+ * - Any command when MSD_WORKSTREAM is active (MSDTransport forces subprocess
  *   for workstream requests; subprocess is disabled in the sync bridge worker).
  * - Any command when the SDK is not available (build not present).
  *

@@ -23,9 +23,9 @@ const os = require('node:os');
 
 const { cleanup } = require('./helpers.cjs');
 
-const { mergeFederatedConfig } = require('../gsd-core/bin/lib/federated-config.cjs');
+const { mergeFederatedConfig } = require('../msd-core/bin/lib/federated-config.cjs');
 
-const configLoader = require('../gsd-core/bin/lib/config-loader.cjs');
+const configLoader = require('../msd-core/bin/lib/config-loader.cjs');
 const {
   loadConfig,
   _setFederatedRegistryForTests,
@@ -59,7 +59,7 @@ afterEach(() => {
 });
 
 function mkTempProject() {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-cap-removal-test-'));
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-cap-removal-test-'));
   tmpDirs.push(d);
   fs.mkdirSync(path.join(d, '.planning', 'phases'), { recursive: true });
   return d;

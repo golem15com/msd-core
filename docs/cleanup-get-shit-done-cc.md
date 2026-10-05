@@ -1,17 +1,17 @@
 # Cleaning Up get-shit-done-cc
 
-Use this procedure when you see a persistent `⬆ /gsd-update` indicator in
-your statusline even though `@opengsd/gsd-core` is already up to date.  It
+Use this procedure when you see a persistent `⬆ /msd-update` indicator in
+your statusline even though `@golem15/msd-core` is already up to date.  It
 removes leftover files from the old `get-shit-done-cc` package that was
-renamed to `@opengsd/gsd-core` in issue [#607](https://github.com/open-gsd/gsd-core/issues/607).
+renamed to `@golem15/msd-core` in issue [#607](https://github.com/open-gsd/gsd-core/issues/607).
 
 ## Why this happens
 
 When the package was renamed, its version counter reset — `get-shit-done-cc`
-reached `1.42.x` while `@opengsd/gsd-core` started at `1.2.0`.  If the old
+reached `1.42.x` while `@golem15/msd-core` started at `1.2.0`.  If the old
 package is still installed in any runtime config directory (e.g. `~/.gemini`),
 its update checker writes a higher `latest` version into the shared update
-cache (`~/.cache/gsd/gsd-update-check.json`), and older versions of the new
+cache (`~/.cache/msd/msd-update-check.json`), and older versions of the new
 tooling accepted those foreign writes.  The statusline then permanently shows
 an upgrade that does not exist.  The current installer detects and removes
 these leftovers automatically, and the update cache is now per-package with a
@@ -26,7 +26,7 @@ Run the installer with `--dry-run` to see exactly what it would change without
 touching anything:
 
 ```bash
-npx -y --package=@opengsd/gsd-core@latest -- gsd-core --claude --global --dry-run
+npx -y --package=@golem15/msd-core@latest -- msd-core --claude --global --dry-run
 ```
 
 The command prints the removal plan — each file path and the reason it would
@@ -41,7 +41,7 @@ Swap `--claude` for the flag matching your runtime if you use a different one
 Run the same installer without `--dry-run`:
 
 ```bash
-npx -y --package=@opengsd/gsd-core@latest -- gsd-core --claude --global
+npx -y --package=@golem15/msd-core@latest -- msd-core --claude --global
 ```
 
 The installer:
@@ -53,22 +53,22 @@ The installer:
   package name.
 - Clears the stale shared update cache.
 - Preserves user-owned artifacts such as `dev-preferences.md`, custom agents,
-  and any file not managed by GSD.
+  and any file not managed by MSD.
 
 ### 3. Manual fallback
 
 If the installer cannot resolve `get-shit-done-cc` in your environment, or you
 prefer to clean up by hand:
 
-1. **Check each runtime config directory** for a `gsd-core/` subtree left
+1. **Check each runtime config directory** for a `msd-core/` subtree left
    by the old package:
 
    ```bash
-   ls ~/.claude/gsd-core/
-   ls ~/.gemini/gsd-core/
-   ls ~/.codex/gsd-core/
-   ls ~/.config/opencode/gsd-core/
-   ls ~/.kilo/gsd-core/
+   ls ~/.claude/msd-core/
+   ls ~/.gemini/msd-core/
+   ls ~/.codex/msd-core/
+   ls ~/.config/opencode/msd-core/
+   ls ~/.kilo/msd-core/
    ```
 
    Remove any directories found there that were written by `get-shit-done-cc`
@@ -84,15 +84,15 @@ prefer to clean up by hand:
 3. **Delete the stale shared cache**:
 
    ```bash
-   rm -f ~/.cache/gsd/gsd-update-check.json
+   rm -f ~/.cache/msd/msd-update-check.json
    ```
 
 ### 4. Verify
 
-Open a new terminal session (or restart your AI runtime).  The `⬆ /gsd-update`
+Open a new terminal session (or restart your AI runtime).  The `⬆ /msd-update`
 indicator should no longer appear in the statusline.  You can confirm the
 installed version with:
 
 ```bash
-npx @opengsd/gsd-core@latest -- gsd-core --version
+npx @golem15/msd-core@latest -- msd-core --version
 ```

@@ -17,9 +17,9 @@ const path = require('path');
  *
  * A bare `timeout`/`timeoutMs` literal scattered per call site drifts
  * silently from its siblings, or worse, collides exactly with one. That is
- * not hypothetical: on 2026-09-06, `gsd-core/bin/check-latest-version.cjs`
+ * not hypothetical: on 2026-09-06, `msd-core/bin/check-latest-version.cjs`
  * hardcoded `execNpm(args, { timeout: 15_000 })` and, independently,
- * `tests/gsd-check-update-worker-atomic-cache.test.cjs` hardcoded
+ * `tests/msd-check-update-worker-atomic-cache.test.cjs` hardcoded
  * `runHookSeam(WORKER_PATH, [], { timeoutMs: 15000 })` — two unrelated files,
  * same guessed number, no shared reference. When the inner one's timeout
  * fired, the outer one could SIGKILL the whole process tree at the exact

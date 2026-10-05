@@ -21,11 +21,11 @@ const assert = require('node:assert/strict');
 
 const {
   extractPlanDesignatedSections,
-} = require('../gsd-core/bin/lib/check-command-router.cjs');
+} = require('../msd-core/bin/lib/check-command-router.cjs');
 
 const {
   parseRequirements,
-} = require('../gsd-core/bin/lib/gap-checker.cjs');
+} = require('../msd-core/bin/lib/gap-checker.cjs');
 
 // ─── extractPlanDesignatedSections ───────────────────────────────────────────
 

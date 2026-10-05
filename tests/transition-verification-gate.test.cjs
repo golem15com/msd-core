@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const transitionWorkflowPath = path.join(__dirname, '..', 'gsd-core', 'workflows', 'transition.md');
+const transitionWorkflowPath = path.join(__dirname, '..', 'msd-core', 'workflows', 'transition.md');
 
 test('transition workflow treats unresolved verification as a blocking phase gate (#1522)', () => {
   const content = fs.readFileSync(transitionWorkflowPath, 'utf-8');

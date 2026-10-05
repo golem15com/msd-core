@@ -31,9 +31,9 @@ describe('ADR-857 phase 6 capability documentation', () => {
     assert.match(manual, /plugin is a packaging or host-runtime term/i);
   });
 
-  test('manual documents the GSD 1.5 capability development loop', () => {
+  test('manual documents the MSD 1.5 capability development loop', () => {
     const manual = readManual();
-    assert.match(manual, /GSD 1\.5/);
+    assert.match(manual, /MSD 1\.5/);
     assert.match(manual, /capabilities\/<id>\/capability\.json/);
     assert.match(manual, /node scripts\/gen-capability-registry\.cjs --write/);
     assert.match(manual, /node scripts\/gen-capability-registry\.cjs --check/);
@@ -44,7 +44,7 @@ describe('ADR-857 phase 6 capability documentation', () => {
     assert.match(manual, /plan:pre/);
     assert.match(manual, /fragment\.path/);
     assert.match(manual, /fragment\.inline/);
-    assert.match(manual, /gsd-tools loop render-hooks plan:pre/);
+    assert.match(manual, /msd-tools loop render-hooks plan:pre/);
   });
 
   test('manual documents phase 6 planning capability cutovers', () => {

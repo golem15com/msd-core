@@ -13,7 +13,7 @@ const { binInvocation } = require('../scripts/release-tarball-smoke.cjs');
 
 describe('binInvocation', () => {
   it('returns shell:true and command=binPath (not execPath) for a .cmd path', () => {
-    const bin = 'C:\\prefix\\node_modules\\.bin\\gsd-tools.cmd';
+    const bin = 'C:\\prefix\\node_modules\\.bin\\msd-tools.cmd';
     const result = binInvocation(bin, ['--help']);
 
     assert.strictEqual(result.command, bin,
@@ -28,7 +28,7 @@ describe('binInvocation', () => {
   });
 
   it('returns shell:true and command=binPath for a .bat path', () => {
-    const bin = 'C:\\prefix\\node_modules\\.bin\\gsd-tools.bat';
+    const bin = 'C:\\prefix\\node_modules\\.bin\\msd-tools.bat';
     const result = binInvocation(bin, ['--help']);
 
     assert.strictEqual(result.shell, true, 'shell must be true for .bat shims');
@@ -36,7 +36,7 @@ describe('binInvocation', () => {
   });
 
   it('returns command===process.execPath and args[0]===binPath and shell falsy for a POSIX path', () => {
-    const bin = '/tmp/prefix/bin/gsd-tools';
+    const bin = '/tmp/prefix/bin/msd-tools';
     const result = binInvocation(bin, ['--help']);
 
     assert.strictEqual(result.command, process.execPath,
@@ -48,7 +48,7 @@ describe('binInvocation', () => {
   });
 
   it('quotes a .cmd path containing a space so the shell receives one token', () => {
-    const bin = 'C:\\Users\\a b\\node_modules\\.bin\\gsd-tools.cmd';
+    const bin = 'C:\\Users\\a b\\node_modules\\.bin\\msd-tools.cmd';
     const result = binInvocation(bin, ['--help']);
 
     assert.strictEqual(result.shell, true, 'shell must be true');

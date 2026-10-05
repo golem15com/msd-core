@@ -19,7 +19,7 @@
  * (`tests/helpers/process-seam.cjs`'s `runNode` forwards extra argv
  * verbatim, ahead of the target script) so the patch lands in the require
  * cache BEFORE `bin/install.js`'s own
- * `require('../gsd-core/bin/lib/install-shadow-report.cjs')` resolves.
+ * `require('../msd-core/bin/lib/install-shadow-report.cjs')` resolves.
  *
  * One-shot subprocess: no restoration needed — the process exits right
  * after the single `install()` call this preload targets. This is NOT a
@@ -35,7 +35,7 @@
 const path = require('node:path');
 
 const modPath = require.resolve(
-  path.join(__dirname, '..', '..', 'gsd-core', 'bin', 'lib', 'install-shadow-report.cjs'),
+  path.join(__dirname, '..', '..', 'msd-core', 'bin', 'lib', 'install-shadow-report.cjs'),
 );
 const shadowReportModule = require(modPath);
 

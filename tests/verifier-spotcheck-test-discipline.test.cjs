@@ -4,10 +4,10 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 
-// Issue #25: gsd-verifier Step 7b must not present the runner-specific
+// Issue #25: msd-verifier Step 7b must not present the runner-specific
 // full-suite "| grep" anti-pattern, and must steer toward
 // enumerate-for-existence / single-named-test-for-pass.
-const verifierPath = path.join(__dirname, '..', 'agents', 'gsd-verifier.md');
+const verifierPath = path.join(__dirname, '..', 'agents', 'msd-verifier.md');
 const content = fs.readFileSync(verifierPath, 'utf8');
 
 // Scope assertions to the Step 7b section so the guard tracks the right place.

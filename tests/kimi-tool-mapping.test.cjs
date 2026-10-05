@@ -6,7 +6,7 @@
  * must not be emitted.
  */
 
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
@@ -17,7 +17,7 @@ const {
 } = require('../bin/install.js');
 
 describe('convertKimiToolName', () => {
-  test('maps Claude and GSD tool names to documented Kimi module paths', () => {
+  test('maps Claude and MSD tool names to documented Kimi module paths', () => {
     const expectedMappings = new Map([
       ['Read', 'kimi_cli.tools.file:ReadFile'],
       ['Write', 'kimi_cli.tools.file:WriteFile'],

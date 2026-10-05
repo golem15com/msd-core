@@ -18,10 +18,10 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { createImperativeAdapter } = require('../gsd-core/bin/lib/adapter-imperative.cjs');
-const installEngine = require('../gsd-core/bin/lib/install-engine.cjs');
-const capabilityLoader = require('../gsd-core/bin/lib/capability-loader.cjs');
-const registry = require('../gsd-core/bin/lib/capability-registry.cjs');
+const { createImperativeAdapter } = require('../msd-core/bin/lib/adapter-imperative.cjs');
+const installEngine = require('../msd-core/bin/lib/install-engine.cjs');
+const capabilityLoader = require('../msd-core/bin/lib/capability-loader.cjs');
+const registry = require('../msd-core/bin/lib/capability-registry.cjs');
 
 const RUNTIMES = Object.keys(registry.runtimes);
 
@@ -55,7 +55,7 @@ test('imperative adapter: loadRegistry composed with includeInstalled:true (host
   }
 });
 
-test('imperative adapter: loadOptions forwarded to loadRegistry (cwd/gsdHome/hostVersion pass-through)', () => {
+test('imperative adapter: loadOptions forwarded to loadRegistry (cwd/msdHome/hostVersion pass-through)', () => {
   const original = capabilityLoader.loadRegistry;
   let captured = null;
   capabilityLoader.loadRegistry = function (opts) { captured = opts; return { runtimes: registry.runtimes }; };

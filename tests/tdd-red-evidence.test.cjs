@@ -3,7 +3,7 @@
 /**
  * RED-evidence classification for `type: tdd` plans (#3770).
  *
- * Module: gsd-core/bin/lib/tdd-red-evidence.cjs (compiled from src/tdd-red-evidence.cts)
+ * Module: msd-core/bin/lib/tdd-red-evidence.cjs (compiled from src/tdd-red-evidence.cts)
  * Router: `check tdd-red-evidence <record.json>` in check-command-router.cjs
  *
  * #3770: the TDD executor accepted ANY nonzero test command as RED. Syntax
@@ -12,7 +12,7 @@
  * failure of the TARGET test for the planned behavior may advance to GREEN;
  * every other nonzero outcome is INVALID_RED.
  *
- * Row numbers map to .gsd/bug/fix-3770-tdd-red-evidence/50-test-matrix.md.
+ * Row numbers map to .msd/bug/fix-3770-tdd-red-evidence/50-test-matrix.md.
  * TAP fixtures below are captured verbatim from `node --test --test-reporter tap`
  * (Node v26) for each failure class.
  */
@@ -23,11 +23,11 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const { cleanup, runGsdTools } = require('./helpers.cjs');
+const { cleanup, runMsdTools } = require('./helpers.cjs');
 const {
   classifyRedEvidence,
   buildRedEvidenceRecord,
-} = require('../gsd-core/bin/lib/tdd-red-evidence.cjs');
+} = require('../msd-core/bin/lib/tdd-red-evidence.cjs');
 
 // ─── TAP fixtures (captured from node --test --test-reporter tap) ─────────────
 
@@ -197,7 +197,7 @@ describe('check tdd-red-evidence verb (#3770)', () => {
 
   test('row 8 — check tdd-red-evidence accepts a valid persisted record', () => {
     const file = writeRecord('valid.json', validRedInput());
-    const result = runGsdTools(['check', 'tdd-red-evidence', file, '--raw'], ROOT);
+    const result = runMsdTools(['check', 'tdd-red-evidence', file, '--raw'], ROOT);
     assert.ok(result.success, `expected success, stderr: ${result.error}`);
     const payload = JSON.parse(result.output);
     assert.equal(payload.passed, true);
@@ -210,7 +210,7 @@ describe('check tdd-red-evidence verb (#3770)', () => {
       'crash.json',
       validRedInput({ output: FIXTURE_CRASH_TAP, targetFile: 'tests/crash.test.cjs' }),
     );
-    const result = runGsdTools(['check', 'tdd-red-evidence', file, '--raw'], ROOT);
+    const result = runMsdTools(['check', 'tdd-red-evidence', file, '--raw'], ROOT);
     const payload = JSON.parse(result.output);
     assert.equal(payload.passed, false);
     assert.equal(payload.verdict, 'INVALID_RED');
@@ -218,7 +218,7 @@ describe('check tdd-red-evidence verb (#3770)', () => {
   });
 
   test('row 10 — check tdd-red-evidence fails closed on missing record', () => {
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['check', 'tdd-red-evidence', path.join(ROOT, 'does-not-exist.json'), '--raw'],
       ROOT,
     );
@@ -235,10 +235,10 @@ describe('executor spec requires intentional RED evidence before GREEN (#3770)',
   const read = (p) => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
 
   test('row 11 — executor spec names INVALID_RED and blocks GREEN without evidence', () => {
-    const agent = read('agents/gsd-executor.md');
-    const tddRef = read('gsd-core/references/tdd.md');
-    const mvpRef = read('gsd-core/references/execute-mvp-tdd.md');
-    for (const [name, content] of [['gsd-executor.md', agent], ['tdd.md', tddRef], ['execute-mvp-tdd.md', mvpRef]]) {
+    const agent = read('agents/msd-executor.md');
+    const tddRef = read('msd-core/references/tdd.md');
+    const mvpRef = read('msd-core/references/execute-mvp-tdd.md');
+    for (const [name, content] of [['msd-executor.md', agent], ['tdd.md', tddRef], ['execute-mvp-tdd.md', mvpRef]]) {
       assert.match(content, /INVALID_RED/, `${name} must name the INVALID_RED verdict`);
       assert.match(content, /tdd-red-evidence/, `${name} must wire the check tdd-red-evidence gate`);
     }

@@ -5,14 +5,14 @@
  * (Phase 11, #3309, ADR-3180 §8.2/§8.3/§8.5) — group "ROADMAP/disk
  * consistency": W006, W007.
  *
- * Design: .gsd/phase/refactor-3309-health-diagnostic-rule-table/40-design.md
- * Test matrix: .gsd/phase/refactor-3309-health-diagnostic-rule-table/50-test-matrix.md
+ * Design: .msd/phase/refactor-3309-health-diagnostic-rule-table/40-design.md
+ * Test matrix: .msd/phase/refactor-3309-health-diagnostic-rule-table/50-test-matrix.md
  *   | W006 | ROADMAP phase with no disk dir | reused/representative | roadmap entry added, no matching dir created |
  *   | W007 | disk dir with no ROADMAP entry | reused/representative | dir created, no roadmap entry |
  *
  * Fixture provenance (§8.5 + CONTRIBUTING "Fixture provenance (#2371)"): both
  * rules use CONTENT-SHAPE/MECHANICAL-MUTATION provenance — a realistic
- * multi-phase ROADMAP.md (mirroring `gsd-core/templates/roadmap.md`'s
+ * multi-phase ROADMAP.md (mirroring `msd-core/templates/roadmap.md`'s
  * heading shape) paired with a matching on-disk phase-dir tree, with exactly
  * ONE entry perturbed (one dir withheld for W006, one extra dir added for
  * W007). Every fixture is built via the REAL `buildPlanningSnapshot(cwd)`
@@ -22,7 +22,7 @@
  *
  * TDD RED: `src/health-diagnostic-rules/roadmap-disk-consistency.cts` does
  * not exist yet at the start of this batch — this file's
- * `require('../../gsd-core/bin/lib/health-diagnostic-rules/roadmap-disk-consistency.cjs')`
+ * `require('../../msd-core/bin/lib/health-diagnostic-rules/roadmap-disk-consistency.cjs')`
  * throws MODULE_NOT_FOUND until this batch's implementation lands.
  */
 
@@ -33,12 +33,12 @@ const path = require('node:path');
 
 const { createTempDir, cleanup } = require('../helpers.cjs');
 
-const roadmapDiskConsistency = require('../../gsd-core/bin/lib/health-diagnostic-rules/roadmap-disk-consistency.cjs');
+const roadmapDiskConsistency = require('../../msd-core/bin/lib/health-diagnostic-rules/roadmap-disk-consistency.cjs');
 const { RULES } = roadmapDiskConsistency;
 
-const { buildPlanningSnapshot } = require('../../gsd-core/bin/lib/planning-snapshot.cjs');
-const { SEVERITY, REMEDY_ACTION, REMEDY_RISK } = require('../../gsd-core/bin/lib/health-diagnostic.cjs');
-const { SCOPE } = require('../../gsd-core/bin/lib/planning-scope.cjs');
+const { buildPlanningSnapshot } = require('../../msd-core/bin/lib/planning-snapshot.cjs');
+const { SEVERITY, REMEDY_ACTION, REMEDY_RISK } = require('../../msd-core/bin/lib/health-diagnostic.cjs');
+const { SCOPE } = require('../../msd-core/bin/lib/planning-scope.cjs');
 
 function planningDirOf(cwd) {
   return path.join(cwd, '.planning');
@@ -76,7 +76,7 @@ describe('RULES (roadmap-disk-consistency group)', () => {
 
 describe('W006 — ROADMAP phase with no disk dir', () => {
   test('fires for exactly the one perturbed phase (3-phase roadmap, dir withheld for phase 2)', (t) => {
-    const cwd = createTempDir('gsd-3309-w006-1-');
+    const cwd = createTempDir('msd-3309-w006-1-');
     t.after(() => cleanup(cwd));
     writeRoadmap(
       cwd,
@@ -103,7 +103,7 @@ describe('W006 — ROADMAP phase with no disk dir', () => {
   });
 
   test('does not fire when every declared phase resolves to a directory (padding/token tolerant)', (t) => {
-    const cwd = createTempDir('gsd-3309-w006-2-');
+    const cwd = createTempDir('msd-3309-w006-2-');
     t.after(() => cleanup(cwd));
     writeRoadmap(cwd, ['## v1.0 Current 🚧', '', '### Phase 1: Foo', '', '### Phase 2: Bar'].join('\n'));
     makePhaseDir(cwd, '01-foo');
@@ -114,7 +114,7 @@ describe('W006 — ROADMAP phase with no disk dir', () => {
   });
 
   test('does not fire for a sentinel phase id (999.x) even with no matching directory', (t) => {
-    const cwd = createTempDir('gsd-3309-w006-3-');
+    const cwd = createTempDir('msd-3309-w006-3-');
     t.after(() => cleanup(cwd));
     writeRoadmap(cwd, ['## v1.0 Current 🚧', '', '### Phase 999.1: Icebox'].join('\n'));
 
@@ -123,7 +123,7 @@ describe('W006 — ROADMAP phase with no disk dir', () => {
   });
 
   test('does not fire for a phase explicitly marked "not started" (unchecked checklist entry, no dir)', (t) => {
-    const cwd = createTempDir('gsd-3309-w006-4-');
+    const cwd = createTempDir('msd-3309-w006-4-');
     t.after(() => cleanup(cwd));
     writeRoadmap(cwd, ['## Phases', '', '- [ ] **Phase 5: Widgets** - build them'].join('\n'));
 
@@ -135,7 +135,7 @@ describe('W006 — ROADMAP phase with no disk dir', () => {
   });
 
   test('DOES fire for an unrelated checked phase with no dir (not-started exclusion is per-phase, not global)', (t) => {
-    const cwd = createTempDir('gsd-3309-w006-5-');
+    const cwd = createTempDir('msd-3309-w006-5-');
     t.after(() => cleanup(cwd));
     writeRoadmap(
       cwd,
@@ -151,7 +151,7 @@ describe('W006 — ROADMAP phase with no disk dir', () => {
   });
 
   test('boundary: zero declared phases and zero phase directories produces zero findings', (t) => {
-    const cwd = createTempDir('gsd-3309-w006-6-');
+    const cwd = createTempDir('msd-3309-w006-6-');
     t.after(() => cleanup(cwd));
     writeRoadmap(cwd, ['## Progress', '', '(no phases declared yet)'].join('\n'));
 
@@ -161,7 +161,7 @@ describe('W006 — ROADMAP phase with no disk dir', () => {
   });
 
   test('guard: ROADMAP.md absent does not fire (empty declared-phase list is a non-answer, not "zero declared")', (t) => {
-    const cwd = createTempDir('gsd-3309-w006-7-');
+    const cwd = createTempDir('msd-3309-w006-7-');
     t.after(() => cleanup(cwd));
     fs.mkdirSync(planningDirOf(cwd), { recursive: true });
 
@@ -174,7 +174,7 @@ describe('W006 — ROADMAP phase with no disk dir', () => {
 
 describe('W007 — disk dir with no ROADMAP entry', () => {
   test('fires for exactly the one perturbed directory (3-phase roadmap, one extra orphan dir)', (t) => {
-    const cwd = createTempDir('gsd-3309-w007-1-');
+    const cwd = createTempDir('msd-3309-w007-1-');
     t.after(() => cleanup(cwd));
     writeRoadmap(
       cwd,
@@ -203,7 +203,7 @@ describe('W007 — disk dir with no ROADMAP entry', () => {
   });
 
   test('does not fire when every directory is claimed by a declared phase', (t) => {
-    const cwd = createTempDir('gsd-3309-w007-2-');
+    const cwd = createTempDir('msd-3309-w007-2-');
     t.after(() => cleanup(cwd));
     writeRoadmap(cwd, ['## v1.0 Current 🚧', '', '### Phase 1: Foo', '', '### Phase 2: Bar'].join('\n'));
     makePhaseDir(cwd, '01-foo');
@@ -214,7 +214,7 @@ describe('W007 — disk dir with no ROADMAP entry', () => {
   });
 
   test('does not fire for a sentinel directory (999-interim) even with no roadmap entry', (t) => {
-    const cwd = createTempDir('gsd-3309-w007-3-');
+    const cwd = createTempDir('msd-3309-w007-3-');
     t.after(() => cleanup(cwd));
     writeRoadmap(cwd, ['## v1.0 Current 🚧', '', '### Phase 1: Foo'].join('\n'));
     makePhaseDir(cwd, '01-foo');
@@ -224,14 +224,14 @@ describe('W007 — disk dir with no ROADMAP entry', () => {
     assert.deepEqual(ruleFor('W007').check(snapshot), []);
   });
 
-  test('#3639: does not fire for a BRACKET icebox directory (GSD.999-07-icebox) even with no roadmap entry', (t) => {
+  test('#3639: does not fire for a BRACKET icebox directory (MSD.999-07-icebox) even with no roadmap entry', (t) => {
     // Bracket sentinel-ness lives in the MILESTONE portion ({CODE}.999-{PP});
     // the convention-less predicate read only the phase token and never saw it.
-    const cwd = createTempDir('gsd-3639-w007-bracket-ice-');
+    const cwd = createTempDir('msd-3639-w007-bracket-ice-');
     t.after(() => cleanup(cwd));
-    writeRoadmap(cwd, ['## GSD.03 Current 🚧', '', '### Phase 3.1: Foo'].join('\n'));
-    makePhaseDir(cwd, 'GSD.03-01-foo');
-    makePhaseDir(cwd, 'GSD.999-07-icebox');
+    writeRoadmap(cwd, ['## MSD.03 Current 🚧', '', '### Phase 3.1: Foo'].join('\n'));
+    makePhaseDir(cwd, 'MSD.03-01-foo');
+    makePhaseDir(cwd, 'MSD.999-07-icebox');
 
     const snapshot = buildPlanningSnapshot(cwd);
     const diagnostics = ruleFor('W007').check(snapshot);
@@ -242,12 +242,12 @@ describe('W007 — disk dir with no ROADMAP entry', () => {
     );
   });
 
-  test('#3639: does not fire for a BRACKET pre-milestone directory (GSD.00-01-backlog)', (t) => {
-    const cwd = createTempDir('gsd-3639-w007-bracket-pre-');
+  test('#3639: does not fire for a BRACKET pre-milestone directory (MSD.00-01-backlog)', (t) => {
+    const cwd = createTempDir('msd-3639-w007-bracket-pre-');
     t.after(() => cleanup(cwd));
-    writeRoadmap(cwd, ['## GSD.03 Current 🚧', '', '### Phase 3.1: Foo'].join('\n'));
-    makePhaseDir(cwd, 'GSD.03-01-foo');
-    makePhaseDir(cwd, 'GSD.00-01-backlog');
+    writeRoadmap(cwd, ['## MSD.03 Current 🚧', '', '### Phase 3.1: Foo'].join('\n'));
+    makePhaseDir(cwd, 'MSD.03-01-foo');
+    makePhaseDir(cwd, 'MSD.00-01-backlog');
 
     const snapshot = buildPlanningSnapshot(cwd);
     const diagnostics = ruleFor('W007').check(snapshot);
@@ -265,7 +265,7 @@ describe('W007 — disk dir with no ROADMAP entry', () => {
     // BLANKET-suppressed: a NON-sentinel first decimal (`P0.1-2-x`), unclaimed,
     // must still fire — otherwise the recognizer would silently swallow every
     // letter-prefixed real dir.
-    const cwd = createTempDir('gsd-3639-w007-over-sup-');
+    const cwd = createTempDir('msd-3639-w007-over-sup-');
     t.after(() => cleanup(cwd));
     writeRoadmap(cwd, ['## v1.0 Current 🚧', '', '### Phase 1: Foo'].join('\n'));
     makePhaseDir(cwd, '01-foo');
@@ -280,7 +280,7 @@ describe('W007 — disk dir with no ROADMAP entry', () => {
   });
 
   test('boundary: zero declared phases and zero phase directories produces zero findings', (t) => {
-    const cwd = createTempDir('gsd-3309-w007-4-');
+    const cwd = createTempDir('msd-3309-w007-4-');
     t.after(() => cleanup(cwd));
     writeRoadmap(cwd, ['## Progress', '', '(no phases declared yet)'].join('\n'));
 
@@ -290,7 +290,7 @@ describe('W007 — disk dir with no ROADMAP entry', () => {
   });
 
   test('regression: fires for a genuine orphan directory outside the roadmap-declared window (the W007-inert defect)', (t) => {
-    const cwd = createTempDir('gsd-3309-w007-6-');
+    const cwd = createTempDir('msd-3309-w007-6-');
     t.after(() => cleanup(cwd));
     // ROADMAP declares only phase 1 — "04-extra" is not declared anywhere,
     // so `phaseDirs` (windowed to declared phases) would silently drop it
@@ -313,7 +313,7 @@ describe('W007 — disk dir with no ROADMAP entry', () => {
   });
 
   test('guard: ROADMAP.md absent does not fire for a pre-existing phase directory (no false positive)', (t) => {
-    const cwd = createTempDir('gsd-3309-w007-5-');
+    const cwd = createTempDir('msd-3309-w007-5-');
     t.after(() => cleanup(cwd));
     fs.mkdirSync(planningDirOf(cwd), { recursive: true });
     makePhaseDir(cwd, '01-foo');

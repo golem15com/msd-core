@@ -4,7 +4,7 @@ title: Gates Taxonomy
 group: v1.34.0 Features
 ---
 
-**References:** `gsd-core/references/gates.md`
+**References:** `msd-core/references/gates.md`
 **Agents:** plan-checker, verifier
 
 **Purpose:** Define 4 canonical gate types that structure all workflow decision points, enabling plan-checker and verifier agents to apply consistent gate logic.

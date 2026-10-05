@@ -6,28 +6,28 @@ group: v1.7.0 Features
 
 **Purpose:** ADR-3473 §8.3 states the rule directly — one implementation per
 invariant, not a hand-maintained copy that quietly drifts from the rule it
-stands in for. This closes three instances across `gsd-tools`: a resolver
+stands in for. This closes three instances across `msd-tools`: a resolver
 that never read the install-time signal it was documented to read, a
 Codex sandbox map that was fully redundant with the tool contract it stood
 in for, and a dependency-resolution tier lost when the SDK lineage was
 retired.
 
 **A non-Claude install now resolves its own runtime with no config
-needed (#3897).** `resolveRuntime`'s ladder was `GSD_RUNTIME` env var →
-project `config.runtime` → `'claude'` — the per-install `.gsd-runtime`
+needed (#3897).** `resolveRuntime`'s ladder was `MSD_RUNTIME` env var →
+project `config.runtime` → `'claude'` — the per-install `.msd-runtime`
 marker the installer has written beside `VERSION` since #2297 was read by
 four separate hand-rolled copies (`model-resolver.cts`, and two more inside
-`gsd-cursor-subagent-start.js`), but never by `resolveRuntime` itself. A
-Codex, Cursor, or other non-Claude install with no `GSD_RUNTIME` set and no
+`msd-cursor-subagent-start.js`), but never by `resolveRuntime` itself. A
+Codex, Cursor, or other non-Claude install with no `MSD_RUNTIME` set and no
 `runtime` key in `.planning/config.json` therefore still resolved `claude`
 everywhere `resolveRuntime` is consulted (slash-command style, `query
 teams-status`, `validate agents`'s agent-directory selection, and 19 other
-call sites). The marker is now the third rung — `GSD_RUNTIME` → `config.runtime`
+call sites). The marker is now the third rung — `MSD_RUNTIME` → `config.runtime`
 → install marker → `'claude'` — so those installs resolve their own runtime
 by default. The marker's contents are never trusted verbatim: they are routed
 through the same name-normalization the env rung already uses, so a marker
 holding an unexpected or hostile value degrades exactly like an unexpected
-`GSD_RUNTIME` value would.
+`MSD_RUNTIME` value would.
 
 **Codex sandbox permissions are derived from each agent's own tool contract,
 not a hand-maintained map (#3897).** `generateCodexAgentToml` looked up

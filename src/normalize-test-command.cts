@@ -1,9 +1,9 @@
 /**
  * Test-command normalizer (#1857).
  *
- * A GSD verification gate resolves a project's test command and runs it. When
+ * A MSD verification gate resolves a project's test command and runs it. When
  * that command is a watch/dev-mode runner (vitest defaults to WATCH in an
- * interactive TTY — which is exactly a user running `gsd-execute-phase` in their
+ * interactive TTY — which is exactly a user running `msd-execute-phase` in their
  * terminal — and jest with `--watch`/`--watchAll`), the process never exits and
  * the orchestrator waits forever.
  *
@@ -184,7 +184,7 @@ function normalizeTestCommand(rawCmd: string, cwd: string): string {
 }
 
 /**
- * CLI handler for `gsd-tools query normalize-test-command <raw-cmd>`: prints the
+ * CLI handler for `msd-tools query normalize-test-command <raw-cmd>`: prints the
  * normalized one-shot command to stdout (the gates capture it via `$(…)`).
  */
 function cmdNormalizeTestCommand(cwd: string, rawCmd: string | undefined): void {

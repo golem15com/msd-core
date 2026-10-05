@@ -39,7 +39,7 @@ const RELATIVE_SPEC_RE = /^\.{1,2}[\\/]/;
  * script relies on exactly this (`scripts/check-coverage-gate.cjs` has a
  * top-level `return`), so dropping the flag silently breaks the #2858
  * packaging guard that scans it. Do not remove this without re-verifying
- * every shipped `scripts/**`, `bin/**`, and `gsd-core/bin/**` .cjs/.js file
+ * every shipped `scripts/**`, `bin/**`, and `msd-core/bin/**` .cjs/.js file
  * still parses.
  */
 const PARSE_ATTEMPTS = [
@@ -160,7 +160,7 @@ function escapesContainment(rel) {
  *
  * Throws when a relative require does not resolve on disk, or when the entry
  * or a dependency resolves outside the repo. Unresolved-require failures are
- * nearly always an unbuilt artifact (`gsd-core/bin/lib/*.cjs` requires
+ * nearly always an unbuilt artifact (`msd-core/bin/lib/*.cjs` requires
  * `npm run build:lib`), and failing here names the cause instead of letting
  * the spawned subprocess die with a bare MODULE_NOT_FOUND.
  *
@@ -255,7 +255,7 @@ function copyScriptWithDeps(repoRoot, fixtureRoot, scriptRel) {
       `copyScriptWithDeps(${entry}) could not resolve ${unresolved.length} ` +
         `relative require(s); the fixture would fail with MODULE_NOT_FOUND:\n` +
         unresolved.map((u) => `  - ${u}`).join('\n') +
-        `\nIf these are compiled artifacts under gsd-core/bin/lib/, run \`npm run build:lib\`.`,
+        `\nIf these are compiled artifacts under msd-core/bin/lib/, run \`npm run build:lib\`.`,
     );
   }
 

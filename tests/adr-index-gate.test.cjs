@@ -17,7 +17,7 @@ const { spawnSync } = require('node:child_process');
 
 const { createTempDir, cleanup } = require('./helpers.cjs');
 const { copyScriptWithDeps } = require('./helpers/copy-script-fixture.cjs');
-const { findTableWithColumns } = require('../gsd-core/bin/lib/markdown-table.cjs');
+const { findTableWithColumns } = require('../msd-core/bin/lib/markdown-table.cjs');
 const { GENERATOR_SCRIPT_TIMEOUT_MS } = require('./helpers/timeouts.cjs');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
@@ -35,7 +35,7 @@ const END = '<!-- ADR-INDEX:END -->';
  */
 function makeRepo(t, files) {
   // helpers.cleanup (not raw fs.rmSync) carries the Windows-EBUSY retry budget.
-  const root = createTempDir('gsd-adr-index-');
+  const root = createTempDir('msd-adr-index-');
   t.after(() => cleanup(root));
   fs.mkdirSync(path.join(root, 'docs', 'adr'), { recursive: true });
 
@@ -818,7 +818,7 @@ describe('#2705: legacy ADR range single-sourced and accurate', () => {
 //   on stdout, gate-verdict tests below bind to this typed report via
 //   `runJson`, not stderr prose (REASON is the frozen enum of violation kinds).
 //
-// Two altitudes, per .gsd/phase/feat-2704-adr-gate-link-resolution/50-test-matrix.md:
+// Two altitudes, per .msd/phase/feat-2704-adr-gate-link-resolution/50-test-matrix.md:
 //   IR altitude        — require the real script from REPO_ROOT and assert on
 //                         extractLinks/maskCode's typed return values.
 //   Gate-verdict altitude — run(root, ['--check']) and assert on exit status +
@@ -1558,7 +1558,7 @@ describe('symlink escape guard (F1/F2)', () => {
   }
 
   test('a link traversing a symlink out of the repository is rejected', (t) => {
-    const outside = createTempDir('gsd-adr-index-outside-');
+    const outside = createTempDir('msd-adr-index-outside-');
     t.after(() => cleanup(outside));
     fs.writeFileSync(path.join(outside, 'secret.txt'), 'do not leak me\n');
 
@@ -1580,7 +1580,7 @@ describe('symlink escape guard (F1/F2)', () => {
   });
 
   test('a symlink out of the repository never leaks a filename hint', (t) => {
-    const outside = createTempDir('gsd-adr-index-outside-');
+    const outside = createTempDir('msd-adr-index-outside-');
     t.after(() => cleanup(outside));
     fs.writeFileSync(path.join(outside, 'secret.txt'), 'do not leak me\n');
 
@@ -1631,7 +1631,7 @@ describe('symlink escape guard (F1/F2)', () => {
   // public stderr on a fork PR.
 
   test('an ADR file that is a symlink out of the repository is not read', (t) => {
-    const outside = createTempDir('gsd-adr-index-outside-');
+    const outside = createTempDir('msd-adr-index-outside-');
     t.after(() => cleanup(outside));
     fs.writeFileSync(
       path.join(outside, 'evil-source.md'),

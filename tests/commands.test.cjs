@@ -6,7 +6,7 @@
 // docs/ file is ever read or asserted on for content.
 
 /**
- * GSD Tools Tests - Commands
+ * MSD Tools Tests - Commands
  */
 
 const { test, describe, after, beforeEach, afterEach } = require('node:test');
@@ -14,8 +14,8 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const { runGsdTools, createTempProject, createTempDir, cleanup } = require('./helpers.cjs');
-const { splitLines } = require('../gsd-core/bin/lib/text-lines.cjs');
+const { runMsdTools, createTempProject, createTempDir, cleanup } = require('./helpers.cjs');
+const { splitLines } = require('../msd-core/bin/lib/text-lines.cjs');
 const fc = require('./helpers/fast-check-setup.cjs');
 const { gitOrThrow, throwIfFailed } = require('./helpers/git-fixture.cjs');
 const { runNode } = require('./helpers/process-seam.cjs');
@@ -33,7 +33,7 @@ describe('history-digest command', () => {
   });
 
   test('empty phases directory returns valid schema', () => {
-    const result = runGsdTools('history-digest', tmpDir);
+    const result = runMsdTools('history-digest', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const digest = JSON.parse(result.output);
@@ -74,7 +74,7 @@ key-decisions:
 
     fs.writeFileSync(path.join(phaseDir, '01-01-SUMMARY.md'), summaryContent);
 
-    const result = runGsdTools('history-digest', tmpDir);
+    const result = runMsdTools('history-digest', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const digest = JSON.parse(result.output);
@@ -156,7 +156,7 @@ tech-stack:
 `
     );
 
-    const result = runGsdTools('history-digest', tmpDir);
+    const result = runMsdTools('history-digest', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const digest = JSON.parse(result.output);
@@ -204,7 +204,7 @@ broken: [unclosed
 `
     );
 
-    const result = runGsdTools('history-digest', tmpDir);
+    const result = runMsdTools('history-digest', tmpDir);
     assert.ok(result.success, `Command should succeed despite malformed files: ${result.error}`);
 
     const digest = JSON.parse(result.output);
@@ -229,7 +229,7 @@ provides:
 `
     );
 
-    const result = runGsdTools('history-digest', tmpDir);
+    const result = runMsdTools('history-digest', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const digest = JSON.parse(result.output);
@@ -254,7 +254,7 @@ patterns-established: ["Pattern X", "Pattern Y"]
 `
     );
 
-    const result = runGsdTools('history-digest', tmpDir);
+    const result = runMsdTools('history-digest', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const digest = JSON.parse(result.output);
@@ -288,7 +288,7 @@ describe('summary-extract command', () => {
   });
 
   test('missing file returns error', () => {
-    const result = runGsdTools('summary-extract .planning/phases/01-test/01-01-SUMMARY.md', tmpDir);
+    const result = runMsdTools('summary-extract .planning/phases/01-test/01-01-SUMMARY.md', tmpDir);
     assert.ok(result.success, `Command should succeed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -327,7 +327,7 @@ Full summary content here.
 `
     );
 
-    const result = runGsdTools('summary-extract .planning/phases/01-foundation/01-01-SUMMARY.md', tmpDir);
+    const result = runMsdTools('summary-extract .planning/phases/01-foundation/01-01-SUMMARY.md', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -363,7 +363,7 @@ requirements-completed:
 `
     );
 
-    const result = runGsdTools('summary-extract .planning/phases/01-foundation/01-01-SUMMARY.md --fields one_liner,key_files,requirements_completed', tmpDir);
+    const result = runMsdTools('summary-extract .planning/phases/01-foundation/01-01-SUMMARY.md --fields one_liner,key_files,requirements_completed', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -398,7 +398,7 @@ key-files:
 `
     );
 
-    const result = runGsdTools('summary-extract .planning/phases/01-foundation/01-01-SUMMARY.md', tmpDir);
+    const result = runMsdTools('summary-extract .planning/phases/01-foundation/01-01-SUMMARY.md', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -420,7 +420,7 @@ one-liner: Minimal summary
 `
     );
 
-    const result = runGsdTools('summary-extract .planning/phases/01-foundation/01-01-SUMMARY.md', tmpDir);
+    const result = runMsdTools('summary-extract .planning/phases/01-foundation/01-01-SUMMARY.md', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -452,7 +452,7 @@ requirements_completed:
 `
     );
 
-    const result = runGsdTools('summary-extract .planning/phases/01-foundation/01-01-SUMMARY.md', tmpDir);
+    const result = runMsdTools('summary-extract .planning/phases/01-foundation/01-01-SUMMARY.md', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -479,7 +479,7 @@ requirements_completed:
 `
     );
 
-    const result = runGsdTools('summary-extract .planning/phases/01-foundation/01-01-SUMMARY.md', tmpDir);
+    const result = runMsdTools('summary-extract .planning/phases/01-foundation/01-01-SUMMARY.md', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -501,7 +501,7 @@ key-decisions:
 `
     );
 
-    const result = runGsdTools('summary-extract .planning/phases/01-foundation/01-01-SUMMARY.md', tmpDir);
+    const result = runMsdTools('summary-extract .planning/phases/01-foundation/01-01-SUMMARY.md', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -542,7 +542,7 @@ describe('progress command', () => {
     fs.writeFileSync(path.join(p1, '01-01-SUMMARY.md'), '# Done');
     fs.writeFileSync(path.join(p1, '01-02-PLAN.md'), '# Plan 2');
 
-    const result = runGsdTools('progress json', tmpDir);
+    const result = runMsdTools('progress json', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -564,7 +564,7 @@ describe('progress command', () => {
     fs.writeFileSync(path.join(p1, '01-01-PLAN.md'), '# Plan');
     fs.writeFileSync(path.join(p1, '01-01-SUMMARY.md'), '# Done');
 
-    const result = runGsdTools('progress bar --raw', tmpDir);
+    const result = runMsdTools('progress bar --raw', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     assert.ok(result.output.includes('1/1'), 'should include count');
     assert.ok(result.output.includes('100%'), 'should include 100%');
@@ -579,7 +579,7 @@ describe('progress command', () => {
     fs.mkdirSync(p1, { recursive: true });
     fs.writeFileSync(path.join(p1, '01-01-PLAN.md'), '# Plan');
 
-    const result = runGsdTools('progress table --raw', tmpDir);
+    const result = runMsdTools('progress table --raw', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     assert.ok(result.output.includes('Phase'), 'should have table header');
     assert.ok(result.output.includes('foundation'), 'should include phase name');
@@ -599,16 +599,16 @@ describe('progress command', () => {
     fs.writeFileSync(path.join(p1, '01-02-SUMMARY.md'), '# Orphaned summary');
 
     // bar format - should not crash with RangeError
-    const barResult = runGsdTools('progress bar --raw', tmpDir);
+    const barResult = runMsdTools('progress bar --raw', tmpDir);
     assert.ok(barResult.success, `Bar format crashed: ${barResult.error}`);
     assert.ok(barResult.output.includes('100%'), 'percent should be clamped to 100%');
 
     // table format - should not crash with RangeError
-    const tableResult = runGsdTools('progress table --raw', tmpDir);
+    const tableResult = runMsdTools('progress table --raw', tmpDir);
     assert.ok(tableResult.success, `Table format crashed: ${tableResult.error}`);
 
     // json format - percent should be clamped
-    const jsonResult = runGsdTools('progress json', tmpDir);
+    const jsonResult = runMsdTools('progress json', tmpDir);
     assert.ok(jsonResult.success, `JSON format crashed: ${jsonResult.error}`);
     const output = JSON.parse(jsonResult.output);
     assert.ok(output.percent <= 100, `percent should be <= 100 but got ${output.percent}`);
@@ -639,7 +639,7 @@ describe('todo complete command', () => {
       `title: Add dark mode\narea: ui\ncreated: 2025-01-01\n`
     );
 
-    const result = runGsdTools('todo complete add-dark-mode.md', tmpDir);
+    const result = runMsdTools('todo complete add-dark-mode.md', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -667,7 +667,7 @@ describe('todo complete command', () => {
   });
 
   test('fails for nonexistent todo', () => {
-    const result = runGsdTools('todo complete nonexistent.md', tmpDir);
+    const result = runMsdTools('todo complete nonexistent.md', tmpDir);
     assert.ok(!result.success, 'should fail');
     assert.ok(result.error.includes('not found'), 'error mentions not found');
   });
@@ -680,7 +680,7 @@ describe('todo complete command', () => {
     const source = path.join(pendingDir, 'dry-run-probe.md');
     fs.writeFileSync(source, '---\ntitle: probe\nstatus: pending\n---\n\n# body\n');
 
-    const result = runGsdTools('todo complete dry-run-probe.md --dry-run', tmpDir);
+    const result = runMsdTools('todo complete dry-run-probe.md --dry-run', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -702,7 +702,7 @@ describe('todo complete command', () => {
   });
 
   test('--dry-run still fails for nonexistent todo', () => {
-    const result = runGsdTools('todo complete nonexistent.md --dry-run', tmpDir);
+    const result = runMsdTools('todo complete nonexistent.md --dry-run', tmpDir);
     assert.ok(!result.success, 'dry-run must still run existence checks');
     assert.ok(result.error.includes('not found'), 'error mentions not found');
   });
@@ -715,7 +715,7 @@ describe('todo complete command', () => {
       '---\ntitle: fence probe\nstatus: pending\ncreated: 2025-01-01\n---\n\n# body\n'
     );
 
-    const result = runGsdTools('todo complete fence-probe.md', tmpDir);
+    const result = runMsdTools('todo complete fence-probe.md', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const content = fs.readFileSync(
@@ -745,7 +745,7 @@ describe('todo complete command', () => {
       '---\ntitle: recomplete\nstatus: pending\ncompleted: 2020-01-01\n---\n\n# body\n'
     );
 
-    const result = runGsdTools('todo complete recomplete-probe.md', tmpDir);
+    const result = runMsdTools('todo complete recomplete-probe.md', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const content = fs.readFileSync(
@@ -765,7 +765,7 @@ describe('todo complete command', () => {
     fs.mkdirSync(pendingDir, { recursive: true });
     fs.writeFileSync(path.join(pendingDir, 'bare.md'), '# just a body\n');
 
-    const result = runGsdTools('todo complete bare.md', tmpDir);
+    const result = runMsdTools('todo complete bare.md', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const content = fs.readFileSync(
@@ -788,7 +788,7 @@ describe('todo complete command', () => {
     fs.mkdirSync(pendingDir, { recursive: true });
     fs.writeFileSync(path.join(pendingDir, 'flag-probe.md'), '---\nstatus: pending\n---\n');
 
-    const result = runGsdTools('todo complete flag-probe.md --bogus-flag', tmpDir);
+    const result = runMsdTools('todo complete flag-probe.md --bogus-flag', tmpDir);
     assert.ok(!result.success, 'unknown flag must fail loudly');
     assert.ok(result.error.includes('Unknown flag'), 'error mentions Unknown flag');
     // And crucially: nothing moved.
@@ -826,7 +826,7 @@ describe('todo complete — containment boundary (#4327)', () => {
 
   test('[regression] a valid existing todo name completes and the file moves to completed/', () => {
     fs.writeFileSync(path.join(pendingDir, 'ok-name.md'), '---\nstatus: pending\n---\n');
-    const result = runGsdTools(['todo', 'complete', 'ok-name.md'], tmpDir);
+    const result = runMsdTools(['todo', 'complete', 'ok-name.md'], tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     assert.ok(!fs.existsSync(path.join(pendingDir, 'ok-name.md')), 'removed from pending');
     assert.ok(
@@ -837,7 +837,7 @@ describe('todo complete — containment boundary (#4327)', () => {
 
   test('[regression] a name with dots like "2026-09-12.some.todo.md" completes', () => {
     fs.writeFileSync(path.join(pendingDir, '2026-09-12.some.todo.md'), '---\nstatus: pending\n---\n');
-    const result = runGsdTools(['todo', 'complete', '2026-09-12.some.todo.md'], tmpDir);
+    const result = runMsdTools(['todo', 'complete', '2026-09-12.some.todo.md'], tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     assert.ok(
       fs.existsSync(path.join(tmpDir, '.planning', 'todos', 'completed', '2026-09-12.some.todo.md')),
@@ -846,7 +846,7 @@ describe('todo complete — containment boundary (#4327)', () => {
   });
 
   test('[regression] a missing name still produces the existing "Todo not found" error', () => {
-    const result = runGsdTools(['todo', 'complete', 'does-not-exist.md'], tmpDir);
+    const result = runMsdTools(['todo', 'complete', 'does-not-exist.md'], tmpDir);
     assert.ok(!result.success, 'must still fail');
     assert.ok(result.error.includes('not found'), 'error must still mention "not found"');
   });
@@ -861,7 +861,7 @@ describe('todo complete — containment boundary (#4327)', () => {
       fs.mkdirSync(path.dirname(targetPath), { recursive: true });
       fs.writeFileSync(targetPath, '---\nstatus: pending\n---\nSENTINEL\n');
 
-      const result = runGsdTools(['todo', 'complete', name], tmpDir);
+      const result = runMsdTools(['todo', 'complete', name], tmpDir);
       assert.strictEqual(
         result.success,
         false,
@@ -877,7 +877,7 @@ describe('todo complete — containment boundary (#4327)', () => {
   // trace instead of a clean rejection.
   for (const name of ['.', '..']) {
     test(`[regression #4652] "todo complete ${name}" is rejected cleanly (no uncaught EISDIR / stack trace)`, () => {
-      const result = runGsdTools(['todo', 'complete', name], tmpDir);
+      const result = runMsdTools(['todo', 'complete', name], tmpDir);
       assert.strictEqual(result.success, false, `"${name}" must be rejected`);
       assert.ok(
         !/at\s+\S+\s+\(.*\.c?ts?:\d+/.test(result.error || ''),
@@ -897,12 +897,12 @@ describe('todo complete — containment boundary (#4327)', () => {
     // It is a USAGE rejection, not a containment/escape check and not a
     // plain "not found". This test also pins the thing that actually
     // matters: the real outside file is never read, moved, or deleted.
-    const outsideDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-todo-outside-'));
+    const outsideDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-todo-outside-'));
     try {
       const outsideFile = path.join(outsideDir, 'evil.md');
       const sentinel = '---\nstatus: pending\n---\nSENTINEL\n';
       fs.writeFileSync(outsideFile, sentinel);
-      const result = runGsdTools(['--json-errors', 'todo', 'complete', outsideFile], tmpDir);
+      const result = runMsdTools(['--json-errors', 'todo', 'complete', outsideFile], tmpDir);
 
       assert.strictEqual(result.success, false, 'the command must fail (a filename containing a separator is rejected)');
       const parsed = JSON.parse(result.error);
@@ -932,14 +932,14 @@ describe('todo complete — containment boundary (#4327)', () => {
   // nor moved/deleted by a (today, absent) rejection.
 
   test('[RED #4327] CRITICAL ORDERING: a traversal name resolving to a real outside file is rejected WITHOUT the outside file being moved or deleted', () => {
-    const outsideDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-todo-outside-'));
+    const outsideDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-todo-outside-'));
     try {
       const outsideFile = path.join(outsideDir, 'leak-target.md');
       const sentinel = '---\nstatus: pending\n---\nSENTINEL-LEAK\n';
       fs.writeFileSync(outsideFile, sentinel);
       const relName = path.relative(pendingDir, outsideFile);
 
-      const result = runGsdTools(['todo', 'complete', relName], tmpDir);
+      const result = runMsdTools(['todo', 'complete', relName], tmpDir);
 
       assert.strictEqual(
         result.success,
@@ -968,13 +968,13 @@ describe('todo complete — containment boundary (#4327)', () => {
   });
 
   test('[RED #4327] "todo complete <traversal> --dry-run" must be rejected — a dry run must not leak a resolved outside path', () => {
-    const outsideDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-todo-outside-'));
+    const outsideDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-todo-outside-'));
     try {
       const outsideFile = path.join(outsideDir, 'dry-leak.md');
       fs.writeFileSync(outsideFile, '---\nstatus: pending\n---\n');
       const relName = path.relative(pendingDir, outsideFile);
 
-      const result = runGsdTools(['todo', 'complete', relName, '--dry-run'], tmpDir);
+      const result = runMsdTools(['todo', 'complete', relName, '--dry-run'], tmpDir);
 
       assert.strictEqual(
         result.success,
@@ -987,7 +987,7 @@ describe('todo complete — containment boundary (#4327)', () => {
   });
 
   test('[#4652] a symlink inside pending/ whose target is a real file outside the todos root is rejected — the outside target is untouched', (t) => {
-    const outsideDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-todo-outside-'));
+    const outsideDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-todo-outside-'));
     const linkPath = path.join(pendingDir, 'linked.md');
     try {
       const outsideFile = path.join(outsideDir, 'real-target.md');
@@ -1003,7 +1003,7 @@ describe('todo complete — containment boundary (#4327)', () => {
         throw e;
       }
 
-      const result = runGsdTools(['todo', 'complete', 'linked.md'], tmpDir);
+      const result = runMsdTools(['todo', 'complete', 'linked.md'], tmpDir);
 
       assert.strictEqual(result.success, false, 'a symlink pointing outside the todos root must be rejected');
       assert.ok(fs.existsSync(outsideFile), 'the outside symlink target must still exist');
@@ -1032,7 +1032,7 @@ describe('todo match-phase command', () => {
   afterEach(() => cleanup(tmpDir));
 
   test('returns empty matches when no todos exist', () => {
-    const result = runGsdTools('todo match-phase 01', tmpDir);
+    const result = runMsdTools('todo match-phase 01', tmpDir);
     assert.ok(result.success, 'should succeed');
     const output = JSON.parse(result.output);
     assert.strictEqual(output.todo_count, 0);
@@ -1047,7 +1047,7 @@ describe('todo match-phase command', () => {
     fs.writeFileSync(path.join(tmpDir, '.planning', 'ROADMAP.md'),
       '# Roadmap\n\n### Phase 01: Authentication and Session Management\n\n**Goal:** Implement OAuth login and session handling\n');
 
-    const result = runGsdTools('todo match-phase 01', tmpDir);
+    const result = runMsdTools('todo match-phase 01', tmpDir);
     assert.ok(result.success, 'should succeed');
     const output = JSON.parse(result.output);
     assert.strictEqual(output.todo_count, 1, 'should find 1 todo');
@@ -1067,7 +1067,7 @@ describe('todo match-phase command', () => {
     fs.writeFileSync(path.join(tmpDir, '.planning', 'ROADMAP.md'),
       '# Roadmap\n\n### Phase 01: Authentication and Session Management\n\n**Goal:** Implement OAuth login and session handling\n');
 
-    const result = runGsdTools('todo match-phase 01', tmpDir);
+    const result = runMsdTools('todo match-phase 01', tmpDir);
     assert.ok(result.success, 'should succeed');
     const output = JSON.parse(result.output);
     const matchTitles = output.matches.map(m => m.title);
@@ -1083,7 +1083,7 @@ describe('todo match-phase command', () => {
     fs.writeFileSync(path.join(tmpDir, '.planning', 'ROADMAP.md'),
       '# Roadmap\n\n### Phase 01: Auth System\n\n**Goal:** Build auth module\n');
 
-    const result = runGsdTools('todo match-phase 01', tmpDir);
+    const result = runMsdTools('todo match-phase 01', tmpDir);
     const output = JSON.parse(result.output);
     const authMatch = output.matches.find(m => m.title === 'Add OAuth token refresh');
     assert.ok(authMatch, 'should find auth todo');
@@ -1101,7 +1101,7 @@ describe('todo match-phase command', () => {
     fs.writeFileSync(path.join(tmpDir, '.planning', 'ROADMAP.md'),
       '# Roadmap\n\n### Phase 01: Authentication and Session Management\n\n**Goal:** Implement OAuth login, session handling, and token management\n');
 
-    const result = runGsdTools('todo match-phase 01', tmpDir);
+    const result = runMsdTools('todo match-phase 01', tmpDir);
     const output = JSON.parse(result.output);
     assert.ok(output.matches.length >= 2, 'should have multiple matches');
     for (let i = 1; i < output.matches.length; i++) {
@@ -1130,7 +1130,7 @@ describe('scaffold command', () => {
   test('scaffolds context file', () => {
     fs.mkdirSync(path.join(tmpDir, '.planning', 'phases', '03-api'), { recursive: true });
 
-    const result = runGsdTools('scaffold context --phase 3', tmpDir);
+    const result = runMsdTools('scaffold context --phase 3', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1149,7 +1149,7 @@ describe('scaffold command', () => {
   test('scaffolds UAT file', () => {
     fs.mkdirSync(path.join(tmpDir, '.planning', 'phases', '03-api'), { recursive: true });
 
-    const result = runGsdTools('scaffold uat --phase 3', tmpDir);
+    const result = runMsdTools('scaffold uat --phase 3', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1166,7 +1166,7 @@ describe('scaffold command', () => {
   test('scaffolds verification file', () => {
     fs.mkdirSync(path.join(tmpDir, '.planning', 'phases', '03-api'), { recursive: true });
 
-    const result = runGsdTools('scaffold verification --phase 3', tmpDir);
+    const result = runMsdTools('scaffold verification --phase 3', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1180,7 +1180,7 @@ describe('scaffold command', () => {
   });
 
   test('scaffolds phase directory', () => {
-    const result = runGsdTools('scaffold phase-dir --phase 5 --name User Dashboard', tmpDir);
+    const result = runMsdTools('scaffold phase-dir --phase 5 --name User Dashboard', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1196,7 +1196,7 @@ describe('scaffold command', () => {
     fs.mkdirSync(phaseDir, { recursive: true });
     fs.writeFileSync(path.join(phaseDir, '03-CONTEXT.md'), '# Existing content');
 
-    const result = runGsdTools('scaffold context --phase 3', tmpDir);
+    const result = runMsdTools('scaffold context --phase 3', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1221,7 +1221,7 @@ describe('generate-slug command', () => {
   });
 
   test('converts normal text to slug', () => {
-    const result = runGsdTools('generate-slug "Hello World"', tmpDir);
+    const result = runMsdTools('generate-slug "Hello World"', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1229,7 +1229,7 @@ describe('generate-slug command', () => {
   });
 
   test('strips special characters', () => {
-    const result = runGsdTools('generate-slug "Test@#$%^Special!!!"', tmpDir);
+    const result = runMsdTools('generate-slug "Test@#$%^Special!!!"', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1237,7 +1237,7 @@ describe('generate-slug command', () => {
   });
 
   test('preserves numbers', () => {
-    const result = runGsdTools('generate-slug "Phase 3 Plan"', tmpDir);
+    const result = runMsdTools('generate-slug "Phase 3 Plan"', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1245,7 +1245,7 @@ describe('generate-slug command', () => {
   });
 
   test('strips leading and trailing hyphens', () => {
-    const result = runGsdTools('generate-slug "---leading-trailing---"', tmpDir);
+    const result = runMsdTools('generate-slug "---leading-trailing---"', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1253,7 +1253,7 @@ describe('generate-slug command', () => {
   });
 
   test('fails when no text provided', () => {
-    const result = runGsdTools('generate-slug', tmpDir);
+    const result = runMsdTools('generate-slug', tmpDir);
     assert.ok(!result.success, 'should fail without text');
     assert.ok(result.error.includes('text required'), 'error should mention text required');
   });
@@ -1275,7 +1275,7 @@ describe('current-timestamp command', () => {
   });
 
   test('date format returns YYYY-MM-DD', () => {
-    const result = runGsdTools('current-timestamp date', tmpDir);
+    const result = runMsdTools('current-timestamp date', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1283,7 +1283,7 @@ describe('current-timestamp command', () => {
   });
 
   test('filename format returns ISO without colons or fractional seconds', () => {
-    const result = runGsdTools('current-timestamp filename', tmpDir);
+    const result = runMsdTools('current-timestamp filename', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1291,7 +1291,7 @@ describe('current-timestamp command', () => {
   });
 
   test('full format returns full ISO string', () => {
-    const result = runGsdTools('current-timestamp full', tmpDir);
+    const result = runMsdTools('current-timestamp full', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1299,7 +1299,7 @@ describe('current-timestamp command', () => {
   });
 
   test('default (no format) returns full ISO string', () => {
-    const result = runGsdTools('current-timestamp', tmpDir);
+    const result = runMsdTools('current-timestamp', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1310,7 +1310,7 @@ describe('current-timestamp command', () => {
     // ADR-2346 P4: current-timestamp migrated from a case arm to HOST_COMMAND_ROUTERS.
     // Verify it's registered as a host router and the router body calls the CJS
     // handler directly (not through _dispatchNonFamily/SDK bridge).
-    const { HOST_COMMAND_ROUTERS } = require('../gsd-core/bin/gsd-tools.cjs');
+    const { HOST_COMMAND_ROUTERS } = require('../msd-core/bin/msd-tools.cjs');
     assert.ok(
       Object.prototype.hasOwnProperty.call(HOST_COMMAND_ROUTERS, 'current-timestamp'),
       'current-timestamp must be registered in HOST_COMMAND_ROUTERS',
@@ -1327,12 +1327,12 @@ describe('current-timestamp command', () => {
 // cmdCurrentTimestamp exact-value tests (#3314 — ADR-456 subprocess clock pin)
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('current-timestamp command — exact value under GSD_NOW_MS pin', () => {
+describe('current-timestamp command — exact value under MSD_NOW_MS pin', () => {
   let tmpDir;
   // Pinned instant with a non-zero millisecond fraction so the 'full' format
   // assertion can't accidentally pass against a truncated value.
   const PINNED_MS = 1_700_000_000_123; // 2023-11-14T22:13:20.123Z
-  const PIN_ENV = { GSD_TEST_MODE: '1', GSD_NOW_MS: String(PINNED_MS) };
+  const PIN_ENV = { MSD_TEST_MODE: '1', MSD_NOW_MS: String(PINNED_MS) };
 
   beforeEach(() => {
     tmpDir = createTempProject();
@@ -1343,7 +1343,7 @@ describe('current-timestamp command — exact value under GSD_NOW_MS pin', () =>
   });
 
   test('date format: exact value for pinned instant', () => {
-    const result = runGsdTools('current-timestamp date', tmpDir, PIN_ENV);
+    const result = runMsdTools('current-timestamp date', tmpDir, PIN_ENV);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const output = JSON.parse(result.output);
     const expected = new Date(PINNED_MS).toISOString().split('T')[0];
@@ -1351,7 +1351,7 @@ describe('current-timestamp command — exact value under GSD_NOW_MS pin', () =>
   });
 
   test('filename format: exact value for pinned instant', () => {
-    const result = runGsdTools('current-timestamp filename', tmpDir, PIN_ENV);
+    const result = runMsdTools('current-timestamp filename', tmpDir, PIN_ENV);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const output = JSON.parse(result.output);
     const expected = new Date(PINNED_MS).toISOString().replace(/:/g, '-').replace(/\..+/, '');
@@ -1359,14 +1359,14 @@ describe('current-timestamp command — exact value under GSD_NOW_MS pin', () =>
   });
 
   test('full format: exact value for pinned instant', () => {
-    const result = runGsdTools('current-timestamp full', tmpDir, PIN_ENV);
+    const result = runMsdTools('current-timestamp full', tmpDir, PIN_ENV);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const output = JSON.parse(result.output);
     assert.strictEqual(output.timestamp, new Date(PINNED_MS).toISOString());
   });
 
   test('default format: exact value for pinned instant', () => {
-    const result = runGsdTools('current-timestamp', tmpDir, PIN_ENV);
+    const result = runMsdTools('current-timestamp', tmpDir, PIN_ENV);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const output = JSON.parse(result.output);
     assert.strictEqual(output.timestamp, new Date(PINNED_MS).toISOString());
@@ -1389,7 +1389,7 @@ describe('list-todos command', () => {
   });
 
   test('empty directory returns zero count', () => {
-    const result = runGsdTools('list-todos', tmpDir);
+    const result = runMsdTools('list-todos', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1404,7 +1404,7 @@ describe('list-todos command', () => {
     fs.writeFileSync(path.join(pendingDir, 'add-tests.md'), 'title: Add unit tests\narea: testing\ncreated: 2026-01-15\n');
     fs.writeFileSync(path.join(pendingDir, 'fix-bug.md'), 'title: Fix login bug\narea: auth\ncreated: 2026-01-20\n');
 
-    const result = runGsdTools('list-todos', tmpDir);
+    const result = runMsdTools('list-todos', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1425,7 +1425,7 @@ describe('list-todos command', () => {
     fs.writeFileSync(path.join(pendingDir, 'ui-task.md'), 'title: UI task\narea: ui\ncreated: 2026-01-01\n');
     fs.writeFileSync(path.join(pendingDir, 'api-task.md'), 'title: API task\narea: api\ncreated: 2026-01-01\n');
 
-    const result = runGsdTools('list-todos ui', tmpDir);
+    const result = runMsdTools('list-todos ui', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1439,7 +1439,7 @@ describe('list-todos command', () => {
 
     fs.writeFileSync(path.join(pendingDir, 'task.md'), 'title: Some task\narea: backend\ncreated: 2026-01-01\n');
 
-    const result = runGsdTools('list-todos nonexistent-area', tmpDir);
+    const result = runMsdTools('list-todos nonexistent-area', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1453,7 +1453,7 @@ describe('list-todos command', () => {
     // File with no title or area fields
     fs.writeFileSync(path.join(pendingDir, 'malformed.md'), 'some random content\nno fields here\n');
 
-    const result = runGsdTools('list-todos', tmpDir);
+    const result = runMsdTools('list-todos', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1474,7 +1474,7 @@ describe('list-todos command', () => {
     fs.writeFileSync(path.join(pendingDir, 'crash.md'),
       'title: Fix data-loss crash\narea: core\ncreated: 2026-02-01\nseverity: blocker\n');
 
-    const result = runGsdTools('list-todos', tmpDir);
+    const result = runMsdTools('list-todos', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1490,7 +1490,7 @@ describe('list-todos command', () => {
     fs.writeFileSync(path.join(pendingDir, 'legacy.md'),
       'title: Legacy todo\narea: docs\ncreated: 2026-02-02\n');
 
-    const result = runGsdTools('list-todos', tmpDir);
+    const result = runMsdTools('list-todos', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1519,7 +1519,7 @@ describe('verify-path-exists command', () => {
   test('existing file returns exists=true with type=file', () => {
     fs.writeFileSync(path.join(tmpDir, 'test-file.txt'), 'hello');
 
-    const result = runGsdTools('verify-path-exists test-file.txt', tmpDir);
+    const result = runMsdTools('verify-path-exists test-file.txt', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1530,7 +1530,7 @@ describe('verify-path-exists command', () => {
   test('existing directory returns exists=true with type=directory', () => {
     fs.mkdirSync(path.join(tmpDir, 'test-dir'), { recursive: true });
 
-    const result = runGsdTools('verify-path-exists test-dir', tmpDir);
+    const result = runMsdTools('verify-path-exists test-dir', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1539,7 +1539,7 @@ describe('verify-path-exists command', () => {
   });
 
   test('missing path returns exists=false', () => {
-    const result = runGsdTools('verify-path-exists nonexistent/path', tmpDir);
+    const result = runMsdTools('verify-path-exists nonexistent/path', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1551,7 +1551,7 @@ describe('verify-path-exists command', () => {
     const absFile = path.join(tmpDir, 'abs-test.txt');
     fs.writeFileSync(absFile, 'content');
 
-    const result = runGsdTools(['verify-path-exists', absFile], tmpDir);
+    const result = runMsdTools(['verify-path-exists', absFile], tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1560,7 +1560,7 @@ describe('verify-path-exists command', () => {
   });
 
   test('fails when no path provided', () => {
-    const result = runGsdTools('verify-path-exists', tmpDir);
+    const result = runMsdTools('verify-path-exists', tmpDir);
     assert.ok(!result.success, 'should fail without path');
     assert.ok(result.error.includes('path required'), 'error should mention path required');
   });
@@ -1582,7 +1582,7 @@ describe('resolve-model command', () => {
   });
 
   test('known agent returns model and profile without unknown_agent', () => {
-    const result = runGsdTools('resolve-model gsd-planner', tmpDir);
+    const result = runMsdTools('resolve-model msd-planner', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1593,7 +1593,7 @@ describe('resolve-model command', () => {
 
   test('shipped-but-previously-missing agent resolves under quality profile (#3229)', () => {
     fs.writeFileSync(path.join(tmpDir, '.planning', 'config.json'), JSON.stringify({ model_profile: 'quality' }));
-    const result = runGsdTools('resolve-model gsd-code-reviewer', tmpDir);
+    const result = runMsdTools('resolve-model msd-code-reviewer', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const output = JSON.parse(result.output);
     assert.strictEqual(output.model, 'opus');
@@ -1602,7 +1602,7 @@ describe('resolve-model command', () => {
   });
 
   test('unknown agent returns unknown_agent=true', () => {
-    const result = runGsdTools('resolve-model fake-nonexistent-agent', tmpDir);
+    const result = runMsdTools('resolve-model fake-nonexistent-agent', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1611,7 +1611,7 @@ describe('resolve-model command', () => {
 
   test('unknown agent uses quality-semantic fallback (opus)', () => {
     fs.writeFileSync(path.join(tmpDir, '.planning', 'config.json'), JSON.stringify({ model_profile: 'quality' }));
-    const result = runGsdTools('resolve-model fake-nonexistent-agent', tmpDir);
+    const result = runMsdTools('resolve-model fake-nonexistent-agent', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const output = JSON.parse(result.output);
     assert.strictEqual(output.model, 'opus');
@@ -1620,7 +1620,7 @@ describe('resolve-model command', () => {
 
   test('unknown agent uses budget-semantic fallback (haiku)', () => {
     fs.writeFileSync(path.join(tmpDir, '.planning', 'config.json'), JSON.stringify({ model_profile: 'budget' }));
-    const result = runGsdTools('resolve-model fake-nonexistent-agent', tmpDir);
+    const result = runMsdTools('resolve-model fake-nonexistent-agent', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const output = JSON.parse(result.output);
     assert.strictEqual(output.model, 'haiku');
@@ -1629,7 +1629,7 @@ describe('resolve-model command', () => {
 
   test('default profile fallback when no config exists', () => {
     // tmpDir has no config.json, so defaults to balanced profile
-    const result = runGsdTools('resolve-model gsd-executor', tmpDir);
+    const result = runMsdTools('resolve-model msd-executor', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1645,14 +1645,14 @@ describe('resolve-model command', () => {
       model_profile: 'balanced',
       model_profile_overrides: { claude: { opus: 'claude-opus-4-7' } },
     }));
-    const pinned = runGsdTools('resolve-model gsd-planner', tmpDir);
+    const pinned = runMsdTools('resolve-model msd-planner', tmpDir);
     assert.ok(pinned.success, `Command failed: ${pinned.error}`);
     assert.strictEqual(JSON.parse(pinned.output).model, 'claude-opus-4-7');
 
     fs.writeFileSync(path.join(tmpDir, '.planning', 'config.json'), JSON.stringify({
       model_profile: 'balanced',
     }));
-    const control = runGsdTools('resolve-model gsd-planner', tmpDir);
+    const control = runMsdTools('resolve-model msd-planner', tmpDir);
     assert.ok(control.success, `Command failed: ${control.error}`);
     assert.strictEqual(JSON.parse(control.output).model, 'opus');
   });
@@ -1662,9 +1662,9 @@ describe('resolve-model command', () => {
   test('per-agent fully-qualified claude ID resolves as configured (#4192)', () => {
     fs.writeFileSync(path.join(tmpDir, '.planning', 'config.json'), JSON.stringify({
       model_profile: 'balanced',
-      model_overrides: { 'gsd-debugger': 'claude-opus-4-7' },
+      model_overrides: { 'msd-debugger': 'claude-opus-4-7' },
     }));
-    const result = runGsdTools('resolve-model gsd-debugger', tmpDir);
+    const result = runMsdTools('resolve-model msd-debugger', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     assert.strictEqual(JSON.parse(result.output).model, 'claude-opus-4-7');
   });
@@ -1678,13 +1678,13 @@ describe('resolve-model command', () => {
       runtime: 'codex',
       models: { planning: 'opus' },
     }));
-    const result = runGsdTools('resolve-model gsd-planner', tmpDir);
+    const result = runMsdTools('resolve-model msd-planner', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
     assert.strictEqual(output.model, 'gpt-5.6-sol');
     assert.strictEqual(output.profile, 'balanced');
-    // #443: effort is now the unified field (xhigh for gsd-planner heavy tier default)
+    // #443: effort is now the unified field (xhigh for msd-planner heavy tier default)
     assert.strictEqual(output.effort, 'xhigh');
     // reasoning_effort must be absent — replaced by unified effort
     assert.ok(!Object.prototype.hasOwnProperty.call(output, 'reasoning_effort'),
@@ -1702,7 +1702,7 @@ describe('resolve-model command', () => {
         },
       },
     }));
-    const result = runGsdTools('resolve-model gsd-planner', tmpDir);
+    const result = runMsdTools('resolve-model msd-planner', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1719,9 +1719,9 @@ describe('resolve-model command', () => {
       model_profile: 'balanced',
       runtime: 'codex',
       models: { planning: 'opus' },
-      model_overrides: { 'gsd-planner': 'gpt-5.5' },
+      model_overrides: { 'msd-planner': 'gpt-5.5' },
     }));
-    const result = runGsdTools('resolve-model gsd-planner', tmpDir);
+    const result = runMsdTools('resolve-model msd-planner', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1734,7 +1734,7 @@ describe('resolve-model command', () => {
   });
 
   test('fails when no agent-type provided', () => {
-    const result = runGsdTools('resolve-model', tmpDir);
+    const result = runMsdTools('resolve-model', tmpDir);
     assert.ok(!result.success, 'should fail without agent-type');
     assert.ok(result.error.includes('agent-type required'), 'error should mention agent-type required');
   });
@@ -1765,7 +1765,7 @@ describe('commit command', () => {
       JSON.stringify({ commit_docs: false })
     );
 
-    const result = runGsdTools('commit "test message"', tmpDir);
+    const result = runMsdTools('commit "test message"', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1779,7 +1779,7 @@ describe('commit command', () => {
     gitOrThrow(['add', '.gitignore'], { cwd: tmpDir });
     gitOrThrow(['commit', '-m', 'add gitignore'], { cwd: tmpDir });
 
-    const result = runGsdTools('commit "test message"', tmpDir);
+    const result = runMsdTools('commit "test message"', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1789,7 +1789,7 @@ describe('commit command', () => {
 
   test('handles nothing to commit', () => {
     // Don't modify any files after initial commit
-    const result = runGsdTools('commit "test message"', tmpDir);
+    const result = runMsdTools('commit "test message"', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1801,7 +1801,7 @@ describe('commit command', () => {
     // Create a new file in .planning/
     fs.writeFileSync(path.join(tmpDir, '.planning', 'test-file.md'), '# Test\n');
 
-    const result = runGsdTools('commit "test: add test file" --files .planning/test-file.md', tmpDir);
+    const result = runMsdTools('commit "test: add test file" --files .planning/test-file.md', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1824,7 +1824,7 @@ describe('commit command', () => {
     // Modify the file and amend
     fs.writeFileSync(path.join(tmpDir, '.planning', 'amend-file.md'), '# Amended\n');
 
-    const result = runGsdTools('commit "ignored" --files .planning/amend-file.md --amend', tmpDir);
+    const result = runMsdTools('commit "ignored" --files .planning/amend-file.md --amend', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1841,7 +1841,7 @@ describe('commit command', () => {
       JSON.stringify({
         commit_docs: true,
         branching_strategy: 'milestone',
-        milestone_branch_template: 'gsd/{milestone}-{slug}',
+        milestone_branch_template: 'msd/{milestone}-{slug}',
       })
     );
     // getMilestoneInfo reads ROADMAP.md for milestone version/name
@@ -1853,7 +1853,7 @@ describe('commit command', () => {
     // Create a file to commit
     fs.writeFileSync(path.join(tmpDir, '.planning', 'test-context.md'), '# Context\n');
 
-    const result = runGsdTools('commit "docs: add context" --files .planning/test-context.md', tmpDir);
+    const result = runMsdTools('commit "docs: add context" --files .planning/test-context.md', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1863,7 +1863,7 @@ describe('commit command', () => {
     // milestone-scoped commit lands on the milestone branch (#1278 intent). The
     // prior #3079 no-switch behavior regressed this for fresh creates.
     const branch = gitOrThrow(['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: tmpDir }).trim();
-    assert.strictEqual(branch, 'gsd/v1.0-initial-release', '#3207: must switch to the milestone branch');
+    assert.strictEqual(branch, 'msd/v1.0-initial-release', '#3207: must switch to the milestone branch');
     // The commit must be reachable on the milestone branch (HEAD is on it).
     const committedFile = gitOrThrow(['show', 'HEAD:.planning/test-context.md'], { cwd: tmpDir });
     assert.ok(committedFile.includes('# Context'), 'milestone commit must land on the milestone branch');
@@ -1876,7 +1876,7 @@ describe('commit command', () => {
       JSON.stringify({
         commit_docs: true,
         branching_strategy: 'phase',
-        phase_branch_template: 'gsd/phase-{phase}-{slug}',
+        phase_branch_template: 'msd/phase-{phase}-{slug}',
       })
     );
     // Create ROADMAP.md with a phase
@@ -1889,7 +1889,7 @@ describe('commit command', () => {
     // Create a context file for phase 1
     fs.writeFileSync(path.join(tmpDir, '.planning', 'phases', '01-setup', '01-CONTEXT.md'), '# Context\n');
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       'commit "docs(01): add context" --files .planning/phases/01-setup/01-CONTEXT.md',
       tmpDir
     );
@@ -1902,7 +1902,7 @@ describe('commit command', () => {
     // phase-scoped commit lands on the phase branch (#1278 intent). The prior
     // #3079 no-switch behavior regressed this for fresh creates.
     const branch = gitOrThrow(['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: tmpDir }).trim();
-    assert.strictEqual(branch, 'gsd/phase-01-setup', '#3207: must switch to the phase branch');
+    assert.strictEqual(branch, 'msd/phase-01-setup', '#3207: must switch to the phase branch');
     // The commit must be reachable on the phase branch (HEAD is on it).
     const committedFile = gitOrThrow(
       ['show', 'HEAD:.planning/phases/01-setup/01-CONTEXT.md'], { cwd: tmpDir }
@@ -1922,7 +1922,7 @@ describe('commit command', () => {
       JSON.stringify({
         commit_docs: true,
         branching_strategy: 'phase',
-        phase_branch_template: 'gsd/phase-{phase}-{slug}',
+        phase_branch_template: 'msd/phase-{phase}-{slug}',
       })
     );
     // Bare phase directory — no slug remainder after the phase token, so
@@ -1934,7 +1934,7 @@ describe('commit command', () => {
     );
     fs.writeFileSync(path.join(tmpDir, '.planning', 'phases', '01', '01-CONTEXT.md'), '# Context\n');
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       'commit "docs(01): add context" --files .planning/phases/01/01-CONTEXT.md',
       tmpDir
     );
@@ -1945,7 +1945,7 @@ describe('commit command', () => {
 
     const branch = gitOrThrow(['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: tmpDir }).trim();
     assert.ok(!branch.endsWith('-phase'), `branch name must not end in the literal "-phase": ${branch}`);
-    assert.strictEqual(branch, 'gsd/phase-01', 'expected the {slug} token to be dropped cleanly');
+    assert.strictEqual(branch, 'msd/phase-01', 'expected the {slug} token to be dropped cleanly');
   });
 
   test('decimal phase numbers are captured correctly in branching strategy', () => {
@@ -1955,7 +1955,7 @@ describe('commit command', () => {
       JSON.stringify({
         commit_docs: true,
         branching_strategy: 'phase',
-        phase_branch_template: 'gsd/phase-{phase}-{slug}',
+        phase_branch_template: 'msd/phase-{phase}-{slug}',
       })
     );
     // Create ROADMAP.md with a decimal phase
@@ -1968,7 +1968,7 @@ describe('commit command', () => {
     // Create a context file for phase 45.14
     fs.writeFileSync(path.join(tmpDir, '.planning', 'phases', '45.14-golden-capture', '45.14-CONTEXT.md'), '# Context\n');
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       'commit "docs(45.14): add context" --files .planning/phases/45.14-golden-capture/45.14-CONTEXT.md',
       tmpDir
     );
@@ -1979,9 +1979,9 @@ describe('commit command', () => {
 
     // #3207: the branch should be CREATED and HEAD switched to it (decimal phase).
     const branch = gitOrThrow(['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: tmpDir }).trim();
-    assert.strictEqual(branch, 'gsd/phase-45.14-golden-capture', '#3207: must switch to the decimal phase branch');
+    assert.strictEqual(branch, 'msd/phase-45.14-golden-capture', '#3207: must switch to the decimal phase branch');
     // Verify the correct branch name was resolved (not integer-only)
-    const branchExists = gitOrThrow(['rev-parse', '--verify', 'gsd/phase-45.14-golden-capture'], { cwd: tmpDir });
+    const branchExists = gitOrThrow(['rev-parse', '--verify', 'msd/phase-45.14-golden-capture'], { cwd: tmpDir });
     assert.ok(branchExists.trim(), 'decimal phase branch should be created (45.14, not 14)');
   });
 
@@ -2004,7 +2004,7 @@ describe('commit command', () => {
         commit_docs: true,
         project_code: 'PROJECT_V2',
         branching_strategy: 'phase',
-        phase_branch_template: 'gsd/phase-{phase}-{slug}',
+        phase_branch_template: 'msd/phase-{phase}-{slug}',
       })
     );
 
@@ -2030,7 +2030,7 @@ describe('commit command', () => {
       '# Context\n'
     );
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       'commit "docs(07): add context" --files .planning/phases/PROJECT_V2-07-active-phase/07-CONTEXT.md',
       tmpDir
     );
@@ -2045,18 +2045,18 @@ describe('commit command', () => {
     const branch = gitOrThrow(['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: tmpDir }).trim();
     assert.notStrictEqual(
       branch,
-      'gsd/phase-02-archived-phase',
+      'msd/phase-02-archived-phase',
       `must NOT be on the archived phase-02 branch (got ${branch})`
     );
     // #3207: HEAD must land on the CORRECT freshly-created phase-07 branch.
     assert.strictEqual(
       branch,
-      'gsd/phase-07-active-phase',
+      'msd/phase-07-active-phase',
       `must switch onto the correct phase-07 branch (got ${branch})`
     );
     // Verify the correct phase-07 branch was created (not the archived 02)
     const phase07Exists = gitOrThrow(
-      ['rev-parse', '--verify', 'gsd/phase-07-active-phase'],
+      ['rev-parse', '--verify', 'msd/phase-07-active-phase'],
       { cwd: tmpDir }
     );
     assert.ok(phase07Exists.trim(), 'phase-07 branch should be created (not the archived phase-02)');
@@ -2081,7 +2081,7 @@ describe('commit command', () => {
       JSON.stringify({
         commit_docs: true,
         branching_strategy: 'phase',
-        phase_branch_template: 'gsd/phase-{phase}-{slug}',
+        phase_branch_template: 'msd/phase-{phase}-{slug}',
       })
     );
     // Active phase 01.
@@ -2099,12 +2099,12 @@ describe('commit command', () => {
     // default branch so the working tree is NOT on the phase branch when commit
     // runs. The resolved branch already exists; the pre-fix code silently
     // switched onto it.
-    gitOrThrow(['branch', 'gsd/phase-01-first-phase'], { cwd: tmpDir });
+    gitOrThrow(['branch', 'msd/phase-01-first-phase'], { cwd: tmpDir });
     // Ensure the file is staged only by the commit command itself (it must run
     // from the current/default branch and must not be force-switched).
     const beforeBranch = gitOrThrow(['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: tmpDir }).trim();
 
-    // Invoke gsd-tools via the process seam so stderr is observable on the
+    // Invoke msd-tools via the process seam so stderr is observable on the
     // success path — the warning that proves the no-switch path is not silent
     // (#2539 AC2) is written to stderr, which execFileSync discards on success.
     const { TOOLS_PATH } = require('./helpers.cjs');
@@ -2112,7 +2112,7 @@ describe('commit command', () => {
       TOOLS_PATH, 'commit', 'docs(01): add context',
       '--files', '.planning/phases/01-first-phase/01-CONTEXT.md',
     ], { cwd: tmpDir });
-    throwIfFailed(proc, 'gsd-tools commit (#2539 no-switch fixture)');
+    throwIfFailed(proc, 'msd-tools commit (#2539 no-switch fixture)');
     const stdout = proc.stdout || '';
     const stderr = proc.stderr || '';
 
@@ -2148,7 +2148,7 @@ describe('commit command', () => {
       JSON.stringify({
         commit_docs: true,
         branching_strategy: 'phase',
-        phase_branch_template: 'gsd/phase-{phase}-{slug}',
+        phase_branch_template: 'msd/phase-{phase}-{slug}',
       })
     );
     fs.mkdirSync(path.join(tmpDir, '.planning', 'phases', '01-setup'), { recursive: true });
@@ -2167,7 +2167,7 @@ describe('commit command', () => {
       TOOLS_PATH, 'commit', 'docs(01): add context',
       '--files', '.planning/phases/01-setup/01-CONTEXT.md',
     ], { cwd: tmpDir });
-    throwIfFailed(proc, 'gsd-tools commit (#3207 non-silent fixture)');
+    throwIfFailed(proc, 'msd-tools commit (#3207 non-silent fixture)');
     const stderr = proc.stderr || '';
 
     // The fresh create must announce itself — not the "already exists" wording
@@ -2188,7 +2188,7 @@ describe('commit command', () => {
       JSON.stringify({
         commit_docs: true,
         branching_strategy: 'phase',
-        phase_branch_template: 'gsd/phase-{phase}-{slug}',
+        phase_branch_template: 'msd/phase-{phase}-{slug}',
       })
     );
     fs.mkdirSync(path.join(tmpDir, '.planning', 'phases', '01-setup'), { recursive: true });
@@ -2207,9 +2207,9 @@ describe('commit command', () => {
       TOOLS_PATH, 'commit', 'docs(01): first',
       '--files', '.planning/phases/01-setup/01-CONTEXT.md',
     ], { cwd: tmpDir });
-    throwIfFailed(first, 'gsd-tools commit (#3207 first)');
+    throwIfFailed(first, 'msd-tools commit (#3207 first)');
     const branchAfterFirst = gitOrThrow(['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: tmpDir }).trim();
-    assert.strictEqual(branchAfterFirst, 'gsd/phase-01-setup', 'first commit must switch onto the phase branch');
+    assert.strictEqual(branchAfterFirst, 'msd/phase-01-setup', 'first commit must switch onto the phase branch');
 
     // Second commit — HEAD is already on the phase branch, so the block is
     // skipped and NO "already exists" warning should appear.
@@ -2220,7 +2220,7 @@ describe('commit command', () => {
       TOOLS_PATH, 'commit', 'docs(01): second',
       '--files', '.planning/phases/01-setup/02-NOTES.md',
     ], { cwd: tmpDir });
-    throwIfFailed(second, 'gsd-tools commit (#3207 second)');
+    throwIfFailed(second, 'msd-tools commit (#3207 second)');
     const secondStderr = second.stderr || '';
     assert.ok(
       !/already exists/i.test(secondStderr),
@@ -2229,9 +2229,9 @@ describe('commit command', () => {
   });
 
   // #3734 — the phase arm of `query commit` must not treat a backlog sentinel
-  // phase id as a real phase. /gsd-capture --backlog commits the sentinel phase
+  // phase id as a real phase. /msd-capture --backlog commits the sentinel phase
   // directory via add-backlog.md; pre-fix each capture created AND switched to a
-  // gsd/phase-999.<n>-<slug> branch, scattering backlog items across branches
+  // msd/phase-999.<n>-<slug> branch, scattering backlog items across branches
   // and leaving the operator's branch at the base commit.
   test('#3734: 999.x backlog sentinel commits on the current branch and creates no phase branch', () => {
     const startBranch = gitOrThrow(['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: tmpDir }).trim();
@@ -2240,7 +2240,7 @@ describe('commit command', () => {
       JSON.stringify({
         commit_docs: true,
         branching_strategy: 'phase',
-        phase_branch_template: 'gsd/phase-{phase}-{slug}',
+        phase_branch_template: 'msd/phase-{phase}-{slug}',
       })
     );
     fs.mkdirSync(path.join(tmpDir, '.planning', 'phases', '999.42-first-idea'), { recursive: true });
@@ -2248,7 +2248,7 @@ describe('commit command', () => {
       path.join(tmpDir, '.planning', 'phases', '999.42-first-idea', '.gitkeep'), '# backlog marker\n'
     );
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       'commit "docs: add backlog item 999.42 — first idea" --files .planning/phases/999.42-first-idea/.gitkeep',
       tmpDir
     );
@@ -2259,9 +2259,9 @@ describe('commit command', () => {
     const endBranch = gitOrThrow(['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: tmpDir }).trim();
     assert.strictEqual(endBranch, startBranch, '#3734: sentinel capture must not switch branches');
     const sentinelBranches = gitOrThrow(
-      ['branch', '--list', 'gsd/phase-999*'], { cwd: tmpDir }
+      ['branch', '--list', 'msd/phase-999*'], { cwd: tmpDir }
     ).trim();
-    assert.strictEqual(sentinelBranches, '', '#3734: no gsd/phase-999.* branch may be created');
+    assert.strictEqual(sentinelBranches, '', '#3734: no msd/phase-999.* branch may be created');
     // The "lost work" mode from the issue: the commit must be reachable on the
     // branch the operator was actually on. gitOrThrow throws if the path is
     // absent from startBranch, so reaching the content assertion proves it.
@@ -2278,13 +2278,13 @@ describe('commit command', () => {
       JSON.stringify({
         commit_docs: true,
         branching_strategy: 'phase',
-        phase_branch_template: 'gsd/phase-{phase}-{slug}',
+        phase_branch_template: 'msd/phase-{phase}-{slug}',
       })
     );
     fs.mkdirSync(path.join(tmpDir, '.planning', 'phases', '0.3-icebox-idea'), { recursive: true });
     fs.writeFileSync(path.join(tmpDir, '.planning', 'phases', '0.3-icebox-idea', '.gitkeep'), '# icebox marker\n');
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       'commit "docs: add backlog item 0.3 — icebox idea" --files .planning/phases/0.3-icebox-idea/.gitkeep',
       tmpDir
     );
@@ -2294,9 +2294,9 @@ describe('commit command', () => {
     const endBranch = gitOrThrow(['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: tmpDir }).trim();
     assert.strictEqual(endBranch, startBranch, '#3734: 0.x sentinel must not switch branches');
     const sentinelBranches = gitOrThrow(
-      ['branch', '--list', 'gsd/phase-0*'], { cwd: tmpDir }
+      ['branch', '--list', 'msd/phase-0*'], { cwd: tmpDir }
     ).trim();
-    assert.strictEqual(sentinelBranches, '', '#3734: no gsd/phase-0.* branch may be created');
+    assert.strictEqual(sentinelBranches, '', '#3734: no msd/phase-0.* branch may be created');
     const onStartBranch = gitOrThrow(
       ['show', `${startBranch}:.planning/phases/0.3-icebox-idea/.gitkeep`], { cwd: tmpDir }
     );
@@ -2309,7 +2309,7 @@ describe('commit command', () => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe('groupFilesBySubrepo (#311)', () => {
-  const { groupFilesBySubrepo } = require('../gsd-core/bin/lib/commands.cjs');
+  const { groupFilesBySubrepo } = require('../msd-core/bin/lib/commands.cjs');
 
   test('single-segment subrepos route files correctly and unmatched collected', () => {
     const result = groupFilesBySubrepo(
@@ -2427,7 +2427,7 @@ describe('groupFilesBySubrepo (#311)', () => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe('websearch command', () => {
-  const { cmdWebsearch } = require('../gsd-core/bin/lib/commands.cjs');
+  const { cmdWebsearch } = require('../msd-core/bin/lib/commands.cjs');
   let origFetch;
   let origApiKey;
   let origWriteSync;
@@ -2551,8 +2551,8 @@ describe('websearch command', () => {
 
   test('A. timeout is bounded: AbortSignal fires, resolves with available=false and attempts field', async (t) => {
     process.env.BRAVE_API_KEY = 'test-key';
-    process.env.GSD_WEBSEARCH_TIMEOUT_MS = '20';
-    t.after(() => { delete process.env.GSD_WEBSEARCH_TIMEOUT_MS; });
+    process.env.MSD_WEBSEARCH_TIMEOUT_MS = '20';
+    t.after(() => { delete process.env.MSD_WEBSEARCH_TIMEOUT_MS; });
 
     global.fetch = async (_url, init) => new Promise((_resolve, reject) => {
       init.signal.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
@@ -2673,7 +2673,7 @@ describe('stats command', () => {
   });
 
   test('returns valid JSON with empty project', () => {
-    const result = runGsdTools('stats', tmpDir);
+    const result = runMsdTools('stats', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const stats = JSON.parse(result.output);
@@ -2703,7 +2703,7 @@ describe('stats command', () => {
     // Phase 2: 1 plan, 0 summaries (planned)
     fs.writeFileSync(path.join(p2, '02-01-PLAN.md'), '# Plan');
 
-    const result = runGsdTools('stats', tmpDir);
+    const result = runMsdTools('stats', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const stats = JSON.parse(result.output);
@@ -2731,7 +2731,7 @@ describe('stats command', () => {
     fs.writeFileSync(path.join(p1, '03-CORRECTION-VERIFICATION.md'), '---\nstatus: gaps_found\n---\n# Correction worksheet');
     fs.writeFileSync(path.join(p1, '03-VERIFICATION.md'), '---\nstatus: passed\n---\n# Verification');
 
-    const result = runGsdTools('stats', tmpDir);
+    const result = runMsdTools('stats', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const stats = JSON.parse(result.output);
@@ -2751,7 +2751,7 @@ describe('stats command', () => {
     fs.writeFileSync(path.join(p1, '03-01-SUMMARY.md'), '# Summary');
     fs.writeFileSync(path.join(p1, '04-VERIFICATION.md'), '---\nstatus: passed\n---\n# Verification');
 
-    const result = runGsdTools('stats', tmpDir);
+    const result = runMsdTools('stats', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const stats = JSON.parse(result.output);
@@ -2775,7 +2775,7 @@ describe('stats command', () => {
 `
     );
 
-    const result = runGsdTools('stats', tmpDir);
+    const result = runMsdTools('stats', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const stats = JSON.parse(result.output);
@@ -2789,7 +2789,7 @@ describe('stats command', () => {
       `# State\n\n**Current Phase:** 01\n**Status:** In progress\n**Last Activity:** 2025-06-15\n**Last Activity Description:** Working\n`
     );
 
-    const result = runGsdTools('stats', tmpDir);
+    const result = runMsdTools('stats', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const stats = JSON.parse(result.output);
@@ -2802,7 +2802,7 @@ describe('stats command', () => {
       `# Project State\n\n## Current Position\n\nPhase: 1 of 2 (Foundation)\nPlan: 1 of 1 in current phase\nStatus: In progress\nLast activity: 2025-06-16 — Finished plan 01-01\n`
     );
 
-    const result = runGsdTools('stats', tmpDir);
+    const result = runMsdTools('stats', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const stats = JSON.parse(result.output);
@@ -2847,7 +2847,7 @@ describe('stats command', () => {
 `
     );
 
-    const result = runGsdTools('stats', tmpDir);
+    const result = runMsdTools('stats', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const stats = JSON.parse(result.output);
@@ -2892,7 +2892,7 @@ describe('stats command', () => {
       },
     });
 
-    const result = runGsdTools('stats', tmpDir);
+    const result = runMsdTools('stats', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const stats = JSON.parse(result.output);
@@ -2907,7 +2907,7 @@ describe('stats command', () => {
     fs.writeFileSync(path.join(p1, '01-01-SUMMARY.md'), '# Summary');
     fs.writeFileSync(path.join(p1, 'VERIFICATION.md'), '---\nstatus: passed\n---\n# Verified');
 
-    const result = runGsdTools('stats table', tmpDir);
+    const result = runMsdTools('stats table', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const parsed = JSON.parse(result.output);
@@ -2923,7 +2923,7 @@ describe('stats command', () => {
     fs.mkdirSync(p1, { recursive: true });
     fs.writeFileSync(path.join(p1, '01-01-PLAN.md'), '# Plan');
     fs.writeFileSync(path.join(p1, '01-01-SUMMARY.md'), '# Summary');
-    const result = runGsdTools('stats', tmpDir);
+    const result = runMsdTools('stats', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const stats = JSON.parse(result.output);
@@ -2938,7 +2938,7 @@ describe('stats command', () => {
     fs.writeFileSync(path.join(p1, '01-01-PLAN.md'), '# Plan');
     fs.writeFileSync(path.join(p1, '01-01-SUMMARY.md'), '# Summary');
     fs.writeFileSync(path.join(p1, 'VERIFICATION.md'), '---\nstatus: passed\n---\n# Verification');
-    const result = runGsdTools('stats', tmpDir);
+    const result = runMsdTools('stats', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const stats = JSON.parse(result.output);
@@ -2953,7 +2953,7 @@ describe('stats command', () => {
     fs.writeFileSync(path.join(p1, '01-01-PLAN.md'), '# Plan');
     fs.writeFileSync(path.join(p1, '01-01-SUMMARY.md'), '# Summary');
     fs.writeFileSync(path.join(p1, 'VERIFICATION.md'), '---\nstatus: gaps_found\n---\n# Verification');
-    const result = runGsdTools('stats', tmpDir);
+    const result = runMsdTools('stats', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const stats = JSON.parse(result.output);
@@ -2967,7 +2967,7 @@ describe('stats command', () => {
     fs.writeFileSync(path.join(p1, '01-01-PLAN.md'), '# Plan');
     fs.writeFileSync(path.join(p1, '01-01-SUMMARY.md'), '# Summary');
     fs.writeFileSync(path.join(p1, 'VERIFICATION.md'), '---\nstatus: human_needed\n---\n# Verification');
-    const result = runGsdTools('stats', tmpDir);
+    const result = runMsdTools('stats', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const stats = JSON.parse(result.output);
@@ -2985,7 +2985,7 @@ describe('stats command', () => {
     fs.writeFileSync(path.join(p1, '01-01-PLAN.md'), '# Plan');
     fs.writeFileSync(path.join(p1, '01-01-SUMMARY.md'), '# Summary');
 
-    const result = runGsdTools('progress json', tmpDir);
+    const result = runMsdTools('progress json', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -3013,7 +3013,7 @@ describe('stats command', () => {
       ].join('\n')
     );
 
-    const result = runGsdTools('stats', tmpDir);
+    const result = runMsdTools('stats', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const stats = JSON.parse(result.output);
@@ -3026,7 +3026,7 @@ describe('stats command', () => {
   //
   // Two on-disk phase directories that normalize to the same phase key
   // (e.g. `05-real/` + `05-real-stray/`) used to silently overwrite `status`
-  // at the directory-scan merge site (last-write-wins), so /gsd-stats could
+  // at the directory-scan merge site (last-write-wins), so /msd-stats could
   // report `Not Started` for a phase that is actually `Complete` depending on
   // fs.readdirSync order. The fix folds colliding statuses by precedence
   // (Complete > Needs Review > Executed > In Progress > Planned > Not Started),
@@ -3058,7 +3058,7 @@ describe('stats command', () => {
       ].join('\n')
     );
 
-    const result = runGsdTools('stats', tmpDir);
+    const result = runMsdTools('stats', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const stats = JSON.parse(result.output);
@@ -3073,7 +3073,7 @@ describe('stats command', () => {
     // Direct unit test of the fold: a Complete colliding with a Not Started
     // must yield Complete regardless of argument order. This is the property
     // that makes the merge-site fix correct independent of fs read order.
-    const { foldPhaseStatus, PHASE_STATUS_PRECEDENCE } = require('../gsd-core/bin/lib/commands.cjs');
+    const { foldPhaseStatus, PHASE_STATUS_PRECEDENCE } = require('../msd-core/bin/lib/commands.cjs');
     assert.strictEqual(foldPhaseStatus('Complete', 'Not Started'), 'Complete');
     assert.strictEqual(foldPhaseStatus('Not Started', 'Complete'), 'Complete');
     assert.strictEqual(foldPhaseStatus('Complete', 'Complete'), 'Complete');
@@ -3113,7 +3113,7 @@ describe('check-commit command', () => {
       path.join(tmpDir, '.planning', 'config.json'),
       JSON.stringify({ commit_docs: true })
     );
-    const result = runGsdTools('check-commit', tmpDir);
+    const result = runMsdTools('check-commit', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const output = JSON.parse(result.output);
     assert.strictEqual(output.allowed, true);
@@ -3128,7 +3128,7 @@ describe('check-commit command', () => {
     fs.writeFileSync(path.join(tmpDir, 'src.js'), 'console.log("hi")');
     gitOrThrow(['add', 'src.js'], { cwd: tmpDir });
 
-    const result = runGsdTools('check-commit', tmpDir);
+    const result = runMsdTools('check-commit', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const output = JSON.parse(result.output);
     assert.strictEqual(output.allowed, true);
@@ -3142,14 +3142,14 @@ describe('check-commit command', () => {
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), '# State');
     gitOrThrow(['add', '.planning/STATE.md'], { cwd: tmpDir });
 
-    const result = runGsdTools('check-commit', tmpDir);
+    const result = runMsdTools('check-commit', tmpDir);
     assert.ok(!result.success, 'should block commit');
     assert.ok(result.error.includes('.planning/'), 'error should mention .planning/ files');
     assert.ok(result.error.includes('unstage'), 'error should suggest unstage command');
   });
 
   // #3588 F1: cmdCheckCommit must resolve the SAME phase_commit_docs.<phase-id>
-  // tier `gsd-tools query commit` (cmdCommit) already honors (#3587/#3601).
+  // tier `msd-tools query commit` (cmdCommit) already honors (#3587/#3601).
   // Before this fix, cmdCheckCommit read only project-level `commit_docs`, so
   // a phase with `phase_commit_docs.<n>: true` under project `commit_docs:
   // false` was ALLOWED by `query commit` and BLOCKED by this guard — the
@@ -3165,7 +3165,7 @@ describe('check-commit command', () => {
     fs.writeFileSync(path.join(tmpDir, '.planning', 'phases', '03-widgets', 'SUMMARY.md'), '# Three');
     gitOrThrow(['add', '.planning/phases/03-widgets/SUMMARY.md'], { cwd: tmpDir });
 
-    const result = runGsdTools('check-commit', tmpDir);
+    const result = runMsdTools('check-commit', tmpDir);
     assert.ok(
       result.success,
       `phase_commit_docs.03:true must allow the commit even though project commit_docs is false: ${result.error || ''}`,
@@ -3183,7 +3183,7 @@ describe('check-commit command', () => {
     fs.writeFileSync(path.join(tmpDir, '.planning', 'phases', '03-widgets', 'SUMMARY.md'), '# Three');
     gitOrThrow(['add', '.planning/phases/03-widgets/SUMMARY.md'], { cwd: tmpDir });
 
-    const result = runGsdTools('check-commit', tmpDir);
+    const result = runMsdTools('check-commit', tmpDir);
     assert.ok(!result.success, 'phase_commit_docs.03:false must block the commit even though project commit_docs is true');
     assert.ok(result.error.includes('03-widgets/SUMMARY.md'), result.error);
   });
@@ -3209,7 +3209,7 @@ describe('check-commit command', () => {
       { cwd: tmpDir }
     );
 
-    const result = runGsdTools('check-commit', tmpDir);
+    const result = runMsdTools('check-commit', tmpDir);
     assert.ok(
       result.success,
       `phase 01 (first match) resolves phase_commit_docs.01:true, so the commit must be allowed despite phase 02:false: ${result.error || ''}`,
@@ -3232,7 +3232,7 @@ describe('check-commit command', () => {
     fs.writeFileSync(path.join(tmpDir, unicodeName), '# State');
     gitOrThrow(['add', unicodeName], { cwd: tmpDir });
 
-    const result = runGsdTools('check-commit', tmpDir);
+    const result = runMsdTools('check-commit', tmpDir);
     assert.ok(!result.success, 'a staged .planning/café.md must be detected and block the commit');
     assert.ok(result.error.includes('café.md'), result.error);
   });
@@ -3246,7 +3246,7 @@ describe('check-commit command', () => {
     fs.writeFileSync(path.join(tmpDir, spacedName), '# State');
     gitOrThrow(['add', spacedName], { cwd: tmpDir });
 
-    const result = runGsdTools('check-commit', tmpDir);
+    const result = runMsdTools('check-commit', tmpDir);
     assert.ok(!result.success, 'a staged .planning/ file with a space in its name must be detected and block the commit');
     assert.ok(result.error.includes('with space.md'), result.error);
   });
@@ -3269,7 +3269,7 @@ describe('check-commit command', () => {
     fs.writeFileSync(path.join(tmpDir, quotedName), '# State');
     gitOrThrow(['add', quotedName], { cwd: tmpDir });
 
-    const result = runGsdTools('check-commit', tmpDir);
+    const result = runMsdTools('check-commit', tmpDir);
     assert.ok(!result.success, 'a staged .planning/ file with a quote character in its name must be detected and block the commit');
     assert.ok(result.error.includes('quote.md'), result.error);
   });
@@ -3307,7 +3307,7 @@ describe('check-commit command', () => {
     fs.writeFileSync(path.join(tmpDir, backslashInName), '# State');
     gitOrThrow(['add', backslashInName], { cwd: tmpDir });
 
-    const result = runGsdTools('check-commit', tmpDir);
+    const result = runMsdTools('check-commit', tmpDir);
     assert.ok(
       !result.success,
       'a staged .planning/ file whose name contains a backslash character must be detected and block the commit',
@@ -3323,7 +3323,7 @@ describe('check-commit command', () => {
 // fresh repo — the guard correctly refuses to install a hook git would never
 // run, which used to fail the guard suites' beforeEach (18 tests across the
 // A/B/D suites) on machines that centralize commit hooks. Pin
-// GIT_CONFIG_GLOBAL to an empty file (runGsdTools and the git helpers
+// GIT_CONFIG_GLOBAL to an empty file (runMsdTools and the git helpers
 // propagate process.env to every child), making the fixtures independent of
 // the host's git configuration. A LOCAL repo value cannot isolate this:
 // `git config --get` returns any non-empty local value (same refusal), and an
@@ -3350,7 +3350,7 @@ function isolateGlobalGitConfig() {
   if (_gitConfigIsolation) {
     _gitConfigIsolation.refs += 1;
   } else {
-    const dir = createTempDir('gsd-3901-gitconfig-');
+    const dir = createTempDir('msd-3901-gitconfig-');
     const file = path.join(dir, 'global.gitconfig');
     fs.writeFileSync(file, '');
     // A --test-name-pattern filter can collect a suite without running its
@@ -3387,7 +3387,7 @@ describe('commit-docs-guard hook script (#3588 A1-A5)', () => {
   const { createTempGitProject, TEST_ENV_BASE } = require('./helpers.cjs');
   const { runHook } = require('./helpers/process-seam.cjs');
   const REPO_ROOT = path.join(__dirname, '..');
-  const HOOK_MARKER = '# gsd-core:commit-docs-guard';
+  const HOOK_MARKER = '# msd-core:commit-docs-guard';
   let tmpDir;
   let hookPath;
 
@@ -3397,7 +3397,7 @@ describe('commit-docs-guard hook script (#3588 A1-A5)', () => {
 
   beforeEach(() => {
     tmpDir = createTempGitProject();
-    const enableResult = runGsdTools('commit-docs-guard enable --raw', tmpDir);
+    const enableResult = runMsdTools('commit-docs-guard enable --raw', tmpDir);
     assert.ok(enableResult.success, `enable failed: ${enableResult.error}`);
     hookPath = path.join(tmpDir, '.git', 'hooks', 'pre-commit');
   });
@@ -3431,7 +3431,7 @@ describe('commit-docs-guard hook script (#3588 A1-A5)', () => {
     cleanup(tmpDir);
   });
 
-  test('A1: hook script carries the gsd-core:commit-docs-guard marker', () => {
+  test('A1: hook script carries the msd-core:commit-docs-guard marker', () => {
     const content = fs.readFileSync(hookPath, 'utf8');
     assert.ok(content.includes(HOOK_MARKER), 'written hook must carry the marker line');
   });
@@ -3487,7 +3487,7 @@ describe('commit-docs-guard enable/disable (#3588 B1-B15)', () => {
 
   test('B1: enable writes an executable hook and reports success', () => {
     tmpDir = createTempGitProject();
-    const result = runGsdTools('commit-docs-guard enable --raw', tmpDir);
+    const result = runMsdTools('commit-docs-guard enable --raw', tmpDir);
     assert.ok(result.success, result.error);
     const hookPath = path.join(tmpDir, '.git', 'hooks', 'pre-commit');
     assert.ok(fs.existsSync(hookPath));
@@ -3502,7 +3502,7 @@ describe('commit-docs-guard enable/disable (#3588 B1-B15)', () => {
     const foreignContent = '#!/bin/sh\necho foreign\n';
     fs.writeFileSync(hookPath, foreignContent);
     fs.chmodSync(hookPath, 0o755);
-    const result = runGsdTools('commit-docs-guard enable --raw', tmpDir);
+    const result = runMsdTools('commit-docs-guard enable --raw', tmpDir);
     assert.ok(!result.success, 'enable must refuse to overwrite a foreign hook');
     assert.ok(result.error.includes(hookPath), result.error);
     assert.strictEqual(fs.readFileSync(hookPath, 'utf8'), foreignContent, 'foreign hook must be byte-unchanged');
@@ -3510,25 +3510,25 @@ describe('commit-docs-guard enable/disable (#3588 B1-B15)', () => {
 
   test('B3: enable twice is idempotent — no duplicated content', () => {
     tmpDir = createTempGitProject();
-    const r1 = runGsdTools('commit-docs-guard enable --raw', tmpDir);
+    const r1 = runMsdTools('commit-docs-guard enable --raw', tmpDir);
     assert.ok(r1.success, r1.error);
     const hookPath = path.join(tmpDir, '.git', 'hooks', 'pre-commit');
     const first = fs.readFileSync(hookPath, 'utf8');
-    const r2 = runGsdTools('commit-docs-guard enable --raw', tmpDir);
+    const r2 = runMsdTools('commit-docs-guard enable --raw', tmpDir);
     assert.ok(r2.success, r2.error);
     const second = fs.readFileSync(hookPath, 'utf8');
     assert.strictEqual(second, first, 'a second enable must not change or duplicate content');
-    const markerCount = (second.match(/# gsd-core:commit-docs-guard/g) || []).length;
+    const markerCount = (second.match(/# msd-core:commit-docs-guard/g) || []).length;
     assert.strictEqual(markerCount, 1, 'exactly one marker line, never duplicated');
   });
 
   test('B4: disable removes our hook', () => {
     tmpDir = createTempGitProject();
-    const enableResult = runGsdTools('commit-docs-guard enable --raw', tmpDir);
+    const enableResult = runMsdTools('commit-docs-guard enable --raw', tmpDir);
     assert.ok(enableResult.success, enableResult.error);
     const hookPath = path.join(tmpDir, '.git', 'hooks', 'pre-commit');
     assert.ok(fs.existsSync(hookPath));
-    const result = runGsdTools('commit-docs-guard disable --raw', tmpDir);
+    const result = runMsdTools('commit-docs-guard disable --raw', tmpDir);
     assert.ok(result.success, result.error);
     assert.ok(!fs.existsSync(hookPath));
   });
@@ -3539,21 +3539,21 @@ describe('commit-docs-guard enable/disable (#3588 B1-B15)', () => {
     const foreignContent = '#!/bin/sh\necho foreign\n';
     fs.writeFileSync(hookPath, foreignContent);
     fs.chmodSync(hookPath, 0o755);
-    const result = runGsdTools('commit-docs-guard disable --raw', tmpDir);
+    const result = runMsdTools('commit-docs-guard disable --raw', tmpDir);
     assert.ok(!result.success, 'disable must refuse to remove a foreign hook');
     assert.strictEqual(fs.readFileSync(hookPath, 'utf8'), foreignContent, 'foreign hook must be byte-unchanged');
   });
 
   test('B6: disable with no hook present is a success no-op, not an error', () => {
     tmpDir = createTempGitProject();
-    const result = runGsdTools('commit-docs-guard disable --raw', tmpDir);
+    const result = runMsdTools('commit-docs-guard disable --raw', tmpDir);
     assert.ok(result.success, result.error);
   });
 
   test('B7: enable outside a git repository fails cleanly, nothing written', () => {
     tmpDir = createTempDir();
     const before = fs.readdirSync(tmpDir);
-    const result = runGsdTools('commit-docs-guard enable --raw', tmpDir);
+    const result = runMsdTools('commit-docs-guard enable --raw', tmpDir);
     assert.ok(!result.success, 'enable must fail outside a git repository');
     assert.deepStrictEqual(fs.readdirSync(tmpDir), before, 'nothing may be written');
   });
@@ -3564,10 +3564,10 @@ describe('commit-docs-guard enable/disable (#3588 B1-B15)', () => {
     t.after(() => cleanup(worktreeParent));
 
     const wtDir = path.join(worktreeParent, 'wt');
-    gitOrThrow(['worktree', 'add', wtDir, '-b', 'gsd-test-commit-docs-guard-wt'], { cwd: tmpDir });
+    gitOrThrow(['worktree', 'add', wtDir, '-b', 'msd-test-commit-docs-guard-wt'], { cwd: tmpDir });
     assert.ok(fs.statSync(path.join(wtDir, '.git')).isFile(), 'precondition: .git must be a file in a linked worktree');
 
-    const result = runGsdTools('commit-docs-guard enable --raw', wtDir);
+    const result = runMsdTools('commit-docs-guard enable --raw', wtDir);
     assert.ok(result.success, result.error);
     // Hooks are shared across worktrees in the COMMON git dir — never a
     // literal `<worktree>/.git/hooks`.
@@ -3579,7 +3579,7 @@ describe('commit-docs-guard enable/disable (#3588 B1-B15)', () => {
   test('B9: enable refuses when core.hooksPath is already set', () => {
     tmpDir = createTempGitProject();
     gitOrThrow(['config', 'core.hooksPath', 'custom-hooks'], { cwd: tmpDir });
-    const result = runGsdTools('commit-docs-guard enable --raw', tmpDir);
+    const result = runMsdTools('commit-docs-guard enable --raw', tmpDir);
     assert.ok(!result.success, 'enable must refuse when core.hooksPath is set');
     assert.ok(result.error.includes('core.hooksPath'), result.error);
     assert.ok(!fs.existsSync(path.join(tmpDir, 'custom-hooks', 'pre-commit')), 'must not write into the hooksPath-configured dir either');
@@ -3588,19 +3588,19 @@ describe('commit-docs-guard enable/disable (#3588 B1-B15)', () => {
 
   test('B10: marker detection tolerates a user-appended line', () => {
     tmpDir = createTempGitProject();
-    const r1 = runGsdTools('commit-docs-guard enable --raw', tmpDir);
+    const r1 = runMsdTools('commit-docs-guard enable --raw', tmpDir);
     assert.ok(r1.success, r1.error);
     const hookPath = path.join(tmpDir, '.git', 'hooks', 'pre-commit');
     fs.appendFileSync(hookPath, '\n# a user comment appended after install\n');
 
-    const r2 = runGsdTools('commit-docs-guard enable --raw', tmpDir);
+    const r2 = runMsdTools('commit-docs-guard enable --raw', tmpDir);
     assert.ok(r2.success, `enable must still recognize the edited hook as ours: ${r2.error}`);
     assert.ok(
       fs.readFileSync(hookPath, 'utf8').includes('a user comment appended after install'),
       'enable must not silently discard the user edit on a recognized hook'
     );
 
-    const r3 = runGsdTools('commit-docs-guard disable --raw', tmpDir);
+    const r3 = runMsdTools('commit-docs-guard disable --raw', tmpDir);
     assert.ok(r3.success, `disable must still recognize the edited hook as ours: ${r3.error}`);
     assert.ok(!fs.existsSync(hookPath));
   });
@@ -3608,7 +3608,7 @@ describe('commit-docs-guard enable/disable (#3588 B1-B15)', () => {
   test('B11: no subcommand at all hits the unknown-subcommand routing guard', () => {
     tmpDir = createTempGitProject();
     const hookPath = path.join(tmpDir, '.git', 'hooks', 'pre-commit');
-    const result = runGsdTools(['--json-errors', 'commit-docs-guard'], tmpDir);
+    const result = runMsdTools(['--json-errors', 'commit-docs-guard'], tmpDir);
     assert.ok(!result.success, 'missing subcommand must not succeed');
     assert.notStrictEqual(result.exitCode, 0, 'missing subcommand must exit non-zero');
     const parsed = JSON.parse(result.error);
@@ -3622,7 +3622,7 @@ describe('commit-docs-guard enable/disable (#3588 B1-B15)', () => {
   test('B12: an unknown subcommand hits the unknown-subcommand routing guard', () => {
     tmpDir = createTempGitProject();
     const hookPath = path.join(tmpDir, '.git', 'hooks', 'pre-commit');
-    const result = runGsdTools(['--json-errors', 'commit-docs-guard', 'bogus'], tmpDir);
+    const result = runMsdTools(['--json-errors', 'commit-docs-guard', 'bogus'], tmpDir);
     assert.ok(!result.success, 'an unrecognized subcommand must not succeed');
     assert.notStrictEqual(result.exitCode, 0, 'an unrecognized subcommand must exit non-zero');
     const parsed = JSON.parse(result.error);
@@ -3636,7 +3636,7 @@ describe('commit-docs-guard enable/disable (#3588 B1-B15)', () => {
   test('B13: an empty-string subcommand hits the unknown-subcommand routing guard', () => {
     tmpDir = createTempGitProject();
     const hookPath = path.join(tmpDir, '.git', 'hooks', 'pre-commit');
-    const result = runGsdTools(['--json-errors', 'commit-docs-guard', ''], tmpDir);
+    const result = runMsdTools(['--json-errors', 'commit-docs-guard', ''], tmpDir);
     assert.ok(!result.success, 'an empty-string subcommand must not succeed');
     assert.notStrictEqual(result.exitCode, 0, 'an empty-string subcommand must exit non-zero');
     const parsed = JSON.parse(result.error);
@@ -3650,7 +3650,7 @@ describe('commit-docs-guard enable/disable (#3588 B1-B15)', () => {
   test('B14: a whitespace-only subcommand hits the unknown-subcommand routing guard', () => {
     tmpDir = createTempGitProject();
     const hookPath = path.join(tmpDir, '.git', 'hooks', 'pre-commit');
-    const result = runGsdTools(['--json-errors', 'commit-docs-guard', '   '], tmpDir);
+    const result = runMsdTools(['--json-errors', 'commit-docs-guard', '   '], tmpDir);
     assert.ok(!result.success, 'a whitespace-only subcommand must not succeed');
     assert.notStrictEqual(result.exitCode, 0, 'a whitespace-only subcommand must exit non-zero');
     const parsed = JSON.parse(result.error);
@@ -3664,7 +3664,7 @@ describe('commit-docs-guard enable/disable (#3588 B1-B15)', () => {
   test('B15: a flag-shaped value in the subcommand position hits the unknown-subcommand routing guard', () => {
     tmpDir = createTempGitProject();
     const hookPath = path.join(tmpDir, '.git', 'hooks', 'pre-commit');
-    const result = runGsdTools(['--json-errors', 'commit-docs-guard', '--enable'], tmpDir);
+    const result = runMsdTools(['--json-errors', 'commit-docs-guard', '--enable'], tmpDir);
     assert.ok(!result.success, 'a flag-shaped subcommand must not succeed');
     assert.notStrictEqual(result.exitCode, 0, 'a flag-shaped subcommand must exit non-zero');
     const parsed = JSON.parse(result.error);
@@ -3698,7 +3698,7 @@ describe('commit-docs-guard real git commit wiring (#3588 D1-D3)', () => {
       'GIT_CONFIG_GLOBAL must still be set — an earlier suite released the shared isolation',
     );
     assert.ok(
-      process.env.GIT_CONFIG_GLOBAL.includes('gsd-3901-gitconfig-'),
+      process.env.GIT_CONFIG_GLOBAL.includes('msd-3901-gitconfig-'),
       `GIT_CONFIG_GLOBAL must point into the sandbox, got: ${process.env.GIT_CONFIG_GLOBAL}`,
     );
     assert.ok(
@@ -3710,7 +3710,7 @@ describe('commit-docs-guard real git commit wiring (#3588 D1-D3)', () => {
 
   beforeEach(() => {
     tmpDir = createTempGitProject();
-    const enableResult = runGsdTools('commit-docs-guard enable --raw', tmpDir);
+    const enableResult = runMsdTools('commit-docs-guard enable --raw', tmpDir);
     assert.ok(enableResult.success, `enable failed: ${enableResult.error}`);
   });
 
@@ -3724,9 +3724,9 @@ describe('commit-docs-guard real git commit wiring (#3588 D1-D3)', () => {
   }
 
   function commitEnv() {
-    // RUNTIME_DIR pins the hook's gsd_run resolution (the
+    // RUNTIME_DIR pins the hook's msd_run resolution (the
     // _runtime-launcher.snippet.sh preamble) to THIS checkout's own
-    // gsd-core/bin/gsd-tools.cjs rather than relying on an ambient PATH
+    // msd-core/bin/msd-tools.cjs rather than relying on an ambient PATH
     // install or a config-dir fallback that would not exist in CI.
     return { ...process.env, ...TEST_ENV_BASE, RUNTIME_DIR: REPO_ROOT };
   }
@@ -3754,7 +3754,7 @@ describe('commit-docs-guard real git commit wiring (#3588 D1-D3)', () => {
   });
 
   test('D3: disable actually unwires the hook — the same D1 scenario now succeeds', () => {
-    const disableResult = runGsdTools('commit-docs-guard disable --raw', tmpDir);
+    const disableResult = runMsdTools('commit-docs-guard disable --raw', tmpDir);
     assert.ok(disableResult.success, disableResult.error);
     fs.writeFileSync(path.join(tmpDir, '.planning', 'config.json'), JSON.stringify({ commit_docs: false }));
     stagePlanningFile('STATE.md');
@@ -3780,7 +3780,7 @@ describe('commit-docs-guard default install scope guarantee (#3588 E2)', () => {
 
     // scripts/build-hooks.js HOOKS_TO_COPY is the single source of truth for
     // both the shared hooks/dist/ bundle AND bin/install.js's
-    // INSTALLED_HOOK_FILES/GSD_UNINSTALL_HOOKS (see the "new hook-script
+    // INSTALLED_HOOK_FILES/MSD_UNINSTALL_HOOKS (see the "new hook-script
     // registration invariants" ripple) — asserting against the exported
     // array itself, not grepping either file's source text.
     const { HOOKS_TO_COPY } = require('../scripts/build-hooks.js');
@@ -3789,16 +3789,16 @@ describe('commit-docs-guard default install scope guarantee (#3588 E2)', () => {
       'commit-docs-guard must not be copied into the shared hooks bundle'
     );
 
-    const { GSD_UNINSTALL_HOOKS } = require('../bin/install.js');
+    const { MSD_UNINSTALL_HOOKS } = require('../bin/install.js');
     assert.ok(
-      !GSD_UNINSTALL_HOOKS.includes('commit-docs-guard'),
+      !MSD_UNINSTALL_HOOKS.includes('commit-docs-guard'),
       'bin/install.js must not list commit-docs-guard among installed/uninstalled hook files'
     );
   });
 });
 
 describe('_wsParseRetryAfter (#308)', () => {
-  const { _wsParseRetryAfter } = require('../gsd-core/bin/lib/commands.cjs');
+  const { _wsParseRetryAfter } = require('../msd-core/bin/lib/commands.cjs');
 
   test('integer seconds: "120" → 60000 (capped at 60s)', () => {
     assert.strictEqual(_wsParseRetryAfter('120'), 60000);
@@ -3881,12 +3881,12 @@ describe('_wsParseRetryAfter (#308)', () => {
 // but had no CJS handler (phantom command). Every invocation errored with
 // "Unknown command: user-story — did you mean: user-story validate?".
 //
-// Calls the CLI via runGsdTools; no readFileSync source-grep.
+// Calls the CLI via runMsdTools; no readFileSync source-grep.
 
 describe('user-story validate command (bug #1145)', () => {
   // Helper: call `query user-story.validate --story <story>` and parse JSON.
   function validateStory(story) {
-    const result = runGsdTools(['query', 'user-story.validate', '--story', story]);
+    const result = runMsdTools(['query', 'user-story.validate', '--story', story]);
     assert.equal(result.success, true, `user-story.validate exited non-zero: ${result.error || result.output}`);
     let parsed;
     try { parsed = JSON.parse(result.output); } catch {
@@ -3897,14 +3897,14 @@ describe('user-story validate command (bug #1145)', () => {
 
   // Helper: call with --pick valid, return trimmed output string.
   function validateStoryPickValid(story) {
-    const result = runGsdTools(['query', 'user-story.validate', '--story', story, '--pick', 'valid']);
+    const result = runMsdTools(['query', 'user-story.validate', '--story', story, '--pick', 'valid']);
     assert.equal(result.success, true, `user-story.validate --pick valid exited non-zero: ${result.error || result.output}`);
     return result.output.trim();
   }
 
   test('command is reachable — not a phantom (negative proof of bug #1145)', () => {
     // Before the fix: exit 1 with "Unknown command: user-story"
-    const result = runGsdTools(['query', 'user-story.validate', '--story', 'As a user, I want to log in, so that I can access my account.']);
+    const result = runMsdTools(['query', 'user-story.validate', '--story', 'As a user, I want to log in, so that I can access my account.']);
     assert.equal(result.success, true, `Expected exit 0 but got: ${result.error || result.output}`);
   });
 
@@ -3989,7 +3989,7 @@ describe('user-story validate command (bug #1145)', () => {
   });
 
   test('mvp-phase.md call shape: result has .valid boolean, .errors array, and .slots', () => {
-    // gsd_run query user-story.validate --story "$USER_STORY"
+    // msd_run query user-story.validate --story "$USER_STORY"
     // mvp-phase.md uses: jq -r '.valid' and jq -r '.errors[]'
     const out = validateStory('As a product manager, I want to export reports, so that I can share progress with stakeholders.');
     assert.ok(Object.prototype.hasOwnProperty.call(out, 'valid'), 'missing "valid" field');
@@ -4005,7 +4005,7 @@ describe('user-story validate command (bug #1145)', () => {
 
   test('dotted-form (user-story.validate) works identically to spaced form', () => {
     // Canonical dotted invocation used by workflows
-    const result = runGsdTools(['query', 'user-story.validate', '--story', 'As a user, I want to log in, so that I can see my dashboard.']);
+    const result = runMsdTools(['query', 'user-story.validate', '--story', 'As a user, I want to log in, so that I can see my dashboard.']);
     assert.equal(result.success, true, `dotted form failed: ${result.error}`);
     const out = JSON.parse(result.output);
     assert.equal(out.valid, true);
@@ -4055,7 +4055,7 @@ describe('pr-subrepo', () => {
     let bareDir;
 
     beforeEach(() => {
-      rootDir = createTempDir('gsd-666-root-');
+      rootDir = createTempDir('msd-666-root-');
       subDir  = path.join(rootDir, 'backend');
       bareDir = path.join(rootDir, '_bare-backend.git');
       writePrSubrepoConfig(rootDir, { planning: { sub_repos: ['backend'] } });
@@ -4068,20 +4068,20 @@ describe('pr-subrepo', () => {
     });
 
     test('config-get planning.sub_repos resolves canonical config location', () => {
-      const res = runGsdTools(['query', 'config-get', 'planning.sub_repos'], rootDir);
+      const res = runMsdTools(['query', 'config-get', 'planning.sub_repos'], rootDir);
       assert.ok(res.success, `config-get planning.sub_repos failed: ${res.error}`);
       assert.deepStrictEqual(JSON.parse(res.output), ['backend']);
     });
 
     test('config-get sub_repos (top-level) fails — confirming bug #666 Blocker 1 is gone', () => {
-      const res = runGsdTools(['query', 'config-get', 'sub_repos'], rootDir);
+      const res = runMsdTools(['query', 'config-get', 'sub_repos'], rootDir);
       assert.ok(!res.success, 'top-level sub_repos key must not resolve — fix requires planning.sub_repos');
     });
 
     test('pr-subrepo happy path: branch created, files staged explicitly, commit pushed', () => {
       fs.writeFileSync(path.join(subDir, 'feature.js'), 'module.exports = 42;\n');
 
-      const res = runGsdTools(
+      const res = runMsdTools(
         ['query', 'pr-subrepo', 'fix(backend): add feature',
          '--repo', 'backend', '--branch', 'fix-666-backend-pr'],
         rootDir
@@ -4102,7 +4102,7 @@ describe('pr-subrepo', () => {
       fs.writeFileSync(path.join(subDir, 'a.js'), '1\n');
       fs.writeFileSync(path.join(subDir, 'b.js'), '2\n');
 
-      const res = runGsdTools(
+      const res = runMsdTools(
         ['query', 'pr-subrepo', 'fix(backend): two files',
          '--repo', 'backend', '--branch', 'fix-666-explicit-pr'],
         rootDir
@@ -4115,7 +4115,7 @@ describe('pr-subrepo', () => {
     });
 
     test('pr-subrepo: nothing_to_commit when sub-repo is clean', () => {
-      const res = runGsdTools(
+      const res = runMsdTools(
         ['query', 'pr-subrepo', 'fix(backend): nothing',
          '--repo', 'backend', '--branch', 'fix-666-clean-pr'],
         rootDir
@@ -4129,7 +4129,7 @@ describe('pr-subrepo', () => {
 
     test('pr-subrepo: duplicate branch guard — errors when branch already exists', () => {
       fs.writeFileSync(path.join(subDir, 'a.js'), '1\n');
-      const first = runGsdTools(
+      const first = runMsdTools(
         ['query', 'pr-subrepo', 'fix(backend): first',
          '--repo', 'backend', '--branch', 'fix-666-dup-pr'],
         rootDir
@@ -4137,7 +4137,7 @@ describe('pr-subrepo', () => {
       assert.ok(first.success, `first call failed: ${first.error}`);
 
       fs.writeFileSync(path.join(subDir, 'b.js'), '2\n');
-      const second = runGsdTools(
+      const second = runMsdTools(
         ['query', 'pr-subrepo', 'fix(backend): second',
          '--repo', 'backend', '--branch', 'fix-666-dup-pr'],
         rootDir
@@ -4147,7 +4147,7 @@ describe('pr-subrepo', () => {
     });
 
     test('pr-subrepo: missing --repo returns descriptive error', () => {
-      const res = runGsdTools(
+      const res = runMsdTools(
         ['query', 'pr-subrepo', 'fix: msg', '--branch', 'some-branch'],
         rootDir
       );
@@ -4156,7 +4156,7 @@ describe('pr-subrepo', () => {
     });
 
     test('pr-subrepo: missing --branch returns descriptive error', () => {
-      const res = runGsdTools(
+      const res = runMsdTools(
         ['query', 'pr-subrepo', 'fix: msg', '--repo', 'backend'],
         rootDir
       );
@@ -4165,7 +4165,7 @@ describe('pr-subrepo', () => {
     });
 
     test('pr-subrepo: missing commit message returns descriptive error', () => {
-      const res = runGsdTools(
+      const res = runMsdTools(
         ['query', 'pr-subrepo', '--repo', 'backend', '--branch', 'some-branch'],
         rootDir
       );
@@ -4174,7 +4174,7 @@ describe('pr-subrepo', () => {
     });
 
     test('pr-subrepo: non-existent repo path returns descriptive error', () => {
-      const res = runGsdTools(
+      const res = runMsdTools(
         ['query', 'pr-subrepo', 'fix: msg', '--repo', 'nonexistent', '--branch', 'some-branch'],
         rootDir
       );
@@ -4186,7 +4186,7 @@ describe('pr-subrepo', () => {
     });
 
     test('pr-subrepo: path traversal (../escape) is rejected', () => {
-      const res = runGsdTools(
+      const res = runMsdTools(
         ['query', 'pr-subrepo', 'fix: msg', '--repo', '../escape', '--branch', 'some-branch'],
         rootDir
       );
@@ -4215,7 +4215,7 @@ describe('pr-subrepo', () => {
 
       fs.writeFileSync(path.join(subDir, 'feature.js'), 'IMPORTANT USER WORK\n');
 
-      const res = runGsdTools(
+      const res = runMsdTools(
         ['query', 'pr-subrepo', 'fix(backend): push-fail test',
          '--repo', 'backend', '--branch', branch],
         rootDir
@@ -4237,7 +4237,7 @@ describe('pr-subrepo', () => {
       // git mv produces "R  old -> new" in porcelain v1; both paths must be staged.
       gitOrThrow(['mv', 'feature.js', 'renamed-feature.js'], { cwd: subDir });
 
-      const res = runGsdTools(
+      const res = runMsdTools(
         ['query', 'pr-subrepo', 'fix(backend): rename',
          '--repo', 'backend', '--branch', 'fix-666-rename-pr'],
         rootDir
@@ -4255,7 +4255,7 @@ describe('pr-subrepo', () => {
       gitOrThrow(['commit', '-m', 'chore: add café.js'], { cwd: subDir });
       fs.writeFileSync(path.join(subDir, 'café.js'), 'updated\n');
 
-      const res = runGsdTools(
+      const res = runMsdTools(
         ['query', 'pr-subrepo', 'fix(backend): non-ascii',
          '--repo', 'backend', '--branch', 'fix-666-nonascii-pr'],
         rootDir
@@ -4300,7 +4300,7 @@ describe('pr-subrepo', () => {
   describe('workflow source invariants (#666 — pr-branch.md)', () => {
     // allow-test-rule: source-text-is-the-product see #666
     // pr-branch.md is a workflow file whose deployed text IS the runtime contract.
-    const workflowPath = path.resolve(__dirname, '..', 'gsd-core', 'workflows', 'pr-branch.md');
+    const workflowPath = path.resolve(__dirname, '..', 'msd-core', 'workflows', 'pr-branch.md');
     let wfContent;
 
     test('setup', () => {
@@ -4317,7 +4317,7 @@ describe('pr-subrepo', () => {
       );
     });
 
-    test('delegates git work to gsd_run query pr-subrepo — no inline git add -A in code', () => {
+    test('delegates git work to msd_run query pr-subrepo — no inline git add -A in code', () => {
       wfContent = wfContent || fs.readFileSync(workflowPath, 'utf-8');
       assert.ok(wfContent.includes('pr-subrepo'), 'must invoke the pr-subrepo seam');
       const hasForbiddenGitAdd = /^\s*git(?:\s+-C\s+\S+)?\s+add\s+(?:-A|\.)\b/m.test(wfContent);
@@ -4369,8 +4369,8 @@ describe('pr-subrepo', () => {
         fs.writeFileSync(path.join(dir, file), 'modified\n');
       };
 
-      const scanRoot = createTempDir('gsd-666-scan-root-');
-      const outsideDir = createTempDir('gsd-666-scan-outside-');
+      const scanRoot = createTempDir('msd-666-scan-root-');
+      const outsideDir = createTempDir('msd-666-scan-outside-');
       initDirtyRepo(outsideDir, 'secret.txt');
 
       // Positive control: a legit dirty sub-repo INSIDE the workspace must still be reported,
@@ -4385,7 +4385,7 @@ describe('pr-subrepo', () => {
       let symlinked = true;
       try { fs.symlinkSync(outsideDir, path.join(scanRoot, 'evil')); } catch { symlinked = false; }
 
-      const traversalEntry = path.relative(scanRoot, outsideDir); // e.g. "../gsd-666-scan-outside-XXXX"
+      const traversalEntry = path.relative(scanRoot, outsideDir); // e.g. "../msd-666-scan-outside-XXXX"
       const newlineEntry = 'good\nbad'; // record-separator injection attempt
       const dirtyFile = path.join(scanRoot, '_dirty');
       const entries = symlinked
@@ -4438,7 +4438,7 @@ describe('pr-subrepo', () => {
  *
  * Tests for the CLI version-skew detection module (src/cli-skew-check.cts).
  *
- * The check warns (returns a string) when the running gsd-tools.cjs is NOT the
+ * The check warns (returns a string) when the running msd-tools.cjs is NOT the
  * project-local install while a project-local install EXISTS — the shadowing
  * scenario from #1748 (a stale global canary from @gsd-build/sdk shadowing
  * project-local 1.6.0).
@@ -4453,12 +4453,12 @@ const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 
-const { checkCliSkew } = require('../gsd-core/bin/lib/cli-skew-check.cjs');
+const { checkCliSkew } = require('../msd-core/bin/lib/cli-skew-check.cjs');
 
 describe('#1754: checkCliSkew — pure path-comparison skew detection', () => {
   test('SKEW: resolved CLI outside project root + project-local exists → returns warning', () => {
     const warning = checkCliSkew({
-      resolvedPath: '/opt/homebrew/bin/gsd-tools',
+      resolvedPath: '/opt/homebrew/bin/msd-tools',
       projectRoot: '/home/user/my-project',
       projectLocalExists: true,
     });
@@ -4469,7 +4469,7 @@ describe('#1754: checkCliSkew — pure path-comparison skew detection', () => {
 
   test('NO-SKEW: resolved CLI is the project-local install → returns null', () => {
     const warning = checkCliSkew({
-      resolvedPath: '/home/user/my-project/.claude/gsd-core/bin/gsd-tools.cjs',
+      resolvedPath: '/home/user/my-project/.claude/msd-core/bin/msd-tools.cjs',
       projectRoot: '/home/user/my-project',
       projectLocalExists: true,
     });
@@ -4478,7 +4478,7 @@ describe('#1754: checkCliSkew — pure path-comparison skew detection', () => {
 
   test('NO-SKEW: resolved CLI outside project root but NO project-local install → returns null', () => {
     const warning = checkCliSkew({
-      resolvedPath: '/usr/local/bin/gsd-tools',
+      resolvedPath: '/usr/local/bin/msd-tools',
       projectRoot: '/home/user/my-project',
       projectLocalExists: false,
     });
@@ -4487,7 +4487,7 @@ describe('#1754: checkCliSkew — pure path-comparison skew detection', () => {
 
   test('NO-SKEW: projectRoot is null (no project context) → returns null', () => {
     const warning = checkCliSkew({
-      resolvedPath: '/usr/local/bin/gsd-tools',
+      resolvedPath: '/usr/local/bin/msd-tools',
       projectRoot: null,
       projectLocalExists: false,
     });
@@ -4496,7 +4496,7 @@ describe('#1754: checkCliSkew — pure path-comparison skew detection', () => {
 
   test('LEGACY-SDK: resolved path contains @gsd-build → warning includes removal instructions', () => {
     const warning = checkCliSkew({
-      resolvedPath: '/opt/homebrew/lib/node_modules/@gsd-build/sdk/bin/gsd-tools',
+      resolvedPath: '/opt/homebrew/lib/node_modules/@gsd-build/sdk/bin/msd-tools',
       projectRoot: '/home/user/my-project',
       projectLocalExists: true,
     });
@@ -4509,7 +4509,7 @@ describe('#1754: checkCliSkew — pure path-comparison skew detection', () => {
     // Even if the resolved path differs in symlink resolution, if it's under the
     // project root, it's not a skew. The caller normalizes paths before calling.
     const warning = checkCliSkew({
-      resolvedPath: path.resolve('/home/user/my-project/.claude/gsd-core/bin/gsd-tools.cjs'),
+      resolvedPath: path.resolve('/home/user/my-project/.claude/msd-core/bin/msd-tools.cjs'),
       projectRoot: path.resolve('/home/user/my-project'),
       projectLocalExists: true,
     });
@@ -4544,17 +4544,17 @@ const os = require('node:os');
 const path = require('path');
 const { spawnSync } = require('node:child_process');
 const { cleanup } = require('./helpers.cjs');
-const { GSD_TOOLS_CLI_MODERATE_TIMEOUT_MS } = require('./helpers/timeouts.cjs');
+const { MSD_TOOLS_CLI_MODERATE_TIMEOUT_MS } = require('./helpers/timeouts.cjs');
 
 const REPO_ROOT = path.join(__dirname, '..');
 const COMMAND_ALIASES_FILE = path.join(
   REPO_ROOT,
-  'gsd-core',
+  'msd-core',
   'bin',
   'lib',
   'command-aliases.cjs',
 );
-const GSD_TOOLS = path.join(REPO_ROOT, 'gsd-core', 'bin', 'gsd-tools.cjs');
+const MSD_TOOLS = path.join(REPO_ROOT, 'msd-core', 'bin', 'msd-tools.cjs');
 
 const MISSING_14 = [
   'check.decision-coverage-plan',
@@ -4664,16 +4664,16 @@ describe('feat-3251: command-aliases.cjs manifest coverage', () => {
 });
 
 function createProject() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-3251-dispatch-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-3251-dispatch-'));
   fs.mkdirSync(path.join(dir, '.planning', 'phases'), { recursive: true });
   return dir;
 }
 
-function runGsdTools(args, projectDir) {
-  return spawnSync(process.execPath, [GSD_TOOLS, ...args], {
+function runMsdTools(args, projectDir) {
+  return spawnSync(process.execPath, [MSD_TOOLS, ...args], {
     cwd: projectDir,
     encoding: 'utf8',
-    timeout: GSD_TOOLS_CLI_MODERATE_TIMEOUT_MS,
+    timeout: MSD_TOOLS_CLI_MODERATE_TIMEOUT_MS,
     killSignal: 'SIGKILL',
   });
 }
@@ -4698,11 +4698,11 @@ function snapshotProjectState(projectDir) {
   return files.sort((a, b) => a.path.localeCompare(b.path));
 }
 
-describe('feat-3251: generated aliases dispatch through real gsd-tools behavior', () => {
+describe('feat-3251: generated aliases dispatch through real msd-tools behavior', () => {
   test('phase.mvp-mode spaced alias resolves CLI flag precedence', () => {
     const projectDir = createProject();
     try {
-      const result = runGsdTools(['phase', 'mvp-mode', '1', '--cli-flag'], projectDir);
+      const result = runMsdTools(['phase', 'mvp-mode', '1', '--cli-flag'], projectDir);
       assert.equal(result.status, 0, result.stderr);
 
       const output = JSON.parse(result.stdout);
@@ -4736,7 +4736,7 @@ describe('feat-3251: generated aliases dispatch through real gsd-tools behavior'
       );
       const beforeFiles = snapshotProjectState(projectDir);
 
-      const result = runGsdTools(['phase', 'mvp-mode', '1'], projectDir);
+      const result = runMsdTools(['phase', 'mvp-mode', '1'], projectDir);
       assert.equal(result.status, 0, result.stderr);
 
       const output = JSON.parse(result.stdout);
@@ -4772,7 +4772,7 @@ describe('feat-3251: generated aliases dispatch through real gsd-tools behavior'
       );
       const beforeFiles = snapshotProjectState(projectDir);
 
-      const result = runGsdTools(['phase', 'mvp-mode', '1'], projectDir);
+      const result = runMsdTools(['phase', 'mvp-mode', '1'], projectDir);
       assert.equal(result.status, 0, result.stderr);
 
       const output = JSON.parse(result.stdout);
@@ -4789,7 +4789,7 @@ describe('feat-3251: generated aliases dispatch through real gsd-tools behavior'
     const projectDir = createProject();
     try {
       const beforeFiles = snapshotProjectState(projectDir);
-      const result = runGsdTools(['--json-errors', 'phase', 'mvp-mode'], projectDir);
+      const result = runMsdTools(['--json-errors', 'phase', 'mvp-mode'], projectDir);
       assert.notEqual(result.status, 0);
       assert.equal(result.stdout, '');
 
@@ -4815,14 +4815,14 @@ describe('feat-3251: generated aliases dispatch through real gsd-tools behavior'
 {
   const { describe: __foldDescribe } = require('node:test');
   __foldDescribe("folded:feat-488-effort-sync (consolidation epic #1969 B3 #1972)", () => {
-// Tests for gsd-tools effort sync command (#488)
+// Tests for msd-tools effort sync command (#488)
 // Verifies that effort frontmatter in installed agent files can be re-synced
 // when effort config changes after initial install.
 // allow-test-rule: structural-regression-guard — readFileSync asserts on installed agent .md files (the product under mutation) to verify dry-run safety and apply correctness; stderr.includes guards the CLI argument-rejection contract. (see #488)
 
 'use strict';
 
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -4833,17 +4833,17 @@ const { cleanup, captureFdSync } = require('./helpers.cjs');
 const { runNode } = require('./helpers/process-seam.cjs');
 const { toLegacyResult } = require('./helpers/git-fixture.cjs');
 
-const GSD_TOOLS = path.resolve(__dirname, '../gsd-core/bin/gsd-tools.cjs');
+const MSD_TOOLS = path.resolve(__dirname, '../msd-core/bin/msd-tools.cjs');
 
 // This is a DISTINCT, independently-scoped `runCli` — not the file's other
-// local helper of a similar shape (`runGsdTools` above, folded from
+// local helper of a similar shape (`runMsdTools` above, folded from
 // feat-3251, which already carries its own `timeout: 30000`). This one
 // returns the legacy `{status, stdout, stderr}` shape its callers below read
 // directly (never a throw contract), so it is bounded via `runNode` +
 // `toLegacyResult` rather than `gitOrThrow`/`throwIfFailed`.
 function runCli(args, env = {}) {
-  const result = runNode([GSD_TOOLS, ...args], {
-    env: { ...process.env, GSD_TEST_MODE: '1', ...env },
+  const result = runNode([MSD_TOOLS, ...args], {
+    env: { ...process.env, MSD_TEST_MODE: '1', ...env },
   });
   return toLegacyResult(result);
 }
@@ -4871,16 +4871,16 @@ function writePlanningConfig(tmpDir, effortConfig) {
 }
 
 const AGENT_WITH_EFFORT = `---
-name: gsd-planner
-description: Plans phases for GSD milestones
+name: msd-planner
+description: Plans phases for MSD milestones
 effort: medium
 ---
 Body of the agent.
 `;
 
 const AGENT_WITHOUT_EFFORT = `---
-name: gsd-executor
-description: Executes GSD phase plans
+name: msd-executor
+description: Executes MSD phase plans
 ---
 Body of the agent.
 `;
@@ -4889,18 +4889,18 @@ describe('#3533 effort sync: inherit means the key must not exist', () => {
   test('10d: sync does not re-add a hand-stripped key when inherit is configured', () => {
     const tmpDir = makeTmpDir('effort-sync-inherit-absent-');
     const agentsDir = makeAgentsDir(tmpDir);
-    fs.writeFileSync(path.join(agentsDir, 'gsd-executor.md'), AGENT_WITHOUT_EFFORT);
+    fs.writeFileSync(path.join(agentsDir, 'msd-executor.md'), AGENT_WITHOUT_EFFORT);
     // Tier standard -> inherit.
     writePlanningConfig(tmpDir, { routing_tier_defaults: { light: 'high', standard: 'inherit', heavy: 'xhigh' } });
 
-    const { cmdEffortSync } = require('../gsd-core/bin/lib/commands.cjs');
+    const { cmdEffortSync } = require('../msd-core/bin/lib/commands.cjs');
     const result = captureOutput(() =>
       cmdEffortSync(tmpDir, false, { dryRun: false, configDir: tmpDir, runtime: 'claude' })
     );
 
     assert.equal(result.synced, 0, `absent key + inherit is IN SYNC, not drift: ${JSON.stringify(result.changes)}`);
     assert.equal(result.changes.length, 0, 'no change may be reported for an absent key under inherit');
-    const after = fs.readFileSync(path.join(agentsDir, 'gsd-executor.md'), 'utf8');
+    const after = fs.readFileSync(path.join(agentsDir, 'msd-executor.md'), 'utf8');
     assert.ok(!/^effort:/m.test(after), 'the effort: key must NOT be re-added');
 
     cleanup(tmpDir);
@@ -4910,25 +4910,25 @@ describe('#3533 effort sync: inherit means the key must not exist', () => {
     const tmpDir = makeTmpDir('effort-sync-inherit-strip-');
     const agentsDir = makeAgentsDir(tmpDir);
     // Fixture carries its own name so the survivor assertion below is
-    // satisfiable (AGENT_WITH_EFFORT names gsd-planner — wrong file).
-    fs.writeFileSync(path.join(agentsDir, 'gsd-executor.md'), AGENT_WITH_EFFORT.replace('name: gsd-planner', 'name: gsd-executor'));
+    // satisfiable (AGENT_WITH_EFFORT names msd-planner — wrong file).
+    fs.writeFileSync(path.join(agentsDir, 'msd-executor.md'), AGENT_WITH_EFFORT.replace('name: msd-planner', 'name: msd-executor'));
     // #3531+#3533 combined: pin every TIER to inherit — a bare effort.default
     // no longer reaches a tiered agent now that the config block merges over
     // the built-in tier ladder (the manifest standard tier would answer 'high').
     writePlanningConfig(tmpDir, { routing_tier_defaults: { light: 'inherit', standard: 'inherit', heavy: 'inherit' } });
 
-    const { cmdEffortSync } = require('../gsd-core/bin/lib/commands.cjs');
+    const { cmdEffortSync } = require('../msd-core/bin/lib/commands.cjs');
     const result = captureOutput(() =>
       cmdEffortSync(tmpDir, false, { dryRun: false, configDir: tmpDir, runtime: 'claude' })
     );
 
     assert.equal(result.synced, 1);
-    assert.equal(result.changes[0].agent, 'gsd-executor');
+    assert.equal(result.changes[0].agent, 'msd-executor');
     assert.equal(result.changes[0].from, 'medium');
     assert.equal(result.changes[0].to, null, 'to: null is the typed IR for omission');
-    const after = fs.readFileSync(path.join(agentsDir, 'gsd-executor.md'), 'utf8');
+    const after = fs.readFileSync(path.join(agentsDir, 'msd-executor.md'), 'utf8');
     assert.ok(!/^effort:/m.test(after), 'the effort: line must be stripped');
-    assert.ok(after.includes('name: gsd-executor'), 'every other frontmatter line survives');
+    assert.ok(after.includes('name: msd-executor'), 'every other frontmatter line survives');
     assert.ok(after.includes('Body of the agent.'), 'the body survives');
 
     cleanup(tmpDir);
@@ -4939,19 +4939,19 @@ describe('#3533 effort sync: inherit means the key must not exist', () => {
     const agentsDir = makeAgentsDir(tmpDir);
     const crlfAgent = [
       '---',
-      'name: gsd-executor',
+      'name: msd-executor',
       '# a hand comment that must survive',
       'effort: high',
-      'description: Executes GSD phase plans',
+      'description: Executes MSD phase plans',
       '---',
       'Body.',
       '',
     ].join('\r\n');
-    const agentPath = path.join(agentsDir, 'gsd-executor.md');
+    const agentPath = path.join(agentsDir, 'msd-executor.md');
     fs.writeFileSync(agentPath, crlfAgent);
-    writePlanningConfig(tmpDir, { agent_overrides: { 'gsd-executor': 'inherit' } });
+    writePlanningConfig(tmpDir, { agent_overrides: { 'msd-executor': 'inherit' } });
 
-    const { cmdEffortSync } = require('../gsd-core/bin/lib/commands.cjs');
+    const { cmdEffortSync } = require('../msd-core/bin/lib/commands.cjs');
     const result = captureOutput(() =>
       cmdEffortSync(tmpDir, false, { dryRun: false, configDir: tmpDir, runtime: 'claude' })
     );
@@ -4961,7 +4961,7 @@ describe('#3533 effort sync: inherit means the key must not exist', () => {
     assert.ok(!/^effort:/m.test(after), 'effort line gone');
     assert.ok(after.includes('\r\n'), 'CRLF endings preserved');
     assert.ok(after.includes('# a hand comment that must survive'), 'comment preserved');
-    assert.ok(/^description: Executes GSD phase plans\r?$/m.test(after), 'sibling key preserved');
+    assert.ok(/^description: Executes MSD phase plans\r?$/m.test(after), 'sibling key preserved');
 
     cleanup(tmpDir);
   });
@@ -4971,18 +4971,18 @@ describe('feat-488: effort sync command', () => {
   test('dry-run mode reports pending changes without writing files', () => {
     const tmpDir = makeTmpDir('effort-sync-dry-');
     const agentsDir = makeAgentsDir(tmpDir);
-    const agentPath = path.join(agentsDir, 'gsd-planner.md');
+    const agentPath = path.join(agentsDir, 'msd-planner.md');
     fs.writeFileSync(agentPath, AGENT_WITH_EFFORT);
-    writePlanningConfig(tmpDir, { default: 'high', agent_overrides: { 'gsd-planner': 'xhigh' } });
+    writePlanningConfig(tmpDir, { default: 'high', agent_overrides: { 'msd-planner': 'xhigh' } });
 
-    const { cmdEffortSync } = require('../gsd-core/bin/lib/commands.cjs');
+    const { cmdEffortSync } = require('../msd-core/bin/lib/commands.cjs');
     const result = captureOutput(() =>
       cmdEffortSync(tmpDir, false, { dryRun: true, configDir: tmpDir, runtime: 'claude' })
     );
 
     assert.equal(result.dry_run, true);
     assert.equal(result.synced, 1, 'should report 1 pending change');
-    assert.equal(result.changes[0].agent, 'gsd-planner');
+    assert.equal(result.changes[0].agent, 'msd-planner');
     assert.equal(result.changes[0].from, 'medium');
     assert.equal(result.changes[0].to, 'xhigh');
 
@@ -4995,11 +4995,11 @@ describe('feat-488: effort sync command', () => {
   test('--apply mode rewrites effort: frontmatter to new config value', () => {
     const tmpDir = makeTmpDir('effort-sync-apply-');
     const agentsDir = makeAgentsDir(tmpDir);
-    const agentPath = path.join(agentsDir, 'gsd-planner.md');
+    const agentPath = path.join(agentsDir, 'msd-planner.md');
     fs.writeFileSync(agentPath, AGENT_WITH_EFFORT);
-    writePlanningConfig(tmpDir, { default: 'low', agent_overrides: { 'gsd-planner': 'xhigh' } });
+    writePlanningConfig(tmpDir, { default: 'low', agent_overrides: { 'msd-planner': 'xhigh' } });
 
-    const { cmdEffortSync } = require('../gsd-core/bin/lib/commands.cjs');
+    const { cmdEffortSync } = require('../msd-core/bin/lib/commands.cjs');
     const result = captureOutput(() =>
       cmdEffortSync(tmpDir, false, { dryRun: false, configDir: tmpDir, runtime: 'claude' })
     );
@@ -5017,12 +5017,12 @@ describe('feat-488: effort sync command', () => {
   test('skips agents where effort: already matches config', () => {
     const tmpDir = makeTmpDir('effort-sync-noop-');
     const agentsDir = makeAgentsDir(tmpDir);
-    const agentPath = path.join(agentsDir, 'gsd-planner.md');
+    const agentPath = path.join(agentsDir, 'msd-planner.md');
     // Already has the correct value
     fs.writeFileSync(agentPath, AGENT_WITH_EFFORT.replace('effort: medium', 'effort: xhigh'));
-    writePlanningConfig(tmpDir, { agent_overrides: { 'gsd-planner': 'xhigh' } });
+    writePlanningConfig(tmpDir, { agent_overrides: { 'msd-planner': 'xhigh' } });
 
-    const { cmdEffortSync } = require('../gsd-core/bin/lib/commands.cjs');
+    const { cmdEffortSync } = require('../msd-core/bin/lib/commands.cjs');
     const result = captureOutput(() =>
       cmdEffortSync(tmpDir, false, { dryRun: false, configDir: tmpDir, runtime: 'claude' })
     );
@@ -5036,14 +5036,14 @@ describe('feat-488: effort sync command', () => {
   test('injects effort: into agent files that lack the frontmatter key', () => {
     const tmpDir = makeTmpDir('effort-sync-inject-');
     const agentsDir = makeAgentsDir(tmpDir);
-    const agentPath = path.join(agentsDir, 'gsd-executor.md');
+    const agentPath = path.join(agentsDir, 'msd-executor.md');
     fs.writeFileSync(agentPath, AGENT_WITHOUT_EFFORT);
     // #3531: pin every tier so the injected value is tier-independent — an
     // effort.default alone no longer answers for a tiered agent now that the
     // config block merges over the built-in tier ladder.
     writePlanningConfig(tmpDir, { routing_tier_defaults: { light: 'max', standard: 'max', heavy: 'max' }, default: 'max' });
 
-    const { cmdEffortSync } = require('../gsd-core/bin/lib/commands.cjs');
+    const { cmdEffortSync } = require('../msd-core/bin/lib/commands.cjs');
     const result = captureOutput(() =>
       cmdEffortSync(tmpDir, false, { dryRun: false, configDir: tmpDir, runtime: 'claude' })
     );
@@ -5059,7 +5059,7 @@ describe('feat-488: effort sync command', () => {
   test('non-claude runtime exits cleanly with informative reason field', () => {
     const tmpDir = makeTmpDir('effort-sync-gemini-');
 
-    const { cmdEffortSync } = require('../gsd-core/bin/lib/commands.cjs');
+    const { cmdEffortSync } = require('../msd-core/bin/lib/commands.cjs');
     const result = captureOutput(() =>
       cmdEffortSync(tmpDir, false, { dryRun: true, runtime: 'gemini' })
     );
@@ -5071,18 +5071,18 @@ describe('feat-488: effort sync command', () => {
   });
 
   test('home-default effort config gap: applies home-level effort when project config has no effort section', () => {
-    // The key #488 scenario: user changed ~/.gsd/defaults.json effort settings
+    // The key #488 scenario: user changed ~/.msd/defaults.json effort settings
     // after install, but the project .planning/config.json has no effort section.
-    // cmdEffortSync must pick up the home config (via readGsdEffectiveEffortConfig),
+    // cmdEffortSync must pick up the home config (via readMsdEffectiveEffortConfig),
     // not fall back to 'high' (which loadConfig would return).
     //
-    // readGsdEffectiveEffortConfig calls os.homedir() directly, and os.homedir()
+    // readMsdEffectiveEffortConfig calls os.homedir() directly, and os.homedir()
     // is live (respects process.env.HOME).  We redirect HOME to an isolated
     // tmpHome so the test is hermetic and can assert the real outcome.
     const tmpHome = makeTmpDir('effort-sync-homecfg-');
     const tmpDir = makeTmpDir('effort-sync-project-');
     const agentsDir = makeAgentsDir(tmpDir);
-    const agentPath = path.join(agentsDir, 'gsd-planner.md');
+    const agentPath = path.join(agentsDir, 'msd-planner.md');
     fs.writeFileSync(agentPath, AGENT_WITH_EFFORT); // current: effort: medium
 
     // Project has .planning/config.json with NO effort section
@@ -5091,23 +5091,23 @@ describe('feat-488: effort sync command', () => {
     fs.writeFileSync(path.join(planningDir, 'config.json'), JSON.stringify({ model_profile: 'balanced' }));
 
     // Home defaults set the heavy tier effort to low. (#3531: a bare home
-    // effort.default would no longer reach gsd-planner — the merged tier
+    // effort.default would no longer reach msd-planner — the merged tier
     // ladder answers for tiered agents — so the home fixture pins the tier,
     // which is what this test's claim actually exercises: home-level effort
     // applies when the project config has no effort section.)
-    const gsdDir = path.join(tmpHome, '.gsd');
-    fs.mkdirSync(gsdDir, { recursive: true });
-    fs.writeFileSync(path.join(gsdDir, 'defaults.json'), JSON.stringify({ effort: { routing_tier_defaults: { heavy: 'low' } } }));
+    const msdDir = path.join(tmpHome, '.msd');
+    fs.mkdirSync(msdDir, { recursive: true });
+    fs.writeFileSync(path.join(msdDir, 'defaults.json'), JSON.stringify({ effort: { routing_tier_defaults: { heavy: 'low' } } }));
 
     // Isolate HOME (and USERPROFILE for Windows parity) so
-    // readGsdEffectiveEffortConfig reads our fixture, not the
-    // developer's real ~/.gsd/defaults.json.
+    // readMsdEffectiveEffortConfig reads our fixture, not the
+    // developer's real ~/.msd/defaults.json.
     const origHome = process.env.HOME;
     const origUserProfile = process.env.USERPROFILE;
     process.env.HOME = tmpHome;
     process.env.USERPROFILE = tmpHome;
 
-    const { cmdEffortSync } = require('../gsd-core/bin/lib/commands.cjs');
+    const { cmdEffortSync } = require('../msd-core/bin/lib/commands.cjs');
     let result;
     try {
       result = captureOutput(() =>
@@ -5129,7 +5129,7 @@ describe('feat-488: effort sync command', () => {
     // With home heavy-tier effort 'low' and the agent currently at 'medium',
     // cmdEffortSync must sync exactly 1 agent and set it to 'low'.
     assert.equal(result.synced, 1, 'should sync 1 agent whose effort differs from home default');
-    assert.equal(result.changes[0].agent, 'gsd-planner');
+    assert.equal(result.changes[0].agent, 'msd-planner');
     assert.equal(result.changes[0].from, 'medium');
     assert.equal(result.changes[0].to, 'low', 'effort must be updated to the home-default value');
     assert.ok(
@@ -5150,19 +5150,19 @@ describe('feat-488: effort sync command', () => {
     );
   });
 
-  test('CLI dispatcher: effort sync --apply routes through gsd-tools correctly', () => {
+  test('CLI dispatcher: effort sync --apply routes through msd-tools correctly', () => {
     const tmpDir = makeTmpDir('effort-sync-cli-');
     const agentsDir = makeAgentsDir(tmpDir);
-    const agentPath = path.join(agentsDir, 'gsd-planner.md');
+    const agentPath = path.join(agentsDir, 'msd-planner.md');
     fs.writeFileSync(agentPath, AGENT_WITH_EFFORT);
-    writePlanningConfig(tmpDir, { agent_overrides: { 'gsd-planner': 'xhigh' } });
+    writePlanningConfig(tmpDir, { agent_overrides: { 'msd-planner': 'xhigh' } });
 
     const result = runCli(
       ['--cwd', tmpDir, 'effort', 'sync', '--apply', '--config-dir', tmpDir],
     );
 
     assert.equal(result.status, 0, `CLI exited non-zero: ${result.stderr}`);
-    // gsd-tools may print a startup banner before the JSON payload — parse from the first `{`.
+    // msd-tools may print a startup banner before the JSON payload — parse from the first `{`.
     const jsonStart = result.stdout.indexOf('{');
     const output = JSON.parse(result.stdout.slice(jsonStart));
     assert.equal(output.synced, 1);
@@ -5177,7 +5177,7 @@ describe('feat-488: effort sync command', () => {
 
 // ────────────────────────────────────────────────────────────────────────
 // #3243 (ADR-2313 D7) — the Codex `.toml` branch of `cmdEffortSync`.
-// Spec: .gsd/phase/feat-3243-codex-toml-sync/{40-design,50-test-matrix}.md
+// Spec: .msd/phase/feat-3243-codex-toml-sync/{40-design,50-test-matrix}.md
 // Row numbers below (# B<N>) map 1:1 to 50-test-matrix.md's "B — the sync"
 // table. B1/B2 (the claude/opencode rows) are the EXISTING tests directly
 // above this block ('feat-488: effort sync command' + the non-claude-runtime
@@ -5188,7 +5188,7 @@ describe('feat-488: effort sync command', () => {
 // #2371), not produced by calling that writer.
 // ────────────────────────────────────────────────────────────────────────
 describe('#3243 (ADR-2313 D7): Codex .toml effort sync', () => {
-  const { PARSE_REASON } = require('../gsd-core/bin/lib/codex-agent-toml.cjs');
+  const { PARSE_REASON } = require('../msd-core/bin/lib/codex-agent-toml.cjs');
   const FIXTURES_DIR = path.join(__dirname, 'fixtures', 'adversarial', 'toml');
 
   function writeCodexAgentToml(agentsDir, agentName, content) {
@@ -5197,7 +5197,7 @@ describe('#3243 (ADR-2313 D7): Codex .toml effort sync', () => {
   }
 
   function syncCodex(tmpDir, dryRun) {
-    const { cmdEffortSync } = require('../gsd-core/bin/lib/commands.cjs');
+    const { cmdEffortSync } = require('../msd-core/bin/lib/commands.cjs');
     return captureOutput(() =>
       cmdEffortSync(tmpDir, false, { dryRun, configDir: tmpDir, runtime: 'codex' })
     );
@@ -5208,8 +5208,8 @@ describe('#3243 (ADR-2313 D7): Codex .toml effort sync', () => {
     const agentsDir = makeAgentsDir(tmpDir);
     writeCodexAgentToml(
       agentsDir,
-      'gsd-planner',
-      'name = "gsd-planner"\nmodel = "sonnet"\ndeveloper_instructions = \'\'\'\nPlan.\n\'\'\'\n',
+      'msd-planner',
+      'name = "msd-planner"\nmodel = "sonnet"\ndeveloper_instructions = \'\'\'\nPlan.\n\'\'\'\n',
     );
 
     const result = syncCodex(tmpDir, false);
@@ -5217,13 +5217,13 @@ describe('#3243 (ADR-2313 D7): Codex .toml effort sync', () => {
     assert.equal(result.synced, 1);
     assert.equal(result.skipped, 0);
     assert.equal(result.changes.length, 1);
-    assert.equal(result.changes[0].agent, 'gsd-planner');
+    assert.equal(result.changes[0].agent, 'msd-planner');
     assert.equal(result.changes[0].field, 'model');
     assert.equal(result.changes[0].from, 'sonnet');
     assert.equal(result.changes[0].to, null);
-    const updated = fs.readFileSync(path.join(agentsDir, 'gsd-planner.toml'), 'utf8');
+    const updated = fs.readFileSync(path.join(agentsDir, 'msd-planner.toml'), 'utf8');
     assert.ok(!updated.includes('model = "sonnet"'), 'the stale model line must be gone');
-    assert.ok(updated.includes('name = "gsd-planner"'), 'other lines must survive');
+    assert.ok(updated.includes('name = "msd-planner"'), 'other lines must survive');
 
     cleanup(tmpDir);
   });
@@ -5231,15 +5231,15 @@ describe('#3243 (ADR-2313 D7): Codex .toml effort sync', () => {
   test('B4 (negative proof): model = "gpt-5.6-sol" (legal pin) — untouched, reported skipped not synced', () => {
     const tmpDir = makeTmpDir('codex-sync-b4-');
     const agentsDir = makeAgentsDir(tmpDir);
-    const content = 'name = "gsd-gpt-agent"\nmodel = "gpt-5.6-sol"\ndeveloper_instructions = \'\'\'\nWork.\n\'\'\'\n';
-    writeCodexAgentToml(agentsDir, 'gsd-gpt-agent', content);
+    const content = 'name = "msd-gpt-agent"\nmodel = "gpt-5.6-sol"\ndeveloper_instructions = \'\'\'\nWork.\n\'\'\'\n';
+    writeCodexAgentToml(agentsDir, 'msd-gpt-agent', content);
 
     const result = syncCodex(tmpDir, false);
 
     assert.equal(result.synced, 0, 'a legal pin must never be reported synced');
     assert.equal(result.skipped, 1);
     assert.equal(result.changes.length, 0);
-    assert.equal(fs.readFileSync(path.join(agentsDir, 'gsd-gpt-agent.toml'), 'utf8'), content);
+    assert.equal(fs.readFileSync(path.join(agentsDir, 'msd-gpt-agent.toml'), 'utf8'), content);
 
     cleanup(tmpDir);
   });
@@ -5247,15 +5247,15 @@ describe('#3243 (ADR-2313 D7): Codex .toml effort sync', () => {
   test('B5 (negative proof): legal pin plus its coupled effort — both untouched', () => {
     const tmpDir = makeTmpDir('codex-sync-b5-');
     const agentsDir = makeAgentsDir(tmpDir);
-    const content = 'name = "gsd-pinned-agent"\nmodel = "gpt-5-codex"\nmodel_reasoning_effort = "high"\n' +
+    const content = 'name = "msd-pinned-agent"\nmodel = "gpt-5-codex"\nmodel_reasoning_effort = "high"\n' +
       "developer_instructions = '''\nWork.\n'''\n";
-    writeCodexAgentToml(agentsDir, 'gsd-pinned-agent', content);
+    writeCodexAgentToml(agentsDir, 'msd-pinned-agent', content);
 
     const result = syncCodex(tmpDir, false);
 
     assert.equal(result.synced, 0);
     assert.equal(result.skipped, 1);
-    assert.equal(fs.readFileSync(path.join(agentsDir, 'gsd-pinned-agent.toml'), 'utf8'), content);
+    assert.equal(fs.readFileSync(path.join(agentsDir, 'msd-pinned-agent.toml'), 'utf8'), content);
 
     cleanup(tmpDir);
   });
@@ -5265,8 +5265,8 @@ describe('#3243 (ADR-2313 D7): Codex .toml effort sync', () => {
     const agentsDir = makeAgentsDir(tmpDir);
     writeCodexAgentToml(
       agentsDir,
-      'gsd-orphan-agent',
-      'name = "gsd-orphan-agent"\nmodel_reasoning_effort = "high"\ndeveloper_instructions = \'\'\'\nWork.\n\'\'\'\n',
+      'msd-orphan-agent',
+      'name = "msd-orphan-agent"\nmodel_reasoning_effort = "high"\ndeveloper_instructions = \'\'\'\nWork.\n\'\'\'\n',
     );
 
     const result = syncCodex(tmpDir, false);
@@ -5275,7 +5275,7 @@ describe('#3243 (ADR-2313 D7): Codex .toml effort sync', () => {
     assert.equal(result.changes.length, 1);
     assert.equal(result.changes[0].field, 'model_reasoning_effort');
     assert.equal(result.changes[0].from, 'high');
-    const updated = fs.readFileSync(path.join(agentsDir, 'gsd-orphan-agent.toml'), 'utf8');
+    const updated = fs.readFileSync(path.join(agentsDir, 'msd-orphan-agent.toml'), 'utf8');
     assert.ok(!updated.includes('model_reasoning_effort'), 'the orphaned effort must be gone');
 
     cleanup(tmpDir);
@@ -5286,8 +5286,8 @@ describe('#3243 (ADR-2313 D7): Codex .toml effort sync', () => {
     const agentsDir = makeAgentsDir(tmpDir);
     writeCodexAgentToml(
       agentsDir,
-      'gsd-stale-agent',
-      'name = "gsd-stale-agent"\nmodel = "opus"\nmodel_reasoning_effort = "medium"\n' +
+      'msd-stale-agent',
+      'name = "msd-stale-agent"\nmodel = "opus"\nmodel_reasoning_effort = "medium"\n' +
         "developer_instructions = '''\nWork.\n'''\n",
     );
 
@@ -5297,7 +5297,7 @@ describe('#3243 (ADR-2313 D7): Codex .toml effort sync', () => {
     assert.equal(result.changes.length, 2, 'both the model and the coupled effort must be reported');
     const fields = result.changes.map(c => c.field).sort();
     assert.deepEqual(fields, ['model', 'model_reasoning_effort']);
-    const updated = fs.readFileSync(path.join(agentsDir, 'gsd-stale-agent.toml'), 'utf8');
+    const updated = fs.readFileSync(path.join(agentsDir, 'msd-stale-agent.toml'), 'utf8');
     assert.ok(!updated.includes('model = "opus"'));
     assert.ok(!updated.includes('model_reasoning_effort'));
 
@@ -5309,10 +5309,10 @@ describe('#3243 (ADR-2313 D7): Codex .toml effort sync', () => {
     const agentsDir = makeAgentsDir(tmpDir);
     writeCodexAgentToml(
       agentsDir,
-      'gsd-clean',
-      'name = "gsd-clean"\ndeveloper_instructions = \'\'\'\nWork.\n\'\'\'\n',
+      'msd-clean',
+      'name = "msd-clean"\ndeveloper_instructions = \'\'\'\nWork.\n\'\'\'\n',
     );
-    const filePath = path.join(agentsDir, 'gsd-clean.toml');
+    const filePath = path.join(agentsDir, 'msd-clean.toml');
     const mtimeBefore = fs.statSync(filePath).mtimeMs;
 
     const result = syncCodex(tmpDir, false);
@@ -5326,38 +5326,38 @@ describe('#3243 (ADR-2313 D7): Codex .toml effort sync', () => {
   test('B9 (boundary): dry-run is the default — changes reported, file byte-identical after', () => {
     const tmpDir = makeTmpDir('codex-sync-b9-');
     const agentsDir = makeAgentsDir(tmpDir);
-    const content = 'name = "gsd-planner"\nmodel = "sonnet"\ndeveloper_instructions = \'\'\'\nPlan.\n\'\'\'\n';
-    writeCodexAgentToml(agentsDir, 'gsd-planner', content);
+    const content = 'name = "msd-planner"\nmodel = "sonnet"\ndeveloper_instructions = \'\'\'\nPlan.\n\'\'\'\n';
+    writeCodexAgentToml(agentsDir, 'msd-planner', content);
 
-    const { cmdEffortSync } = require('../gsd-core/bin/lib/commands.cjs');
+    const { cmdEffortSync } = require('../msd-core/bin/lib/commands.cjs');
     const result = captureOutput(() =>
       cmdEffortSync(tmpDir, false, { configDir: tmpDir, runtime: 'codex' }) // no dryRun key — must default true
     );
 
     assert.equal(result.dry_run, true);
     assert.equal(result.synced, 1, 'the pending strip must still be reported');
-    assert.equal(fs.readFileSync(path.join(agentsDir, 'gsd-planner.toml'), 'utf8'), content, 'dry-run must not write');
+    assert.equal(fs.readFileSync(path.join(agentsDir, 'msd-planner.toml'), 'utf8'), content, 'dry-run must not write');
 
     cleanup(tmpDir);
   });
 
   test('B10: --no-dry-run writes; reports identically to the dry run', () => {
-    const content = 'name = "gsd-planner"\nmodel = "sonnet"\ndeveloper_instructions = \'\'\'\nPlan.\n\'\'\'\n';
+    const content = 'name = "msd-planner"\nmodel = "sonnet"\ndeveloper_instructions = \'\'\'\nPlan.\n\'\'\'\n';
 
     const dryTmpDir = makeTmpDir('codex-sync-b10-dry-');
-    writeCodexAgentToml(makeAgentsDir(dryTmpDir), 'gsd-planner', content);
+    writeCodexAgentToml(makeAgentsDir(dryTmpDir), 'msd-planner', content);
     const dryResult = syncCodex(dryTmpDir, true);
 
     const applyTmpDir = makeTmpDir('codex-sync-b10-apply-');
     const applyAgentsDir = makeAgentsDir(applyTmpDir);
-    writeCodexAgentToml(applyAgentsDir, 'gsd-planner', content);
+    writeCodexAgentToml(applyAgentsDir, 'msd-planner', content);
     const applyResult = syncCodex(applyTmpDir, false);
 
     assert.equal(dryResult.synced, applyResult.synced);
     assert.deepEqual(dryResult.changes, applyResult.changes, 'the report must match the dry run exactly');
     assert.equal(dryResult.dry_run, true);
     assert.equal(applyResult.dry_run, false);
-    assert.ok(!fs.readFileSync(path.join(applyAgentsDir, 'gsd-planner.toml'), 'utf8').includes('model = "sonnet"'));
+    assert.ok(!fs.readFileSync(path.join(applyAgentsDir, 'msd-planner.toml'), 'utf8').includes('model = "sonnet"'));
 
     cleanup(dryTmpDir);
     cleanup(applyTmpDir);
@@ -5366,18 +5366,18 @@ describe('#3243 (ADR-2313 D7): Codex .toml effort sync', () => {
   test('B11 (negative proof): unterminated block — skipped and reported, file byte-identical after', () => {
     const tmpDir = makeTmpDir('codex-sync-b11-');
     const agentsDir = makeAgentsDir(tmpDir);
-    const content = 'name = "gsd-broken"\nmodel = "sonnet"\ndeveloper_instructions = \'\'\'\nThis block never closes.\n';
-    writeCodexAgentToml(agentsDir, 'gsd-broken', content);
+    const content = 'name = "msd-broken"\nmodel = "sonnet"\ndeveloper_instructions = \'\'\'\nThis block never closes.\n';
+    writeCodexAgentToml(agentsDir, 'msd-broken', content);
 
     const result = syncCodex(tmpDir, false);
 
     assert.equal(result.synced, 0, 'an unparseable document must never be synced');
     assert.equal(result.skipped, 1);
     assert.equal(result.refused.length, 1);
-    assert.equal(result.refused[0].agent, 'gsd-broken');
+    assert.equal(result.refused[0].agent, 'msd-broken');
     assert.equal(result.refused[0].reason, PARSE_REASON.UNTERMINATED_BLOCK);
     assert.equal(
-      fs.readFileSync(path.join(agentsDir, 'gsd-broken.toml'), 'utf8'),
+      fs.readFileSync(path.join(agentsDir, 'msd-broken.toml'), 'utf8'),
       content,
       'a refused file must never be partially rewritten',
     );
@@ -5391,7 +5391,7 @@ describe('#3243 (ADR-2313 D7): Codex .toml effort sync', () => {
     const targetPath = path.join(tmpDir, 'outside-target.toml');
     const targetContent = 'model = "sonnet"\n';
     fs.writeFileSync(targetPath, targetContent);
-    const symlinkPath = path.join(agentsDir, 'gsd-linked.toml');
+    const symlinkPath = path.join(agentsDir, 'msd-linked.toml');
     try {
       fs.symlinkSync(targetPath, symlinkPath, 'file');
     } catch (error) {
@@ -5407,7 +5407,7 @@ describe('#3243 (ADR-2313 D7): Codex .toml effort sync', () => {
 
     assert.equal(result.synced, 0);
     assert.ok(
-      !result.changes.some(c => c.agent === 'gsd-linked'),
+      !result.changes.some(c => c.agent === 'msd-linked'),
       'a symlinked agent must never be reported as synced',
     );
     assert.equal(fs.readFileSync(targetPath, 'utf8'), targetContent, 'the symlink target must never be written through');
@@ -5431,13 +5431,13 @@ describe('#3243 (ADR-2313 D7): Codex .toml effort sync', () => {
     const tmpDir = makeTmpDir('codex-sync-b14-');
     const agentsDir = makeAgentsDir(tmpDir);
     const fixtureContent = fs.readFileSync(path.join(FIXTURES_DIR, 'model-in-developer-instructions.toml'), 'utf8');
-    writeCodexAgentToml(agentsDir, 'gsd-planner', fixtureContent);
+    writeCodexAgentToml(agentsDir, 'msd-planner', fixtureContent);
 
     const result = syncCodex(tmpDir, false);
 
     assert.equal(result.synced, 0, 'the prose model= inside the block must never be treated as a pin');
     assert.equal(
-      fs.readFileSync(path.join(agentsDir, 'gsd-planner.toml'), 'utf8'),
+      fs.readFileSync(path.join(agentsDir, 'msd-planner.toml'), 'utf8'),
       fixtureContent,
       'the agent prompt must survive a non-dry-run sync untouched',
     );
@@ -5448,18 +5448,18 @@ describe('#3243 (ADR-2313 D7): Codex .toml effort sync', () => {
   test('B15 (cross-platform): CRLF file, stale pin — pin stripped, remaining line endings still CRLF', () => {
     const tmpDir = makeTmpDir('codex-sync-b15-');
     const agentsDir = makeAgentsDir(tmpDir);
-    const lfContent = 'name = "gsd-scribe"\nmodel = "sonnet"\ndeveloper_instructions = \'\'\'\nWrite a changelog entry.\n\'\'\'\n';
+    const lfContent = 'name = "msd-scribe"\nmodel = "sonnet"\ndeveloper_instructions = \'\'\'\nWrite a changelog entry.\n\'\'\'\n';
     const crlfContent = lfContent.replace(/\n/g, '\r\n');
-    writeCodexAgentToml(agentsDir, 'gsd-scribe', crlfContent);
+    writeCodexAgentToml(agentsDir, 'msd-scribe', crlfContent);
 
     const result = syncCodex(tmpDir, false);
 
     assert.equal(result.synced, 1);
-    const updated = fs.readFileSync(path.join(agentsDir, 'gsd-scribe.toml'), 'utf8');
+    const updated = fs.readFileSync(path.join(agentsDir, 'msd-scribe.toml'), 'utf8');
     assert.ok(!updated.includes('model = "sonnet"'));
     assert.equal(
       updated,
-      'name = "gsd-scribe"\r\ndeveloper_instructions = \'\'\'\r\nWrite a changelog entry.\r\n\'\'\'\r\n',
+      'name = "msd-scribe"\r\ndeveloper_instructions = \'\'\'\r\nWrite a changelog entry.\r\n\'\'\'\r\n',
       'every remaining line ending must still be CRLF',
     );
 
@@ -5470,13 +5470,13 @@ describe('#3243 (ADR-2313 D7): Codex .toml effort sync', () => {
     const tmpDir = makeTmpDir('codex-sync-b16-');
     const agentsDir = makeAgentsDir(tmpDir);
     const content = String.fromCharCode(0xfeff) +
-      'name = "gsd-archivist"\nmodel = "sonnet"\ndeveloper_instructions = \'\'\'\nArchive.\n\'\'\'\n';
-    writeCodexAgentToml(agentsDir, 'gsd-archivist', content);
+      'name = "msd-archivist"\nmodel = "sonnet"\ndeveloper_instructions = \'\'\'\nArchive.\n\'\'\'\n';
+    writeCodexAgentToml(agentsDir, 'msd-archivist', content);
 
     const result = syncCodex(tmpDir, false);
 
     assert.equal(result.synced, 1);
-    const updatedRaw = fs.readFileSync(path.join(agentsDir, 'gsd-archivist.toml'));
+    const updatedRaw = fs.readFileSync(path.join(agentsDir, 'msd-archivist.toml'));
     assert.equal(updatedRaw[0], 0xef, 'BOM byte 1 (EF) must survive');
     assert.equal(updatedRaw[1], 0xbb, 'BOM byte 2 (BB) must survive');
     assert.equal(updatedRaw[2], 0xbf, 'BOM byte 3 (BF) must survive');
@@ -5488,14 +5488,14 @@ describe('#3243 (ADR-2313 D7): Codex .toml effort sync', () => {
   test('B17 (boundary): file with no trailing newline — preserved', () => {
     const tmpDir = makeTmpDir('codex-sync-b17-');
     const agentsDir = makeAgentsDir(tmpDir);
-    const content = 'name = "gsd-bare"\nmodel = "sonnet"'; // deliberately no trailing \n
-    writeCodexAgentToml(agentsDir, 'gsd-bare', content);
+    const content = 'name = "msd-bare"\nmodel = "sonnet"'; // deliberately no trailing \n
+    writeCodexAgentToml(agentsDir, 'msd-bare', content);
 
     const result = syncCodex(tmpDir, false);
 
     assert.equal(result.synced, 1);
-    const updated = fs.readFileSync(path.join(agentsDir, 'gsd-bare.toml'), 'utf8');
-    assert.equal(updated, 'name = "gsd-bare"', 'the file must still have no trailing newline');
+    const updated = fs.readFileSync(path.join(agentsDir, 'msd-bare.toml'), 'utf8');
+    assert.equal(updated, 'name = "msd-bare"', 'the file must still have no trailing newline');
 
     cleanup(tmpDir);
   });
@@ -5505,15 +5505,15 @@ describe('#3243 (ADR-2313 D7): Codex .toml effort sync', () => {
     const agentsDir = makeAgentsDir(tmpDir);
     writeCodexAgentToml(
       agentsDir,
-      'gsd-custom-agent',
-      'name = "gsd-custom-agent"\nmodel = "sonnet"\napproval_policy = "on-request"\n' +
+      'msd-custom-agent',
+      'name = "msd-custom-agent"\nmodel = "sonnet"\napproval_policy = "on-request"\n' +
         "developer_instructions = '''\nFollow policy.\n'''\n",
     );
 
     const result = syncCodex(tmpDir, false);
 
     assert.equal(result.synced, 1);
-    const updated = fs.readFileSync(path.join(agentsDir, 'gsd-custom-agent.toml'), 'utf8');
+    const updated = fs.readFileSync(path.join(agentsDir, 'msd-custom-agent.toml'), 'utf8');
     assert.ok(updated.includes('approval_policy = "on-request"'), 'the hand-added key must survive verbatim');
     assert.ok(!updated.includes('model = "sonnet"'));
 
@@ -5525,15 +5525,15 @@ describe('#3243 (ADR-2313 D7): Codex .toml effort sync', () => {
     const agentsDir = makeAgentsDir(tmpDir);
     writeCodexAgentToml(
       agentsDir,
-      'gsd-commented',
-      '# top comment\nname = "gsd-commented"\n# a note about the model below\nmodel = "sonnet"\n# trailing comment\n' +
+      'msd-commented',
+      '# top comment\nname = "msd-commented"\n# a note about the model below\nmodel = "sonnet"\n# trailing comment\n' +
         "developer_instructions = '''\nWork.\n'''\n",
     );
 
     const result = syncCodex(tmpDir, false);
 
     assert.equal(result.synced, 1);
-    const updated = fs.readFileSync(path.join(agentsDir, 'gsd-commented.toml'), 'utf8');
+    const updated = fs.readFileSync(path.join(agentsDir, 'msd-commented.toml'), 'utf8');
     assert.ok(updated.includes('# top comment'));
     assert.ok(updated.includes('# a note about the model below'));
     assert.ok(updated.includes('# trailing comment'));
@@ -5545,10 +5545,10 @@ describe('#3243 (ADR-2313 D7): Codex .toml effort sync', () => {
   test('B20 (filesystem failure, atomic-write proof): a mid-write failure is reported; the remaining agents still get processed; the target is left byte-identical, never partially rewritten', (t) => {
     const tmpDir = makeTmpDir('codex-sync-b20-');
     const agentsDir = makeAgentsDir(tmpDir);
-    const alphaOriginal = 'name = "gsd-alpha"\nmodel = "sonnet"\ndeveloper_instructions = \'\'\'\nWork.\n\'\'\'\n';
-    writeCodexAgentToml(agentsDir, 'gsd-alpha', alphaOriginal);
-    writeCodexAgentToml(agentsDir, 'gsd-bravo', 'name = "gsd-bravo"\nmodel = "opus"\ndeveloper_instructions = \'\'\'\nWork.\n\'\'\'\n');
-    const failingPath = path.join(agentsDir, 'gsd-alpha.toml');
+    const alphaOriginal = 'name = "msd-alpha"\nmodel = "sonnet"\ndeveloper_instructions = \'\'\'\nWork.\n\'\'\'\n';
+    writeCodexAgentToml(agentsDir, 'msd-alpha', alphaOriginal);
+    writeCodexAgentToml(agentsDir, 'msd-bravo', 'name = "msd-bravo"\nmodel = "opus"\ndeveloper_instructions = \'\'\'\nWork.\n\'\'\'\n');
+    const failingPath = path.join(agentsDir, 'msd-alpha.toml');
 
     // Unlike the old version of this test — which mocked fs.writeFileSync to
     // throw BEFORE any bytes ever reached disk, proving nothing about a
@@ -5577,13 +5577,13 @@ describe('#3243 (ADR-2313 D7): Codex .toml effort sync', () => {
 
     assert.equal(result.synced, 1, 'only the non-failing agent must be reported synced');
     assert.equal(result.write_failures.length, 1);
-    assert.equal(result.write_failures[0].agent, 'gsd-alpha');
+    assert.equal(result.write_failures[0].agent, 'msd-alpha');
     assert.ok(
-      !result.changes.some(c => c.agent === 'gsd-alpha'),
+      !result.changes.some(c => c.agent === 'msd-alpha'),
       'a failed write must never be reported as a completed change',
     );
     assert.ok(
-      fs.readFileSync(path.join(agentsDir, 'gsd-bravo.toml'), 'utf8').indexOf('model = "opus"') === -1,
+      fs.readFileSync(path.join(agentsDir, 'msd-bravo.toml'), 'utf8').indexOf('model = "opus"') === -1,
       'the sibling agent must still be synced despite the other write failing',
     );
     // The load-bearing assertion (ADR-2313 "never partially rewritten"): the
@@ -5601,7 +5601,7 @@ describe('#3243 (ADR-2313 D7): Codex .toml effort sync', () => {
     );
     // The atomic write path cleans up its sibling tmp file on failure — no
     // stray `.tmp.<pid>` left behind in the agents directory.
-    const leftovers = fs.readdirSync(agentsDir).filter(f => f !== 'gsd-alpha.toml' && f !== 'gsd-bravo.toml');
+    const leftovers = fs.readdirSync(agentsDir).filter(f => f !== 'msd-alpha.toml' && f !== 'msd-bravo.toml');
     assert.deepEqual(leftovers, [], 'a failed write must not leave a stray tmp file behind');
 
     cleanup(tmpDir);
@@ -5610,17 +5610,17 @@ describe('#3243 (ADR-2313 D7): Codex .toml effort sync', () => {
   test('B21 (independence): several agents, mixed states — per-agent results, deterministic order', () => {
     const tmpDir = makeTmpDir('codex-sync-b21-');
     const agentsDir = makeAgentsDir(tmpDir);
-    writeCodexAgentToml(agentsDir, 'gsd-alpha', 'name = "gsd-alpha"\ndeveloper_instructions = \'\'\'\nClean.\n\'\'\'\n');
-    writeCodexAgentToml(agentsDir, 'gsd-bravo', 'name = "gsd-bravo"\nmodel = "opus"\ndeveloper_instructions = \'\'\'\nWork.\n\'\'\'\n');
-    writeCodexAgentToml(agentsDir, 'gsd-charlie', 'name = "gsd-charlie"\nmodel_reasoning_effort = "medium"\ndeveloper_instructions = \'\'\'\nWork.\n\'\'\'\n');
+    writeCodexAgentToml(agentsDir, 'msd-alpha', 'name = "msd-alpha"\ndeveloper_instructions = \'\'\'\nClean.\n\'\'\'\n');
+    writeCodexAgentToml(agentsDir, 'msd-bravo', 'name = "msd-bravo"\nmodel = "opus"\ndeveloper_instructions = \'\'\'\nWork.\n\'\'\'\n');
+    writeCodexAgentToml(agentsDir, 'msd-charlie', 'name = "msd-charlie"\nmodel_reasoning_effort = "medium"\ndeveloper_instructions = \'\'\'\nWork.\n\'\'\'\n');
 
     const result = syncCodex(tmpDir, false);
 
-    assert.equal(result.synced, 2, 'gsd-bravo and gsd-charlie must both sync; gsd-alpha is clean');
+    assert.equal(result.synced, 2, 'msd-bravo and msd-charlie must both sync; msd-alpha is clean');
     assert.equal(result.skipped, 1);
     assert.deepEqual(
       result.changes.map(c => c.agent),
-      ['gsd-bravo', 'gsd-charlie'],
+      ['msd-bravo', 'msd-charlie'],
       'agents must be processed in deterministic (sorted) order',
     );
 
@@ -5635,7 +5635,7 @@ describe('query commit --files scoping (#2269)', () => {
 
   test('secure-phase.md passes --files to its query commit call', () => {
     const content = fs.readFileSync(
-      path.join(REPO_ROOT, 'gsd-core', 'workflows', 'secure-phase.md'), 'utf-8'
+      path.join(REPO_ROOT, 'msd-core', 'workflows', 'secure-phase.md'), 'utf-8'
     );
     const idx = content.indexOf('add/update security threat verification');
     assert.notEqual(idx, -1, 'must contain the security commit message');
@@ -5645,7 +5645,7 @@ describe('query commit --files scoping (#2269)', () => {
 
   test('validate-phase.md passes --files to its query commit call', () => {
     const content = fs.readFileSync(
-      path.join(REPO_ROOT, 'gsd-core', 'workflows', 'validate-phase.md'), 'utf-8'
+      path.join(REPO_ROOT, 'msd-core', 'workflows', 'validate-phase.md'), 'utf-8'
     );
     const idx = content.indexOf('add/update validation strategy');
     assert.notEqual(idx, -1, 'must contain the validation commit message');
@@ -5655,7 +5655,7 @@ describe('query commit --files scoping (#2269)', () => {
 
   test('next.md passes --files to its deferral query commit call', () => {
     const content = fs.readFileSync(
-      path.join(REPO_ROOT, 'gsd-core', 'workflows', 'next.md'), 'utf-8'
+      path.join(REPO_ROOT, 'msd-core', 'workflows', 'next.md'), 'utf-8'
     );
     const idx = content.indexOf('defer incomplete Phase');
     assert.notEqual(idx, -1, 'must contain the deferral commit message');
@@ -5714,7 +5714,7 @@ describe('#3776: query commit --files reports an empty diff as nothing_to_commit
   // The command emits its JSON payload on either stream depending on outcome;
   // read whichever carries it rather than assuming success.
   function commitFiles(rel, extra = '') {
-    const result = runGsdTools('commit "m"' + extra + ' --files ' + rel, tmpDir);
+    const result = runMsdTools('commit "m"' + extra + ' --files ' + rel, tmpDir);
     const payload = (result.output && result.output.trim()) ? result.output : result.error;
     return JSON.parse(payload);
   }
@@ -6002,7 +6002,7 @@ describe('#3776: query commit --files reports an empty diff as nothing_to_commit
     gitOrThrow(['config', 'user.email', 't@t'], { cwd: fresh });
     gitOrThrow(['config', 'user.name', 't'], { cwd: fresh });
 
-    const result = runGsdTools('commit "m" --files .planning/doc.md', fresh);
+    const result = runMsdTools('commit "m" --files .planning/doc.md', fresh);
     const payload = (result.output && result.output.trim()) ? result.output : result.error;
     const output = JSON.parse(payload);
     assert.strictEqual(output.committed, true,
@@ -6094,7 +6094,7 @@ describe('#3859: the empty-diff probe is pinned against diff-only configuration'
   });
 
   function commitFiles(rel) {
-    const result = runGsdTools('commit "m" --files ' + rel, tmpDir);
+    const result = runMsdTools('commit "m" --files ' + rel, tmpDir);
     const payload = (result.output && result.output.trim()) ? result.output : result.error;
     return JSON.parse(payload);
   }
@@ -6239,7 +6239,7 @@ describe('#3859: the empty-diff probe is pinned against diff-only configuration'
     gitOrThrow(['add', '--', 'sub'], { cwd: tmpDir });
     const before = gitOrThrow(['rev-parse', 'HEAD:sub'], { cwd: tmpDir }).trim();
 
-    const result = runGsdTools('commit "m"', tmpDir);
+    const result = runMsdTools('commit "m"', tmpDir);
     const payload = (result.output && result.output.trim()) ? result.output : result.error;
     const output = JSON.parse(payload);
 
@@ -6257,7 +6257,7 @@ describe('#3859: the empty-diff probe is pinned against diff-only configuration'
     gitOrThrow(['add', '--', 'sub'], { cwd: tmpDir });
     const before = gitOrThrow(['rev-parse', 'HEAD:sub'], { cwd: tmpDir }).trim();
 
-    const result = runGsdTools('commit "m" --amend', tmpDir);
+    const result = runMsdTools('commit "m" --amend', tmpDir);
     const payload = (result.output && result.output.trim()) ? result.output : result.error;
     const output = JSON.parse(payload);
 
@@ -6329,7 +6329,7 @@ describe('#3859 follow-up: commit-to-subrepo and pr-subrepo also need the diff.i
     gitOrThrow(['config', 'diff.ignoreSubmodules', 'all'], { cwd: subDir });
     const before = gitOrThrow(['rev-parse', 'HEAD:nested'], { cwd: subDir }).trim();
 
-    const res = runGsdTools(
+    const res = runMsdTools(
       ['commit-to-subrepo', 'chore: bump nested submodule', '--files', 'backend/nested'],
       rootDir,
     );
@@ -6370,7 +6370,7 @@ describe('#3859 follow-up: commit-to-subrepo and pr-subrepo also need the diff.i
     gitOrThrow(['config', 'diff.ignoreSubmodules', 'all'], { cwd: subDir });
     const before = gitOrThrow(['rev-parse', 'HEAD:nested'], { cwd: subDir }).trim();
 
-    const res = runGsdTools(
+    const res = runMsdTools(
       ['query', 'pr-subrepo', 'fix(backend): bump nested submodule',
        '--repo', 'backend', '--branch', 'fix-3859-nested-submodule-pr'],
       rootDir,
@@ -6392,7 +6392,7 @@ describe('#2279: map-codebase date stamp instructions overwrite existing dates',
 
   test('codebase-mapper agent says to SET date stamps, overwriting existing values', () => {
     const content = fs.readFileSync(
-      path.join(REPO_ROOT, 'agents', 'gsd-codebase-mapper.md'), 'utf-8'
+      path.join(REPO_ROOT, 'agents', 'msd-codebase-mapper.md'), 'utf-8'
     );
     assert.match(content, /overwriting whatever date is already there/i,
       'must instruct the agent to SET date stamps unconditionally, not just replace [YYYY-MM-DD] placeholders');
@@ -6400,7 +6400,7 @@ describe('#2279: map-codebase date stamp instructions overwrite existing dates',
 
   test('map-codebase workflow spawn prompts say to SET date stamps, not replace placeholders', () => {
     const content = fs.readFileSync(
-      path.join(REPO_ROOT, 'gsd-core', 'workflows', 'map-codebase.md'), 'utf-8'
+      path.join(REPO_ROOT, 'msd-core', 'workflows', 'map-codebase.md'), 'utf-8'
     );
     // eslint-disable-next-line local/no-unbounded-quantifier -- parses maintainer-authored workflow markdown, bounded prose, not adversarial input
     const stampLines = content.match(/Set all date stamps[^\r\n]*/g) || [];
@@ -6410,7 +6410,7 @@ describe('#2279: map-codebase date stamp instructions overwrite existing dates',
 
   test('map-codebase sequential path says to SET date stamps overwriting existing dates', () => {
     const content = fs.readFileSync(
-      path.join(REPO_ROOT, 'gsd-core', 'workflows', 'map-codebase.md'), 'utf-8'
+      path.join(REPO_ROOT, 'msd-core', 'workflows', 'map-codebase.md'), 'utf-8'
     );
     const idx = content.indexOf('overwriting any existing date');
     assert.notEqual(idx, -1,
@@ -6422,7 +6422,7 @@ describe('#2279: map-codebase date stamp instructions overwrite existing dates',
 // DEFECT.GENERATIVE-FIX parity guard: HOST_COMMAND_ROUTERS vs TOP_LEVEL_USAGE
 // vs SKIP_ROOT_RESOLUTION (#2928 S9)
 //
-// gsd-tools.cjs's query-command surface is declared across THREE
+// msd-tools.cjs's query-command surface is declared across THREE
 // independently hand-maintained sites in the same file with no prior parity
 // gate between them: the dispatch table (HOST_COMMAND_ROUTERS), the
 // `--help` command list (TOP_LEVEL_USAGE), and the project-root-skip list
@@ -6436,8 +6436,8 @@ describe('#2279: map-codebase date stamp instructions overwrite existing dates',
 // source-text/string-match test, so it stays correct across reformatting
 // and is immune to the no-source-grep concern.
 // ─────────────────────────────────────────────────────────────────────────────
-describe('gsd-tools.cjs dispatch/help/skip-list parity (DEFECT.GENERATIVE-FIX, #2928 S9)', () => {
-  const { HOST_COMMAND_ROUTERS, TOP_LEVEL_USAGE, skipsRootResolution } = require('../gsd-core/bin/gsd-tools.cjs');
+describe('msd-tools.cjs dispatch/help/skip-list parity (DEFECT.GENERATIVE-FIX, #2928 S9)', () => {
+  const { HOST_COMMAND_ROUTERS, TOP_LEVEL_USAGE, skipsRootResolution } = require('../msd-core/bin/msd-tools.cjs');
 
   // Parse the "Commands: a, b, c\n\nGlobal flags:" line out of the usage
   // string rather than hardcoding a copy of it here — this test must fail
@@ -6483,23 +6483,23 @@ describe('gsd-tools.cjs dispatch/help/skip-list parity (DEFECT.GENERATIVE-FIX, #
   });
 
   test('SKIP_ROOT_RESOLUTION is not exported as a mutable live Set (DEFECT.MUTABLE-EXPORTED-SET, #2928)', () => {
-    const gsdTools = require('../gsd-core/bin/gsd-tools.cjs');
+    const msdTools = require('../msd-core/bin/msd-tools.cjs');
     assert.equal(
-      gsdTools.SKIP_ROOT_RESOLUTION,
+      msdTools.SKIP_ROOT_RESOLUTION,
       undefined,
       'the live Set must not be exported directly — only the read-only skipsRootResolution() predicate',
     );
-    assert.equal(typeof gsdTools.skipsRootResolution, 'function');
+    assert.equal(typeof msdTools.skipsRootResolution, 'function');
   });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// resolveMainWorktreeCwd — #3050: gsd-tools must surface (not silently
+// resolveMainWorktreeCwd — #3050: msd-tools must surface (not silently
 // swallow) a git_timed_out worktree-root resolution, since writing planning
 // artifacts to the wrong tree is the exact fail-open the issue names.
 // ─────────────────────────────────────────────────────────────────────────────
-describe('gsd-tools.cjs resolveMainWorktreeCwd (#3050)', () => {
-  const { resolveMainWorktreeCwd } = require('../gsd-core/bin/gsd-tools.cjs');
+describe('msd-tools.cjs resolveMainWorktreeCwd (#3050)', () => {
+  const { resolveMainWorktreeCwd } = require('../msd-core/bin/msd-tools.cjs');
 
   test('emits a WARNING to stderr and still resolves the fallback root on git_timed_out', () => {
     const warnings = [];
@@ -6552,7 +6552,7 @@ describe('#4055: merged-and-deleted phase branch must not be resurrected', () =>
   const { createTempGitProject } = require('./helpers.cjs');
 
   test('post-merge phase-scoped commit lands on the current branch', () => {
-    const tmpDir = createTempGitProject('gsd-4055-lifecycle-');
+    const tmpDir = createTempGitProject('msd-4055-lifecycle-');
     const base = gitOrThrow(['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: tmpDir }).trim();
 
     // Configure phase branching (the issue's config shape).
@@ -6561,7 +6561,7 @@ describe('#4055: merged-and-deleted phase branch must not be resurrected', () =>
       JSON.stringify({
         commit_docs: true,
         branching_strategy: 'phase',
-        phase_branch_template: 'gsd/phase-{phase}-{slug}',
+        phase_branch_template: 'msd/phase-{phase}-{slug}',
       })
     );
     fs.mkdirSync(path.join(tmpDir, '.planning', 'phases', '07-example-phase'), { recursive: true });
@@ -6573,7 +6573,7 @@ describe('#4055: merged-and-deleted phase branch must not be resurrected', () =>
     gitOrThrow(['commit', '-m', 'chore: seed phase 07'], { cwd: tmpDir });
 
     // Normal phase lifecycle: branch, work, merge, delete the branch.
-    gitOrThrow(['checkout', '-qb', 'gsd/phase-07-example-phase'], { cwd: tmpDir });
+    gitOrThrow(['checkout', '-qb', 'msd/phase-07-example-phase'], { cwd: tmpDir });
     fs.writeFileSync(
       path.join(tmpDir, '.planning', 'phases', '07-example-phase', '07-01-SUMMARY.md'),
       'summary\n'
@@ -6581,8 +6581,8 @@ describe('#4055: merged-and-deleted phase branch must not be resurrected', () =>
     gitOrThrow(['add', '-A'], { cwd: tmpDir });
     gitOrThrow(['commit', '-m', 'docs(07-01): summary'], { cwd: tmpDir });
     gitOrThrow(['checkout', '-q', base], { cwd: tmpDir });
-    gitOrThrow(['merge', '-q', '--no-ff', '-m', 'Phase 07 (#1)', 'gsd/phase-07-example-phase'], { cwd: tmpDir });
-    gitOrThrow(['branch', '-qD', 'gsd/phase-07-example-phase'], { cwd: tmpDir });
+    gitOrThrow(['merge', '-q', '--no-ff', '-m', 'Phase 07 (#1)', 'msd/phase-07-example-phase'], { cwd: tmpDir });
+    gitOrThrow(['branch', '-qD', 'msd/phase-07-example-phase'], { cwd: tmpDir });
 
     assert.strictEqual(
       gitOrThrow(['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: tmpDir }).trim(),
@@ -6604,7 +6604,7 @@ describe('#4055: merged-and-deleted phase branch must not be resurrected', () =>
       TOOLS_PATH, 'commit', 'docs(phase-07): verification report',
       '--files', '.planning/phases/07-example-phase/07-VERIFICATION.md',
     ], { cwd: tmpDir });
-    throwIfFailed(proc, 'gsd-tools commit (post-merge close-out)');
+    throwIfFailed(proc, 'msd-tools commit (post-merge close-out)');
     const output = JSON.parse((proc.stdout || '').trim());
     assert.strictEqual(output.committed, true, 'must commit');
 
@@ -6618,7 +6618,7 @@ describe('#4055: merged-and-deleted phase branch must not be resurrected', () =>
     // the throw itself is the proof the branch was not recreated.
     let resurrected = true;
     try {
-      gitOrThrow(['rev-parse', '--verify', '--quiet', 'refs/heads/gsd/phase-07-example-phase'], { cwd: tmpDir });
+      gitOrThrow(['rev-parse', '--verify', '--quiet', 'refs/heads/msd/phase-07-example-phase'], { cwd: tmpDir });
     } catch {
       resurrected = false;
     }
@@ -6635,13 +6635,13 @@ describe('#4055: merged-and-deleted phase branch must not be resurrected', () =>
   });
 
   test('create arm requires the current branch to be the resolved base', () => {
-    const tmpDir = createTempGitProject('gsd-4055-base-');
+    const tmpDir = createTempGitProject('msd-4055-base-');
     fs.writeFileSync(
       path.join(tmpDir, '.planning', 'config.json'),
       JSON.stringify({
         commit_docs: true,
         branching_strategy: 'phase',
-        phase_branch_template: 'gsd/phase-{phase}-{slug}',
+        phase_branch_template: 'msd/phase-{phase}-{slug}',
       })
     );
     // A genuinely new phase (no committed history touches its directory) but
@@ -6650,7 +6650,7 @@ describe('#4055: merged-and-deleted phase branch must not be resurrected', () =>
     fs.mkdirSync(path.join(tmpDir, '.planning', 'phases', '02-next'), { recursive: true });
     fs.writeFileSync(path.join(tmpDir, '.planning', 'phases', '02-next', '02-CONTEXT.md'), '# Context\n');
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       'commit "docs(02): context" --files .planning/phases/02-next/02-CONTEXT.md',
       tmpDir
     );
@@ -6662,7 +6662,7 @@ describe('#4055: merged-and-deleted phase branch must not be resurrected', () =>
     );
     let createdBranch = true;
     try {
-      gitOrThrow(['rev-parse', '--verify', '--quiet', 'refs/heads/gsd/phase-02-next'], { cwd: tmpDir });
+      gitOrThrow(['rev-parse', '--verify', '--quiet', 'refs/heads/msd/phase-02-next'], { cwd: tmpDir });
     } catch {
       createdBranch = false;
     }

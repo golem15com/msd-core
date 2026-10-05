@@ -12,7 +12,7 @@ const { test, describe, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { runGsdTools, createTempProject, cleanup } = require('./helpers.cjs');
+const { runMsdTools, createTempProject, cleanup } = require('./helpers.cjs');
 
 describe('review.models.<cli> config key', () => {
   let tmpDir;
@@ -20,7 +20,7 @@ describe('review.models.<cli> config key', () => {
   beforeEach(() => {
     tmpDir = createTempProject();
     // Ensure config exists for set/get
-    runGsdTools('config-ensure-section', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir });
+    runMsdTools('config-ensure-section', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir });
   });
 
   afterEach(() => {
@@ -28,7 +28,7 @@ describe('review.models.<cli> config key', () => {
   });
 
   test('isValidConfigKey accepts review.models.codex', () => {
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['config-set', 'review.models.codex', 'gpt-5-codex'],
       tmpDir,
       { HOME: tmpDir, USERPROFILE: tmpDir }
@@ -37,7 +37,7 @@ describe('review.models.<cli> config key', () => {
   });
 
   test('isValidConfigKey accepts review.models.claude (#2688)', () => {
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['config-set', 'review.models.claude', 'claude-opus-4-6'],
       tmpDir,
       { HOME: tmpDir, USERPROFILE: tmpDir }
@@ -46,14 +46,14 @@ describe('review.models.<cli> config key', () => {
   });
 
   test('round-trip: review.models.claude config-set then config-get (#2688)', () => {
-    const setResult = runGsdTools(
+    const setResult = runMsdTools(
       ['config-set', 'review.models.claude', 'claude-opus-4-6'],
       tmpDir,
       { HOME: tmpDir, USERPROFILE: tmpDir }
     );
     assert.ok(setResult.success, `config-set failed: ${setResult.error}`);
 
-    const getResult = runGsdTools(
+    const getResult = runMsdTools(
       ['config-get', 'review.models.claude', '--raw'],
       tmpDir,
       { HOME: tmpDir, USERPROFILE: tmpDir }
@@ -69,7 +69,7 @@ describe('review.models.<cli> config key', () => {
   test('review.model is rejected and suggests review.models.<cli-name>', () => {
     // The suggestion path goes through validateKnownConfigKeyPath, which is
     // called before isValidConfigKey in cmdConfigSet.
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['config-set', 'review.model', 'gemini-3.1-pro-preview'],
       tmpDir,
       { HOME: tmpDir, USERPROFILE: tmpDir }
@@ -82,14 +82,14 @@ describe('review.models.<cli> config key', () => {
   });
 
   test('round-trip: config-set then config-get for a model ID', () => {
-    const setResult = runGsdTools(
+    const setResult = runMsdTools(
       ['config-set', 'review.models.codex', 'gpt-5.6-sol'],
       tmpDir,
       { HOME: tmpDir, USERPROFILE: tmpDir }
     );
     assert.ok(setResult.success, `config-set failed: ${setResult.error}`);
 
-    const getResult = runGsdTools(
+    const getResult = runMsdTools(
       ['config-get', 'review.models.codex', '--raw'],
       tmpDir,
       { HOME: tmpDir, USERPROFILE: tmpDir }
@@ -109,14 +109,14 @@ describe('review.models.<cli> config key', () => {
     // The review workflow's guard (`[ -n "$VAR" ] && [ "$VAR" != "null" ]`,
     // review.md:259) treats the resulting empty read as "no override → use the
     // reviewer's default", exactly as it treated the old "null" sentinel.
-    const setResult = runGsdTools(
+    const setResult = runMsdTools(
       ['config-set', 'review.models.codex', 'gpt-5.6-sol'],
       tmpDir,
       { HOME: tmpDir, USERPROFILE: tmpDir }
     );
     assert.ok(setResult.success, `config-set failed: ${setResult.error}`);
 
-    const clearResult = runGsdTools(
+    const clearResult = runMsdTools(
       ['config-set', 'review.models.codex', 'null'],
       tmpDir,
       { HOME: tmpDir, USERPROFILE: tmpDir }
@@ -148,7 +148,7 @@ describe('review.models.<cli> config key', () => {
     // What #2046 actually protects is asserted below and is untouched: clearing
     // must never yield the literal string "null", which would be handed to the
     // CLI as a model name.
-    const getResult = runGsdTools(
+    const getResult = runMsdTools(
       ['config-get', 'review.models.codex', '--raw'],
       tmpDir,
       { HOME: tmpDir, USERPROFILE: tmpDir }

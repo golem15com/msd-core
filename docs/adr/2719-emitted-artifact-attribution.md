@@ -22,7 +22,7 @@ The conflicts split into two mechanisms, and neither is what a reviewer would gu
 
 **Same key (4 of 7).** Both sides re-hashed the same emitted file. Git offers ours or theirs; both are wrong, because the correct value is neither — it is recomputed from the merged tree. Git's merge interface cannot express the resolution this artifact always needs.
 
-Amplification makes it worse: content under `gsd-core/workflows/`, `references/`, `templates/` and `contexts/` is copied to every host, so one source edit rewrites the same hash in all 19 manifests. The conflict surface is 19× the change. 281 of claude's 440 emitted paths (64%) are plain identity copies.
+Amplification makes it worse: content under `msd-core/workflows/`, `references/`, `templates/` and `contexts/` is copied to every host, so one source edit rewrites the same hash in all 19 manifests. The conflict surface is 19× the change. 281 of claude's 440 emitted paths (64%) are plain identity copies.
 
 ### Why the current design cannot be patched into shape
 
@@ -48,8 +48,8 @@ Build the parity manifest at `next` HEAD and at PR HEAD. Every emitted path whos
 
 ```
 39 emitted paths changed that nothing in this diff explains:
-  gsd-core/workflows/execute-phase.md
-  agents/gsd-planner.md
+  msd-core/workflows/execute-phase.md
+  agents/msd-planner.md
   ...
 ```
 
@@ -59,7 +59,7 @@ This is **not** the §3 property test ADR-2264's Amendment rejected. That design
 
 ### 2. Provenance comes from a declarative table with a totality guard
 
-The mapping surface is small and stable. Per host, 13 families; of those, roughly nine are identity or prefix rewrites, one is a stem rewrite (`skills/` ← `commands/gsd/*.md`), and four are synthesized files with no repo source (`.gsd-profile`, `package.json`, `VERSION`, `.gsd-runtime`) that get their own exempt category. Roughly 15–20 rules total, changing only when a new shipped family or host appears.
+The mapping surface is small and stable. Per host, 13 families; of those, roughly nine are identity or prefix rewrites, one is a stem rewrite (`skills/` ← `commands/msd/*.md`), and four are synthesized files with no repo source (`.msd-profile`, `package.json`, `VERSION`, `.msd-runtime`) that get their own exempt category. Roughly 15–20 rules total, changing only when a new shipped family or host appears.
 
 **Totality is enforced.** Any emitted path matching no rule is a hard failure, not a skipped entry. A hand-maintained table's characteristic risk is becoming a silent gap; totality converts that into a loud one. If the installer starts emitting something new, the build fails rather than passing it through unattributed.
 
@@ -106,14 +106,14 @@ A baseline-unavailable path must never be a bare `return`. In `node:test` that i
 ## Phases
 
 - **Phase 0 — this ADR** ([#2720](https://github.com/open-gsd/gsd-core/issues/2720), docs-only).
-- **Phase 1 — interim relief** ([#2721](https://github.com/open-gsd/gsd-core/issues/2721)). `merge=gsd-regen` driver, `npm run regen:derived`, and naming: `RULESET.EMITTED_ATTRIBUTION=` under `## Test rules and lint` plus `### Emitted Artifact Provenance` in the glossary. Touches no fixtures, so it breaks none of the 16 exposed PRs.
+- **Phase 1 — interim relief** ([#2721](https://github.com/open-gsd/gsd-core/issues/2721)). `merge=msd-regen` driver, `npm run regen:derived`, and naming: `RULESET.EMITTED_ATTRIBUTION=` under `## Test rules and lint` plus `### Emitted Artifact Provenance` in the glossary. Touches no fixtures, so it breaks none of the 16 exposed PRs.
 - **Phase 2 — provenance table + totality guard** ([#2722](https://github.com/open-gsd/gsd-core/issues/2722)).
 - **Phase 3 — differential check, dual-run** ([#2723](https://github.com/open-gsd/gsd-core/issues/2723)). Runs beside `golden-install-parity.test.cjs`, both green, fixtures untouched.
 - **Phase 4 — cutover** ([#2724](https://github.com/open-gsd/gsd-core/issues/2724)). Delete the fixtures, generators and bridge driver; flip this ADR to `Accepted`.
 
 ## Acceptance criteria (must-haves)
 
-1. Editing the content of a copied shipped file (for example a `gsd-core/workflows/*.md`) requires **zero** manual fixture regeneration and the parity gate still passes. *(This is ADR-2264 AC1, satisfied rather than reworded.)*
+1. Editing the content of a copied shipped file (for example a `msd-core/workflows/*.md`) requires **zero** manual fixture regeneration and the parity gate still passes. *(This is ADR-2264 AC1, satisfied rather than reworded.)*
 2. A simulated ripple — edit one source file, corrupt an unrelated emitted file — fails with the unattributable paths named.
 3. A simulated converter change fails without an acknowledgment entry and passes with one.
 4. Every emitted path across all 19 runtime manifests matches exactly one provenance rule; removing a rule fails the totality guard naming the unmatched paths.
@@ -124,7 +124,7 @@ A baseline-unavailable path must never be a bare `return`. In `node:test` that i
 ## Consequences
 
 - **Positive.** The conflict class ends rather than being automated around: 140 of 143 conflicted-file instances disappear. The propagation catch becomes a computed statement instead of a reviewer noticing an anomaly in hex. ~520 KB of committed derived state is deleted, along with the duplicate generator, `UPDATE_GOLDEN`, and `npm run gen:golden`. The artifact family finally has a name in `CONTEXT.md`.
-- **Negative — one-time migration.** Deleting the fixtures converts existing conflicts into delete/modify conflicts on the same 20 files, affecting 16 PRs. Verified by simulating the deletion with `git commit-tree` and re-running `git merge-tree`. The resolution starts with one identical command per PR — `git rm tests/fixtures/golden-install-parity/*.json tests/workflow-size-baseline.json tests/agent-size-baseline.json` — and for a PR that changes no shipped file's size, that is the whole of it. **It is not terminal for a PR that grows a `gsd-core/workflows/*.md` or `agents/gsd-*.md` file**, which is the common case for a feature change: those need a second step, creating `tests/emitted-drift-ack.json` with an entry keyed on the **bare filename** (§3, §4). This ADR originally described the migration as terminal, full stop; that claim was corrected by #2778 after the Phase 4 cutover met it in the field on #2543. The failure output now states the second step itself, so the correction is discoverable where the contributor actually is rather than only here. Either way the cost is bounded and one-time; today's is regenerate-rebase-repush, recurring on every merge to `next`.
+- **Negative — one-time migration.** Deleting the fixtures converts existing conflicts into delete/modify conflicts on the same 20 files, affecting 16 PRs. Verified by simulating the deletion with `git commit-tree` and re-running `git merge-tree`. The resolution starts with one identical command per PR — `git rm tests/fixtures/golden-install-parity/*.json tests/workflow-size-baseline.json tests/agent-size-baseline.json` — and for a PR that changes no shipped file's size, that is the whole of it. **It is not terminal for a PR that grows a `msd-core/workflows/*.md` or `agents/msd-*.md` file**, which is the common case for a feature change: those need a second step, creating `tests/emitted-drift-ack.json` with an entry keyed on the **bare filename** (§3, §4). This ADR originally described the migration as terminal, full stop; that claim was corrected by #2778 after the Phase 4 cutover met it in the field on #2543. The failure output now states the second step itself, so the correction is discoverable where the contributor actually is rather than only here. Either way the cost is bounded and one-time; today's is regenerate-rebase-repush, recurring on every merge to `next`.
 - **Negative — new residual risks, accepted.** A provenance rule can map to the *wrong* source and still pass the totality guard: false attribution, not a false alarm. The Phase 3 dual-run window exists to surface exactly this, and spot-check tests on known pairs reduce it further. Separately, the relative chain holds only while the check runs on every merging PR — that is CI configuration rather than design, and if the selection rules narrow later it breaks silently.
 - **Neutral.** During Phase 1–3, github.com still reports `CONFLICTING`. Merge drivers live in `.git/config`, so forks lack them and GitHub's own merge never runs them. The driver removes the labour, not the label, and is retired in Phase 4.
 

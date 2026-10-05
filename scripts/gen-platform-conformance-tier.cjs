@@ -260,7 +260,7 @@ const ALWAYS_REAL_OS = new Map([
 
 /**
  * macOS-specific detection categories (#4593, design doc
- * .gsd/phase/chore-4593-macos-conformance-tier/40-design.md). Built new,
+ * .msd/phase/chore-4593-macos-conformance-tier/40-design.md). Built new,
  * rather than reusing CATEGORIES above minus its Windows-specific entries,
  * because that naive exclusion barely narrows anything (measured: 546 -> 424
  * files, 78%) — most files match multiple general-tier signals simultaneously

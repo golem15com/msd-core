@@ -8,7 +8,7 @@
 
 ## Context
 
-GSD phase identifiers encode up to **three numeric dimensions** — milestone, phase (with optional dotted sub-phase decomposition), and plan — across four surfaces: human display, on-disk directory names, `ROADMAP.md` headings, and plan/summary filenames. The same string is read by many subsystems (CLI args, migrator, validator, progress renderer, statusline) and, increasingly, by multiple coordinating LLM sessions across repositories — the motivating use case for #39 and #565.
+MSD phase identifiers encode up to **three numeric dimensions** — milestone, phase (with optional dotted sub-phase decomposition), and plan — across four surfaces: human display, on-disk directory names, `ROADMAP.md` headings, and plan/summary filenames. The same string is read by many subsystems (CLI args, migrator, validator, progress renderer, statusline) and, increasingly, by multiple coordinating LLM sessions across repositories — the motivating use case for #39 and #565.
 
 ### The hyphen is overloaded under M-NN
 
@@ -22,7 +22,7 @@ The `milestone-prefixed` (M-NN) convention encodes the milestone by **hyphen-joi
 
 **M-NN's current status is first-class, not vestigial.** Unlike the situation at the original #612 filing, M-NN is now a shipped, tested convention on `next` (v1.7.0-rc.5). Three distinct facts must be kept separate — conflating them is the trap:
 
-1. **The default config value is `null`**, not M-NN — `gsd-core/bin/shared/config-defaults.manifest.json:14` sets `"phase_id_convention": null`. A fresh repo speaks no milestone convention.
+1. **The default config value is `null`**, not M-NN — `msd-core/bin/shared/config-defaults.manifest.json:14` sets `"phase_id_convention": null`. A fresh repo speaks no milestone convention.
 2. **M-NN is a shipped, first-class convention** with live machinery: a deprecation-style migration nudge in `src/roadmap-parser.cts:430` (`getMilestonePhaseFilter`, warning body at `:441-445`) and the W021 read-path check in `src/verify.cts:1724` (`phase_id_convention === 'milestone-prefixed'` branch, warning at `:1733`). W021 is pinned by shipped `tests/milestone-prefixed-convention.test.cjs` and cannot be renumbered.
 3. **M-NN is the default and only migrator target today** — `src/roadmap-command-router.cts:190` defaults `convention = 'milestone-prefixed'` and `:204` rejects any other `--convention` value; `src/roadmap-upgrade.cts:593` writes `phase_id_convention = 'milestone-prefixed'`.
 
@@ -33,27 +33,27 @@ The deprecation stance in Decision 5 is therefore a *forward-migration* call (co
 ### 1. Adopt the bracket grammar
 
 ```
-[GSD.02] 05.03-01
+[MSD.02] 05.03-01
  │   │   │  │   └── plan       01   one hyphen — only ever the plan (filename surface only)
  │   │   │  └────── subphase   03   dot — optional decomposition
  │   │   └───────── phase      05   zero-padded integer
  │   └───────────── milestone  02   dot-joined INTO the bracket
- └───────────────── project    GSD  uppercase alpha [A-Z]{1,6}
+ └───────────────── project    MSD  uppercase alpha [A-Z]{1,6}
 ```
 
 Three dimensions, two separators, **zero reuse**: dots are always phase-levels, the single hyphen is always the plan, the milestone always lives in the bracket / dir-prefix.
 
 | Surface | Form |
 |---|---|
-| Display | `[GSD.02] 05.03-01` |
-| On-disk dir (Option B, no brackets) | `GSD.02-05.03-some-feature/` |
+| Display | `[MSD.02] 05.03-01` |
+| On-disk dir (Option B, no brackets) | `MSD.02-05.03-some-feature/` |
 | Plan/Summary file | `05.03-01-PLAN.md` (milestone in dir prefix, **not** filename) |
-| ROADMAP phase heading | `### [GSD.02] 05.03: Name` |
-| ROADMAP milestone heading | `## [GSD.02] Foundation` (name, no number) |
+| ROADMAP phase heading | `### [MSD.02] 05.03: Name` |
+| ROADMAP milestone heading | `## [MSD.02] Foundation` (name, no number) |
 
 **Milestone source (READING-B).** Under bracket, the milestone comes from the `[PROJECT.MM]` bracket / dir prefix, **never** from the phase-token leading integer. This is a deliberate departure from `getMilestoneFromPhaseId` (`src/phase-id.cts:91`), which today reads the leading integer (READING-A: `stripped.match(/^0*(\d+)-\d/)` → `v{major}.0`). READING-A is correct for M-NN and stays intact for it; READING-B is added only on the bracket path (Decision 6).
 
-**Heading discriminator.** A phase heading is a bracket followed by a digit-then-colon (`[GSD.02] 05:`); a milestone heading is a bracket followed by a name (`[GSD.02] Foundation`). A milestone name that begins with a digit is disambiguated by the trailing colon (phase numbers carry it; names do not). The current parser already tolerates a `[…]` prefix before `Phase` (`src/roadmap-parser.cts` heading regexes carry `(?:\[[^\]]{1,200}\]\s*)?`), which is the porting anchor for PR-2.
+**Heading discriminator.** A phase heading is a bracket followed by a digit-then-colon (`[MSD.02] 05:`); a milestone heading is a bracket followed by a name (`[MSD.02] Foundation`). A milestone name that begins with a digit is disambiguated by the trailing colon (phase numbers carry it; names do not). The current parser already tolerates a `[…]` prefix before `Phase` (`src/roadmap-parser.cts` heading regexes carry `(?:\[[^\]]{1,200}\]\s*)?`), which is the porting anchor for PR-2.
 
 ### 2. Opt-in gating — legacy paths byte-untouched
 
@@ -68,7 +68,7 @@ The plan is the third dimension. In bracket form it is a single trailing hyphen 
 - Anchored milestone regex, `src/phase-id.cts:71`: `/^(\d+)((?:-\d+)+)([A-Z]?(?:\.\d+)*)$/i`. On `2-01.02-01` it captures `2`, then `-01`, then `.02` — but the trailing `-01` (the plan) cannot be consumed by the dot-only sub-phase tail `(?:\.\d+)*`, so the `$` anchor fails and the match is rejected.
 - Unanchored numeric fallback, `src/phase-id.cts:79`: `/^(\d+)([A-Z])?((?:\.\d+)*)/i`. With no `$`, it matches only the leading `2` and zero-pads it. Everything after the leading integer is silently dropped.
 
-Result (empirically confirmed against `gsd-core/bin/lib/phase-id.cjs`):
+Result (empirically confirmed against `msd-core/bin/lib/phase-id.cjs`):
 
 ```js
 normalizePhaseName('2-01.02-01') === '02'   // milestone 2, phase 01, subphase 02, plan 01  →  collapses to bare "02"
@@ -85,9 +85,9 @@ normalizePhaseName('2-01.02')   === '02-01.02'   // + subphase (dot) — anchor 
 normalizePhaseName('2-01.02-01') === '02'        // + plan (hyphen after dot) — anchor fails, collapse
 ```
 
-**A second, cross-subsystem ambiguity** (semantic, not a parse collapse): the token `02-04` is a *valid* production in two subsystems with two meanings. `normalizePhaseName('02-04') === '02-04'` reads it as milestone 02 / phase 04 (`src/phase-id.cts:71` matches — no collapse). The **same string** is the phase-02 / plan-04 token in plan-file notation (`{padded_phase}-{NN}-PLAN.md`, per `gsd-core/references/universal-anti-patterns.md` and `--plan NN-MM` in `docs/COMMANDS.md`). The token alone cannot tell a resolver which subsystem is asking. This is a genuine defect but a *different class* than the collapse above — it is characterized (asserting the non-collapsing current output) but is not the primary anchor.
+**A second, cross-subsystem ambiguity** (semantic, not a parse collapse): the token `02-04` is a *valid* production in two subsystems with two meanings. `normalizePhaseName('02-04') === '02-04'` reads it as milestone 02 / phase 04 (`src/phase-id.cts:71` matches — no collapse). The **same string** is the phase-02 / plan-04 token in plan-file notation (`{padded_phase}-{NN}-PLAN.md`, per `msd-core/references/universal-anti-patterns.md` and `--plan NN-MM` in `docs/COMMANDS.md`). The token alone cannot tell a resolver which subsystem is asking. This is a genuine defect but a *different class* than the collapse above — it is characterized (asserting the non-collapsing current output) but is not the primary anchor.
 
-**The bracket contrast (target contract, expected-fail until PR-1 — prose only, NOT in the PR-0 test):** once the grammar lands, `parsePhaseId('GSD.02-05.03-01')` yields exactly one tuple `{ project:'GSD', milestone:'02', phase:'05', subphase:'03', plan:'01' }`, and `renderPhaseId` / `toDir` round-trip it. `parsePhaseId` does not exist on `next`, so this contract is documented here as the PR-1 acceptance target and deliberately **excluded** from the PR-0 test, which is green-only and asserts current behavior exclusively.
+**The bracket contrast (target contract, expected-fail until PR-1 — prose only, NOT in the PR-0 test):** once the grammar lands, `parsePhaseId('MSD.02-05.03-01')` yields exactly one tuple `{ project:'MSD', milestone:'02', phase:'05', subphase:'03', plan:'01' }`, and `renderPhaseId` / `toDir` round-trip it. `parsePhaseId` does not exist on `next`, so this contract is documented here as the PR-1 acceptance target and deliberately **excluded** from the PR-0 test, which is green-only and asserts current behavior exclusively.
 
 ### 4. EMIT/RENDER as one pure function pair with round-trip property tests
 
@@ -95,7 +95,7 @@ PR-1 introduces one pure model — a single `parsePhaseId` plus two renders shar
 
 ```ts
 type PhaseId = {
-  project: string;     // 'GSD'
+  project: string;     // 'MSD'
   milestone: string;   // '02'  (zero-padded; from bracket/dir prefix — READING-B)
   phase: string;       // '05'  (zero-padded)
   subphase?: string;   // '03'  (optional)
@@ -103,8 +103,8 @@ type PhaseId = {
 };
 
 function parsePhaseId(input: string): PhaseId;       // accepts display OR dir OR bare arg
-function renderPhaseId(id: PhaseId): string;         // '[GSD.02] 05.03-01'
-function toDir(id: PhaseId, slug: string): string;   // 'GSD.02-05.03-slug'
+function renderPhaseId(id: PhaseId): string;         // '[MSD.02] 05.03-01'
+function toDir(id: PhaseId, slug: string): string;   // 'MSD.02-05.03-slug'
 ```
 
 The pair is verified with **`fast-check` property tests** (`fast-check ^4.8.0` is an installed devDependency on this base — `package.json:66` — and `tests/phase-id.test.cjs` already imports it), holding the bijective contract the maintainer requires:
@@ -129,7 +129,7 @@ This is the design hinge the maintainer flagged; it is **decided here**, not def
 
 ### 6. Milestone-detection rewrite behind the opt-in flag; legacy intact
 
-`getMilestoneFromPhaseId` (`src/phase-id.cts:91`, single-arg, READING-A today) gains a bracket path that derives the milestone from the `{CODE}.{MM}-` prefix (READING-B), gated on `phase_id_convention === 'bracket'`. The `null` and `'milestone-prefixed'` paths keep the current READING-A body **byte-untouched**. Gating requires either a new parameter or a config read at the call boundary — that is a PR-1 design choice, not decided here. Discriminator test (PR-1): `getMilestoneFromPhaseId('GSD.02-05.03')` resolves to milestone 2, not milestone 5. Sentinel behavior (`0.x` / `999.x` → milestone `null`) is preserved (`src/phase-id.cts:96`).
+`getMilestoneFromPhaseId` (`src/phase-id.cts:91`, single-arg, READING-A today) gains a bracket path that derives the milestone from the `{CODE}.{MM}-` prefix (READING-B), gated on `phase_id_convention === 'bracket'`. The `null` and `'milestone-prefixed'` paths keep the current READING-A body **byte-untouched**. Gating requires either a new parameter or a config read at the call boundary — that is a PR-1 design choice, not decided here. Discriminator test (PR-1): `getMilestoneFromPhaseId('MSD.02-05.03')` resolves to milestone 2, not milestone 5. Sentinel behavior (`0.x` / `999.x` → milestone `null`) is preserved (`src/phase-id.cts:96`).
 
 The convention value is validated by a new enum `VALID_PHASE_ID_CONVENTIONS` in `src/config.cts`. Today the value is an un-validated magic literal — `config.cts` has per-key enum blocks for other keys but none for `phase_id_convention`. The enum lands in the display/config PR (PR-4/PR-5).
 
@@ -148,7 +148,7 @@ The bracket migrator (`src/roadmap-upgrade.cts`) preserves the existing safety t
 
 ### 8. Single-sourced, generated injection block with a verify parity check (PR-6)
 
-The convention block injected into agent and workflow definitions is **generated from one canonical source**, and a verify check enforces parity between the source and every injected copy. This keeps the injection **machine-uniform** across the surfaces the #612 approval scopes — **~34 agent definitions, ~90 workflow files, and 7 phase templates** — so PR-6 cannot be reviewed line-by-line and does not silently drift. (On this base the surface counts are: `agents/*.md` = 34; `gsd-core/workflows/**/*.md` = 114 — 91 top-level command workflows (the `~90` the approval scopes) plus 23 nested mode/step/template fragments under `discuss-phase/` (11), `execute-phase/` (5), `help/` (4), and `plan-phase/` (3); the "7 templates" figure is the approval's stated parity scope, corresponding to the phase-emitting subset of `gsd-core/templates/`, e.g. `phase-prompt.md`, `roadmap.md`, `state.md`, `planner-subagent-prompt.md`, `summary.md`. The generator, not this ADR, pins the exact set.) There is no existing block-injection pattern in the repo — PR-6 builds it net-new, with the parity check as the acceptance gate.
+The convention block injected into agent and workflow definitions is **generated from one canonical source**, and a verify check enforces parity between the source and every injected copy. This keeps the injection **machine-uniform** across the surfaces the #612 approval scopes — **~34 agent definitions, ~90 workflow files, and 7 phase templates** — so PR-6 cannot be reviewed line-by-line and does not silently drift. (On this base the surface counts are: `agents/*.md` = 34; `msd-core/workflows/**/*.md` = 114 — 91 top-level command workflows (the `~90` the approval scopes) plus 23 nested mode/step/template fragments under `discuss-phase/` (11), `execute-phase/` (5), `help/` (4), and `plan-phase/` (3); the "7 templates" figure is the approval's stated parity scope, corresponding to the phase-emitting subset of `msd-core/templates/`, e.g. `phase-prompt.md`, `roadmap.md`, `state.md`, `planner-subagent-prompt.md`, `summary.md`. The generator, not this ADR, pins the exact set.) There is no existing block-injection pattern in the repo — PR-6 builds it net-new, with the parity check as the acceptance gate.
 
 ### 9. Guardrail — bracket is not a capability
 
@@ -171,8 +171,8 @@ Each phase is an independently-green PR. Tolerant reads (PR-2) ship before emit 
 | **PR-2** | Read path: bracket heading/dir/checklist tolerance + bracket-coherence checks; ROADMAP phase **counting** (both `total_phases` derivations) and the #1514 retirement filter; the write-adjacent enumerator call sites that consume that same counting (`milestone complete`, `state update-progress`) now thread the resolved convention explicitly instead of inheriting a lazy default — see the amendment note below the table. | `health-diagnostic-rules/phase-structure.cts`, `health-diagnostic-rules/roadmap-disk-consistency.cts`, `health-diagnostic-rules/state-consistency.cts`, `milestone.cts`, `phase-id.cts`, `phase.cts`, `planning-snapshot.cts`, `planning-workspace.cts`, `roadmap-parser.cts`, `roadmap.cts`, `state.cts`, `validate.cts`, `workstream-inventory.cts`, `scripts/lint-phase-id-drift.cjs`, `scripts/lint-phase-enumeration-drift.cjs` |
 | **PR-3** | Migrator: legacy + M-NN → bracket; dry-run / dirty-guard / surgical rollback preserved; HARD-REFUSE on absent `project_code`; real-layout fixture corpus (two invariants). | `roadmap-upgrade.cts`, `roadmap-command-router.cts` |
 | **PR-4** | Write path: bracket emit gated on convention; new-project default; STATE.md `milestone:` frontmatter; `VALID_PHASE_ID_CONVENTIONS` enum. | `phase.cts`, `state.cts` (emit + `milestone:` frontmatter only — counting stays in PR-2, above), `config.cts` |
-| **PR-5** | Display + card: progress render + stats `display_id` route through the pure pair; statusline; convention card single-source. | `commands.cts`, `hooks/gsd-statusline.js` |
-| **PR-6** | Generated injection: single-sourced convention block across agents / phase-emitting workflows / templates + verify parity check; canonical reference doc; grep-evidence gate. | `gsd-core/references/`, `agents/*.md`, `gsd-core/workflows/**/*.md`, `gsd-core/templates/` |
+| **PR-5** | Display + card: progress render + stats `display_id` route through the pure pair; statusline; convention card single-source. | `commands.cts`, `hooks/msd-statusline.js` |
+| **PR-6** | Generated injection: single-sourced convention block across agents / phase-emitting workflows / templates + verify parity check; canonical reference doc; grep-evidence gate. | `msd-core/references/`, `agents/*.md`, `msd-core/workflows/**/*.md`, `msd-core/templates/` |
 
 **AMENDED 2026-08-18 — APPROVED AND RATIFIED by maintainer.** The PR-2 / PR-4 rows above are amended on three points, scoped to what actually ships in PR-2 (#2761) after the completion-seam work below was split out of it. The boundary between PR-2 and PR-4 is **concern**, not **file**: PR-2 owns everything that *derives a number or a directory set from the ROADMAP*; PR-4 owns everything that *emits* a bracket identifier.
 
@@ -186,7 +186,7 @@ Each phase is an independently-green PR. Tolerant reads (PR-2) ship before emit 
 
 - **Positive:** every token is uniquely parseable; one pure round-trippable model under the single-owner regime; milestone-detection correct under READING-B; legacy (`null` / M-NN) repos byte-untouched; migration is opt-in and reversible; the convention count drops from a transient three to a terminal two.
 - **Negative:** a migration window in which reads must tolerate three forms; a second milestone authority under bracket (bracket integer vs STATE.md `milestone:`) whose coherence-check teeth are advisory (W021, message-disambiguated per the folded W021 disposition below); the `getMilestoneFromPhaseId` return-form under bracket is ratified as `vN.0` (Decision 3 below), with the archive-dir glob coupled to that form.
-- **Negative (added 2026-08-18):** because the tolerant reads land before emit, a repo that opts into `'bracket'` between PR-2 and PR-4 sees corrected counters, corrected milestone scoping, and corrected archival in commands that write (`state sync`, `state update-progress`, `milestone complete`) while `gsd phase add` still emits legacy ids. That asymmetry is the deliberate cost of read-before-write sequencing; it closes at PR-4. Repos on `null` / `milestone-prefixed` remain byte-identical throughout. The completion-seam threading (point 3 above) is a separate, later cost: until its follow-up PR lands, `isPhaseArtifact`/`scopeToPhase` and the phase-completion chain do not yet honor a resolved bracket convention, independent of anything PR-2 changes.
+- **Negative (added 2026-08-18):** because the tolerant reads land before emit, a repo that opts into `'bracket'` between PR-2 and PR-4 sees corrected counters, corrected milestone scoping, and corrected archival in commands that write (`state sync`, `state update-progress`, `milestone complete`) while `msd phase add` still emits legacy ids. That asymmetry is the deliberate cost of read-before-write sequencing; it closes at PR-4. Repos on `null` / `milestone-prefixed` remain byte-identical throughout. The completion-seam threading (point 3 above) is a separate, later cost: until its follow-up PR lands, `isPhaseArtifact`/`scopeToPhase` and the phase-completion chain do not yet honor a resolved bracket convention, independent of anything PR-2 changes.
 
 ## Decisions to ratify
 

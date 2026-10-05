@@ -1,6 +1,6 @@
 # Interface versioning and deprecation policy
 
-This explains how the GSD Host-Integration Interface (ADR-1239) evolves over
+This explains how the MSD Host-Integration Interface (ADR-1239) evolves over
 time — what is an additive change, what is breaking, how `PROTOCOL_VERSION`
 bumps, and what deprecation window host-plugin authors can rely on. The policy
 exists because a published SDK is a long-term compatibility commitment (Hyrum's

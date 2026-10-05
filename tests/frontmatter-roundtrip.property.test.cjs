@@ -23,7 +23,7 @@ const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fc = require('./helpers/fast-check-setup.cjs');
 
-const { extractFrontmatter, reconstructFrontmatter } = require('../gsd-core/bin/lib/frontmatter.cjs');
+const { extractFrontmatter, reconstructFrontmatter } = require('../msd-core/bin/lib/frontmatter.cjs');
 
 // ─── Arbitraries — realistic key/value shapes, not free-form noise ────────────────────
 

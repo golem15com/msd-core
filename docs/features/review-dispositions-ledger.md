@@ -4,7 +4,7 @@ title: Review Dispositions Ledger
 group: Planning Features
 ---
 
-**Purpose:** Reviews-mode planning (`/gsd-plan-phase {N} --reviews`) has required every current
+**Purpose:** Reviews-mode planning (`/msd-plan-phase {N} --reviews`) has required every current
 actionable REVIEWS.md finding to be incorporated into PLAN.md or explicitly deferred/rejected
 there since v1.5.0 (#724/#728). Nothing canonized *where* in PLAN.md, *what shape*, or how a
 REVIEWS.md line reference survives the next round rewriting the file wholesale. Two
@@ -23,7 +23,7 @@ ledger is append-only — a later round adds a new row naming what it supersedes
 or deleting an earlier round's tables.
 
 The contract is stated once, in `references/planner-reviews.md`; `workflows/plan-phase.md`'s
-`<review_incorporation_contract>` and `agents/gsd-plan-checker.md`'s Review Incorporation dimension
+`<review_incorporation_contract>` and `agents/msd-plan-checker.md`'s Review Incorporation dimension
 both reference it by name rather than restating it, guarded by a parity test
 (`tests/plan-review-convergence.test.cjs`) that fails if the three drift apart.
 

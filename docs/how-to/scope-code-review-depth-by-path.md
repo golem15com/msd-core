@@ -1,8 +1,8 @@
 # How to scope code review depth by path
 
-**Goal:** Escalate `/gsd-code-review` to `deep` for sensitive directories (auth, billing, payments) while the rest of the repository keeps reviewing at the project's normal default — without having to remember `--depth=deep` on every review that happens to touch one of those paths.
+**Goal:** Escalate `/msd-code-review` to `deep` for sensitive directories (auth, billing, payments) while the rest of the repository keeps reviewing at the project's normal default — without having to remember `--depth=deep` on every review that happens to touch one of those paths.
 
-**Prerequisites:** A project with `/gsd-code-review` enabled (`workflow.code_review: true`). This guide assumes you already have a working default depth via `workflow.code_review_depth`; see [Configuration Reference](../CONFIGURATION.md#workflow-toggles) if you don't.
+**Prerequisites:** A project with `/msd-code-review` enabled (`workflow.code_review: true`). This guide assumes you already have a working default depth via `workflow.code_review_depth`; see [Configuration Reference](../CONFIGURATION.md#workflow-toggles) if you don't.
 
 ---
 
@@ -11,7 +11,7 @@
 1. **Set the global default**, if you haven't already:
 
    ```bash
-   gsd config-set workflow.code_review_depth standard
+   msd config-set workflow.code_review_depth standard
    ```
 
 2. **Add path-scoped rules** to `workflow.code_review_depth_overrides` in `.planning/config.json`. It's an ordered array of `{ "paths": [...], "depth": "quick" | "standard" | "deep" }` objects:
@@ -31,7 +31,7 @@
 3. **Run the review** as usual:
 
    ```bash
-   /gsd-code-review 12
+   /msd-code-review 12
    ```
 
 4. **Read the provenance line** in the output to confirm which rule (if any) fired — see [Read the resolved-depth line](#read-the-resolved-depth-line) below.
@@ -99,7 +99,7 @@ Two outcomes look similar but mean opposite things:
 
 ## Configuration error reasons
 
-If `workflow.code_review_depth_overrides` is malformed, `/gsd-code-review` prints one error per defect (all of them, not just the first) and stops — it never silently falls back to a default depth. Errors report the reason as one of the following typed values (from `src/code-review-depth.cts`):
+If `workflow.code_review_depth_overrides` is malformed, `/msd-code-review` prints one error per defect (all of them, not just the first) and stops — it never silently falls back to a default depth. Errors report the reason as one of the following typed values (from `src/code-review-depth.cts`):
 
 | Reason | Meaning | Fix |
 |---|---|---|
@@ -120,5 +120,5 @@ Each printed error names the rule index (and, where applicable, the offending pa
 
 - [Configuration Reference](../CONFIGURATION.md#workflow-toggles) — full schema for `workflow.code_review_depth_overrides` and `workflow.code_review_depth`
 - [Feature Reference — Code Review Pipeline](../FEATURES.md#93-code-review-pipeline) — why escalation is whole-review and why v1 is prefix-only, not glob
-- [`/gsd-code-review`](../COMMANDS.md#gsd-code-review) — command reference and the `--depth=` flag
+- [`/msd-code-review`](../COMMANDS.md#msd-code-review) — command reference and the `--depth=` flag
 - [docs index](../README.md)

@@ -2,7 +2,7 @@
 
 /**
  * Property-based tests for src/section-manifest.cts (compiled to
- * gsd-core/bin/lib/section-manifest.cjs) — issue #2932 (epic #1671 Phase 5).
+ * msd-core/bin/lib/section-manifest.cjs) — issue #2932 (epic #1671 Phase 5).
  * Covers 50-test-matrix.md rows 25-28.
  *
  * Document-shaped generators (CONTRIBUTING.md "Fixture provenance #2371",
@@ -23,8 +23,8 @@ const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fc = require('./helpers/fast-check-setup.cjs');
 
-const { selectSections, REASON } = require('../gsd-core/bin/lib/section-manifest.cjs');
-const { WHEN_VOCABULARY } = require('../gsd-core/bin/lib/workflow-fragments.cjs');
+const { selectSections, REASON } = require('../msd-core/bin/lib/section-manifest.cjs');
+const { WHEN_VOCABULARY } = require('../msd-core/bin/lib/workflow-fragments.cjs');
 
 const WHEN_VALUES = [...WHEN_VOCABULARY];
 

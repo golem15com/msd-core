@@ -3,14 +3,14 @@
 // tapTestNames, eslintJsonHasRule, eslintHasFatalError, eslintFileResultCount), so it carries
 // fast-check invariants — especially the fail-closed safety invariants of the verify-time gate.
 'use strict';
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const fc = require('./helpers/fast-check-setup.cjs');
 
-const ENFORCEMENT_LIB = path.join(__dirname, '..', 'gsd-core', 'bin', 'lib', 'prohibition-enforcement.cjs');
+const ENFORCEMENT_LIB = path.join(__dirname, '..', 'msd-core', 'bin', 'lib', 'prohibition-enforcement.cjs');
 
 describe('prohibition-enforcement properties (#1259)', () => {
   test('parseNodeTestSummary never throws and returns non-negative integer counts', () => {

@@ -1,7 +1,7 @@
 # Reference: the Host-Integration Interface
 
-This is the normative reference for the GSD Host-Integration Interface (ADR-1239)
-— the versioned, negotiated contract over which any host embeds GSD's
+This is the normative reference for the MSD Host-Integration Interface (ADR-1239)
+— the versioned, negotiated contract over which any host embeds MSD's
 orchestration loop. The published surface is the SDK entry
 (`src/host-integration-sdk.cts`); this document specifies every symbol on it.
 
@@ -43,8 +43,8 @@ degrades to `1` (strictly sequential) on anything other than a positive safe
 integer (missing, the `undocumented` sentinel, zero, negative, fractional, an
 unsafe integer, or a non-numeric type); there is no negotiated host/engine
 reduction the way `maxDepth` has one — the resolved value passes through
-unchanged. Its live transport (`GSD_DISPATCH_MAX_CONCURRENCY`) is read only at
-the CLI query layer (`gsd-tools query dispatch-capacity`), never inside this
+unchanged. Its live transport (`MSD_DISPATCH_MAX_CONCURRENCY`) is read only at
+the CLI query layer (`msd-tools query dispatch-capacity`), never inside this
 pure negotiation module, and takes precedence over the descriptor value, which
 in turn takes precedence over the `1` fallback.
 
@@ -88,6 +88,6 @@ differential attribution check, `tests/emitted-attribution.test.cjs`, ADR-2719).
 ## See also
 
 - [How-to: author a host-plugin](../how-to/author-a-host-plugin.md)
-- [Tutorial: embed GSD in a new host](../tutorials/embed-gsd-in-a-new-host.md)
+- [Tutorial: embed MSD in a new host](../tutorials/embed-msd-in-a-new-host.md)
 - [Interface versioning policy](../explanation/interface-versioning-policy.md)
 - ADR-1239 (the design) · `docs/reference/host-integration-capability-matrix.md` (per-host values + citations)

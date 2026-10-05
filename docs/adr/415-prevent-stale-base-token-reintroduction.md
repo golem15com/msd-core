@@ -6,15 +6,15 @@
 
 ## Context
 
-### The `$GSD_SDK` → `gsd_run` rename (#373/#379)
+### The `$MSD_SDK` → `msd_run` rename (#373/#379)
 
-PRs #373 and #379 renamed the runtime resolver from the unquoted `$GSD_SDK` shell variable to a single-line, space-safe `gsd_run` launcher. The launcher is defined in `gsd-core/workflows/_runtime-launcher.snippet.sh`, propagated to all workflow `.md` files by `scripts/sync-runtime-launcher.cjs`, and enforced by `tests/runtime-launcher-parity.test.cjs` (which forbids any `$GSD_SDK` token in workflow markdown).
+PRs #373 and #379 renamed the runtime resolver from the unquoted `$MSD_SDK` shell variable to a single-line, space-safe `msd_run` launcher. The launcher is defined in `msd-core/workflows/_runtime-launcher.snippet.sh`, propagated to all workflow `.md` files by `scripts/sync-runtime-launcher.cjs`, and enforced by `tests/runtime-launcher-parity.test.cjs` (which forbids any `$MSD_SDK` token in workflow markdown).
 
 ### The silent regression (#406)
 
-During a multi-PR merge sweep, PR #406 (`fix(#160)`) — branched **before** #379 — re-introduced 5 `$GSD_SDK` occurrences into `gsd-core/workflows/next.md`. Because it edited a **different** region of the file than #379, the merge produced no textual conflict and Git accepted it silently.
+During a multi-PR merge sweep, PR #406 (`fix(#160)`) — branched **before** #379 — re-introduced 5 `$MSD_SDK` occurrences into `msd-core/workflows/next.md`. Because it edited a **different** region of the file than #379, the merge produced no textual conflict and Git accepted it silently.
 
-#406's own CI was green because its base predated the parity test, and nothing re-checked the merge result against current `next`. #406 also carried a stale companion assertion (`tests/policy-160-route0-resume.test.cjs`) that **required** `$GSD_SDK` to be present.
+#406's own CI was green because its base predated the parity test, and nothing re-checked the merge result against current `next`. #406 also carried a stale companion assertion (`tests/policy-160-route0-resume.test.cjs`) that **required** `$MSD_SDK` to be present.
 
 ### Discovery and fix
 
@@ -28,9 +28,9 @@ A green PR on a stale base can still regress the integration branch via a **sema
 
 1. **Require up-to-date base before merge.** Enable `required_status_checks.strict = true` on `next` (already applied). Every PR must be up to date with the base before merging, forcing CI — including `runtime-launcher-parity` and the full suite — to run against the actual merge result, catching silent semantic regressions before they land.
 
-2. **The canonical propagator is the single source of truth for the runtime launcher.** Never hand-author or hand-edit the launcher token in workflow `.md` files. Changes to the launcher form go through `_runtime-launcher.snippet.sh` + `scripts/sync-runtime-launcher.cjs`, gated by `runtime-launcher-parity.test.cjs`. The retired `$GSD_SDK` token must never reappear.
+2. **The canonical propagator is the single source of truth for the runtime launcher.** Never hand-author or hand-edit the launcher token in workflow `.md` files. Changes to the launcher form go through `_runtime-launcher.snippet.sh` + `scripts/sync-runtime-launcher.cjs`, gated by `runtime-launcher-parity.test.cjs`. The retired `$MSD_SDK` token must never reappear.
 
-3. **Companion tests must track the canonical form.** A test asserting the presence of a resolver token must assert the **current** canonical token (`gsd_run`), never a retired one; update propagated files and token-pinning tests in the same change.
+3. **Companion tests must track the canonical form.** A test asserting the presence of a resolver token must assert the **current** canonical token (`msd_run`), never a retired one; update propagated files and token-pinning tests in the same change.
 
 4. **Admin-override caveat (process).** `enforce_admins` remains `false` so maintainers keep `--admin` for routine flow. But because this incident was caused by `--admin` batch-merging stale-base PRs, maintainers **must not** `--admin`-bypass the up-to-date requirement for any PR touching workflow `.md` files (or other parity-gated, propagated artifacts): rebase and re-run the gate first. When batch-merging, merge structural-rename/propagation PRs **last**, or re-run the parity gate on the integration branch after the batch.
 
@@ -38,7 +38,7 @@ A green PR on a stale base can still regress the integration branch via a **sema
 
 ### Positive
 
-- Silent stale-base semantic regressions (not just `$GSD_SDK`) are caught pre-merge for normal merges.
+- Silent stale-base semantic regressions (not just `$MSD_SDK`) are caught pre-merge for normal merges.
 - The canonical-propagator rule and parity test give a single testable source of truth and an unambiguous reviewer/agent rule.
 - Decision 4 names the exact failure mode for admin-bypass merges.
 
@@ -61,8 +61,8 @@ A green PR on a stale base can still regress the integration branch via a **sema
 - Incident: #411
 - Fix: #412
 - Culprit PR: #406 (`fix(#160)`)
-- Rename PRs: #373, #379 (`gsd_run`)
+- Rename PRs: #373, #379 (`msd_run`)
 - Propagator: `scripts/sync-runtime-launcher.cjs`
 - Parity test: `tests/runtime-launcher-parity.test.cjs`
-- Launcher snippet: `gsd-core/workflows/_runtime-launcher.snippet.sh`
+- Launcher snippet: `msd-core/workflows/_runtime-launcher.snippet.sh`
 - Tracking issue: #415

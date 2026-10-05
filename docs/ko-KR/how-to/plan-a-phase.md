@@ -2,23 +2,23 @@
 
 **목표:** 페이즈 결정 사항과 리서치를 실행 준비가 된 원자적이고 검증 가능한 태스크 계획으로 변환합니다.
 
-**전제 조건:** `.planning/ROADMAP.md`가 존재해야 합니다. `/gsd-discuss-phase`에서 생성된 `{phase}-CONTEXT.md`를 강력히 권장하지만 필수는 아닙니다.
+**전제 조건:** `.planning/ROADMAP.md`가 존재해야 합니다. `/msd-discuss-phase`에서 생성된 `{phase}-CONTEXT.md`를 강력히 권장하지만 필수는 아닙니다.
 
 ---
 
 ## 표준 기획 흐름 실행
 
 ```bash
-/gsd-plan-phase 2
+/msd-plan-phase 2
 ```
 
 다음 세 단계를 순서대로 실행합니다:
 
-1. **리서치** — `gsd-phase-researcher` 서브에이전트가 도메인을 조사하고 `{phase}-RESEARCH.md`를 작성합니다.
-2. **기획** — `gsd-planner` 서브에이전트가 컨텍스트, 리서치, 요구 사항을 읽고 하나 이상의 `{phase}-{N}-PLAN.md` 파일을 작성합니다.
-3. **검증** — `gsd-plan-checker` 서브에이전트가 8개 차원에서 계획 품질을 검증하고 품질 게이트를 통과할 때까지 최대 3회의 수정 루프를 실행합니다.
+1. **리서치** — `msd-phase-researcher` 서브에이전트가 도메인을 조사하고 `{phase}-RESEARCH.md`를 작성합니다.
+2. **기획** — `msd-planner` 서브에이전트가 컨텍스트, 리서치, 요구 사항을 읽고 하나 이상의 `{phase}-{N}-PLAN.md` 파일을 작성합니다.
+3. **검증** — `msd-plan-checker` 서브에이전트가 8개 차원에서 계획 품질을 검증하고 품질 게이트를 통과할 때까지 최대 3회의 수정 루프를 실행합니다.
 
-페이즈 번호가 없으면 GSD Core는 로드맵에서 다음 미기획 페이즈를 대상으로 합니다.
+페이즈 번호가 없으면 MSD Core는 로드맵에서 다음 미기획 페이즈를 대상으로 합니다.
 
 ---
 
@@ -27,34 +27,34 @@
 **도메인이 익숙하고 새 리서치가 필요 없는 경우:**
 
 ```bash
-/gsd-plan-phase 3 --skip-research
+/msd-plan-phase 3 --skip-research
 ```
 
 **RESEARCH.md가 이미 존재하지만 강제로 새로 고침하려는 경우:**
 
 ```bash
-/gsd-plan-phase 3 --research
+/msd-plan-phase 3 --research
 ```
 
 **리서치만 실행하려는 경우** — RESEARCH.md를 작성하고 기획 전 종료:
 
 ```bash
-/gsd-plan-phase --research-phase 4
+/msd-plan-phase --research-phase 4
 ```
 
 RESEARCH.md가 이미 존재하면 업데이트, 보기, 또는 건너뛰기 프롬프트가 표시됩니다. 프롬프트 없이 강제 새로 고침하려면:
 
 ```bash
-/gsd-plan-phase --research-phase 4 --research
+/msd-plan-phase --research-phase 4 --research
 ```
 
 리서처를 실행하지 않고 기존 RESEARCH.md를 표준 출력으로 출력하려면:
 
 ```bash
-/gsd-plan-phase --research-phase 4 --view
+/msd-plan-phase --research-phase 4 --view
 ```
 
-참고: `--research-phase <N>`은 `/gsd-plan-phase`의 플래그입니다. 독립형 리서치 페이즈 명령은 없습니다. 이전의 독립형 리서치 명령은 이 플래그로 대체되었습니다.
+참고: `--research-phase <N>`은 `/msd-plan-phase`의 플래그입니다. 독립형 리서치 페이즈 명령은 없습니다. 이전의 독립형 리서치 명령은 이 플래그로 대체되었습니다.
 
 ---
 
@@ -63,7 +63,7 @@ RESEARCH.md가 이미 존재하면 업데이트, 보기, 또는 건너뛰기 프
 **기술 계층별이 아닌 기능별 얇은 종단 슬라이스**(UI → API → DB)로 태스크를 구성하려면:
 
 ```bash
-/gsd-plan-phase 1 --mvp
+/msd-plan-phase 1 --mvp
 ```
 
 이전 페이즈 요약이 없는 새 프로젝트의 페이즈 1에서 `--mvp`는 프로젝트 스캐폴드, 라우팅, 실제 DB 읽기/쓰기 하나, 실제 UI 인터랙션 하나, 개발 배포를 다루는 `SKELETON.md`도 생성합니다.
@@ -77,13 +77,13 @@ RESEARCH.md가 이미 존재하면 업데이트, 보기, 또는 건너뛰기 프
 **TDD 적용을 원하는 경우** — 각 동작 추가 태스크는 구현 전 실패하는 테스트로 시작합니다:
 
 ```bash
-/gsd-plan-phase 1 --tdd
+/msd-plan-phase 1 --tdd
 ```
 
 `--mvp`와 조합 가능:
 
 ```bash
-/gsd-plan-phase 1 --mvp --tdd
+/msd-plan-phase 1 --mvp --tdd
 ```
 
 모든 동작 추가 태스크가 RED → GREEN → REFACTOR를 따르는 수직 슬라이스를 생성합니다. 플래너는 적합한 태스크(비즈니스 로직, API 엔드포인트, 데이터 변환)에 `type: tdd`를 적용하고 UI, 설정, 연결 코드에는 표준 `type: execute`를 사용합니다.
@@ -91,17 +91,17 @@ RESEARCH.md가 이미 존재하면 업데이트, 보기, 또는 건너뛰기 프
 TDD 모드는 설정에서도 지속할 수 있습니다:
 
 ```bash
-node gsd-tools.cjs config-set workflow.tdd_mode true
+node msd-tools.cjs config-set workflow.tdd_mode true
 ```
 
 ---
 
 ## 크로스 AI 리뷰 피드백으로 재기획
 
-**`/gsd-review --phase N`을 실행하여 `REVIEWS.md`가 존재하는 경우:**
+**`/msd-review --phase N`을 실행하여 `REVIEWS.md`가 존재하는 경우:**
 
 ```bash
-/gsd-plan-phase 3 --reviews
+/msd-plan-phase 3 --reviews
 ```
 
 플래너는 `REVIEWS.md`를 읽고 피드백을 반영하여 계획을 수정합니다. `--gaps`와 함께 사용할 수 없습니다.
@@ -109,7 +109,7 @@ node gsd-tools.cjs config-set workflow.tdd_mode true
 **자동화된 루프를 원하는 경우** — HIGH 우려 사항이 남지 않을 때까지 재기획 및 재검토:
 
 ```bash
-/gsd-plan-review-convergence 3
+/msd-plan-review-convergence 3
 ```
 
 수렴 루프는 plan → review → replan → re-review 사이클을 기본 최대 3회 실행합니다. 상한선을 변경하려면 `--max-cycles N`을 사용하세요.
@@ -121,7 +121,7 @@ node gsd-tools.cjs config-set workflow.tdd_mode true
 **`VERIFICATION.md`에 미해결 갭이 있고 해당 갭만을 대상으로 재기획하려는 경우:**
 
 ```bash
-/gsd-plan-phase 3 --gaps
+/msd-plan-phase 3 --gaps
 ```
 
 리서치는 건너뛰고 플래너는 검증 갭을 직접 읽습니다.
@@ -133,13 +133,13 @@ node gsd-tools.cjs config-set workflow.tdd_mode true
 **`workflow.plan_bounce_script`가 설정되어 있고 완성된 계획의 외부 검증을 원하는 경우:**
 
 ```bash
-/gsd-plan-phase 1 --bounce
+/msd-plan-phase 1 --bounce
 ```
 
 설정에 바운스가 활성화된 경우에도 건너뛰려면:
 
 ```bash
-/gsd-plan-phase 1 --skip-bounce
+/msd-plan-phase 1 --skip-bounce
 ```
 
 ---
@@ -147,7 +147,7 @@ node gsd-tools.cjs config-set workflow.tdd_mode true
 ## 대화형 확인 억제
 
 ```bash
-/gsd-plan-phase --auto
+/msd-plan-phase --auto
 ```
 
 모든 프롬프트를 건너뜁니다. 자동화 파이프라인에 유용합니다. 설정에서 `research_enabled`가 false인 경우 리서치는 건너뜁니다.
@@ -171,7 +171,7 @@ node gsd-tools.cjs config-set workflow.tdd_mode true
 
 ### 계획 품질 차원
 
-`gsd-plan-checker`는 실행을 허용하기 전에 8개 차원에서 계획을 검증합니다:
+`msd-plan-checker`는 실행을 허용하기 전에 8개 차원에서 계획을 검증합니다:
 
 1. 태스크 원자성 — 각 태스크는 단일 관심사
 2. 의존성 정확성 — 웨이브 순서가 일관됨
@@ -191,7 +191,7 @@ node gsd-tools.cjs config-set workflow.tdd_mode true
 `status: passed`가 있는 `VERIFICATION.md`가 있는 페이즈는 닫힌 것으로 간주됩니다. 재기획을 시도하면 오류로 중단됩니다. 종료가 잘못된 경우 `--force`로 재정의하세요:
 
 ```bash
-/gsd-plan-phase 2 --force
+/msd-plan-phase 2 --force
 ```
 
 트랜스크립트와 커밋된 계획 문서에 경고가 기록됩니다.

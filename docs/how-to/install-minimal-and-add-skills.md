@@ -1,8 +1,8 @@
-# How to install a minimal GSD and add skills later
+# How to install a minimal MSD and add skills later
 
-Install GSD Core with a small skill footprint to keep cold-start context low, then grow the surface — live or on reinstall — only when you need more. Use this when context budget matters: large existing projects, constrained models, or runtimes where every description token counts.
+Install MSD Core with a small skill footprint to keep cold-start context low, then grow the surface — live or on reinstall — only when you need more. Use this when context budget matters: large existing projects, constrained models, or runtimes where every description token counts.
 
-**What you need:** A supported runtime and the standard installer prerequisites (Node.js 18+ and npx). If you have not installed GSD at all yet, read [Install on your runtime](install-on-your-runtime.md) first — this guide covers the *profile* choice that layers on top of any runtime install.
+**What you need:** A supported runtime and the standard installer prerequisites (Node.js 18+ and npx). If you have not installed MSD at all yet, read [Install on your runtime](install-on-your-runtime.md) first — this guide covers the *profile* choice that layers on top of any runtime install.
 
 ---
 
@@ -11,14 +11,14 @@ Install GSD Core with a small skill footprint to keep cold-start context low, th
 To install only the core main-loop skills, add `--minimal` to the installer:
 
 ```bash
-npx @opengsd/gsd-core@latest --claude --global --minimal
+npx @golem15/msd-core@latest --claude --global --minimal
 ```
 
 `--minimal` has two aliases — use whichever reads best to you; they are identical:
 
 ```bash
-npx @opengsd/gsd-core@latest --claude --global --core-only
-npx @opengsd/gsd-core@latest --claude --global --profile=core
+npx @golem15/msd-core@latest --claude --global --core-only
+npx @golem15/msd-core@latest --claude --global --profile=core
 ```
 
 A minimal install gives you the eight skills needed to run the core phase loop:
@@ -32,7 +32,7 @@ A minimal install gives you the eight skills needed to run the core phase loop:
 - `update`
 - `surface`
 
-No sub-agents are installed, and the skill-description tokens the model carries at cold start drop to roughly 130, against roughly 1,200 for a full install. The chosen profile is recorded in the `.gsd-profile` marker in your runtime config directory and is reapplied automatically every time you run `/gsd-update`, so you stay minimal across upgrades until you decide otherwise.
+No sub-agents are installed, and the skill-description tokens the model carries at cold start drop to roughly 130, against roughly 1,200 for a full install. The chosen profile is recorded in the `.msd-profile` marker in your runtime config directory and is reapplied automatically every time you run `/msd-update`, so you stay minimal across upgrades until you decide otherwise.
 
 > Do not combine `--minimal` with `--profile=` — the installer treats that as a conflict and exits.
 
@@ -50,14 +50,14 @@ If `core` is too small, pick a wider profile instead. Pass it with `--profile=<n
 
 ```bash
 # Standard: the core loop plus everyday management commands
-npx @opengsd/gsd-core@latest --claude --global --profile=standard
+npx @golem15/msd-core@latest --claude --global --profile=standard
 ```
 
 If you want a named profile plus one extra cluster, compose them with a comma. The installer writes the union of both:
 
 ```bash
 # Core loop plus the audit/review skills, nothing else
-npx @opengsd/gsd-core@latest --claude --global --profile=core,audit
+npx @golem15/msd-core@latest --claude --global --profile=core,audit
 ```
 
 ---
@@ -67,7 +67,7 @@ npx @opengsd/gsd-core@latest --claude --global --profile=core,audit
 From inside your runtime, list the current surface, the disabled clusters, and the token cost of each:
 
 ```bash
-/gsd-surface list
+/msd-surface list
 ```
 
 The skills are grouped into clusters you can toggle as a unit:
@@ -78,25 +78,25 @@ The skills are grouped into clusters you can toggle as a unit:
 
 ## Add skills later without reinstalling
 
-If you installed minimal and now need more, you do not have to re-run the installer. `/gsd-surface` changes the live surface and persists the change in a separate `.gsd-surface.json` file, leaving your install-time profile marker untouched.
+If you installed minimal and now need more, you do not have to re-run the installer. `/msd-surface` changes the live surface and persists the change in a separate `.msd-surface.json` file, leaving your install-time profile marker untouched.
 
 To switch to a wider profile in place:
 
 ```bash
-/gsd-surface profile standard
+/msd-surface profile standard
 ```
 
 To turn on just one cluster while keeping your base profile:
 
 ```bash
-/gsd-surface enable audit_review
+/msd-surface enable audit_review
 ```
 
 To turn a cluster back off, or to discard all your live changes and return to the profile you installed:
 
 ```bash
-/gsd-surface disable utility
-/gsd-surface reset
+/msd-surface disable utility
+/msd-surface reset
 ```
 
 Surface changes take effect in your next session — restart the runtime to pick them up.
@@ -105,23 +105,23 @@ Surface changes take effect in your next session — restart the runtime to pick
 
 ## Add skills by reinstalling
 
-`/gsd-surface` is the right tool for occasional, reversible adjustments. If you have decided you want the wider surface permanently, change the install-time profile instead so every future `/gsd-update` keeps it:
+`/msd-surface` is the right tool for occasional, reversible adjustments. If you have decided you want the wider surface permanently, change the install-time profile instead so every future `/msd-update` keeps it:
 
 ```bash
 # Re-run the installer without --minimal to record `full` as your profile
-npx @opengsd/gsd-core@latest --claude --global
+npx @golem15/msd-core@latest --claude --global
 
 # ...or pin a specific profile
-npx @opengsd/gsd-core@latest --claude --global --profile=standard
+npx @golem15/msd-core@latest --claude --global --profile=standard
 ```
 
-Running `/gsd-update` re-reads the `.gsd-profile` marker and reinstalls at that profile, so a one-off reinstall at a new profile is all you need — subsequent updates follow it automatically.
+Running `/msd-update` re-reads the `.msd-profile` marker and reinstalls at that profile, so a one-off reinstall at a new profile is all you need — subsequent updates follow it automatically.
 
 ---
 
 ## Related
 
 - [Install on your runtime](install-on-your-runtime.md)
-- [Update GSD](update-gsd.md)
+- [Update MSD](update-msd.md)
 - [Configuration](../CONFIGURATION.md)
 - [Docs index](../README.md)

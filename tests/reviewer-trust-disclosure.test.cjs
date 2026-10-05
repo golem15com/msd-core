@@ -1,5 +1,5 @@
 'use strict';
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 /**
  * reviewer-trust-disclosure.test.cjs — behavioral tests for the reviewer lane as a FOURTH
@@ -7,9 +7,9 @@ process.env.GSD_TEST_MODE = '1';
  * `discloseExecutableSurfaces`, `collectReviewerLaneSurfaces`, `disclosureSignature`,
  * `executableSetChanged`, `signatureForManifest`, and `evaluateInstallTrust`'s consent-gating rows.
  *
- * Implements every row in `.gsd/phase/chore-2796-reviewer-trust-disclosure/50-test-matrix.md` that
+ * Implements every row in `.msd/phase/chore-2796-reviewer-trust-disclosure/50-test-matrix.md` that
  * carries a Test name (sections A-E). Test names are copied verbatim from the matrix. See
- * `.gsd/phase/chore-2796-reviewer-trust-disclosure/40-design.md` for the behavior table the matrix
+ * `.msd/phase/chore-2796-reviewer-trust-disclosure/40-design.md` for the behavior table the matrix
  * derives from.
  *
  * Level choice: rows describing WHAT a single lane discloses (B1-B8, C1-C6) call
@@ -34,7 +34,7 @@ const fc = require('fast-check');
 const { cleanup } = require('./helpers.cjs');
 const { HTTP_REACHABLE_PROBE_TIMEOUT_FIXTURE_MS } = require('./helpers/timeouts.cjs');
 
-const trust = require('../gsd-core/bin/lib/capability-trust.cjs');
+const trust = require('../msd-core/bin/lib/capability-trust.cjs');
 
 // ─── Fixture builders ──────────────────────────────────────────────────────
 // House convention (tests/reviewer-manifest-body.test.cjs): builder functions return a VALID

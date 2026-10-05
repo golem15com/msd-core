@@ -13,7 +13,7 @@
  * EOF, an indefinite hang on an open pipe.
  *
  * Behavioral seam: extract the REAL fenced build_prompt block from
- * gsd-core/workflows/review.md (+ its steps/ fragments, via readWorkflowCombined),
+ * msd-core/workflows/review.md (+ its steps/ fragments, via readWorkflowCombined),
  * fill the `{run_dir}` placeholder exactly as the workflow host does, and run the
  * whole block in a temp PHASE_DIR/RUN_DIR under bash and — when present — zsh,
  * the two dialects the block's own `shopt -s nullglob; setopt NULL_GLOB` shim
@@ -40,9 +40,9 @@ const {
   readWorkflowCombined,
 } = require('./helpers.cjs');
 const { PROBE_TIMEOUT_MS } = require('./helpers/timeouts.cjs');
-const { scanFencedBlocks } = require('../gsd-core/bin/lib/markdown-sectionizer.cjs');
+const { scanFencedBlocks } = require('../msd-core/bin/lib/markdown-sectionizer.cjs');
 
-const REVIEW_WORKFLOW = path.join(__dirname, '..', 'gsd-core', 'workflows', 'review.md');
+const REVIEW_WORKFLOW = path.join(__dirname, '..', 'msd-core', 'workflows', 'review.md');
 
 /** How long the open-stdin rows may run before the kill timer fires (issue
  * criterion 3: "completion within a short bound"). The fixed block finishes in
@@ -60,7 +60,7 @@ function detectShells() {
   if (!probe.error && probe.status === 0) {
     shells.push({ name: 'zsh', cmd: 'zsh' });
   } else {
-    // gsd-core#4109: a skipped zsh lane reads identically to a passing one in
+    // msd-core#4109: a skipped zsh lane reads identically to a passing one in
     // this suite's own output, which is exactly why the bash/zsh
     // word-splitting bug class went undetected in CI as long as it did. Make
     // the skip loud so a zsh-less run (e.g. some ubuntu CI images) reads as
@@ -75,31 +75,31 @@ const SHELLS = detectShells();
 
 /**
  * Extract the fenced ```bash block of build_prompt — the one that writes
- * `${RUN_DIR}/gsd-review-context.md` — from review.md (+steps). Walks backward
- * from the first `gsd-review-context.md` occurrence to its enclosing fence, the
+ * `${RUN_DIR}/msd-review-context.md` — from review.md (+steps). Walks backward
+ * from the first `msd-review-context.md` occurrence to its enclosing fence, the
  * same pattern as tests/plan-phase-stall-detection.test.cjs. Throws (failing the
  * whole describe) if the anchor or fence disappears, so a future relocation of
  * the block cannot silently blank these rows.
  */
 function extractBuildPromptBlock() {
   const content = readWorkflowCombined(REVIEW_WORKFLOW);
-  const anchorIdx = content.indexOf('gsd-review-context.md');
-  assert.notEqual(anchorIdx, -1, 'gsd-review-context.md no longer appears in review.md (+steps)');
+  const anchorIdx = content.indexOf('msd-review-context.md');
+  assert.notEqual(anchorIdx, -1, 'msd-review-context.md no longer appears in review.md (+steps)');
   const before = content.slice(0, anchorIdx);
   const fenceOpenRe = /```bash\r?\n/g;
   let lastOpen = -1;
   let m;
   while ((m = fenceOpenRe.exec(before)) !== null) lastOpen = m.index + m[0].length;
-  assert.notEqual(lastOpen, -1, 'gsd-review-context.md is not inside a ```bash fence of review.md (+steps)');
+  assert.notEqual(lastOpen, -1, 'msd-review-context.md is not inside a ```bash fence of review.md (+steps)');
   const after = content.slice(lastOpen);
   const closeIdx = after.indexOf('\n```');
-  assert.notEqual(closeIdx, -1, 'unterminated ```bash fence around gsd-review-context.md');
+  assert.notEqual(closeIdx, -1, 'unterminated ```bash fence around msd-review-context.md');
   const body = after.slice(0, closeIdx);
   // Bind the extraction to build_prompt, not just "some block that mentions the
   // file": the instructions copy is unique to this block.
   assert.ok(
-    body.includes('gsd-review-instructions.md'),
-    'extracted block writes gsd-review-context.md but not gsd-review-instructions.md — wrong block',
+    body.includes('msd-review-instructions.md'),
+    'extracted block writes msd-review-context.md but not msd-review-instructions.md — wrong block',
   );
   return body;
 }
@@ -122,7 +122,7 @@ function extractAllBashBlocks() {
  * literal-path `[ -f .planning/... ]` guards take their absent branch.
  */
 function buildFixture(phaseFiles) {
-  const root = createTempDir('gsd-3300-');
+  const root = createTempDir('msd-3300-');
   const phaseDir = path.join(root, 'phase');
   const runDir = path.join(root, 'run');
   fs.mkdirSync(phaseDir);
@@ -218,19 +218,19 @@ describe('#3300 build_prompt optional-section guards under nullglob', () => {
       // as 0-byte files (the `>` redirect creates them before cat blocks or
       // EOFs); post-fix they must not exist at all.
       assert.strictEqual(
-        readIfPresent(path.join(fx.runDir, 'gsd-review-context.md')),
+        readIfPresent(path.join(fx.runDir, 'msd-review-context.md')),
         null,
-        'gsd-review-context.md must NOT be created when no *-CONTEXT.md exists',
+        'msd-review-context.md must NOT be created when no *-CONTEXT.md exists',
       );
       assert.strictEqual(
-        readIfPresent(path.join(fx.runDir, 'gsd-review-research.md')),
+        readIfPresent(path.join(fx.runDir, 'msd-review-research.md')),
         null,
-        'gsd-review-research.md must NOT be created when no *-RESEARCH.md exists',
+        'msd-review-research.md must NOT be created when no *-RESEARCH.md exists',
       );
       // The always-on parts of the block still did their job (#3959: the copy
       // is named after the source plan id, not the bare padded index).
-      assert.strictEqual(readIfPresent(path.join(fx.runDir, 'gsd-review-plan-01.md')), 'plan\n');
-      assert.strictEqual(readIfPresent(path.join(fx.runDir, 'gsd-review-plan-00.md')), null,
+      assert.strictEqual(readIfPresent(path.join(fx.runDir, 'msd-review-plan-01.md')), 'plan\n');
+      assert.strictEqual(readIfPresent(path.join(fx.runDir, 'msd-review-plan-00.md')), null,
         'the bare-index copy name is gone (#3959)');
     });
 
@@ -243,8 +243,8 @@ describe('#3300 build_prompt optional-section guards under nullglob', () => {
       t.after(() => cleanup(fx.root));
       const res = runBlock(shell, extractBuildPromptBlock(), fx);
       assert.strictEqual(res.status, 0, `block exited ${res.status}: ${res.stderr}`);
-      assert.strictEqual(readIfPresent(path.join(fx.runDir, 'gsd-review-context.md')), 'ctx\n');
-      assert.strictEqual(readIfPresent(path.join(fx.runDir, 'gsd-review-research.md')), 'research\n');
+      assert.strictEqual(readIfPresent(path.join(fx.runDir, 'msd-review-context.md')), 'ctx\n');
+      assert.strictEqual(readIfPresent(path.join(fx.runDir, 'msd-review-research.md')), 'research\n');
     });
 
     test(`[${shell.name}] research-only phase: context output stays absent`, (t) => {
@@ -252,8 +252,8 @@ describe('#3300 build_prompt optional-section guards under nullglob', () => {
       t.after(() => cleanup(fx.root));
       const res = runBlock(shell, extractBuildPromptBlock(), fx);
       assert.strictEqual(res.status, 0, `block exited ${res.status}: ${res.stderr}`);
-      assert.strictEqual(readIfPresent(path.join(fx.runDir, 'gsd-review-context.md')), null);
-      assert.strictEqual(readIfPresent(path.join(fx.runDir, 'gsd-review-research.md')), 'research\n');
+      assert.strictEqual(readIfPresent(path.join(fx.runDir, 'msd-review-context.md')), null);
+      assert.strictEqual(readIfPresent(path.join(fx.runDir, 'msd-review-research.md')), 'research\n');
     });
 
     test(`[${shell.name}] multiple matches concatenate in glob order (original cat <glob> semantics)`, (t) => {
@@ -265,7 +265,7 @@ describe('#3300 build_prompt optional-section guards under nullglob', () => {
       t.after(() => cleanup(fx.root));
       const res = runBlock(shell, extractBuildPromptBlock(), fx);
       assert.strictEqual(res.status, 0, `block exited ${res.status}: ${res.stderr}`);
-      assert.strictEqual(readIfPresent(path.join(fx.runDir, 'gsd-review-context.md')), 'A\nB\n');
+      assert.strictEqual(readIfPresent(path.join(fx.runDir, 'msd-review-context.md')), 'A\nB\n');
     });
 
     test(`[${shell.name}] open, unconsumed stdin pipe: block completes within ${STDIN_BOUND_MS}ms`, async (t) => {
@@ -310,9 +310,9 @@ describe('#3959 plan-copy provenance and path anchors', () => {
       // Source-named copies: reviewers and the budget tool's `### <file>`
       // header (src/prompt-budget.cts) see a resolvable plan identity, and
       // the prepare_trimmed_prompt_for_reviewer glob still matches.
-      assert.strictEqual(readIfPresent(path.join(fx.runDir, 'gsd-review-plan-01.md')), 'plan one\n');
-      assert.strictEqual(readIfPresent(path.join(fx.runDir, 'gsd-review-plan-02.md')), 'plan two\n');
-      assert.strictEqual(readIfPresent(path.join(fx.runDir, 'gsd-review-plan-00.md')), null,
+      assert.strictEqual(readIfPresent(path.join(fx.runDir, 'msd-review-plan-01.md')), 'plan one\n');
+      assert.strictEqual(readIfPresent(path.join(fx.runDir, 'msd-review-plan-02.md')), 'plan two\n');
+      assert.strictEqual(readIfPresent(path.join(fx.runDir, 'msd-review-plan-00.md')), null,
         'bare-index copy names must not survive (#3959)');
     });
   }

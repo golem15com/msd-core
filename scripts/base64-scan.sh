@@ -9,7 +9,7 @@
 #   scripts/base64-scan.sh --file path/to/file   # Scan a single file
 #   scripts/base64-scan.sh --dir agents/          # Scan all files in a directory
 #
-# Exit codes (ADR-3889, #3908 — registered in gsd-core/bin/shared/exit-codes.json):
+# Exit codes (ADR-3889, #3908 — registered in msd-core/bin/shared/exit-codes.json):
 #   0                = clean
 #   1                = findings detected
 #   $EXIT_USAGE       (64) = usage error (bad argv, missing --file/--dir target)
@@ -23,7 +23,7 @@ set -euo pipefail
 # literal integer, and never let a missing registry silently degrade to
 # exit 0.
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-EXIT_CODES_SH="$SCRIPT_DIR/../gsd-core/bin/shared/exit-codes.sh"
+EXIT_CODES_SH="$SCRIPT_DIR/../msd-core/bin/shared/exit-codes.sh"
 if [[ ! -f "$EXIT_CODES_SH" ]]; then
   echo "base64-scan: FATAL: exit-code registry not found at $EXIT_CODES_SH" >&2
   echo "  Regenerate with: node scripts/gen-exit-code-registry.cjs --write" >&2

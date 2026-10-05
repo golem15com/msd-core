@@ -16,13 +16,13 @@
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { REVIEWER_LANES } = require('../gsd-core/bin/lib/review-lane-descriptor.cjs');
-const { resolveLanePlan } = require('../gsd-core/bin/lib/review-lane-invocation.cjs');
+const { REVIEWER_LANES } = require('../msd-core/bin/lib/review-lane-descriptor.cjs');
+const { resolveLanePlan } = require('../msd-core/bin/lib/review-lane-invocation.cjs');
 const {
   antigravityArgv,
   antigravityPrompt,
   stampBlindReview,
-} = require('../gsd-core/bin/lib/review-lane-runner.cjs');
+} = require('../msd-core/bin/lib/review-lane-runner.cjs');
 
 const RUN = '/run';
 const ROOT = '/abs/repo';
@@ -82,14 +82,14 @@ describe('#2176 — agy receives the repo under review', () => {
 
 describe('#2176 — the prompt is anchored and demands a self-report', () => {
   test('the prompt carries the ABSOLUTE repo root', () => {
-    const prompt = antigravityPrompt(`${RUN}/gsd-review-prompt.md`, ROOT);
+    const prompt = antigravityPrompt(`${RUN}/msd-review-prompt.md`, ROOT);
     assert.ok(prompt.includes(ROOT));
   });
 
   test('the prompt mandates REVIEWED-WITHOUT-REPO-ACCESS when the repo is unreadable', () => {
     // Without this clause a blind review is indistinguishable from a grounded one and its verdict
     // is counted at full consensus weight.
-    const prompt = antigravityPrompt(`${RUN}/gsd-review-prompt.md`, ROOT);
+    const prompt = antigravityPrompt(`${RUN}/msd-review-prompt.md`, ROOT);
     assert.ok(prompt.includes('REVIEWED-WITHOUT-REPO-ACCESS'));
   });
 

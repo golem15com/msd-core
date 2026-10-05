@@ -54,7 +54,7 @@ const { gitOrThrow } = require('./helpers/git-fixture.cjs');
 const { GIT_FIXTURE_TIMEOUT_MS } = require('./helpers/timeouts.cjs');
 const { createTempDir, cleanup } = require('./helpers.cjs');
 
-const WORKFLOW_PATH = path.join(__dirname, '..', 'gsd-core', 'workflows', 'code-review.md');
+const WORKFLOW_PATH = path.join(__dirname, '..', 'msd-core', 'workflows', 'code-review.md');
 
 /**
  * Extract the FIRST ```bash fence appearing after `startAnchor` and before
@@ -187,7 +187,7 @@ describe('#4460: code-review.md Tier 3 does not widen an explicit --files overri
     // Windows CI (git rev-parse and realpath disagree on path FORMAT there,
     // not just short-vs-long names), so this test isolates Tier 3 -- the
     // actual subject of #4460 -- from that unrelated, pre-existing defect.
-    const tmpDir = fs.realpathSync.native(createTempDir('gsd-4460-'));
+    const tmpDir = fs.realpathSync.native(createTempDir('msd-4460-'));
     try {
       buildFixture(tmpDir);
       const { files, diagnostics } = runTier3(tmpDir, { filesOverride: 'src/alpha.js', seedReviewFiles: ['src/alpha.js'] });
@@ -202,7 +202,7 @@ describe('#4460: code-review.md Tier 3 does not widen an explicit --files overri
   });
 
   test('without --files, the #2666 cross-check still widens a partial (Tier-2-equivalent) scope (no regression to the cross-check itself)', () => {
-    const tmpDir = fs.realpathSync.native(createTempDir('gsd-4460-'));
+    const tmpDir = fs.realpathSync.native(createTempDir('msd-4460-'));
     try {
       buildFixture(tmpDir);
       // seedReviewFiles stands in for Tier 2's real output (["src/alpha.js"],

@@ -14,8 +14,8 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { createModelAdapter } = require('../gsd-core/bin/lib/model-adapter.cjs');
-const modelResolver = require('../gsd-core/bin/lib/model-resolver.cjs');
+const { createModelAdapter } = require('../msd-core/bin/lib/model-adapter.cjs');
+const modelResolver = require('../msd-core/bin/lib/model-resolver.cjs');
 
 test('passive model adapter: resolveModel delegates to model-resolver tier routing (reproduces today behavior)', () => {
   const adapter = createModelAdapter({ modelMode: 'passive' });

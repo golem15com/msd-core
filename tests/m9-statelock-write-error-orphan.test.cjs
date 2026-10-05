@@ -43,7 +43,7 @@ const path = require('node:path');
 const os = require('node:os');
 
 const { makeFakeClock } = require('./helpers/clock.cjs');
-const stateMod = require('../gsd-core/bin/lib/state.cjs');
+const stateMod = require('../msd-core/bin/lib/state.cjs');
 const { acquireStateLock, releaseStateLock } = stateMod;
 const { cleanup } = require('./helpers.cjs');
 
@@ -53,7 +53,7 @@ describe('M9: acquireStateLock cleans up fd + orphan lock on recoverable write e
   let lockPath;
 
   beforeEach(() => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-m9-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-m9-'));
     fs.mkdirSync(path.join(tmpDir, '.planning'), { recursive: true });
     statePath = path.join(tmpDir, '.planning', 'STATE.md');
     lockPath = statePath + '.lock';

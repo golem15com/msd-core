@@ -1,21 +1,21 @@
 // allow-test-rule: source-text-is-the-product (see #1867) — the rendered reference doc's taxonomy table IS the runtime contract; this pins its bijection to the code (docs-parity, ADR-456 exception matrix)
-// Asserts gsd-core/references/ui-consideration-probe.md keeps its taxonomy id column in
+// Asserts msd-core/references/ui-consideration-probe.md keeps its taxonomy id column in
 // sync with the source-of-truth UI_TAXONOMY (built .cjs), and that the closed compiled
 // taxonomy stays DISJOINT from the open-prose domain-probes.md bank (the mixed-axis boundary,
 // ADPT-02). The comparison is on PARSED table ids and PARSED `##` headings, never a raw
 // full-text substring match — a reformat that preserves the data does not fail; semantic drift does.
 'use strict';
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const uc = require(path.join(__dirname, '..', 'gsd-core', 'bin', 'lib', 'ui-consideration-probe.cjs'));
-const docPath = path.join(__dirname, '..', 'gsd-core', 'references', 'ui-consideration-probe.md');
-const domainPath = path.join(__dirname, '..', 'gsd-core', 'references', 'domain-probes.md');
-const templatePath = path.join(__dirname, '..', 'gsd-core', 'templates', 'UI-SPEC.md');
+const uc = require(path.join(__dirname, '..', 'msd-core', 'bin', 'lib', 'ui-consideration-probe.cjs'));
+const docPath = path.join(__dirname, '..', 'msd-core', 'references', 'ui-consideration-probe.md');
+const domainPath = path.join(__dirname, '..', 'msd-core', 'references', 'domain-probes.md');
+const templatePath = path.join(__dirname, '..', 'msd-core', 'templates', 'UI-SPEC.md');
 
 // Extract the first-column ids from the `## Taxonomy` markdown table (skips the `id` header
 // row and the `|----|` separator; an id is a lowercase-hyphen token).

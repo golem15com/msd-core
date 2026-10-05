@@ -13,7 +13,7 @@ acknowledging is the right answer. For *why* the invariant exists, see
 
 ```
 unreachable-guard-drift: NEW unreachable shell-guard shape(s) found in the prompt layer.
-  gsd-core/workflows/ship.md:312  cat  cat .planning/phases/*-*/*-SUMMARY.md
+  msd-core/workflows/ship.md:312  cat  cat .planning/phases/*-*/*-SUMMARY.md
 ```
 
 Each line is `file:line`, the token that matched, and the offending source line.
@@ -39,7 +39,7 @@ outcomes and only one of them is good news.
 | `ok_baseline_updated` | 0 | You ran `--update`; the baseline was rewritten. |
 | `fail_fresh_violation` | 1 | A new instance of Shape B (Shape A was retired upstream, #3884 — see below). **Fix it** — see below. |
 | `fail_stale_entry` | 1 | A baseline entry matched fewer occurrences than it acknowledges. Either a site was migrated (good — re-record) or only *some* copies were (finish the job). |
-| `fail_malformed_marker` | 1 | A `# gsd-scan-ignore:` whose reason names no issue or URL. Not a violation — a broken exemption. |
+| `fail_malformed_marker` | 1 | A `# msd-scan-ignore:` whose reason names no issue or URL. Not a violation — a broken exemption. |
 | `fail_baseline_load` | 1 | The baseline file is missing, empty, not JSON, or structurally wrong. The guard **could not look**; this is not a clean run. |
 
 ## Shape A — `--pick` with an `|| echo` fallback (resolved upstream, #3884)
@@ -56,13 +56,13 @@ shape it shows is now the **correct, idiomatic** way to write this:
 # Previously BROKEN (pre-#3884): the fallback could never fire, because an
 # absent field printed '' at exit 0. As of #3884 this now works as written —
 # `|| echo "false"` fires exactly when `active` cannot be resolved.
-AUTO_MODE=$(gsd_run query check auto-mode --pick active 2>/dev/null || echo "false")
+AUTO_MODE=$(msd_run query check auto-mode --pick active 2>/dev/null || echo "false")
 ```
 
 You can confirm the new behavior directly:
 
 ```bash
-node gsd-core/bin/gsd-tools.cjs query phases.list --pick a_field_that_does_not_exist; echo "exit=$?"
+node msd-core/bin/msd-tools.cjs query phases.list --pick a_field_that_does_not_exist; echo "exit=$?"
 ```
 
 That now prints nothing on stdout, a diagnostic on stderr, and exits `1`
@@ -72,7 +72,7 @@ That now prints nothing on stdout, a diagnostic on stderr, and exits `1`
 required, but remains harmless:**
 
 ```bash
-AUTO_MODE=$(gsd_run query check auto-mode --pick active 2>/dev/null)
+AUTO_MODE=$(msd_run query check auto-mode --pick active 2>/dev/null)
 AUTO_MODE="${AUTO_MODE:-false}"
 ```
 
@@ -88,7 +88,7 @@ be resolved** — this half of the contract is unchanged by #3884 and remains
 the reason a `:-0` default on an absent field would be a bug:
 
 ```bash
-PRIOR_SUMMARIES=$(gsd_run query phases.list --type summaries --pick count 2>/dev/null)
+PRIOR_SUMMARIES=$(msd_run query phases.list --type summaries --pick count 2>/dev/null)
 if [ "$PRIOR_SUMMARIES" = "0" ]; then WALKING_SKELETON=true; fi
 ```
 
@@ -137,7 +137,7 @@ element, so the count is `1` and the count guard passes wrongly. Measured:
 `nullglob` is frequently set in a *different fenced block* of the same file, so
 you cannot tell from the line you are editing. Use `-e` and stop having to know.
 
-`gsd-core/workflows/review.md` keeps count guards because that block sets
+`msd-core/workflows/review.md` keeps count guards because that block sets
 `nullglob` two lines above them — correct in context, not a template to copy.
 
 ### What does not fire
@@ -148,9 +148,9 @@ Deliberately, so the guard stays worth reading:
   consumed, not the exit code. Not a guard.
 - `ls foo/*.md 2>/dev/null || true` — suppressing a failure; there is no
   fallback value to defeat.
-- `gsd_run query config-get <key> … || echo "default"` — `config-get` genuinely
+- `msd_run query config-get <key> … || echo "default"` — `config-get` genuinely
   exits `1` on a missing key, so its `||` works. Verify with
-  `node gsd-core/bin/gsd-tools.cjs query config-get no.such.key; echo $?`.
+  `node msd-core/bin/msd-tools.cjs query config-get no.such.key; echo $?`.
 - `for f in dir/*.md; do` — the construct `nullglob` exists to make correct.
 
 ## Acknowledge a finding you cannot fix yet
@@ -177,7 +177,7 @@ Documentation that *shows* the anti-pattern is byte-identical to a regression,
 so it must declare itself, on the offending line:
 
 ```bash
-cat .planning/phases/*/*-SUMMARY.md   # gsd-scan-ignore: #3409 counter-example for the docs
+cat .planning/phases/*/*-SUMMARY.md   # msd-scan-ignore: #3409 counter-example for the docs
 ```
 
 The reason must name an issue (`#123`) or an `http(s)://` URL. A free-text,

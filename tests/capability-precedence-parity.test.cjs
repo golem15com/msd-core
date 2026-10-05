@@ -23,7 +23,7 @@
  * RULESET: RULESET.TESTS.boundary-coverage — covers limit-1/limit/limit+1 (falsy boundary).
  */
 
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 const { describe, test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -34,7 +34,7 @@ const { cleanup } = require('./helpers.cjs');
 
 // ── Module paths ──────────────────────────────────────────────────────────────
 
-const LIB = path.join(__dirname, '..', 'gsd-core', 'bin', 'lib');
+const LIB = path.join(__dirname, '..', 'msd-core', 'bin', 'lib');
 
 const capabilityActivation = require(path.join(LIB, 'capability-activation.cjs'));
 const loopResolver = require(path.join(LIB, 'loop-resolver.cjs'));
@@ -242,20 +242,20 @@ describe('capability-precedence-parity: behavioral matrix', () => {
   // Env vars that planningDir/planningRoot read — save/restore around each test.
   function withCleanEnv(fn) {
     const saved = {
-      GSD_WORKSTREAM: process.env.GSD_WORKSTREAM,
-      GSD_PROJECT: process.env.GSD_PROJECT,
+      MSD_WORKSTREAM: process.env.MSD_WORKSTREAM,
+      MSD_PROJECT: process.env.MSD_PROJECT,
       CLAUDE_CONFIG_DIR: process.env.CLAUDE_CONFIG_DIR,
     };
-    delete process.env.GSD_WORKSTREAM;
-    delete process.env.GSD_PROJECT;
+    delete process.env.MSD_WORKSTREAM;
+    delete process.env.MSD_PROJECT;
     delete process.env.CLAUDE_CONFIG_DIR;
     try {
       return fn();
     } finally {
-      if (saved.GSD_WORKSTREAM !== undefined) process.env.GSD_WORKSTREAM = saved.GSD_WORKSTREAM;
-      else delete process.env.GSD_WORKSTREAM;
-      if (saved.GSD_PROJECT !== undefined) process.env.GSD_PROJECT = saved.GSD_PROJECT;
-      else delete process.env.GSD_PROJECT;
+      if (saved.MSD_WORKSTREAM !== undefined) process.env.MSD_WORKSTREAM = saved.MSD_WORKSTREAM;
+      else delete process.env.MSD_WORKSTREAM;
+      if (saved.MSD_PROJECT !== undefined) process.env.MSD_PROJECT = saved.MSD_PROJECT;
+      else delete process.env.MSD_PROJECT;
       if (saved.CLAUDE_CONFIG_DIR !== undefined) process.env.CLAUDE_CONFIG_DIR = saved.CLAUDE_CONFIG_DIR;
       else delete process.env.CLAUDE_CONFIG_DIR;
     }
@@ -351,12 +351,12 @@ describe('capability-precedence-parity: behavioral matrix', () => {
 
   // ── Level 3: root config.json (only when paths differ) ──────────────────────
 
-  // Without GSD_WORKSTREAM, planningDir === planningRoot, so levels 2 and 3 point
-  // to the same file. Level-3 distinction is only exercisable by setting GSD_WORKSTREAM.
+  // Without MSD_WORKSTREAM, planningDir === planningRoot, so levels 2 and 3 point
+  // to the same file. Level-3 distinction is only exercisable by setting MSD_WORKSTREAM.
   // We test the "paths same → no double-read" path (covered by level-2 test above)
-  // and the "paths differ" path via GSD_WORKSTREAM.
+  // and the "paths differ" path via MSD_WORKSTREAM.
   test('level-3: root config.json read when workstream path differs, parity holds', () => {
-    // Use GSD_WORKSTREAM to force planningDir to differ from planningRoot.
+    // Use MSD_WORKSTREAM to force planningDir to differ from planningRoot.
     withCleanEnv(() => {
       const projectRoot = path.join(tmpDir, 'ws-l3-project');
       // Root planning dir = projectRoot/.planning
@@ -375,7 +375,7 @@ describe('capability-precedence-parity: behavioral matrix', () => {
       );
 
       // Activate workstream so planningDir → wsPlanningDir, planningRoot → rootPlanningDir
-      process.env.GSD_WORKSTREAM = wsName;
+      process.env.MSD_WORKSTREAM = wsName;
 
       const key = 'intel.enabled';
       const config = {};

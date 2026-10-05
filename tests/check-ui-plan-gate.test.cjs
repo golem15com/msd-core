@@ -25,8 +25,8 @@ const path = require('node:path');
 
 const { cleanup, createTempDir } = require('./helpers.cjs');
 const fc = require('./helpers/fast-check-setup.cjs');
-const { computeUiPlanGate } = require('../gsd-core/bin/lib/check-command-router.cjs');
-const { hasStaticFrontendEvidence } = require('../gsd-core/bin/lib/ui-frontend-evidence.cjs');
+const { computeUiPlanGate } = require('../msd-core/bin/lib/check-command-router.cjs');
+const { hasStaticFrontendEvidence } = require('../msd-core/bin/lib/ui-frontend-evidence.cjs');
 
 // Shared native fixture literals — kept in one place so the fixtures cannot
 // drift from NATIVE_UI_CONTENT_MARKERS when a marker is tightened (#4658).
@@ -245,7 +245,7 @@ describe('computeUiPlanGate — ui.plan-gate check logic (#1026)', () => {
 
   describe('graceful degradation', () => {
     test('non-existent project dir returns frontend:false, block:false (no crash)', () => {
-      const r = computeUiPlanGate('/tmp/nonexistent-gsd-test-dir-xyz', '1');
+      const r = computeUiPlanGate('/tmp/nonexistent-msd-test-dir-xyz', '1');
       assert.strictEqual(typeof r.frontend, 'boolean', 'frontend must be boolean');
       assert.strictEqual(r.frontend, false, 'missing roadmap → no frontend indicators');
       assert.strictEqual(r.block, false, 'missing roadmap → block false');
@@ -305,7 +305,7 @@ describe('computeUiPlanGate — ui.plan-gate check logic (#1026)', () => {
       // extractCurrentMilestone(content, cwd) returns only the v1.0 section → misses Phase 1.
       // stripShippedMilestones(content) returns the FULL roadmap (strips only <details>) → finds Phase 1.
       // computeUiPlanGate must find it via the stripShippedMilestones fallback, matching
-      // what `gsd_run query roadmap.get-phase` does.
+      // what `msd_run query roadmap.get-phase` does.
       const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-gate-milestone-'));
       try {
         const planningDir = path.join(tmpDir, '.planning');

@@ -1,15 +1,15 @@
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
-const { resolveDispatchType } = require('../gsd-core/bin/lib/host-integration.cjs');
+const { resolveDispatchType } = require('../msd-core/bin/lib/host-integration.cjs');
 
 describe('resolveDispatchType (pure function, #2508 Phase 4 Option A)', () => {
   describe('named-dispatch runtimes (namedDispatch: true)', () => {
-    test('returns the requested gsd-* name unchanged', () => {
-      assert.equal(resolveDispatchType('gsd-planner', { namedDispatch: true }), 'gsd-planner');
-      assert.equal(resolveDispatchType('gsd-executor', { namedDispatch: true }), 'gsd-executor');
-      assert.equal(resolveDispatchType('gsd-debugger', { namedDispatch: true }), 'gsd-debugger');
+    test('returns the requested msd-* name unchanged', () => {
+      assert.equal(resolveDispatchType('msd-planner', { namedDispatch: true }), 'msd-planner');
+      assert.equal(resolveDispatchType('msd-executor', { namedDispatch: true }), 'msd-executor');
+      assert.equal(resolveDispatchType('msd-debugger', { namedDispatch: true }), 'msd-debugger');
     });
 
     test('returns generic names unchanged', () => {
@@ -19,26 +19,26 @@ describe('resolveDispatchType (pure function, #2508 Phase 4 Option A)', () => {
 
   describe('built-in-only runtimes (namedDispatch: false, e.g. kimi-code)', () => {
     test('maps -planner / -roadmapper / -selector / -spec suffixes to plan', () => {
-      assert.equal(resolveDispatchType('gsd-planner', { namedDispatch: false }), 'plan');
-      assert.equal(resolveDispatchType('gsd-roadmapper', { namedDispatch: false }), 'plan');
-      assert.equal(resolveDispatchType('gsd-framework-selector', { namedDispatch: false }), 'plan');
+      assert.equal(resolveDispatchType('msd-planner', { namedDispatch: false }), 'plan');
+      assert.equal(resolveDispatchType('msd-roadmapper', { namedDispatch: false }), 'plan');
+      assert.equal(resolveDispatchType('msd-framework-selector', { namedDispatch: false }), 'plan');
     });
 
     test('maps read-only investigation suffixes to explore', () => {
-      assert.equal(resolveDispatchType('gsd-researcher', { namedDispatch: false }), 'explore');
-      assert.equal(resolveDispatchType('gsd-codebase-mapper', { namedDispatch: false }), 'explore');
-      assert.equal(resolveDispatchType('gsd-plan-checker', { namedDispatch: false }), 'explore');
-      assert.equal(resolveDispatchType('gsd-verifier', { namedDispatch: false }), 'explore');
-      assert.equal(resolveDispatchType('gsd-security-auditor', { namedDispatch: false }), 'explore');
-      assert.equal(resolveDispatchType('gsd-code-reviewer', { namedDispatch: false }), 'explore');
+      assert.equal(resolveDispatchType('msd-researcher', { namedDispatch: false }), 'explore');
+      assert.equal(resolveDispatchType('msd-codebase-mapper', { namedDispatch: false }), 'explore');
+      assert.equal(resolveDispatchType('msd-plan-checker', { namedDispatch: false }), 'explore');
+      assert.equal(resolveDispatchType('msd-verifier', { namedDispatch: false }), 'explore');
+      assert.equal(resolveDispatchType('msd-security-auditor', { namedDispatch: false }), 'explore');
+      assert.equal(resolveDispatchType('msd-code-reviewer', { namedDispatch: false }), 'explore');
     });
 
     test('maps writer/fixer/executor/debugger suffixes to coder (default)', () => {
-      assert.equal(resolveDispatchType('gsd-executor', { namedDispatch: false }), 'coder');
-      assert.equal(resolveDispatchType('gsd-code-fixer', { namedDispatch: false }), 'coder');
-      assert.equal(resolveDispatchType('gsd-doc-writer', { namedDispatch: false }), 'coder');
-      assert.equal(resolveDispatchType('gsd-debugger', { namedDispatch: false }), 'coder');
-      assert.equal(resolveDispatchType('gsd-debug-session-manager', { namedDispatch: false }), 'coder');
+      assert.equal(resolveDispatchType('msd-executor', { namedDispatch: false }), 'coder');
+      assert.equal(resolveDispatchType('msd-code-fixer', { namedDispatch: false }), 'coder');
+      assert.equal(resolveDispatchType('msd-doc-writer', { namedDispatch: false }), 'coder');
+      assert.equal(resolveDispatchType('msd-debugger', { namedDispatch: false }), 'coder');
+      assert.equal(resolveDispatchType('msd-debug-session-manager', { namedDispatch: false }), 'coder');
     });
 
     test('maps generic names to coder', () => {
@@ -51,10 +51,10 @@ describe('resolveDispatchType (pure function, #2508 Phase 4 Option A)', () => {
   describe('fail-closed / edge cases', () => {
     test('null/undefined dispatch degrades to named-dispatch (returns requested as-is)', () => {
       // Per the comment in host-integration.cts: unknown dispatch shape ⇒
-      // return the requested name unchanged (named-dispatch is the GSD default).
-      assert.equal(resolveDispatchType('gsd-planner', null), 'gsd-planner');
-      assert.equal(resolveDispatchType('gsd-planner', undefined), 'gsd-planner');
-      assert.equal(resolveDispatchType('gsd-planner', {}), 'gsd-planner');
+      // return the requested name unchanged (named-dispatch is the MSD default).
+      assert.equal(resolveDispatchType('msd-planner', null), 'msd-planner');
+      assert.equal(resolveDispatchType('msd-planner', undefined), 'msd-planner');
+      assert.equal(resolveDispatchType('msd-planner', {}), 'msd-planner');
     });
 
     test('empty / non-string requested defaults to coder', () => {
@@ -68,8 +68,8 @@ describe('resolveDispatchType (pure function, #2508 Phase 4 Option A)', () => {
       // A dispatch with other axes but no namedDispatch is treated as
       // named-dispatch-capable (the safe default — preserves field behavior).
       assert.equal(
-        resolveDispatchType('gsd-planner', { nested: true, maxDepth: 5 }),
-        'gsd-planner',
+        resolveDispatchType('msd-planner', { nested: true, maxDepth: 5 }),
+        'msd-planner',
       );
     });
   });

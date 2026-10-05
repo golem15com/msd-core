@@ -1,5 +1,5 @@
 'use strict';
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 /**
  * Frontmatter-scalar-broad-grep lint (DEFECT.FRONTMATTER-SCALAR-BROAD-GREP,
@@ -132,9 +132,9 @@ describe('frontmatter-scalar-broad-grep lint: main() end-to-end wiring', () => {
   });
 
   test('exit 1 on a fixture reproducing the real defect shape', (t) => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-frontmatter-grep-lint-e2e-'));
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-frontmatter-grep-lint-e2e-'));
     t.after(() => cleanup(tmpDir));
-    const workflowsDir = path.join(tmpDir, 'gsd-core', 'workflows');
+    const workflowsDir = path.join(tmpDir, 'msd-core', 'workflows');
     fs.mkdirSync(workflowsDir, { recursive: true });
     fs.writeFileSync(
       path.join(workflowsDir, 'quick.md'),
@@ -153,9 +153,9 @@ describe('frontmatter-scalar-broad-grep lint: main() end-to-end wiring', () => {
   });
 
   test('exit 0 on a fixture that is properly scoped (no false positive)', (t) => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-frontmatter-grep-lint-e2e-clean-'));
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-frontmatter-grep-lint-e2e-clean-'));
     t.after(() => cleanup(tmpDir));
-    const workflowsDir = path.join(tmpDir, 'gsd-core', 'workflows');
+    const workflowsDir = path.join(tmpDir, 'msd-core', 'workflows');
     fs.mkdirSync(workflowsDir, { recursive: true });
     fs.writeFileSync(
       path.join(workflowsDir, 'quick.md'),

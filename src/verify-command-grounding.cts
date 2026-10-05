@@ -949,7 +949,7 @@ const DEFAULT_LOOKBACK = 3;
  *
  * Phase directories are enumerated and ordered via the canonical grammar in
  * `phase-id.cjs` (#2401 review fix) rather than a bespoke `phase-N-slug`
- * regex — real GSD phase directories are `01-foundation`, `3-thing`,
+ * regex — real MSD phase directories are `01-foundation`, `3-thing`,
  * `2.1-thing`, `12A-thing`, or project-code-prefixed (`CK-01-name`), never
  * `phase-N-slug`. A directory name is treated as a phase directory only when
  * it (after stripping an optional project-code prefix) starts with a digit;

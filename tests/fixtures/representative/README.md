@@ -2,7 +2,7 @@
 
 Every fixture in this tree is **verbatim** (or, where noted, a minimal
 faithful subset) of an artifact that a real user actually produced and
-reported against a real GSD gate. None of it was written by a gate's own
+reported against a real MSD gate. None of it was written by a gate's own
 author to exercise that gate.
 
 ## Why this directory exists, and why `tests/fixtures/adversarial/` isn't enough
@@ -59,12 +59,12 @@ This is deliberately NOT node:test's `todo` option. `todo` looked like the
 right tool — a todo test executes and reports its failure without
 affecting Node's own process exit code
 (https://nodejs.org/api/test.html#test-options) — but this repo's actual
-test-runner (`gsd-test` / `gsd-test-runner` v1.6.2) has no concept of it:
+test-runner (`msd-test` / `msd-test-runner` v1.6.2) has no concept of it:
 its JSONL result parser (`internal/pipeline/parse.go`'s `parseJSONL`, in
-the separate `gsd-test-runner` repo) only recognizes `kind: "pass" | "fail"`
+the separate `msd-test-runner` repo) only recognizes `kind: "pass" | "fail"`
 and hard-errors on anything else — verified directly against that source,
 not assumed. A `{ todo: true }` test whose body throws is still counted as
-a real failure in `gsd-test`'s own verdict, which would block the push
+a real failure in `msd-test`'s own verdict, which would block the push
 gate exactly as if it weren't marked todo at all.
 
 Asserting `currentBuggyOutput` sidesteps this because the test genuinely

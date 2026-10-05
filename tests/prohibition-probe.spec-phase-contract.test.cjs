@@ -9,14 +9,14 @@
 //
 // EXPECTED RED until Wave 2/3 add Step 5.6 to spec-phase.md.
 'use strict';
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const SPEC_PHASE_PATH = path.join(__dirname, '..', 'gsd-core', 'workflows', 'spec-phase.md');
+const SPEC_PHASE_PATH = path.join(__dirname, '..', 'msd-core', 'workflows', 'spec-phase.md');
 
 function readSpecPhase() {
   return fs.readFileSync(SPEC_PHASE_PATH, 'utf8');
@@ -124,13 +124,13 @@ test('Step 5.6 populates a SPEC Prohibitions section', () => {
   );
 });
 
-// PROB-13: ADR-550 D6 canon-referral breadcrumb to /gsd:secure-phase.
-test('PROB-13: Step 5.6 emits the canon-referral breadcrumb to /gsd:secure-phase', () => {
+// PROB-13: ADR-550 D6 canon-referral breadcrumb to /msd:secure-phase.
+test('PROB-13: Step 5.6 emits the canon-referral breadcrumb to /msd:secure-phase', () => {
   const block = extractStep56Block(readSpecPhase());
   assert.match(
     block,
     /secure-phase|canon[^.]*security|OWASP|GDPR/i,
-    'Step 5.6 must emit a canon-referral breadcrumb (e.g. owned by /gsd:secure-phase) for canon-security items (ADR-550 D6, PROB-13)'
+    'Step 5.6 must emit a canon-referral breadcrumb (e.g. owned by /msd:secure-phase) for canon-security items (ADR-550 D6, PROB-13)'
   );
 });
 

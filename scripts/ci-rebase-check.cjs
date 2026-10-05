@@ -76,7 +76,7 @@ const { fetchRef, mergeRef } = resolveBaseRefs(process.env, 'main');
 
 function main() {
   // Configure git identity (needed for merge commit).
-  runOrThrow('git', ['config', 'user.email', 'ci@gsd-redux'], 'git config user.email');
+  runOrThrow('git', ['config', 'user.email', 'ci@msd-redux'], 'git config user.email');
   runOrThrow('git', ['config', 'user.name', 'CI Rebase Check'], 'git config user.name');
 
   // Set authenticated remote URL.

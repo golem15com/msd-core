@@ -75,7 +75,7 @@ const FC_RUNS = 200;
  */
 function makeRepo(t, fragments, { notes = {}, doc, extraDocs = {} } = {}) {
   // helpers.cleanup (not raw fs.rmSync) carries the Windows-EBUSY retry budget.
-  const root = createTempDir('gsd-features-');
+  const root = createTempDir('msd-features-');
   t.after(() => cleanup(root));
   fs.mkdirSync(path.join(root, 'docs', 'features', '_groups'), { recursive: true });
 
@@ -130,7 +130,7 @@ const fragment = (id, title, group, body = '**Purpose:** x.', extra = {}) =>
  * trap — so the skip is declared to the runner instead.
  */
 function symlinkSkip() {
-  const probe = createTempDir('gsd-symlink-probe-');
+  const probe = createTempDir('msd-symlink-probe-');
   try {
     fs.writeFileSync(path.join(probe, 'target'), 'x');
     fs.symlinkSync(path.join(probe, 'target'), path.join(probe, 'link'));
@@ -221,7 +221,7 @@ describe('slugify', () => {
       ['6.5. Ship', '65-ship'],
       ['69. STATE.md Consistency Gates', '69-statemd-consistency-gates'],
       ['70. Autonomous `--to N` Flag', '70-autonomous---to-n-flag'],
-      ['101. Hard Stop Safety Gates in /gsd-progress --next', '101-hard-stop-safety-gates-in-gsd-progress---next'],
+      ['101. Hard Stop Safety Gates in /msd-progress --next', '101-hard-stop-safety-gates-in-msd-progress---next'],
       ['152. Statusline Token Count & Git Segment', '152-statusline-token-count--git-segment'],
       ['149. Embeddable Orchestration System (Host-Integration Interface)', '149-embeddable-orchestration-system-host-integration-interface'],
       ['Core Features', 'core-features'],

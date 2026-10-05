@@ -1,6 +1,6 @@
 # Triage Labels
 
-Maps the five canonical triage roles to the actual label strings in `open-gsd/gsd-core`.
+Maps the five canonical triage roles to the actual label strings in `golem15com/msd-core`.
 
 | Canonical role    | Label in this repo       | Notes                                                          |
 |-------------------|--------------------------|----------------------------------------------------------------|
@@ -10,7 +10,7 @@ Maps the five canonical triage roles to the actual label strings in `open-gsd/gs
 | `ready-for-human` | `approved-enhancement` / `approved-feature` | Enhancement/feature approved by maintainer — human codes it |
 | `wontfix`         | `wontfix`                | Will not be actioned                                           |
 | `possible-duplicate` | `possible-duplicate` | Applied by the Duplicate check workflow when a new issue's title closely matches existing open issues. The reporter (or a maintainer) replies justifying why it is not a duplicate within 24h, or the Duplicate auto-close sweep closes it. A reply clears this label and applies needs-maintainer-review for human adjudication. React 👎 to the bot comment to veto auto-close. |
-| `needs-version` | `needs-version` | Applied by the Version gate workflow when a bug report is auto-closed for missing a valid GSD Version. Edit the issue to add the version and reopen it. |
+| `needs-version` | `needs-version` | Applied by the Version gate workflow when a bug report is auto-closed for missing a valid MSD Version. Edit the issue to add the version and reopen it. |
 | `version-exempt` | `version-exempt` | Maintainer-only opt-out label. Prevents the Version gate from closing an issue where a version genuinely does not apply. |
 
 ## Notes on this repo's label model
@@ -34,8 +34,8 @@ The `possible-duplicate` label is managed by three GitHub Actions workflows that
 
 The `needs-version` label is managed by a single GitHub Actions workflow that runs immediately on issue open:
 
-1. **Gate on open** — When an issue is opened, `version-gate.yml` checks whether it is a bug report (has the `bug` label, or its body contains a `### GSD Version` heading from the bug template). Non-bug issues are skipped.
-2. **Version check** — The gate extracts the value under the `### GSD Version` heading. A value is considered valid if it contains a semver-ish token (e.g. `1.18.0`, `v1.4.1`, `1.18.0-dev`) or a git commit SHA (7-40 hex chars). Missing, blank, `_No response_`, or junk values like `idk` are treated as absent.
+1. **Gate on open** — When an issue is opened, `version-gate.yml` checks whether it is a bug report (has the `bug` label, or its body contains a `### MSD Version` heading from the bug template). Non-bug issues are skipped.
+2. **Version check** — The gate extracts the value under the `### MSD Version` heading. A value is considered valid if it contains a semver-ish token (e.g. `1.18.0`, `v1.4.1`, `1.18.0-dev`) or a git commit SHA (7-40 hex chars). Missing, blank, `_No response_`, or junk values like `idk` are treated as absent.
 3. **Auto-close** — If the version is absent or invalid, the workflow posts a comment with instructions and closes the issue as `not_planned`, then applies `needs-version`.
 4. **Reopen path** — The reporter edits the issue to add a valid version and reopens it. Alternatively, a maintainer can add the `version-exempt` label to any bug where a version does not apply (e.g. docs bugs, spec questions), which prevents the gate from closing it on future edits.
 

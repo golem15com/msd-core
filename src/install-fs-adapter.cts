@@ -85,7 +85,7 @@
  * `installFs().rmSync(entryDir)` unconditionally as its entryDir-clearing
  * step, and a `deps.fs` that omits `rmSync` (an easy oversight — nothing in
  * the type system catches a plain-JS test object missing a key at runtime)
- * silently deleted the real `<configDir>/.gsd-staging/<key>` on disk instead
+ * silently deleted the real `<configDir>/.msd-staging/<key>` on disk instead
  * of failing loudly or staying confined to the fake's own store.
  *
  * `withInstallFs` now builds a GUARDED adapter instead: every method the
@@ -120,11 +120,11 @@
  * ─────────────────────────────────────────────────────────────────────────
  * `findInstallSourceRoot` / `findAgentsSourceRoot`'s walk-up-from-__dirname
  * step (runtime-artifact-layout.cts) locates THIS PACKAGE'S OWN source tree
- * (`commands/gsd/`, `agents/`) — not the install destination — so it uses
+ * (`commands/msd/`, `agents/`) — not the install destination — so it uses
  * `fs.statSync` directly, unrouted. A fake destination adapter's store
  * starts empty and is never seeded with real repo paths; routing this walk
  * through it would make every fake-adapter install throw
- * "could not locate commands/gsd", not gracefully stage nothing. See the
+ * "could not locate commands/msd", not gracefully stage nothing. See the
  * comment at each function's Step 2 for the full argument.
  *
  * RULE (40-design.md "Known limits"): this seam makes *destination* IO

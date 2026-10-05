@@ -142,7 +142,7 @@ The enum is frozen and asserted on directly (`result.scope === SCOPE.TRUNCATED`)
 
 `getMilestonePhaseFilter`'s pass-all degrade is **documented in its own comment** as deliberate and safe ("over-inclusive, never under-inclusive"). That is not an accidental behavior someone latched onto — it is a written promise. Changing it needs an explicit policy:
 
-- **Tier 1 — internal function contracts** (the five owners and their duplicates). Freely changed; duplicates deleted. The consumers are gsd-core's own call sites, enumerable from the graph. No deprecation cycle.
+- **Tier 1 — internal function contracts** (the five owners and their duplicates). Freely changed; duplicates deleted. The consumers are msd-core's own call sites, enumerable from the graph. No deprecation cycle.
 - **Tier 2 — observable command output.** These reach downstream projects that **cannot be enumerated**. Every Tier-2 change requires an explicit breaking-change call-out in its PR, a `.changeset/` fragment, and a `docs/` update. The complete list, by phase:
 
   | Phase | Command surface | Output change |
@@ -176,9 +176,9 @@ Therefore each derivation's identity test compares **each consumer's observable 
 
 *Rejected:* a lint that asserts all sites match a golden regex — it enforces textual sameness, not single ownership, and cannot see semantic divergence (this is ADR-2121 Decision 1's rejected option (C), and it applies unchanged here).
 
-**(d) A guard's scan surface is every AUTHORED surface that can express the derivation — not `src/`.** Constraint (a) said "whole-repo scan, never an allowlist of known files", and both guards built under it read that as *the whole `src/` tree*. That is itself an allowlist, one directory wide. #1762's second reproduction traced a wrong `30 plans, 24 summaries` figure to a raw `ls -1 … *-PLAN.md | wc -l` snippet inside `gsd-core/workflows/progress.md` — a live-plan re-derivation `lint-plan-count-drift.cjs` reported clean because it was not looking there.
+**(d) A guard's scan surface is every AUTHORED surface that can express the derivation — not `src/`.** Constraint (a) said "whole-repo scan, never an allowlist of known files", and both guards built under it read that as *the whole `src/` tree*. That is itself an allowlist, one directory wide. #1762's second reproduction traced a wrong `30 plans, 24 summaries` figure to a raw `ls -1 … *-PLAN.md | wc -l` snippet inside `msd-core/workflows/progress.md` — a live-plan re-derivation `lint-plan-count-drift.cjs` reported clean because it was not looking there.
 
-A derivation is re-derived wherever it is *expressed*, and this product expresses these four in two languages: TypeScript under `src/`, and shell embedded in the workflow/command markdown that ships to every runtime. A guard covering one of the two measures half the surface and reports zero. Each derivation's guard therefore declares its scan surface explicitly, and any derivation reachable from the prompt layer is covered there too — `scripts/lint-planning-prompt-drift.cjs` scans `gsd-core/workflows`, `commands`, `agents` and `skills`.
+A derivation is re-derived wherever it is *expressed*, and this product expresses these four in two languages: TypeScript under `src/`, and shell embedded in the workflow/command markdown that ships to every runtime. A guard covering one of the two measures half the surface and reports zero. Each derivation's guard therefore declares its scan surface explicitly, and any derivation reachable from the prompt layer is covered there too — `scripts/lint-planning-prompt-drift.cjs` scans `msd-core/workflows`, `commands`, `agents` and `skills`.
 
 The same constraint applies inward: **a guard's owner FILE is not exempt, only its named canonical FUNCTIONS are.** A whole-file exemption on the owner is constraint (a)'s forbidden allowlist aimed at the one file most likely to grow the next copy, and it did — see Amendment 4.
 
@@ -360,7 +360,7 @@ It also closes #2645's Goodhart hole from the opposite side. That issue's sympto
 
 ## Alternatives considered
 
-1. **One mega-PR consolidating all five.** Rejected — 200+ affected symbols in a single reviewable unit, `gsd-test` failures unattributable to a derivation, and a violation of one-concern-per-PR.
+1. **One mega-PR consolidating all five.** Rejected — 200+ affected symbols in a single reviewable unit, `msd-test` failures unattributable to a derivation, and a violation of one-concern-per-PR.
 2. **Fix the 13 child defects individually, no consolidation.** Rejected — that is the status quo whose failure mode this epic documents: each fix lands on one copy, and the sweep found a fourth reader nobody had reported.
 3. **Consolidate without guards.** Rejected — ADR-2121 demonstrated that mechanical enforcement is what makes consolidation durable. Without a guard, copy N+1 arrives with the next reader.
 4. **Design the contract inside Phase 1's PR, skip this ADR.** Rejected — Phases 2–5 all depend on the contract, so it would be set by whatever was convenient in the first code PR, with no reviewable design step. (Offered during planning and declined by the maintainer.)
@@ -399,7 +399,7 @@ One row per derivation. A blank owner is a derivation whose contract is locked (
 | Phase enumeration (§7.3) | `phase-locator.cts` | `lint-phase-enumeration-drift.cjs` | `src/` | enforced — the state writers included (#3185) |
 | Phase completion (§7.4) | `verification.cts` (Phase 4) | Phase 4 | `src/` | contract decided (disk-strict, #2957); migration is Phase 4 |
 | Live-plan counting (§7.5) | `plan-scan.cts` | `lint-plan-count-drift.cjs` | `src/` | enforced |
-| Live-plan counting, prompt layer (§7.5) | — (Phase 8) | `lint-planning-prompt-drift.cjs` | `gsd-core/workflows`, `commands`, `agents`, `skills` | ratcheted, 7 sites |
+| Live-plan counting, prompt layer (§7.5) | — (Phase 8) | `lint-planning-prompt-drift.cjs` | `msd-core/workflows`, `commands`, `agents`, `skills` | ratcheted, 7 sites |
 | Completion ratio (§7.6) | `phase-lifecycle.cts` | `lint-completion-ratio-drift.cjs` | `src/` | arithmetic + rule 3 enforced; rule 4 is Phase 7 |
 | State field extraction (§7.7) | `state-document.cts` (Phase 5) | Phase 5 | `src/` | contract only |
 
@@ -505,7 +505,7 @@ ADR predicted lands as written, plus two the prediction did not contain:
 | Command surface | Output change |
 |---|---|
 | `roadmap analyze` | gains a `scope` field. `phase_count: 0` is still emitted verbatim — what changes is that a sibling field now says whether that zero is an answer. Stated precisely because the first draft of this row claimed the count itself changed, which is not what shipped |
-| `/gsd:progress --next` Route 0 | `gsd-core/workflows/next.md` treats a non-`complete` scope as scan-failed (warn + fall through to the prior-phase check) instead of looping a phase list the scan could not populate. Without this the new field would be a diagnostic no consumer reads, and #3165's actual symptom — the resume invariant reporting clean because it could not run — would still reproduce |
+| `/msd:progress --next` Route 0 | `msd-core/workflows/next.md` treats a non-`complete` scope as scan-failed (warn + fall through to the prior-phase check) instead of looping a phase list the scan could not populate. Without this the new field would be a diagnostic no consumer reads, and #3165's actual symptom — the resume invariant reporting clean because it could not run — would still reproduce |
 | `milestone complete` | refuses (unless `--force`) when the window's scope is `TRUNCATED` — the milestone heading was found but its section closes before reaching any phase entries, even though the ROADMAP has phase entries elsewhere — instead of pass-all archiving every phase directory on disk (#3166). `UNREADABLE` and `UNSCOPED` are pre-existing, legitimately-handled states (`missingExplicitVersion` errors where that matters; a missing ROADMAP.md has its own documented graceful path) and are not refused here. |
 | `milestone complete` unstarted-phase guard — **not predicted** | the guard scoped its window by STATE.md's `milestone:` field while the filter beside it scoped by the `version` argument; the two could disagree, and the guard under-detected unstarted phases on the destructive path. Both now use the `version` argument. |
 
@@ -660,7 +660,7 @@ scoped 4 — so it is not restated here.
 | 2 | **Phase 4 blocks on #2957** and its guard must fail while a third predicate exists | The audit found `buildStateFrontmatter` computing completed phases from plan scanning alone, ignoring the ROADMAP checkbox `cmdRoadmapAnalyze` honors. Checkbox-override vs disk-strict is an undecided product question, not a consolidation |
 | 3 | **Phase 6 — milestone identity** (§7.2): bind `getMilestoneInfo` to `locateMilestoneHeadings`, widen the windowing guard's token set in the same change (#3171, #3197) | A sixth derivation family. Phase 2 consolidated *windowing*; `getMilestoneInfo` hand-rolls its own heading regexes to answer a different question — *which milestone is this and what is it called* — and no named phase touches it |
 | 4 | **Phase 7 — completion-ratio scoping** (§7.6 rules 3–4). **Corrected: #3161 is NOT fixed here — Amendment 3 subsumed it.** Phase 7 keeps rule 4 and whatever consumers Phase 3 did not reach | A seventh derivation family. This amendment ships the arithmetic half. Its original claim — that enumeration consolidation "changes nothing here" — was **wrong**, and Phase 3 proved it: routing `cmdStats`/`cmdProgressRender`'s `totalPlans`/`totalSummaries` accumulation through `listMilestonePhaseDirs`'s scoped set *is* §7.6 rule 3 for those two consumers, and it is what closed #3161 |
-| 5 | **Phase 8 — the prompt layer**: give the workflow layer a CLI surface to ask for plan and phase counts, and burn the ratchet baseline to zero | The re-derivation lives in shell inside `gsd-core/workflows/*.md`. No `.cts`-scoped guard can see it, and no import can route it — it needs a command to call |
+| 5 | **Phase 8 — the prompt layer**: give the workflow layer a CLI surface to ask for plan and phase counts, and burn the ratchet baseline to zero | The re-derivation lives in shell inside `msd-core/workflows/*.md`. No `.cts`-scoped guard can see it, and no import can route it — it needs a command to call |
 | 6 | **Plan-lifecycle terminal states** (§7.5) are declared a closed frontmatter vocabulary, with the gap recorded rather than papered over | Consolidation cannot fix #1762's prose-retired plans; the canonical owner counts them live and is *correct* to, under the contract as written |
 
 **Ordering.** Phase 6 is independent of Phases 3–5 and may ship at any point. Phase 7 follows Phase 3
@@ -796,10 +796,10 @@ trusted until a deliberate re-derivation is shown to fail it.
 
 **Decision 4(d) applied to this derivation, and it bit again.** The guard's first scan surface was
 `src/` — which is exactly the one-directory-wide allowlist 4(d) was written to forbid, repeated by a
-phase that had read 4(d). `gsd-core/workflows/smart-entry.md` instructs an agent to read `status`
+phase that had read 4(d). `msd-core/workflows/smart-entry.md` instructs an agent to read `status`
 from "frontmatter `status:` or body `**Status:**`" — a prose expression of this chain. The surface
 is now scanned. That site carries a **permanent exemption with a written reason**, not a Decision
-4(e) ratchet: it is the `gsd-tools`-is-down fallback, so by construction it cannot call the owner,
+4(e) ratchet: it is the `msd-tools`-is-down fallback, so by construction it cannot call the owner,
 and a ratchet implies removable debt with an owning issue. **Not every unconsolidated site is
 debt** — 4(e) governs debt, and a documented impossibility is a different thing.
 
@@ -824,7 +824,7 @@ scope" is corrected to name the mutation-path locator.
 | `state validate` | gains `scope`. `valid` is **not** routed from it — Decision 2 rejected a boolean ok/degraded, and a legacy STATE.md with no `## Current Position` is `UNSCOPED`, a supported degrade, not an invalid document. It also stops resolving its phase from unstripped content, closing a #1255-class frontmatter shadowing where a frontmatter `status:` key won over the body field |
 | `state complete-phase` — **not predicted** | the #3489 idempotency guard now consults frontmatter `current_phase`, so a project whose phase lives only in frontmatter is no longer silently rolled back on a re-run; adds a refusal when frontmatter cannot be read |
 | `workstream` inventory — **not predicted** | `readStateProjection` resolves frontmatter-only `status`/`current_phase`/`last_activity` instead of reporting them absent |
-| `state snapshot`, `state prune`, `/gsd:next` signals | resolve fields through the one owner, so they can no longer disagree about the same STATE.md. `smart-entry`'s read stays deliberately **unscoped** under a written exemption — it asks a different question than `state.cts`'s #1776/#2956-scoped copies, and folding it would silently change routing |
+| `state snapshot`, `state prune`, `/msd:next` signals | resolve fields through the one owner, so they can no longer disagree about the same STATE.md. `smart-entry`'s read stays deliberately **unscoped** under a written exemption — it asks a different question than `state.cts`'s #1776/#2956-scoped copies, and folding it would silently change routing |
 
 **What this phase does NOT close.** §7.7's rule says `state validate` "reports invalid for a
 genuinely invalid document" but never defines *genuinely invalid*. This phase does not invent that
@@ -926,11 +926,11 @@ every row a correct implementation already exists beside the broken one:
 |---|---|---|---|
 | The current phase | W011 reads `/\*\*Current Phase:\*\*/i` then `/Current Phase:/i` (`verify.cts:1992-1993`, emit `:2006`) and matches neither against real output | §7.7's owner, now `stateFieldValue` — which `cmdStateValidate` was migrated onto by Phase 5 (`state.cts:2943`), fixing #3162. `buildStateFrontmatter` (`state.cts:1631`) still carries the older `stateExtractField(bodyContent, 'Current Phase') ?? prosePhase.phase` form | #3280 (#3162 closed by Phase 5) |
 | Real vs sentinel phase dir | health's `collectDiskPhases` (`verify.cts:1346-1366`) applies no filter | `isSentinelPhaseId` (`phase-id.cts:378-394`) — **1 caller, and health is not it** | #3225 |
-| Recognized `.planning/` artifact | `isCanonicalPlanningFile` (`artifacts.cts:42`) — **1 caller, 0 callees**, 11 hand-typed names | no writer registers; `.planning/WINDOWS.md`, which gsd-core itself writes, is absent | #3224 |
+| Recognized `.planning/` artifact | `isCanonicalPlanningFile` (`artifacts.cts:42`) — **1 caller, 0 callees**, 11 hand-typed names | no writer registers; `.planning/WINDOWS.md`, which msd-core itself writes, is absent | #3224 |
 | Disk-vs-roadmap phase comparison | a **second** copy in `cmdValidateConsistency` (`verify.cts:1413-1551`), emitting bare strings with no code | §7.3's enumeration owner | #3225, second copy |
 
 **A gate that cannot fail — one instance left, and the arithmetic is shown.** The shipped template
-(`gsd-core/templates/state.md:32`) emits `Phase:` under `## Current Position`; the literal
+(`msd-core/templates/state.md:32`) emits `Phase:` under `## Current Position`; the literal
 `Current Phase` appears nowhere in it. The class had two members when this amendment was drafted:
 `cmdStateValidate`, which §7.7 already governed, and **W011** (`verify.cts:1992-1993`, emit `:2006`),
 which no decision covered. Phase 5 fixed the first by migrating it onto §7.7's owner. W011 remains,
@@ -946,7 +946,7 @@ error because a design lock's central evidence claim is exactly the thing a late
 re-verify — and because the same over-count is what Amendment 4a's standing rule warns about, in the
 other direction.
 
-**The correct model was in the prompt layer the whole time.** `gsd-core/workflows/health.md:169-190`
+**The correct model was in the prompt layer the whole time.** `msd-core/workflows/health.md:169-190`
 publishes a roster declaring severity and repairability **per code**, plus a repair-actions table with
 named actions and a **risk** column. The code carries only `fix: string` and `repairable: boolean`. The
 published roster carries **17 rows** against the 30+ codes emitted, so W010–W017 and W020–W023 have
@@ -1183,7 +1183,7 @@ JSON alone.*
 **A third, minor finding — `state update-progress`'s silent no-op — is resolved as accept-with-
 disclosure, not silence.** The command already left `STATE.md` untouched on a non-`COMPLETE` scope;
 the gap was that the only signal was a JSON `reason` field most callers do not read. It now also
-writes a `[gsd-tools] WARNING:` line to stderr, matching the convention this same file already uses
+writes a `[msd-tools] WARNING:` line to stderr, matching the convention this same file already uses
 for a comparable silent field-update no-op (`stateReplaceFieldWithFallback`, `state.cts:553`) rather
 than inventing a second warning shape.
 
@@ -1246,7 +1246,7 @@ merge succeeded with no manual resolution.
 | `stats --raw` | `percent` and `plan_percent` become `number \| null` |
 | `query progress --raw` | `percent` becomes `number \| null` |
 | `state json --raw` | `progress.percent` is omitted (not `0`, not `null`) rather than rendered when the underlying scope is not `COMPLETE` |
-| `state update-progress --raw` | unchanged wire shape (`updated: false` was already the non-write signal); gains a `[gsd-tools] WARNING:` stderr line on skip |
+| `state update-progress --raw` | unchanged wire shape (`updated: false` was already the non-write signal); gains a `[msd-tools] WARNING:` stderr line on skip |
 
 **Guard roster (§7.6 row), as amended.** The original body's row is not edited in place, per
 Amendment 6's own precedent; read with this correction: `lint-completion-ratio-drift.cjs`'s scan

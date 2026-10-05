@@ -81,7 +81,7 @@ describe('#2913 — cherry-pick empty-vs-conflict discrimination (real git)', ()
   let tmpDir;
 
   before(() => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-2913-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-2913-'));
   });
 
   after(() => {

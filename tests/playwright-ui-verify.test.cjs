@@ -8,7 +8,7 @@ const fs = require('fs');
 const path = require('path');
 
 // #2994 fragmentization moved the automated_ui_verification step out of
-// verify-work.md into gsd-core/workflows/verify-work/steps/automated-ui-verification.md
+// verify-work.md into msd-core/workflows/verify-work/steps/automated-ui-verification.md
 // behind a section marker (`state:ui-phase-active`). The host no longer
 // contains any "playwright" mention at all — reading the host alone now
 // only passes these two assertions via unrelated substring coincidences
@@ -17,7 +17,7 @@ const path = require('path');
 // line), which is vacuous. Read the step file directly — it is the sole
 // remaining source of the real Playwright content.
 const AUTOMATED_UI_VERIFICATION_STEP_PATH = path.join(
-  __dirname, '..', 'gsd-core', 'workflows', 'verify-work', 'steps', 'automated-ui-verification.md'
+  __dirname, '..', 'msd-core', 'workflows', 'verify-work', 'steps', 'automated-ui-verification.md'
 );
 
 describe('Playwright-MCP UI verification integration', () => {
@@ -31,7 +31,7 @@ describe('Playwright-MCP UI verification integration', () => {
 
   test('ui-review.md mentions Playwright-MCP when available', () => {
     const content = fs.readFileSync(
-      path.join(__dirname, '..', 'gsd-core', 'workflows', 'ui-review.md'), 'utf-8'
+      path.join(__dirname, '..', 'msd-core', 'workflows', 'ui-review.md'), 'utf-8'
     );
     assert.ok(
       content.toLowerCase().includes('playwright') || content.includes('mcp__playwright'),
@@ -39,13 +39,13 @@ describe('Playwright-MCP UI verification integration', () => {
     );
   });
 
-  test('gsd-ui-auditor.md includes automated screenshot guidance', () => {
+  test('msd-ui-auditor.md includes automated screenshot guidance', () => {
     const content = fs.readFileSync(
-      path.join(__dirname, '..', 'agents', 'gsd-ui-auditor.md'), 'utf-8'
+      path.join(__dirname, '..', 'agents', 'msd-ui-auditor.md'), 'utf-8'
     );
     assert.ok(
       content.toLowerCase().includes('playwright') || content.includes('screenshot') || content.includes('automated'),
-      'gsd-ui-auditor.md should mention automated screenshot verification'
+      'msd-ui-auditor.md should mention automated screenshot verification'
     );
   });
 

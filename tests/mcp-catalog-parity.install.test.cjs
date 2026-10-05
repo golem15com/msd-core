@@ -4,7 +4,7 @@
  * mcp-catalog-parity.install.test.cjs — the anti-drift gate mandated by
  * ADR-1671 ("Dual-surface drift if any future MCP channel is added —
  * requires parity assertions"), issue #3072 (epic #1671 Phase B),
- * `.gsd/phase/feat-3072-mcp-served-catalog/40-design.md` "The parity
+ * `.msd/phase/feat-3072-mcp-served-catalog/40-design.md` "The parity
  * assertion".
  *
  * ## PRIOR DEFECT (review BLOCKER, fixed by this rewrite)
@@ -38,7 +38,7 @@
  * content is therefore FALSE BY CONSTRUCTION for every file whose content
  * embeds a rewritten path or attribution stamp. What DOES survive every
  * rewrite untouched is the COMPOSITION DECISION itself: did this file's
- * `<!-- gsd:section` markers get stripped or not? Marker-token presence is
+ * `<!-- msd:section` markers get stripped or not? Marker-token presence is
  * that observable (the same detector
  * `tests/workflow-fragments-emission.install.test.cjs`'s
  * `noSectionMarkerLeaksIntoEmittedArtifacts` already uses), and it is
@@ -67,10 +67,10 @@ const { runMinimalInstall, installerEnv } = require('./helpers/install-shared.cj
 const { buildOverlayRepo } = require('./helpers/overlay-repo.cjs');
 const { ensureHooksDist } = require('./helpers/hooks-dist.cjs');
 
-const { buildCatalog, readResource, shouldCompose } = require('../gsd-core/bin/lib/mcp-catalog.cjs');
+const { buildCatalog, readResource, shouldCompose } = require('../msd-core/bin/lib/mcp-catalog.cjs');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
-const MARKER_TOKEN = 'gsd:section';
+const MARKER_TOKEN = 'msd:section';
 
 // #3145: class-norm timeout, not a per-suite value — see helpers/timeouts.cjs.
 const { INSTALL_TIMEOUT_MS } = require('./helpers/timeouts.cjs');
@@ -106,16 +106,16 @@ function collectMarkdownFiles(absDir, out = []) {
 
 function realParitySet() {
   return [
-    ...collectMarkdownFiles(path.join(REPO_ROOT, 'gsd-core', 'workflows')),
-    ...collectMarkdownFiles(path.join(REPO_ROOT, 'gsd-core', 'references')),
+    ...collectMarkdownFiles(path.join(REPO_ROOT, 'msd-core', 'workflows')),
+    ...collectMarkdownFiles(path.join(REPO_ROOT, 'msd-core', 'references')),
   ];
 }
 
-/** `gsd-core/workflows/x.md` -> `gsd://workflows/x.md`; `gsd-core/references/y.md` -> `gsd://references/y.md`. */
+/** `msd-core/workflows/x.md` -> `msd://workflows/x.md`; `msd-core/references/y.md` -> `msd://references/y.md`. */
 function toResourceUri(relPath) {
-  const m = /^gsd-core\/(workflows|references)\/(.+)$/.exec(relPath);
+  const m = /^msd-core\/(workflows|references)\/(.+)$/.exec(relPath);
   if (!m) throw new Error(`fixture bug: unexpected relPath shape ${relPath}`);
-  return `gsd://${m[1]}/${m[2]}`;
+  return `msd://${m[1]}/${m[2]}`;
 }
 
 function hasMarker(text) {
@@ -132,7 +132,7 @@ function hasMarker(text) {
  * of the "generative fix divergence" risk.
  */
 function installOverlay(overlayRoot, runtime, extraArgs = []) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), `gsd-3072-parity-dest-${runtime}-`));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), `msd-3072-parity-dest-${runtime}-`));
   const installScript = path.join(overlayRoot, 'bin', 'install.js');
   const args = [
     '--preserve-symlinks',
@@ -228,14 +228,14 @@ describe('the parity gate — real installer vs real catalog', () => {
 
 // ─── row 50 — a marker-documenting non-workflow composes on neither surface ─
 //
-// No real gsd-core/references/*.md or commands/gsd/*.md file documents the
-// `<!-- gsd:section -->` marker syntax as of this change (verified: `grep -rl
-// "gsd:section" gsd-core/references/ commands/gsd/` is empty). This test
+// No real msd-core/references/*.md or commands/msd/*.md file documents the
+// `<!-- msd:section -->` marker syntax as of this change (verified: `grep -rl
+// "msd:section" msd-core/references/ commands/msd/` is empty). This test
 // therefore uses a SYNTHETIC fixture: an overlay (`buildOverlayRepo`, the
 // established technique — see `nonWorkflowMarkdownWithMarkerShapedLineIsNot
 // Composed` in `workflow-fragments-emission.install.test.cjs`, which
 // pioneered this exact fixture content) that overrides the real, existing
-// `gsd-core/references/context-budget.md` leaf with a doc that documents
+// `msd-core/references/context-budget.md` leaf with a doc that documents
 // marker syntax via a deliberately UNCLOSED marker-shaped example line — so
 // if a regression ever ran composeWorkflow over it, parsing would THROW
 // loudly (never silently mis-parse), which is what makes this a real
@@ -245,8 +245,8 @@ describe('the parity gate — real installer vs real catalog', () => {
 describe('a marker-documenting non-workflow composes on neither surface (row 50)', () => {
   test('reference doc content is present verbatim in source, in the real installed tree, and in the catalog served over the same tree', (t) => {
     const nonWorkflowDoc =
-      '# Marker syntax\n\nExample (deliberately unfenced and unclosed to prove non-composition):\n\n<!-- gsd:section id="x" when="always" -->\nnever closed on purpose\n';
-    const target = 'gsd-core/references/context-budget.md';
+      '# Marker syntax\n\nExample (deliberately unfenced and unclosed to prove non-composition):\n\n<!-- msd:section id="x" when="always" -->\nnever closed on purpose\n';
+    const target = 'msd-core/references/context-budget.md';
 
     assert.equal(shouldCompose(target), false, 'precondition: a references/ path must never be composed');
 
@@ -287,9 +287,9 @@ describe('a marker-documenting non-workflow composes on neither surface (row 50)
 // composition-scope predicate that diverges reaching the REAL bin/install.js
 // emit path — not a hand-duplicated regex living only in this test file (the
 // prior defect this rewrite fixes). Overlays
-// `gsd-core/bin/lib/mcp-catalog.cjs`'s `shouldCompose` export — the ONE thing
+// `msd-core/bin/lib/mcp-catalog.cjs`'s `shouldCompose` export — the ONE thing
 // `bin/install.js` imports from that module (`const { shouldCompose } =
-// require('../gsd-core/bin/lib/mcp-catalog.cjs')`) — with one that never
+// require('../msd-core/bin/lib/mcp-catalog.cjs')`) — with one that never
 // composes anything, exactly what a reverted or independently-diverged
 // inline regex in `bin/install.js` would produce. `composeWorkflow` itself
 // is left untouched, so the install still succeeds; it simply never gets
@@ -298,7 +298,7 @@ describe('a marker-documenting non-workflow composes on neither surface (row 50)
 describe('the parity gate is non-vacuous against a real installer regression (row 51)', () => {
   test('a broken shouldCompose reaching the real bin/install.js produces a detectable installer/catalog divergence', (t) => {
     const brokenPredicateRepo = buildOverlayRepo({
-      'gsd-core/bin/lib/mcp-catalog.cjs': 'module.exports = { shouldCompose: () => false };\n',
+      'msd-core/bin/lib/mcp-catalog.cjs': 'module.exports = { shouldCompose: () => false };\n',
     });
     t.after(() => cleanup(brokenPredicateRepo));
 
@@ -310,7 +310,7 @@ describe('the parity gate is non-vacuous against a real installer regression (ro
       `broken-predicate install must still succeed (composeWorkflow simply never runs)\nstderr: ${dest.result.stderr}`,
     );
 
-    const target = 'gsd-core/workflows/autonomous.md';
+    const target = 'msd-core/workflows/autonomous.md';
     const sourceText = fs.readFileSync(path.join(REPO_ROOT, target), 'utf8');
     assert.ok(
       hasMarker(sourceText),

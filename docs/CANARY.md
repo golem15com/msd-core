@@ -1,10 +1,10 @@
 # Canary Stream
 
-The **canary** dist-tag is GSD's earliest preview channel. It exists so contributors and willing early adopters can exercise in-flight features against the long-lived `dev` integration branch before they have any expectation of stability.
+The **canary** dist-tag is MSD's earliest preview channel. It exists so contributors and willing early adopters can exercise in-flight features against the long-lived `dev` integration branch before they have any expectation of stability.
 
 ## Stream policy
 
-GSD ships through three npm dist-tags, each fed by exactly one git branch. **Streams do not mix.**
+MSD ships through three npm dist-tags, each fed by exactly one git branch. **Streams do not mix.**
 
 | Branch | dist-tag | Audience | Stability |
 |---|---|---|---|
@@ -20,16 +20,16 @@ A canary build NEVER becomes a `next` build directly, and a `next` build NEVER b
 
 ```bash
 # One-off invocation (npx)
-npx @opengsd/gsd-core@canary
+npx @golem15/msd-core@canary
 
 # Pin to the canary dist-tag globally
-npm install -g @opengsd/gsd-core@canary
+npm install -g @golem15/msd-core@canary
 
 # Pin to an exact canary version
-npm install -g @opengsd/gsd-core@1.50.0-canary.1
+npm install -g @golem15/msd-core@1.50.0-canary.1
 ```
 
-The CC installer's defensive purge rewrites stale config blocks left by older GSD versions, so reinstalling on top of an existing project is safe.
+The CC installer's defensive purge rewrites stale config blocks left by older MSD versions, so reinstalling on top of an existing project is safe.
 
 ## When to install canary
 
@@ -40,24 +40,24 @@ The CC installer's defensive purge rewrites stale config blocks left by older GS
 
 ❌ **Do NOT** install canary on:
 - Production projects you depend on for delivery
-- A machine where rolling back means recreating GSD state (use a profile or a workspace instead)
+- A machine where rolling back means recreating MSD state (use a profile or a workspace instead)
 - A demo or onboarding setup — pin to `@latest` so audiences see the stable surface
 
 ## Rolling back from canary
 
 ```bash
 # Back to the current stable
-npm install -g @opengsd/gsd-core@latest
+npm install -g @golem15/msd-core@latest
 
 # Or to the next/RC train
-npm install -g @opengsd/gsd-core@next
+npm install -g @golem15/msd-core@next
 ```
 
-If you have a local project that interacted with canary-only features (for instance, an MVP-mode phase planned by 1.50.0-canary), the planner artifacts in `.planning/` remain valid — older GSD versions will just ignore the `**Mode:** mvp` field on phases.
+If you have a local project that interacted with canary-only features (for instance, an MVP-mode phase planned by 1.50.0-canary), the planner artifacts in `.planning/` remain valid — older MSD versions will just ignore the `**Mode:** mvp` field on phases.
 
 ## Reporting issues against canary
 
-File against the [issue tracker](https://github.com/open-gsd/gsd-core/issues) with the `bug` template. Include the exact canary version (`gsd-core --version` reports it) so triage can route the report back into the `dev` stream rather than the stable stream.
+File against the [issue tracker](https://github.com/open-gsd/gsd-core/issues) with the `bug` template. Include the exact canary version (`msd-core --version` reports it) so triage can route the report back into the `dev` stream rather than the stable stream.
 
 ## Where to look next
 

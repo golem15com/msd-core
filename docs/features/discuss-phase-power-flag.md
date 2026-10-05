@@ -4,7 +4,7 @@ title: Discuss-Phase `--power` Flag
 group: v1.32 Features
 ---
 
-**Flag:** `/gsd-discuss-phase --power`
+**Flag:** `/msd-discuss-phase --power`
 
 **Purpose:** File-based bulk question answering for discuss-phase, enabling batch input from a prepared answers file.
 

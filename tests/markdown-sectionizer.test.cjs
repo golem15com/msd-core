@@ -3,7 +3,7 @@
 /**
  * Behavioral tests for markdown-sectionizer.cjs
  *
- * Module: gsd-core/bin/lib/markdown-sectionizer.cjs
+ * Module: msd-core/bin/lib/markdown-sectionizer.cjs
  * Exports: stripFencedCode, stripInlineCode, extractFencedBlock, tokenizeHeadings,
  *          collectSections, collectSection, iterateBullets, updateBullet,
  *          extractTaggedBlocks, stripTaggedBlocks, replaceSection, withSection,
@@ -46,7 +46,7 @@ const {
   deleteSection,
   stripInlineCode,
   scanInlineCodeSpans,
-} = require('../gsd-core/bin/lib/markdown-sectionizer.cjs');
+} = require('../msd-core/bin/lib/markdown-sectionizer.cjs');
 
 // ─── stripInlineCode (#2365) ──────────────────────────────────────────────────
 

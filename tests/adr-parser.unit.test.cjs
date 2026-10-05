@@ -4,7 +4,7 @@
 /**
  * Example-based unit tests for adr-parser.cjs
  *
- * Target: gsd-core/bin/lib/adr-parser.cjs
+ * Target: msd-core/bin/lib/adr-parser.cjs
  * Purpose: kill surviving mutants by asserting EXACT values from every branch
  *
  * Gap coverage:
@@ -29,7 +29,7 @@ const {
   parseAdrMarkdown,
   shouldRejectAdrStatus,
   CANONICAL_HEADERS,
-} = require('../gsd-core/bin/lib/adr-parser.cjs');
+} = require('../msd-core/bin/lib/adr-parser.cjs');
 
 // ─────────────────────────────────────────────────────────────────────────────
 // normalizeAdrHeader — exact transformation chain

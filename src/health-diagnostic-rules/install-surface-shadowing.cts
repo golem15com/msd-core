@@ -1,9 +1,9 @@
 /**
  * Install Surface Shadowing rule (#2873, epic #2866 Phase 4a — governed by
- * `.gsd/phase/feat-2873-cross-scope-shadowing/40-design.md`).
+ * `.msd/phase/feat-2873-cross-scope-shadowing/40-design.md`).
  *
  * One code, W028, surfacing `install-shadow-report.cts`'s `ShadowReport` as
- * a `/gsd-health` diagnostic — the design doc's row #4 ("one diagnostic,
+ * a `/msd-health` diagnostic — the design doc's row #4 ("one diagnostic,
  * severity WARNING, same projection" as the install-time report). WARNING
  * severity, ADVISE remedy with `risk: NONE`: shadowing is never auto-fixable
  * (there is no single correct scope to remove) so this is advisory only,
@@ -11,7 +11,7 @@
  *
  * Reaches OUTSIDE the planning snapshot the same way `agent-install.cts`
  * does for W010: `resolveRuntime(cwd)` (`runtime-slash.cjs`) resolves the
- * runtime id from `process.env.GSD_RUNTIME` / `config.runtime` / the
+ * runtime id from `process.env.MSD_RUNTIME` / `config.runtime` / the
  * `'claude'` default (never throws), using `snapshot.cwd`
  * (`planning-snapshot.cts`'s `buildPlanningSnapshot` — `path.resolve(cwd)`)
  * as the project directory. `buildShadowReport` is then called with that
@@ -26,14 +26,14 @@
  * vscode — design row #7) to `reason: RESOLVER_UNAVAILABLE`, which
  * `renderShadowReport` renders as `[]`; the try/catch around both calls
  * below additionally absorbs any other unexpected throw (design row D5),
- * since this rule is advisory and must never make `/gsd-health` itself
+ * since this rule is advisory and must never make `/msd-health` itself
  * fail.
  *
- * Design: .gsd/phase/feat-2873-cross-scope-shadowing/40-design.md
+ * Design: .msd/phase/feat-2873-cross-scope-shadowing/40-design.md
  *
  * ADR-457 build-at-publish: source in
  * src/health-diagnostic-rules/install-surface-shadowing.cts, compiled to
- * gsd-core/bin/lib/health-diagnostic-rules/install-surface-shadowing.cjs
+ * msd-core/bin/lib/health-diagnostic-rules/install-surface-shadowing.cjs
  * (gitignored).
  */
 
@@ -80,7 +80,7 @@ function checkInstallSurfaceShadowing(snapshot: PlanningSnapshot): Diagnostic[] 
   } catch {
     // Advisory rule: an unresolvable runtime, a `configHome.kind === 'none'`
     // runtime, or any other unexpected failure degrades to "no finding",
-    // never a thrown exception that would break `/gsd-health` itself
+    // never a thrown exception that would break `/msd-health` itself
     // (design row D5).
     return [];
   }
@@ -101,7 +101,7 @@ const RULES: Rule[] = [
   {
     code: 'W028',
     severity: SEVERITY.WARNING,
-    description: 'A GSD-owned install scope shadows another on this machine',
+    description: 'A MSD-owned install scope shadows another on this machine',
     repairable: false,
     check: checkInstallSurfaceShadowing,
   },

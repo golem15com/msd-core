@@ -15,7 +15,7 @@ The fix wires the probe generators into `plan-phase`'s `must_haves` authoring as
 
 ### 1. A new `spec-section` Module seam owns "did the SPEC supply section X?"
 
-`src/spec-section.cts` (compiled to the gitignored `gsd-core/bin/lib/spec-section.cjs` per ADR-457) is the **single source of truth** for SPEC-section detection. Pure and dependency-free. Locked exported surface:
+`src/spec-section.cts` (compiled to the gitignored `msd-core/bin/lib/spec-section.cjs` per ADR-457) is the **single source of truth** for SPEC-section detection. Pure and dependency-free. Locked exported surface:
 
 - `SpecSectionKey` — the logical sections the fallback cares about (`edges | prohibitions`).
 - `SECTION_HEADERS` — the canonical, **suffix-tolerant** header matchers (`prohibitions` matches both `## Prohibitions` and `## Prohibitions (must-NOT)`; `edges` matches `## Edge Coverage` and any future parenthetical suffix).
@@ -48,7 +48,7 @@ The fallback is governed by a new config key `workflow.specless_probe_fallback` 
 
 - **Positive:** the probes' reach no longer depends on a phase authoring a SPEC; SPEC-section detection is testable and shared instead of re-parsed inline; the toggle gives projects a cost-gate without a capability surface; the precedence contract makes "who wins, SPEC or probe?" a documented decision rather than call-site behavior.
 - **Cost / Hyrum:** the toggle default-on is an observable behavior change (a no-SPEC phase now emits predicates it previously didn't) — but the honest-verifier's fail-closed abstention keeps it from being a *regression* (descriptor-less fallback predicates flag/abstain, never flip a previously-green phase red). `SECTION_HEADERS` becomes a depended-on surface: renames must move it and `templates/spec.md` together (pinned by test).
-- **Deferred (Gall's Law).** The build surfaced a duplicated `_gsd_lib()` runtime-dir resolution idiom shared by the probe shim steps; further centralizing it is deferred, not done. This ADR names the `spec-section` seam as the precedent so the **next** probe-fallback consumer extends an existing seam rather than re-inlining detection — the failure mode a documented seam prevents.
+- **Deferred (Gall's Law).** The build surfaced a duplicated `_msd_lib()` runtime-dir resolution idiom shared by the probe shim steps; further centralizing it is deferred, not done. This ADR names the `spec-section` seam as the precedent so the **next** probe-fallback consumer extends an existing seam rather than re-inlining detection — the failure mode a documented seam prevents.
 
 ## Cross-references
 
@@ -57,4 +57,4 @@ The fallback is governed by a new config key `workflow.specless_probe_fallback` 
 - **ADR-1606** — the verify-time enforcement seam that consumes the authored predicates.
 - **ADR-457** — `src/*.cts` → gitignored `bin/lib/*.cjs` build seam.
 - **CONTEXT.md** — *Spec-Section Helper Module* (the greppable module predicate).
-- **Code / prompts:** `src/spec-section.cts`, `gsd-core/workflows/plan-phase.md` (Step 7.95 + the `<downstream_consumer>` Otherwise branches), `gsd-core/references/specless-probe-fallback.md` (the protocol), `gsd-core/references/planning-config.md` (the toggle), `gsd-core/bin/shared/config-schema.manifest.json`. Tests: `tests/spec-section.test.cjs`. Issue: #1820.
+- **Code / prompts:** `src/spec-section.cts`, `msd-core/workflows/plan-phase.md` (Step 7.95 + the `<downstream_consumer>` Otherwise branches), `msd-core/references/specless-probe-fallback.md` (the protocol), `msd-core/references/planning-config.md` (the toggle), `msd-core/bin/shared/config-schema.manifest.json`. Tests: `tests/spec-section.test.cjs`. Issue: #1820.

@@ -8,7 +8,7 @@
 
 Move config-gated prose out of `agents/*.md` into `agents/templates/*.md.tmpl`,
 rendered at install time and after `.planning/config.json` writes via a new
-`gsd-sdk agents render` subcommand. Conditional branches resolve at render time
+`msd-sdk agents render` subcommand. Conditional branches resolve at render time
 (deterministic code) instead of at inference time (LLM interpretation).
 
 Three named benefits:
@@ -20,7 +20,7 @@ Three named benefits:
 Cites PR #2279 (Codex/OpenCode model embedding at install time) as direct
 precedent for compile-time embedding.
 
-## Why GSD does not own this
+## Why MSD does not own this
 
 ### 1. The determinism claim is theoretical, not observed
 
@@ -28,15 +28,15 @@ The proposal's strongest argument is that config-gated branches in agent prose
 are a determinism failure surface. The actual patterns in the codebase today are
 already heavily mitigated:
 
-- The `use_worktrees` branch in `gsd-executor` is resolved deterministically via
-  `gsd-sdk query config-get` in bash — it is not LLM-interpreted.
+- The `use_worktrees` branch in `msd-executor` is resolved deterministically via
+  `msd-sdk query config-get` in bash — it is not LLM-interpreted.
 - "Skip if `workflow.X` is `false`" prose patterns are short, stable, and
   follow a uniform "missing key = enabled" convention. There is no documented
   history of LLMs running disabled checks or skipping enabled ones because of
   this prose.
 
 A theoretical failure surface should not be traded for a real, high-risk
-patch-migration surface (`gsd-local-patches/` rebase logic, by the reporter's own
+patch-migration surface (`msd-local-patches/` rebase logic, by the reporter's own
 admission "the highest-risk piece of the change"). The reporter was asked for
 documented evidence; none was provided.
 
@@ -45,7 +45,7 @@ documented evidence; none was provided.
 The codebase has roughly 5 `workflow.*` toggle references in agent files and
 ~20 "Skip if" conditional-prose patterns total — most 1–2 sentences. The
 "real spend across multi-phase milestones" claim was not measured against
-`gsd-context-monitor` output despite being asked. Without a measured baseline,
+`msd-context-monitor` output despite being asked. Without a measured baseline,
 the token-savings argument is asserted rather than demonstrated, and the savings
 ceiling on ~20 short conditionals is small enough that it does not justify a new
 template-and-rendering subsystem with a CI-enforced template/generated split.
@@ -68,7 +68,7 @@ reporter did not respond when asked for one.
 
 ### 4. Patch-migration risk is disproportionate to benefit
 
-The `/gsd-reapply-patches` three-way-merge migration for `gsd-local-patches/`
+The `/msd-reapply-patches` three-way-merge migration for `msd-local-patches/`
 is, in the proposal's own words, the highest-risk piece of the change. It exists
 solely to absorb a contributor-workflow shift — the user-facing surface is
 unchanged. Risk that flows entirely from internal restructuring, where the
@@ -83,7 +83,7 @@ benefits that remain unmeasured and that PR #2279's path can absorb.
 
 This may be revisited if a contributor:
 
-- Provides measured token deltas via `gsd-context-monitor` against a
+- Provides measured token deltas via `msd-context-monitor` against a
   representative all-toggles-off config, and the delta is materially larger
   than what extending PR #2279's orchestrator-embedding path one toggle at a
   time would produce.
@@ -100,5 +100,5 @@ This may be revisited if a contributor:
   precedent for deterministic compile-time embedding into agent files)
 - v1.37.0 release notes — shared-boilerplate extraction (reference files for
   mandatory-initial-read, project-skills-discovery)
-- `gsd-core/workflows/` — workflow-level config embedding before subagent
+- `msd-core/workflows/` — workflow-level config embedding before subagent
   spawn (the path of least friction for incremental deterministic gating)

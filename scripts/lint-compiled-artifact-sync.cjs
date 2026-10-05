@@ -1,16 +1,16 @@
 #!/usr/bin/env node
 /**
  * lint-compiled-artifact-sync — fail when a *tracked* compiled artifact under
- * gsd-core/bin/lib/ has drifted from its src/*.cts source.
+ * msd-core/bin/lib/ has drifted from its src/*.cts source.
  *
- * ADR-457 compiles src/*.cts to gsd-core/bin/lib/*.cjs at build time and expects
+ * ADR-457 compiles src/*.cts to msd-core/bin/lib/*.cjs at build time and expects
  * those artifacts to be gitignored. Most are (see .gitignore). A handful are
  * still tracked because the migration that moved the module into src/ did not
  * also add the emitted .cjs to .gitignore. While a compiled artifact remains
  * tracked, the committed bytes are what ships to anyone who reads the repo
  * without building — so they must match the source.
  *
- * #2653: gsd-core/bin/lib/api-coverage.cjs sat four days behind its .cts after
+ * #2653: msd-core/bin/lib/api-coverage.cjs sat four days behind its .cts after
  * PR #2551 changed the source without regenerating the artifact, shipping a
  * module that silently lacked the entire #2366 fix while CI stayed green.
  *
@@ -31,7 +31,7 @@ const os = require('node:os');
 const path = require('node:path');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
-const LIB_DIR = path.join('gsd-core', 'bin', 'lib');
+const LIB_DIR = path.join('msd-core', 'bin', 'lib');
 const SRC_DIR = 'src';
 
 /** Frozen reason codes so tests assert on structure, not prose. */
@@ -52,7 +52,7 @@ function git(args) {
 }
 
 /**
- * Tracked .cjs files under gsd-core/bin/lib/ that have a matching src/*.cts.
+ * Tracked .cjs files under msd-core/bin/lib/ that have a matching src/*.cts.
  * Uses `git ls-files` so the set is derived from what git actually tracks
  * rather than a hand-maintained list that could itself drift.
  */
@@ -70,7 +70,7 @@ function trackedCompiledArtifacts() {
 
 /** Compile the whole project to a throwaway outDir so the work tree is untouched. */
 function compileToTemp() {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-artifact-sync-'));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-artifact-sync-'));
   try {
     execFileSync(
       process.execPath,

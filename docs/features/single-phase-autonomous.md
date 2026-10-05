@@ -4,7 +4,7 @@ title: Single-Phase Autonomous
 group: v1.31 Features
 ---
 
-**Flag:** `/gsd-autonomous --only N`
+**Flag:** `/msd-autonomous --only N`
 
 **Purpose:** Execute just one phase autonomously instead of all remaining phases.
 

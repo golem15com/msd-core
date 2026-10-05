@@ -36,19 +36,19 @@
  *
  * W009's original message interpolates `${slash('plan-phase')}`
  * (`verify.cts:1982`, ``Re-run ${slash('plan-phase')} with --research to
- * regenerate``), a per-project runtime-resolved value (`formatGsdSlash`,
+ * regenerate``), a per-project runtime-resolved value (`formatMsdSlash`,
  * `src/runtime-slash.cts`) this rule's `(snapshot) => Diagnostic[]`
- * signature has no access to. Hardcodes the canonical `/gsd-plan-phase`
+ * signature has no access to. Hardcodes the canonical `/msd-plan-phase`
  * hyphen form instead, mirroring the sibling "config.json validation"
  * group's W016 rule (`src/health-diagnostic-rules/config-validation.cts`),
- * which hardcodes `/gsd-ai-integration-phase` the same way for the
+ * which hardcodes `/msd-ai-integration-phase` the same way for the
  * identical reason.
  *
- * Design: .gsd/phase/refactor-3309-health-diagnostic-rule-table/40-design.md
+ * Design: .msd/phase/refactor-3309-health-diagnostic-rule-table/40-design.md
  *
  * ADR-457 build-at-publish: source in
  * src/health-diagnostic-rules/phase-structure.cts, compiled to
- * gsd-core/bin/lib/health-diagnostic-rules/phase-structure.cjs (gitignored).
+ * msd-core/bin/lib/health-diagnostic-rules/phase-structure.cjs (gitignored).
  */
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports -- type-only; erased at compile time, no runtime require emitted
@@ -207,7 +207,7 @@ function checkW009(snapshot: PlanningSnapshot): Diagnostic[] {
         code: 'W009',
         severity: SEVERITY.WARNING,
         message: `Phase ${entry.dir}: has Validation Architecture in RESEARCH.md but no VALIDATION.md`,
-        remedy: adviseRemedy('Re-run /gsd-plan-phase with --research to regenerate'),
+        remedy: adviseRemedy('Re-run /msd-plan-phase with --research to regenerate'),
       });
     }
   }

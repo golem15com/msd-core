@@ -3,11 +3,11 @@
   "role": "runtime",
   "version": "1.14.0",
   "title": "Hermes Agent",
-  "description": "Hermes Agent (NousResearch) — skills nest under skills/gsd/ category bucket; nested skill layout; settings-json hook surface; Claude hook event dialect; tier-2 support.",
+  "description": "Hermes Agent (NousResearch) — skills nest under skills/msd/ category bucket; nested skill layout; settings-json hook surface; Claude hook event dialect; tier-2 support.",
   "tier": "core",
   "requires": [],
   "engines": {
-    "gsd": ">=1.6.0"
+    "msd": ">=1.6.0"
   },
   "runtime": {
     "configHome": {
@@ -23,8 +23,8 @@
       "global": [
         {
           "kind": "skills",
-          "destSubpath": "skills/gsd",
-          "prefix": "gsd-",
+          "destSubpath": "skills/msd",
+          "prefix": "msd-",
           "nesting": "nested",
           "recursive": false,
           "converter": "convertClaudeCommandToClaudeSkill"
@@ -32,7 +32,7 @@
         {
           "kind": "agents",
           "destSubpath": "agents",
-          "prefix": "gsd-",
+          "prefix": "msd-",
           "nesting": "flat",
           "recursive": false,
           "converter": "convertClaudeAgentToHermesAgent"
@@ -41,8 +41,8 @@
       "local": [
         {
           "kind": "skills",
-          "destSubpath": "skills/gsd",
-          "prefix": "gsd-",
+          "destSubpath": "skills/msd",
+          "prefix": "msd-",
           "nesting": "nested",
           "recursive": false,
           "converter": "convertClaudeCommandToClaudeSkill"
@@ -50,7 +50,7 @@
         {
           "kind": "agents",
           "destSubpath": "agents",
-          "prefix": "gsd-",
+          "prefix": "msd-",
           "nesting": "flat",
           "recursive": false,
           "converter": "convertClaudeAgentToHermesAgent"
@@ -73,19 +73,19 @@
     "extensionEvents": "hermes",
     "hostBehaviors": {
       "skillFrontmatterVersion": true,
-      "skillsManifestPrefix": "skills/gsd/",
+      "skillsManifestPrefix": "skills/msd/",
       "trackCategoryDescription": true,
       "writeCategoryDescription": true,
       "reportSkillsCount": true,
-      "legacyCommandsGsdCleanup": true,
+      "legacyCommandsMsdCleanup": true,
       "brandingRewrites": {
         "CLAUDE.md": "HERMES.md",
         "Claude Code": "Hermes Agent",
         ".claude/": ".hermes/"
       },
-      "reapplyCommand": "gsd-update --reapply (mention the skill name)",
-      "legacyCommandsGsdInstallMigration": true,
-      "legacyCommandsGsdUninstall": true,
+      "reapplyCommand": "msd-update --reapply (mention the skill name)",
+      "legacyCommandsMsdInstallMigration": true,
+      "legacyCommandsMsdUninstall": true,
       "hyphenNameAgentBody": true
     },
     "hostIntegration": {

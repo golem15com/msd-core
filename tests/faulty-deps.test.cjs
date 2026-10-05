@@ -3,7 +3,7 @@
 /**
  * Phase 2 test matrix for issue #3056 (fault-injection adapter) and #3071
  * (execGit normalization, folded in). See
- * .gsd/phase/test-3056-fault-injection-adapter/50-test-matrix.md.
+ * .msd/phase/test-3056-fault-injection-adapter/50-test-matrix.md.
  *
  * Section D (row 24 — injection through the process seam is unsupported) has
  * no runtime assertion: it is documented in tests/helpers/faulty-deps.cjs's
@@ -23,12 +23,12 @@ const {
   execNpm,
   execTool,
   isSpawnTimeout,
-} = require(path.join(__dirname, '..', 'gsd-core', 'bin', 'lib', 'shell-command-projection.cjs'));
+} = require(path.join(__dirname, '..', 'msd-core', 'bin', 'lib', 'shell-command-projection.cjs'));
 
-const worktreeSafety = require(path.join(__dirname, '..', 'gsd-core', 'bin', 'lib', 'worktree-safety.cjs'));
-const { trySymbolicRef } = require(path.join(__dirname, '..', 'gsd-core', 'bin', 'lib', 'git-base-branch.cjs'));
-const { evaluateWorktreeBaseDegrade } = require(path.join(__dirname, '..', 'gsd-core', 'bin', 'lib', 'worktree-base-ref.cjs'));
-const { defaultPhaseCleanCommitTimesMs } = require(path.join(__dirname, '..', 'gsd-core', 'bin', 'lib', 'verification.cjs'));
+const worktreeSafety = require(path.join(__dirname, '..', 'msd-core', 'bin', 'lib', 'worktree-safety.cjs'));
+const { trySymbolicRef } = require(path.join(__dirname, '..', 'msd-core', 'bin', 'lib', 'git-base-branch.cjs'));
+const { evaluateWorktreeBaseDegrade } = require(path.join(__dirname, '..', 'msd-core', 'bin', 'lib', 'worktree-base-ref.cjs'));
+const { defaultPhaseCleanCommitTimesMs } = require(path.join(__dirname, '..', 'msd-core', 'bin', 'lib', 'verification.cjs'));
 
 const { createTempGitProject, createTempDir, cleanup } = require('./helpers.cjs');
 const { makeFaultyGit, withFaultyFs } = require('./helpers/faulty-deps.cjs');
@@ -80,7 +80,7 @@ describe('A. execGit normalization (#3071)', () => {
     t.after(() => cleanup(tmpDir));
     // timeout:1 is real (no mocking) — process creation alone cannot
     // complete inside 1ms, so the kill path is deterministic, matching the
-    // existing "wall-clock timeout" pattern used for dispatchGsdCommand in
+    // existing "wall-clock timeout" pattern used for dispatchMsdCommand in
     // shell-command-projection-dispatch.test.cjs.
     const result = execGit(['status', '--porcelain'], { cwd: tmpDir, timeout: DETERMINISTIC_TIMEOUT_SENTINEL_MS });
     assert.strictEqual(result.timedOut, true);

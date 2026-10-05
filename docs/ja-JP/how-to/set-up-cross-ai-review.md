@@ -8,7 +8,7 @@
 
 ## 使用するレビュアーを決める
 
-GSD Core は Claude（別セッション）、Codex CLI、CodeRabbit、OpenCode、Qwen Code、Cursor、Antigravity CLI、Ollama、LM Studio、llama.cpp の任意の組み合わせにレビューリクエストをルーティングできます。
+MSD Core は Claude（別セッション）、Codex CLI、CodeRabbit、OpenCode、Qwen Code、Cursor、Antigravity CLI、Ollama、LM Studio、llama.cpp の任意の組み合わせにレビューリクエストをルーティングできます。
 
 各レビュアーは `PLAN.md` ファイルに対して同じ構造化プロンプトを独立して実行します。モデルによって盲点が異なるため、複数レビュアーのコンセンサスは単一レビュアーよりも多くの問題を検出できます。
 
@@ -26,18 +26,18 @@ npm install -g @openai/codex
 
 ## デフォルトレビュアーを設定する（オプション）
 
-デフォルトでは `/gsd-review` は検出されたすべての CLI を実行します。プロジェクトのデフォルトとして特定のサブセットを固定するには:
+デフォルトでは `/msd-review` は検出されたすべての CLI を実行します。プロジェクトのデフォルトとして特定のサブセットを固定するには:
 
 ```bash
-/gsd-config --integrations
+/msd-config --integrations
 ```
 
 インテグレーションウィザードは API キー、コードレビュー CLI のルーティング、`review.default_reviewers` リストをカバーします。フラグなしのデフォルトとして使用したいレビュアーのリストを設定します。例: `["codex","claude"]`。
 
-または `gsd-tools` で直接設定することもできます:
+または `msd-tools` で直接設定することもできます:
 
 ```bash
-gsd config-set review.default_reviewers '["codex","claude"]'
+msd config-set review.default_reviewers '["codex","claude"]'
 ```
 
 インテグレーション設定スキーマの全体（API キー、レビュアーごとのモデルオーバーライド、ローカルサーバーのホストアドレス）については [設定](../CONFIGURATION.md) を参照してください。
@@ -49,17 +49,17 @@ gsd config-set review.default_reviewers '["codex","claude"]'
 ### 標準レビュー（設定済みのデフォルトまたは検出されたすべての CLI を使用）
 
 ```bash
-/gsd-review --phase 3
+/msd-review --phase 3
 ```
 
-GSD は各レビュアーを順番に呼び出し、構造化されたフィードバック（サマリー、強み、HIGH/MEDIUM/LOW の懸念事項、提案、リスク評価）を収集し、結合された出力を `.planning/phases/03-.../03-REVIEWS.md` に書き込みます。
+MSD は各レビュアーを順番に呼び出し、構造化されたフィードバック（サマリー、強み、HIGH/MEDIUM/LOW の懸念事項、提案、リスク評価）を収集し、結合された出力を `.planning/phases/03-.../03-REVIEWS.md` に書き込みます。
 
 ### 1 回限りの実行で特定のレビュアーを選ぶ
 
 ```bash
-/gsd-review --phase 3 --agy
-/gsd-review --phase 3 --codex
-/gsd-review --phase 3 --cursor
+/msd-review --phase 3 --agy
+/msd-review --phase 3 --codex
+/msd-review --phase 3 --cursor
 ```
 
 明示的なフラグはその実行に限り `--all` のデフォルトと `review.default_reviewers` の両方を上書きします。
@@ -67,7 +67,7 @@ GSD は各レビュアーを順番に呼び出し、構造化されたフィー�
 ### 利用可能なすべてのレビュアーを並列実行する
 
 ```bash
-/gsd-review --phase 3 --all
+/msd-review --phase 3 --all
 ```
 
 `--all` は設定を常に上書きし、設定済みのローカルモデルサーバー（Ollama、LM Studio、llama.cpp）を含む、検出されたすべてのセットを実行します。
@@ -77,11 +77,11 @@ GSD は各レビュアーを順番に呼び出し、構造化されたフィー�
 Ollama または LM Studio をローカルで実行している場合、サーバーに到達可能であれば `--all` で自動的に含まれます。明示的に指定することもできます:
 
 ```bash
-/gsd-review --phase 3 --ollama
-/gsd-review --phase 3 --lm-studio
+/msd-review --phase 3 --ollama
+/msd-review --phase 3 --lm-studio
 ```
 
-デフォルト（`localhost:11434` / `localhost:1234`）が合わない場合は、`/gsd-config --integrations` で `review.*` キーの下にホストアドレスとモデル選択を設定してください。
+デフォルト（`localhost:11434` / `localhost:1234`）が合わない場合は、`/msd-config --integrations` で `review.*` キーの下にホストアドレスとモデル選択を設定してください。
 
 ---
 
@@ -100,7 +100,7 @@ Ollama または LM Studio をローカルで実行している場合、サー�
 出力を確認したら、フィードバックを取り込んでリプランします:
 
 ```bash
-/gsd-plan-phase 3 --reviews
+/msd-plan-phase 3 --reviews
 ```
 
 プランナーは `REVIEWS.md` を読み込み、懸念事項に対応するようプランを調整してから保存します。
@@ -112,7 +112,7 @@ Ollama または LM Studio をローカルで実行している場合、サー�
 HIGH 重大度の懸念事項がすべて解決されるまで反復したい場合はコンバージェンスループを使用します:
 
 ```bash
-/gsd-plan-review-convergence 3
+/msd-plan-review-convergence 3
 ```
 
 これは `plan-phase → review → replan → re-review` を最大 3 サイクル（デフォルト）実行します。HIGH 懸念事項のカウントがゼロになるとループが終了します。
@@ -120,17 +120,17 @@ HIGH 重大度の懸念事項がすべて解決されるまで反復したい場
 ### 特定のレビュアーとのコンバージェンス
 
 ```bash
-/gsd-plan-review-convergence 3 --codex
-/gsd-plan-review-convergence 3 --agy
+/msd-plan-review-convergence 3 --codex
+/msd-plan-review-convergence 3 --agy
 ```
 
 ### すべてのレビュアーと高いサイクル上限でのコンバージェンス
 
 ```bash
-/gsd-plan-review-convergence 3 --all --max-cycles 5
+/msd-plan-review-convergence 3 --all --max-cycles 5
 ```
 
-**ストール検知:** サイクルをまたいで HIGH 懸念事項のカウントが減少していない場合、GSD は警告します。サイクル上限に達しても HIGH 懸念事項が残っている場合、エスカレーションゲートが表示され、続行するか手動でレビューするかを確認します。
+**ストール検知:** サイクルをまたいで HIGH 懸念事項のカウントが減少していない場合、MSD は警告します。サイクル上限に達しても HIGH 懸念事項が残っている場合、エスカレーションゲートが表示され、続行するか手動でレビューするかを確認します。
 
 ---
 
@@ -143,8 +143,8 @@ HIGH 重大度の懸念事項がすべて解決されるまで反復したい場
 | プロジェクトが OpenAI 中心 | OpenAI モデルの観点のために `--codex` を追加 |
 | GitHub Copilot のモデルが欲しい | `--opencode` を追加 |
 | API コストを完全に避けたい | Ollama にローカルモデルを設定して `--ollama` を使用 |
-| リリース前に最大限のカバレッジが必要 | `/gsd-plan-review-convergence N --all` |
-| 素早く反復して高速なフィードバックが欲しい | 1 つの CLI を選ぶ: `/gsd-review --phase N --agy` |
+| リリース前に最大限のカバレッジが必要 | `/msd-plan-review-convergence N --all` |
+| 素早く反復して高速なフィードバックが欲しい | 1 つの CLI を選ぶ: `/msd-review --phase N --agy` |
 
 ---
 

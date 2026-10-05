@@ -4,7 +4,7 @@ title: Playwright-MCP UI Verification
 group: v1.32 Features
 ---
 
-**Part of:** `/gsd-verify-work` (optional)
+**Part of:** `/msd-verify-work` (optional)
 
 **Purpose:** Automated visual verification using Playwright-MCP during verify-phase.
 

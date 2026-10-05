@@ -17,7 +17,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { createTempProject, cleanup, runGsdTools } = require('./helpers.cjs');
+const { createTempProject, cleanup, runMsdTools } = require('./helpers.cjs');
 
 const UAT_BODY = [
   '## Tests',
@@ -71,14 +71,14 @@ function roadmapWith(phases) {
 }
 
 function runAudit(cwd) {
-  const r = runGsdTools(['query', 'audit-uat'], cwd);
+  const r = runMsdTools(['query', 'audit-uat'], cwd);
   assert.ok(r.success, r.error);
   return JSON.parse(r.output);
 }
 
 describe('#3805: audit-uat honours audit_acknowledged', () => {
   test('#3805: an acknowledged UAT file is suppressed and counted', (t) => {
-    const tmpDir = createTempProject('gsd-3805-uat-');
+    const tmpDir = createTempProject('msd-3805-uat-');
     t.after(() => cleanup(tmpDir));
     fs.writeFileSync(path.join(tmpDir, '.planning', 'ROADMAP.md'), roadmapWith(['02']));
     seedUatPhase(tmpDir, '02-probe', [
@@ -97,7 +97,7 @@ describe('#3805: audit-uat honours audit_acknowledged', () => {
   });
 
   test('#3805: a STALE gap_snapshot (content changed since ack) still surfaces', (t) => {
-    const tmpDir = createTempProject('gsd-3805-uatstale-');
+    const tmpDir = createTempProject('msd-3805-uatstale-');
     t.after(() => cleanup(tmpDir));
     fs.writeFileSync(path.join(tmpDir, '.planning', 'ROADMAP.md'), roadmapWith(['03']));
     // Marker snapshots scenarios=2 but the file now has 1 — self-invalidation.
@@ -114,7 +114,7 @@ describe('#3805: audit-uat honours audit_acknowledged', () => {
   });
 
   test('#3805: an acknowledged VERIFICATION file is suppressed (status snapshot)', (t) => {
-    const tmpDir = createTempProject('gsd-3805-ver-');
+    const tmpDir = createTempProject('msd-3805-ver-');
     t.after(() => cleanup(tmpDir));
     fs.writeFileSync(path.join(tmpDir, '.planning', 'ROADMAP.md'), roadmapWith(['04']));
     seedVerificationPhase(tmpDir, '04-probe', [
@@ -131,7 +131,7 @@ describe('#3805: audit-uat honours audit_acknowledged', () => {
   });
 
   test('#3805 control: an unacknowledged open UAT file still surfaces', (t) => {
-    const tmpDir = createTempProject('gsd-3805-ctl-');
+    const tmpDir = createTempProject('msd-3805-ctl-');
     t.after(() => cleanup(tmpDir));
     fs.writeFileSync(path.join(tmpDir, '.planning', 'ROADMAP.md'), roadmapWith(['05']));
     seedUatPhase(tmpDir, '05-probe');

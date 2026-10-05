@@ -1,6 +1,6 @@
 # 논의 모드: 가정 vs 인터뷰
 
-GSD Core의 discuss-phase는 계획 전에 구현 컨텍스트를 수집하기 위한 두 가지 모드를 제공한다. 각 모드를 언제 사용해야 하는지 이해하면 더 적은 주고받음으로 확인된 `CONTEXT.md`에 도달할 수 있다.
+MSD Core의 discuss-phase는 계획 전에 구현 컨텍스트를 수집하기 위한 두 가지 모드를 제공한다. 각 모드를 언제 사용해야 하는지 이해하면 더 적은 주고받음으로 확인된 `CONTEXT.md`에 도달할 수 있다.
 
 두 모드 중 하나를 실행하는 단계별 지침은 [단계 논의하기 how-to](how-to/discuss-a-phase.md)를 참조하라.
 
@@ -26,10 +26,10 @@ GSD Core의 discuss-phase는 계획 전에 구현 컨텍스트를 수집하기 �
 
 ```bash
 # assumptions 모드 활성화
-node gsd-tools.cjs config-set workflow.discuss_mode assumptions
+node msd-tools.cjs config-set workflow.discuss_mode assumptions
 
 # 인터뷰 모드로 전환
-node gsd-tools.cjs config-set workflow.discuss_mode discuss
+node msd-tools.cjs config-set workflow.discuss_mode discuss
 ```
 
 설정은 프로젝트별이다(`.planning/config.json`에 저장). 두 모드 모두가 생성하는 파일의 전체 구조는 [CONTEXT.md 스키마](reference/context-md.md)를 참조하라.
@@ -69,7 +69,7 @@ node gsd-tools.cjs config-set workflow.discuss_mode discuss
 
 ## Related
 
-- [단계 논의하기](how-to/discuss-a-phase.md) — 두 모드 중 하나로 `/gsd-discuss-phase`를 실행하는 단계별 how-to.
+- [단계 논의하기](how-to/discuss-a-phase.md) — 두 모드 중 하나로 `/msd-discuss-phase`를 실행하는 단계별 how-to.
 - [CONTEXT.md 스키마](reference/context-md.md) — 두 모드 모두가 생성하는 파일의 전체 필드 레퍼런스.
 - [단계 루프](explanation/the-phase-loop.md) — 논의가 더 넓은 논의 → 계획 → 실행 → 검증 → 출시 사이클에서 어떻게 맞는지.
-- [문서 인덱스](README.md) — GSD Core 문서의 전체 목차.
+- [문서 인덱스](README.md) — MSD Core 문서의 전체 목차.

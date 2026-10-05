@@ -7,7 +7,7 @@ const { cleanup } = require('./helpers.cjs');
 const { makeFakeClock } = require('./helpers/clock.cjs');
 
 // Built lib is the test target (same surface the rest of the suite imports).
-const planningWorkspaceDirect = require('../gsd-core/bin/lib/planning-workspace.cjs');
+const planningWorkspaceDirect = require('../msd-core/bin/lib/planning-workspace.cjs');
 const { withPlanningLock } = planningWorkspaceDirect;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -34,7 +34,7 @@ describe('withPlanningLock surfaces mkdir failure fast (epic #1879 / F16, #1884)
   let tmpDir;
 
   beforeEach(() => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-planning-mkdir-fail-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-planning-mkdir-fail-'));
     // Deliberately do NOT pre-create tmpDir/.planning — the scenario under test
     // is "the dir cannot be created."
   });

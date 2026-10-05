@@ -3,7 +3,7 @@
 /**
  * Property-based tests for the #4213 progress-surface helpers
  *
- * Module: gsd-core/bin/lib/state-transition.cjs
+ * Module: msd-core/bin/lib/state-transition.cjs
  * Exported: formatProgressMachineSegment(percent),
  *           stateReplaceProgressPercent(content, percent)
  *
@@ -26,7 +26,7 @@ const fc = require('./helpers/fast-check-setup.cjs');
 const {
   formatProgressMachineSegment,
   stateReplaceProgressPercent,
-} = require('../gsd-core/bin/lib/state-transition.cjs');
+} = require('../msd-core/bin/lib/state-transition.cjs');
 
 const SEGMENT_RE = /^\[(█{0,10}░{0,10})\] (\d{1,3})%$/;
 

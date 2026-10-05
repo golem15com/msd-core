@@ -15,7 +15,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const EXECUTE_PLAN_MD = path.join(__dirname, '..', 'gsd-core', 'workflows', 'execute-plan.md');
+const EXECUTE_PLAN_MD = path.join(__dirname, '..', 'msd-core', 'workflows', 'execute-plan.md');
 
 // execute-plan.md is shipped workflow text — the bytes ARE what the runtime
 // loads; a structural scan over the step's own fenced block tests the

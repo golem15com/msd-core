@@ -2,14 +2,14 @@
  * runtime-homes.cts — canonical runtime → global config/skills directory mapping.
  *
  * Single source of truth for resolving the global config base directory and
- * the correct global skills directory for every GSD-supported runtime.
+ * the correct global skills directory for every MSD-supported runtime.
  *
  * ADR-457 build-at-publish: the hand-written bin/lib/runtime-homes.cjs
  * collapsed to a TypeScript source of truth. Behaviour is preserved
  * byte-for-behaviour from the prior hand-written .cjs; only types are added.
  *
  * Runtime-specific notes:
- *   hermes  — GSD skills nest under skills/gsd/<skillName>/ (not the flat
+ *   hermes  — MSD skills nest under skills/msd/<skillName>/ (not the flat
  *             skills/<skillName>/ layout used by all other runtimes).
  *   cline   — Skills-capable since v3.48.0 (#782). SKILL.md files live at
  *             ~/.cline/skills/<skillName>/SKILL.md (same flat layout as cursor/codex).
@@ -18,7 +18,7 @@
  *             ~/.config/agents/skills (recommended) then ~/.agents/skills,
  *             with Kimi selecting the first existing generic skills directory.
  *             ~/.kimi-code/skills is brand-specific and can be selected as a
- *             GSD write target with --config-dir or KIMI_CONFIG_DIR.
+ *             MSD write target with --config-dir or KIMI_CONFIG_DIR.
  *   trae    — Targets Trae IDE (trae.ai), the Electron-based IDE — NOT
  *             trae-agent (github.com/bytedance/trae-agent), a Python CLI that
  *             uses trae_config.yaml, has no ~/.trae directory, and has no
@@ -111,14 +111,14 @@ interface DotHomeNestedDescriptor {
   env: string[];
   probe?: string[];
   /**
-   * Optional sub-path that qualifies which probe candidate GSD actually owns
-   * (e.g. `gsd-core/VERSION`). The same field name and check used by the
+   * Optional sub-path that qualifies which probe candidate MSD actually owns
+   * (e.g. `msd-core/VERSION`). The same field name and check used by the
    * generic-agents-root descriptor — unified vocabulary per ADR-1016. The
    * resolution *strength* differs per kind: generic-agents-root treats it as a
    * hard filter (a candidate only qualifies if `<candidate>/<probeExists>`
    * exists), whereas dot-home-nested treats it as a *preference* — probing runs
    * in two passes: first the candidate whose `<candidate>/<probeExists>` exists
-   * wins (the dir GSD installed into), then a bare-existence pass, then
+   * wins (the dir MSD installed into), then a bare-existence pass, then
    * `probe[0]`. Without it, behaviour is the legacy first-bare-existing-wins
    * probe, so other dot-home-nested runtimes (e.g. windsurf, which has no probe)
    * are unaffected. See ADR-1016 and #213/#217 (antigravity split).
@@ -207,7 +207,7 @@ function getRegistry(): { runtimes: Record<string, { runtime?: RuntimeDescriptor
  * `grok`: `getGlobalConfigDir` has a live hardcoded branch for it (`~/.agents`,
  * overridable via `GROK_AGENTS_HOME`), predating the capability-registry
  * descriptor system, and it is documented end-user-facing surface
- * (pre-fix `gsd-core/workflows/sync-skills.md` listed it explicitly, and
+ * (pre-fix `msd-core/workflows/sync-skills.md` listed it explicitly, and
  * `docs/discussions/grok-build-support-2026-05.md` records the support
  * decision). Rejecting it here would silently remove working, documented
  * `--skills-root`/`sync-skills` support for a runtime that never regressed.
@@ -241,7 +241,7 @@ export const LEGACY_NON_REGISTRY_RUNTIME_IDS: ReadonlySet<string> = new Set(['gr
  * fallback path instead of failing loudly (#3024).
  *
  * Single shared validator for every `--skills-root` entry point
- * (`gsd-tools query skills-root`'s `routeSkillsRoot`, `install.js
+ * (`msd-tools query skills-root`'s `routeSkillsRoot`, `install.js
  * --skills-root`) so the two surfaces can never diverge on which runtime
  * ids they accept.
  */
@@ -289,9 +289,9 @@ export function resolveConfigHomeFromDescriptor(
       const base = path.join(home, configHome.parent);
       if (configHome.probe && configHome.probe.length > 0) {
         // Pass 1 (marker-priority): when probeExists is declared, prefer the
-        // candidate GSD actually owns (its `<candidate>/<probeExists>` exists).
+        // candidate MSD actually owns (its `<candidate>/<probeExists>` exists).
         // This disambiguates an active-but-shadowing sibling dir (e.g. the
-        // Antigravity-IDE `~/.gemini/antigravity` dir) from the dir GSD was
+        // Antigravity-IDE `~/.gemini/antigravity` dir) from the dir MSD was
         // installed into, instead of blindly taking the first dir that exists.
         if (configHome.probeExists) {
           for (const candidate of configHome.probe) {
@@ -382,13 +382,13 @@ export function resolveAntigravityGlobalDir(opts: ResolveAntigravityOpts = {}): 
       parent: '.gemini',
       env: ['ANTIGRAVITY_CONFIG_DIR'],
       probe: ['antigravity', 'antigravity-ide', 'antigravity-cli'],
-      // Prefer the candidate GSD installed into (carries gsd-core/VERSION) over
+      // Prefer the candidate MSD installed into (carries msd-core/VERSION) over
       // a bare-existing sibling. Without this, a CLI user (antigravity-cli) who
       // also has the IDE's ~/.gemini/antigravity dir is shadowed to the legacy
       // dir because it is probed first. See #213/#217. The posix-slash literal
       // matches capabilities/antigravity/capability.json; both normalize via
       // path.join at the check site, so Windows backslash handling is covered.
-      probeExists: 'gsd-core/VERSION',
+      probeExists: 'msd-core/VERSION',
     },
     { env, home, existsSync: existsSyncFn },
   );
@@ -397,17 +397,17 @@ export function resolveAntigravityGlobalDir(opts: ResolveAntigravityOpts = {}): 
 export interface AntigravityAmbiguity {
   /** True when more than one ~/.gemini/antigravity{,-ide,-cli} dir is present. */
   ambiguous: boolean;
-  /** The dir GSD currently resolves to (where install/update will write). */
+  /** The dir MSD currently resolves to (where install/update will write). */
   resolved: string;
   /** All probe candidate dirs that exist on disk (absolute paths). */
   presentDirs: string[];
   /**
-   * Candidate dirs that carry the GSD marker (gsd-core/VERSION). When this has
+   * Candidate dirs that carry the MSD marker (msd-core/VERSION). When this has
    * exactly one entry, resolution is unambiguous. Zero or >1 entries (or a
    * marker in a dir other than the one a CLI/IDE user expects) is the #213/#217
    * misinstall surface: a prior install may have landed in the wrong sibling dir.
    */
-  gsdMarkedDirs: string[];
+  msdMarkedDirs: string[];
   /** ANTIGRAVITY_CONFIG_DIR is the operator escape hatch; true when already set. */
   envOverridden: boolean;
 }
@@ -415,12 +415,12 @@ export interface AntigravityAmbiguity {
 /**
  * Detect whether the Antigravity config-dir resolution is ambiguous — i.e. more
  * than one of ~/.gemini/{antigravity,antigravity-ide,antigravity-cli} exists, so
- * a user upgrading from a pre-#217 install may have had GSD written into the
+ * a user upgrading from a pre-#217 install may have had MSD written into the
  * wrong sibling dir (the legacy/IDE dir shadowing an active CLI dir).
  *
  * This is a pure, side-effect-free probe intended for the installer and
- * /gsd-update to surface operator guidance (set ANTIGRAVITY_CONFIG_DIR or move
- * gsd-core/ into the intended dir). The migration framework cannot relocate an
+ * /msd-update to surface operator guidance (set ANTIGRAVITY_CONFIG_DIR or move
+ * msd-core/ into the intended dir). The migration framework cannot relocate an
  * install across sibling config dirs (it is bounded to a single configDir and
  * has no cross-dir move primitive — see installer-migrations 004), so existing
  * misinstalls are corrected by re-detection + operator guidance, not an
@@ -432,18 +432,18 @@ export function detectAntigravityDirAmbiguity(
   const env: Record<string, string | undefined> = opts.env ?? process.env;
   const home = opts.home ?? os.homedir();
   const existsSyncFn = opts.existsSync ?? fs.existsSync;
-  const marker = path.join('gsd-core', 'VERSION');
+  const marker = path.join('msd-core', 'VERSION');
   const base = path.join(home, '.gemini');
   const candidates = ['antigravity', 'antigravity-ide', 'antigravity-cli'].map((c) =>
     path.join(base, c),
   );
   const presentDirs = candidates.filter((dir) => existsSyncFn(dir));
-  const gsdMarkedDirs = candidates.filter((dir) => existsSyncFn(path.join(dir, marker)));
+  const msdMarkedDirs = candidates.filter((dir) => existsSyncFn(path.join(dir, marker)));
   return {
     ambiguous: presentDirs.length > 1,
     resolved: resolveAntigravityGlobalDir({ env, home, existsSync: existsSyncFn }),
     presentDirs,
-    gsdMarkedDirs,
+    msdMarkedDirs,
     envOverridden: Boolean(env['ANTIGRAVITY_CONFIG_DIR']),
   };
 }
@@ -459,7 +459,7 @@ export function detectAntigravityDirAmbiguity(
  * ~/.config/agents root so the generated skills become the first generic
  * candidate Kimi discovers.
  *
- * KIMI_CONFIG_DIR is a GSD installer write-location override. It is not Kimi's
+ * KIMI_CONFIG_DIR is a MSD installer write-location override. It is not Kimi's
  * upstream data-root variable, and arbitrary roots are discoverable by Kimi only
  * when the user also configures Kimi --skills-dir or extra_skill_dirs.
  *
@@ -531,18 +531,18 @@ export const NON_REGISTRY_CONFIG_HOME_DESCRIPTORS: ConfigHomeDescriptor[] = [
 ];
 
 /**
- * GSD's OWN location vars — a second family, not runtime configHomes.
+ * MSD's OWN location vars — a second family, not runtime configHomes.
  *
  * #2665 round 3: the registry describes where each *third-party runtime* keeps its
- * config. It says nothing about where GSD keeps its own user-owned state, and that
+ * config. It says nothing about where MSD keeps its own user-owned state, and that
  * is a separate env-first surface:
  *
- *   GSD_HOME       — `process.env['GSD_HOME'] || os.homedir()`, the root of
- *                    `$GSD_HOME/.gsd/` (consent.json, defaults.json, capability
+ *   MSD_HOME       — `process.env['MSD_HOME'] || os.homedir()`, the root of
+ *                    `$MSD_HOME/.msd/` (consent.json, defaults.json, capability
  *                    overlays). Read env-first by capability-loader, capability-consent,
  *                    capability-state, capability-writer, config-loader, install-profiles
  *                    and bin/install.js. A WRITE surface.
- *   GSD_AGENTS_DIR — `if (process.env['GSD_AGENTS_DIR']) return it`, priority 1 in
+ *   MSD_AGENTS_DIR — `if (process.env['MSD_AGENTS_DIR']) return it`, priority 1 in
  *                    getAgentsDir. Misdirects a READ rather than a write, hence lower
  *                    severity — but it is env-first and unconditional, so it belongs
  *                    to the same class.
@@ -550,12 +550,12 @@ export const NON_REGISTRY_CONFIG_HOME_DESCRIPTORS: ConfigHomeDescriptor[] = [
  * Deliberately NOT folded into the descriptor array above: these do not resolve
  * through resolveConfigHomeFromDescriptor and have no `kind`/`name` shape.
  */
-export const GSD_LOCATION_ENV_KEYS: readonly string[] = ['GSD_HOME', 'GSD_AGENTS_DIR'];
+export const MSD_LOCATION_ENV_KEYS: readonly string[] = ['MSD_HOME', 'MSD_AGENTS_DIR'];
 
 /**
  * Resolve the directory holding the Kimi product's OWN native config.toml —
  * the file that product itself reads for providers/models/hooks/etc, and the
- * one GSD writes its `[[hooks]]` block, hooks bundle and CommonJS marker into.
+ * one MSD writes its `[[hooks]]` block, hooks bundle and CommonJS marker into.
  *
  * The two Kimi runtimes share `hooksSurface: "kimi-hooks-toml"` but are
  * different products with different roots, and this must be selected by
@@ -579,7 +579,7 @@ export const GSD_LOCATION_ENV_KEYS: readonly string[] = ['GSD_HOME', 'GSD_AGENTS
  * For BOTH runtimes this is deliberately a SEPARATE directory from the generic
  * Agent-Skills root resolved by `resolveKimiGlobalDir` (`~/.config/agents`):
  * both vendors' docs confirm the Agent-Skills search path is independent of the
- * data-root env var. GSD's native `[[hooks]]` entries go in
+ * data-root env var. MSD's native `[[hooks]]` entries go in
  * `<this dir>/config.toml`, never into the skills configDir.
  */
 export function resolveKimiHooksTomlDir(opts: ResolveKimiHooksTomlOpts = {}): string {
@@ -653,7 +653,7 @@ export function getGlobalSkillsBase(runtime: string): string | null {
   // otherwise throw resolving a 'none' configHome (see
   // resolveConfigHomeFromDescriptor's 'none' case). null is the correct
   // answer here, not a crash — the `=== null` guard at every call site
-  // (bin/install.js --skills-root, gsd-tools routeSkillsRoot) already
+  // (bin/install.js --skills-root, msd-tools routeSkillsRoot) already
   // handles it as "this runtime does not use a skills directory".
   if (descriptor?.configHome?.kind === 'none') return null;
   const globalSkillsKind = descriptor?.artifactLayout?.global?.find((entry) => entry.kind === 'skills');

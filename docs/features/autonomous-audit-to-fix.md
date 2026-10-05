@@ -4,7 +4,7 @@ title: Autonomous Audit-to-Fix
 group: v1.34.0 Features
 ---
 
-**Command:** `/gsd-audit-fix [--source <audit>] [--severity high|medium|all] [--max N] [--dry-run]`
+**Command:** `/msd-audit-fix [--source <audit>] [--severity high|medium|all] [--max N] [--dry-run]`
 
 **Purpose:** End-to-end pipeline that runs an audit, classifies findings as auto-fixable vs. manual-only, then autonomously fixes auto-fixable issues with test verification and atomic commits.
 

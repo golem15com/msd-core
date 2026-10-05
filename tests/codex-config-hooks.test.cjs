@@ -1,12 +1,12 @@
 /**
- * GSD Tools Tests - codex-config.cjs
+ * MSD Tools Tests - codex-config.cjs
  *
  * Tests for Codex adapter header, agent conversion, config.toml generation/merge,
  * per-agent .toml generation, and uninstall cleanup.
  */
 
 // Enable test exports from install.js (skips main CLI logic)
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 const { test: _test, describe: _describe, before, beforeEach: _beforeEach, afterEach: _afterEach } = require('node:test');
 const assert = require('node:assert/strict');
@@ -17,15 +17,15 @@ const { runNode } = require('./helpers/process-seam.cjs');
 const { throwIfFailed } = require('./helpers/git-fixture.cjs');
 const { cleanup: _cleanup } = require('./helpers.cjs');
 const _fc = require('fast-check');
-const { CLAUDE_AGENT_ALIASES: _CLAUDE_AGENT_ALIASES } = require('../gsd-core/bin/lib/model-resolver.cjs');
-const { escapeRegex } = require('../gsd-core/bin/lib/pattern.cjs');
+const { CLAUDE_AGENT_ALIASES: _CLAUDE_AGENT_ALIASES } = require('../msd-core/bin/lib/model-resolver.cjs');
+const { escapeRegex } = require('../msd-core/bin/lib/pattern.cjs');
 // #3241 — the intended new home for CLAUDE_AGENT_ALIASES + isAnthropicFlavoredModel
-// (see .gsd/phase/feat-3241-codex-omit-model-by-default/40-design.md "The seam
+// (see .msd/phase/feat-3241-codex-omit-model-by-default/40-design.md "The seam
 // decision"). Neither export exists on model-catalog.cjs yet; requiring the
 // module does not throw (it just has no such keys today), but calling
 // isAnthropicFlavoredModel does — see the new describe block below.
-const _modelCatalog = require('../gsd-core/bin/lib/model-catalog.cjs');
-const _modelResolver = require('../gsd-core/bin/lib/model-resolver.cjs');
+const _modelCatalog = require('../msd-core/bin/lib/model-catalog.cjs');
+const _modelResolver = require('../msd-core/bin/lib/model-resolver.cjs');
 
 // #2153 follow-up: ensure hooks/dist/ exists before any install integration
 // test runs. The Codex install path copies hook files from hooks/dist/, which
@@ -58,15 +58,15 @@ const {
   _resetCodexWarningDedupeForTests: __resetCodexWarningDedupeForTests,
   cleanupCodexSkillMetadataSidecars: _cleanupCodexSkillMetadataSidecars,
   generateCodexConfigBlock: _generateCodexConfigBlock,
-  stripGsdFromCodexConfig: _stripGsdFromCodexConfig,
+  stripMsdFromCodexConfig: _stripMsdFromCodexConfig,
   migrateCodexHooksMapFormat: _migrateCodexHooksMapFormat,
   mergeCodexConfig: _mergeCodexConfig,
   install,
-  GSD_CODEX_MARKER: _GSD_CODEX_MARKER,
+  MSD_CODEX_MARKER: _MSD_CODEX_MARKER,
   deriveCodexSandboxMode: _deriveCodexSandboxMode,
   // #3897 rung 3 (ADR-3473 §8.3, option 2 — HALT.md): anticipated new export
   // which held the 17 explicit read-only pins until #4770 lifted them (now an empty frozen map) for roles whose tool contract would
-  // otherwise derive workspace-write (16 measured by HALT.md + gsd-nyquist-auditor,
+  // otherwise derive workspace-write (16 measured by HALT.md + msd-nyquist-auditor,
   // surfaced by the list-form parse fix). Does not exist on the current tree —
   // destructuring a non-existent key is `undefined`, not a throw, so requiring
   // this module still succeeds; every test below that touches it fails on its
@@ -78,15 +78,15 @@ const {
   CODEX_EXTENDED_HOOK_EVENTS: _CODEX_EXTENDED_HOOK_EVENTS,
 } = require('../bin/install.js');
 
-const { resolveNodeRunner: _resolveNodeRunner } = require('../gsd-core/bin/lib/runtime-hooks-surface.cjs');
-const { resolveInstallPlan: _resolveInstallPlan } = require('../gsd-core/bin/lib/runtime-config-adapter-registry.cjs');
+const { resolveNodeRunner: _resolveNodeRunner } = require('../msd-core/bin/lib/runtime-hooks-surface.cjs');
+const { resolveInstallPlan: _resolveInstallPlan } = require('../msd-core/bin/lib/runtime-config-adapter-registry.cjs');
 // #3897 fixup: deriveCodexSandboxMode's 2nd param is now the already-resolved
 // `tools:` frontmatter VALUE, not raw agent content (codex-agent-toml.cjs no
 // longer parses frontmatter at all — no third copy of that extraction).
 const {
   extractFrontmatterAndBody: _extractFrontmatterAndBody,
   extractFrontmatterField: _extractFrontmatterField,
-} = require('../gsd-core/bin/lib/runtime-artifact-conversion.cjs');
+} = require('../msd-core/bin/lib/runtime-artifact-conversion.cjs');
 // #3897 list-form parse fix: the ONE shared `tools:`-value reader both
 // sandbox-feeding production paths (`bin/install.js`'s `generateCodexAgentToml`
 // and `agent-install-check.cts`'s `checkCodexSandboxPosture`) now route
@@ -95,7 +95,7 @@ const {
 // so the test's own measurement of "what does this role's tool contract
 // declare" cannot silently disagree with production (the exact generative-
 // fix-divergence shape this fix closes).
-const { extractToolsValue: _extractToolsValue } = require('../gsd-core/bin/lib/codex-agent-toml.cjs');
+const { extractToolsValue: _extractToolsValue } = require('../msd-core/bin/lib/codex-agent-toml.cjs');
 
 function _runCodexInstall(codexHome, cwd = path.join(__dirname, '..')) {
   const previousCodeHome = process.env.CODEX_HOME;
@@ -174,18 +174,18 @@ function _assertUsesOnlyEol(content, eol) {
   assert.ok(!content.includes('\r\n'), 'does not contain CRLF line endings');
 }
 
-function _assertNoCodexBareGsdToolsInvocation(content, label) {
+function _assertNoCodexBareMsdToolsInvocation(content, label) {
   const patterns = [
-    /(^|\r?\n)[ \t]*gsd-tools\s/,
-    /\$\(\s*gsd-tools\s/,
-    /`\s*gsd-tools\s/,
-    /(?:&&|\|\||[;|])\s*gsd-tools\s/,
+    /(^|\r?\n)[ \t]*msd-tools\s/,
+    /\$\(\s*msd-tools\s/,
+    /`\s*msd-tools\s/,
+    /(?:&&|\|\||[;|])\s*msd-tools\s/,
   ];
   for (const pattern of patterns) {
     assert.doesNotMatch(
       content,
       pattern,
-      `${label} must not contain a command-position bare gsd-tools invocation`,
+      `${label} must not contain a command-position bare msd-tools invocation`,
     );
   }
 }
@@ -208,17 +208,17 @@ function _assertNoCodexBareGsdToolsInvocation(content, label) {
  * Three defects, three fixes (defensive triple):
  *
  *   Defect 3 (confirmed real) — Hooks AoT downgrade. When the user already has
- *     `[[hooks.SessionStart]]` (namespaced AoT) entries in their config, GSD
+ *     `[[hooks.SessionStart]]` (namespaced AoT) entries in their config, MSD
  *     used to append a `[[hooks]]` (top-level AoT) block that confuses
  *     round-trip writers and produces a config Codex refuses to load.
- *     Fix: detect the user's preferred shape and emit GSD's hook in the same
+ *     Fix: detect the user's preferred shape and emit MSD's hook in the same
  *     namespaced form so both coexist cleanly.
  *
  *   Defects 1+2 (defensive) — Strip-step robustness. Pre-existing legacy
  *     `[agents]` (single-bracket) and `[[agents]]` (sequence) blocks are
- *     invalid in current Codex schema and break Codex even though GSD now
+ *     invalid in current Codex schema and break Codex even though MSD now
  *     emits the correct `[agents.<name>]` struct form. Fix: install-time
- *     stripping always purges these forms regardless of GSD marker presence
+ *     stripping always purges these forms regardless of MSD marker presence
  *     so reinstall self-heals files where the marker was edited out or never
  *     existed (third-party tools).
  *
@@ -228,11 +228,11 @@ function _assertNoCodexBareGsdToolsInvocation(content, label) {
  *     backup and abort so the user never gets a broken Codex CLI.
  */
 
-// Scope GSD_TEST_MODE to module load only — restore prior value (or unset) so
+// Scope MSD_TEST_MODE to module load only — restore prior value (or unset) so
 // downstream tests in the same node process never see test-only behaviour
 // leak through (#2760 CR4 finding 5).
-const previousGsdTestMode = process.env.GSD_TEST_MODE;
-process.env.GSD_TEST_MODE = '1';
+const previousMsdTestMode = process.env.MSD_TEST_MODE;
+process.env.MSD_TEST_MODE = '1';
 
 const { test, describe, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
@@ -249,10 +249,10 @@ const {
 
 const { cleanup } = require('./helpers.cjs');
 
-if (previousGsdTestMode === undefined) {
-  delete process.env.GSD_TEST_MODE;
+if (previousMsdTestMode === undefined) {
+  delete process.env.MSD_TEST_MODE;
 } else {
-  process.env.GSD_TEST_MODE = previousGsdTestMode;
+  process.env.MSD_TEST_MODE = previousMsdTestMode;
 }
 
 function runCodexInstall(codexHome, cwd = path.join(__dirname, '..')) {
@@ -320,7 +320,7 @@ describe('#2760 defect 3 — Hooks AoT preservation across install/uninstall/rei
   let codexHome;
 
   beforeEach(() => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-2760-d3-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-2760-d3-'));
     codexHome = path.join(tmpDir, 'codex-home');
   });
 
@@ -338,17 +338,17 @@ describe('#2760 defect 3 — Hooks AoT preservation across install/uninstall/rei
     const parsed = parseTomlToObject(content);
 
     const sessionStartCommands = readHooksSessionStartCommands(codexHome);
-    const managed = sessionStartCommands.filter((cmd) => /gsd-check-update/.test(cmd));
-    assert.equal(managed.length, 1, 'hooks.json must contain exactly one managed gsd-check-update command');
+    const managed = sessionStartCommands.filter((cmd) => /msd-check-update/.test(cmd));
+    assert.equal(managed.length, 1, 'hooks.json must contain exactly one managed msd-check-update command');
     assert.ok(
       !parsed.hooks || !Array.isArray(parsed.hooks.SessionStart),
-      'config.toml should not carry managed SessionStart hooks for GSD'
+      'config.toml should not carry managed SessionStart hooks for MSD'
     );
   });
 
-  test('preserves user [[hooks.SessionStart]] entries and registers managed GSD handler in hooks.json', () => {
+  test('preserves user [[hooks.SessionStart]] entries and registers managed MSD handler in hooks.json', () => {
     // Users may have their own [[hooks.SessionStart]] entries using the new schema.
-    // GSD must append its own two-level block without disturbing theirs.
+    // MSD must append its own two-level block without disturbing theirs.
     const userConfig = [
       '[[hooks.SessionStart]]',
       '',
@@ -389,22 +389,22 @@ describe('#2760 defect 3 — Hooks AoT preservation across install/uninstall/rei
     );
     const hooksJsonCommands = readHooksSessionStartCommands(codexHome);
     assert.ok(
-      hooksJsonCommands.some((cmd) => typeof cmd === 'string' && /gsd-check-update/.test(cmd)),
-      'GSD handler must appear in hooks.json SessionStart entries: ' + JSON.stringify(hooksJsonCommands)
+      hooksJsonCommands.some((cmd) => typeof cmd === 'string' && /msd-check-update/.test(cmd)),
+      'MSD handler must appear in hooks.json SessionStart entries: ' + JSON.stringify(hooksJsonCommands)
     );
     assert.ok(!Array.isArray(parsed.hooks), 'no flat [[hooks]] entries');
   });
 
   test('reinstall replaces flat [[hooks]] + event form with nested schema', () => {
-    // Upgrade path: user has a config written by GSD 1.38.x (flat [[hooks]] form).
+    // Upgrade path: user has a config written by MSD 1.38.x (flat [[hooks]] form).
     const legacyConfig = [
       '[features]',
       'codex_hooks = true',
       '',
-      '# GSD Hooks',
+      '# MSD Hooks',
       '[[hooks]]',
       'event = "SessionStart"',
-      'command = "node /old/path/to/gsd-check-update.js"',
+      'command = "node /old/path/to/msd-check-update.js"',
       '',
     ].join('\n');
     writeCodexConfig(codexHome, legacyConfig);
@@ -415,10 +415,10 @@ describe('#2760 defect 3 — Hooks AoT preservation across install/uninstall/rei
 
     // Old flat form must be gone.
     assert.ok(!Array.isArray(parsed.hooks), 'flat [[hooks]] must be stripped on upgrade');
-    // Only one GSD hook entry must exist (no duplication) in hooks.json.
+    // Only one MSD hook entry must exist (no duplication) in hooks.json.
     const hooksJsonCommands = readHooksSessionStartCommands(codexHome);
-    const gsdHandlers = hooksJsonCommands.filter((cmd) => /gsd-check-update/.test(cmd));
-    assert.strictEqual(gsdHandlers.length, 1, 'exactly one managed handler after upgrade');
+    const msdHandlers = hooksJsonCommands.filter((cmd) => /msd-check-update/.test(cmd));
+    assert.strictEqual(msdHandlers.length, 1, 'exactly one managed handler after upgrade');
   });
 
   test('reinstall replaces single-block [[hooks.SessionStart]] (no .hooks sub-table) with nested schema', () => {
@@ -428,9 +428,9 @@ describe('#2760 defect 3 — Hooks AoT preservation across install/uninstall/rei
       '[features]',
       'codex_hooks = true',
       '',
-      '# GSD Hooks',
+      '# MSD Hooks',
       '[[hooks.SessionStart]]',
-      'command = "node /old/path/to/gsd-check-update.js"',
+      'command = "node /old/path/to/msd-check-update.js"',
       '',
     ].join('\n');
     writeCodexConfig(codexHome, prBranchConfig);
@@ -440,8 +440,8 @@ describe('#2760 defect 3 — Hooks AoT preservation across install/uninstall/rei
     parseTomlToObject(content);
 
     const hooksJsonCommands = readHooksSessionStartCommands(codexHome);
-    const gsdHandlers = hooksJsonCommands.filter((cmd) => /gsd-check-update/.test(cmd));
-    assert.strictEqual(gsdHandlers.length, 1, 'exactly one managed handler after upgrade from PR-#2802-shape');
+    const msdHandlers = hooksJsonCommands.filter((cmd) => /msd-check-update/.test(cmd));
+    assert.strictEqual(msdHandlers.length, 1, 'exactly one managed handler after upgrade from PR-#2802-shape');
   });
 
   test('reinstall is idempotent: correct nested schema is stripped and re-emitted cleanly', () => {
@@ -451,8 +451,8 @@ describe('#2760 defect 3 — Hooks AoT preservation across install/uninstall/rei
     readCodexConfig(codexHome);
 
     const hooksJsonCommands = readHooksSessionStartCommands(codexHome);
-    const gsdHandlers = hooksJsonCommands.filter((cmd) => /gsd-check-update/.test(cmd));
-    assert.strictEqual(gsdHandlers.length, 1, 'exactly one managed SessionStart handler after double install');
+    const msdHandlers = hooksJsonCommands.filter((cmd) => /msd-check-update/.test(cmd));
+    assert.strictEqual(msdHandlers.length, 1, 'exactly one managed SessionStart handler after double install');
   });
 });
 
@@ -461,7 +461,7 @@ describe('#2760 fix 2 — Strip purges invalid legacy [agents] / [[agents]] rega
   let codexHome;
 
   beforeEach(() => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-2760-f2-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-2760-f2-'));
     codexHome = path.join(tmpDir, 'codex-home');
   });
 
@@ -469,7 +469,7 @@ describe('#2760 fix 2 — Strip purges invalid legacy [agents] / [[agents]] rega
     cleanup(tmpDir);
   });
 
-  test('strips bare [agents] single-bracket block (no GSD marker, arbitrary user keys)', () => {
+  test('strips bare [agents] single-bracket block (no MSD marker, arbitrary user keys)', () => {
     writeCodexConfig(codexHome, [
       '[agents]',
       'default = "custom-agent"',
@@ -485,7 +485,7 @@ describe('#2760 fix 2 — Strip purges invalid legacy [agents] / [[agents]] rega
     const parsed = parseTomlToObject(content);
 
     // Bare [agents] would have left { default, extra_key } as scalar leaves
-    // on parsed.agents. After strip + re-emit, only GSD's own managed
+    // on parsed.agents. After strip + re-emit, only MSD's own managed
     // AgentsToml scalar (max_depth) remains — #2406 stopped emitting
     // [agents.<name>] role sub-tables entirely, so `agents` stays a flat
     // scalar-only object, not a table-of-tables.
@@ -495,11 +495,11 @@ describe('#2760 fix 2 — Strip purges invalid legacy [agents] / [[agents]] rega
     );
     assert.equal(parsed.agents.default, undefined, 'bare [agents] default key must be stripped');
     assert.equal(parsed.agents.extra_key, undefined, 'bare [agents] extra_key must be stripped');
-    assert.equal(parsed.agents.max_depth, 1, 'GSD-managed max_depth is the only surviving [agents] key');
-    const gsdAgents = Object.keys(parsed.agents).filter((k) => k.startsWith('gsd-'));
+    assert.equal(parsed.agents.max_depth, 1, 'MSD-managed max_depth is the only surviving [agents] key');
+    const msdAgents = Object.keys(parsed.agents).filter((k) => k.startsWith('msd-'));
     assert.deepStrictEqual(
-      gsdAgents, [],
-      'no [agents.gsd-*] role sub-tables (#2406) — canonical registration lives only in the standalone TOMLs: ' + JSON.stringify(Object.keys(parsed.agents))
+      msdAgents, [],
+      'no [agents.msd-*] role sub-tables (#2406) — canonical registration lives only in the standalone TOMLs: ' + JSON.stringify(Object.keys(parsed.agents))
     );
 
     // User's unrelated [model] section preserved structurally.
@@ -509,7 +509,7 @@ describe('#2760 fix 2 — Strip purges invalid legacy [agents] / [[agents]] rega
     );
   });
 
-  test('strips [[agents]] sequence-form block without GSD marker (third-party / marker-edited-out)', () => {
+  test('strips [[agents]] sequence-form block without MSD marker (third-party / marker-edited-out)', () => {
     writeCodexConfig(codexHome, [
       '[[agents]]',
       'name = "user-helper"',
@@ -529,18 +529,18 @@ describe('#2760 fix 2 — Strip purges invalid legacy [agents] / [[agents]] rega
     const parsed = parseTomlToObject(content);
 
     // [[agents]] sequence form would parse to Array — after strip it must be
-    // a plain object holding only GSD's own managed max_depth scalar (#2406
+    // a plain object holding only MSD's own managed max_depth scalar (#2406
     // stopped emitting [agents.<name>] role sub-tables entirely).
     assert.ok(
       parsed.agents && typeof parsed.agents === 'object' && !Array.isArray(parsed.agents),
       'agents must be an object in parsed structure (sequence form must be stripped), got: '
         + (Array.isArray(parsed.agents) ? 'array' : typeof parsed.agents)
     );
-    assert.equal(parsed.agents.max_depth, 1, 'GSD-managed max_depth is the only surviving [agents] key');
-    const gsdAgents = Object.keys(parsed.agents).filter((k) => k.startsWith('gsd-'));
+    assert.equal(parsed.agents.max_depth, 1, 'MSD-managed max_depth is the only surviving [agents] key');
+    const msdAgents = Object.keys(parsed.agents).filter((k) => k.startsWith('msd-'));
     assert.deepStrictEqual(
-      gsdAgents, [],
-      'no [agents.gsd-*] role sub-tables (#2406) — canonical registration lives only in the standalone TOMLs: ' + JSON.stringify(Object.keys(parsed.agents))
+      msdAgents, [],
+      'no [agents.msd-*] role sub-tables (#2406) — canonical registration lives only in the standalone TOMLs: ' + JSON.stringify(Object.keys(parsed.agents))
     );
 
     // User's unrelated [projects."/tmp/x"] section preserved structurally.
@@ -558,14 +558,14 @@ describe('#2760 fix 2 — Strip purges invalid legacy [agents] / [[agents]] rega
 // node:test ran them in parallel. Serializing this describe block keeps the
 // seam mutation invisible to siblings.
 describe('#2760 fix 3 — Post-write Codex schema validation', { concurrency: false }, () => {
-  test('passes a clean config produced by GSD install', () => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-2760-f3a-'));
+  test('passes a clean config produced by MSD install', () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-2760-f3a-'));
     try {
       const codexHome = path.join(tmpDir, 'codex-home');
       runCodexInstall(codexHome);
       const content = readCodexConfig(codexHome);
       const result = validateCodexConfigSchema(content);
-      assert.equal(result.ok, true, 'GSD-emitted config passes schema validation');
+      assert.equal(result.ok, true, 'MSD-emitted config passes schema validation');
     } finally {
       cleanup(tmpDir);
     }
@@ -594,7 +594,7 @@ describe('#2760 fix 3 — Post-write Codex schema validation', { concurrency: fa
   });
 
   test('aborts install and restores pre-install backup when post-write validation fails', () => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-2760-f3b-'));
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-2760-f3b-'));
     const installModule = require('../bin/install.js');
     try {
       const codexHome = path.join(tmpDir, 'codex-home');
@@ -687,7 +687,7 @@ describe('#2760 fix 4 — Write-failure rollback (atomic write + snapshot restor
   let originalRenameSync;
 
   beforeEach(() => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-2760-f4-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-2760-f4-'));
     codexHome = path.join(tmpDir, 'codex-home');
     originalWriteFileSync = fs.writeFileSync;
     originalRenameSync = fs.renameSync;
@@ -755,12 +755,12 @@ describe('#2760 fix 4 — Write-failure rollback (atomic write + snapshot restor
     );
 
     // And the parsed structure of the surviving file must still be the
-    // user's [model] section, not a half-written GSD block.
+    // user's [model] section, not a half-written MSD block.
     const parsed = parseTomlToObject(afterBytes.toString('utf8'));
     assert.equal(parsed.model && parsed.model.name, 'o3',
       'surviving file must still be the user pre-install content');
     assert.equal(parsed.agents, undefined,
-      'no GSD agents block may have leaked into the surviving file');
+      'no MSD agents block may have leaked into the surviving file');
 
     // No stray .tmp-* siblings left behind in the codex home.
     const stray = fs.readdirSync(codexHome).filter((f) => tempPattern.test(path.join(codexHome, f)));
@@ -817,7 +817,7 @@ describe('#2760 fix 4 — Write-failure rollback (atomic write + snapshot restor
     assert.equal(parsed.model && parsed.model.name, 'o3',
       'surviving file must still be the user pre-install content');
     assert.equal(parsed.agents, undefined,
-      'no GSD agents block may have leaked into the surviving file');
+      'no MSD agents block may have leaked into the surviving file');
 
     const stray = fs.readdirSync(codexHome).filter((f) => tempPattern.test(path.join(codexHome, f)));
     assert.equal(stray.length, 0,
@@ -833,7 +833,7 @@ describe('#2760 CR4 finding 2 — Legacy flat [[hooks]] block migrates to namesp
   let codexHome;
 
   beforeEach(() => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-2760-cr4-f2-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-2760-cr4-f2-'));
     codexHome = path.join(tmpDir, 'codex-home');
   });
 
@@ -841,21 +841,21 @@ describe('#2760 CR4 finding 2 — Legacy flat [[hooks]] block migrates to namesp
     cleanup(tmpDir);
   });
 
-  test('pre-install legacy flat [[hooks]] gsd-check-update + user namespaced [[hooks.SessionStart]] → post-install converges on namespaced AoT', () => {
+  test('pre-install legacy flat [[hooks]] msd-check-update + user namespaced [[hooks.SessionStart]] → post-install converges on namespaced AoT', () => {
     // Reproduce the upgrade scenario:
-    //   - User has [[hooks.SessionStart]] entry of their own (signal that GSD
+    //   - User has [[hooks.SessionStart]] entry of their own (signal that MSD
     //     should emit in the namespaced shape).
-    //   - A previous GSD install left the legacy flat [[hooks]] managed block
-    //     for gsd-check-update. The pre-CR4 strip step would short-circuit
+    //   - A previous MSD install left the legacy flat [[hooks]] managed block
+    //     for msd-check-update. The pre-CR4 strip step would short-circuit
     //     the namespaced emit and leave the user stuck in the mixed layout.
     const userPlusLegacy = [
       '[[hooks.SessionStart]]',
       'command = "echo user hook"',
       '',
-      '# GSD Hooks',
+      '# MSD Hooks',
       '[[hooks]]',
       'event = "SessionStart"',
-      'command = "node /old/path/hooks/gsd-check-update.js"',
+      'command = "node /old/path/hooks/msd-check-update.js"',
       '',
     ].join('\n');
     writeCodexConfig(codexHome, userPlusLegacy);
@@ -865,7 +865,7 @@ describe('#2760 CR4 finding 2 — Legacy flat [[hooks]] block migrates to namesp
     const parsed = parseTomlToObject(afterInstall);
 
     // After CR4 finding 2: the legacy flat [[hooks]] managed block is stripped
-    // and the GSD entry is re-emitted in the namespaced AoT shape so the two
+    // and the MSD entry is re-emitted in the namespaced AoT shape so the two
     // forms do not coexist.
     assert.ok(
       parsed.hooks && Array.isArray(parsed.hooks.SessionStart),
@@ -890,8 +890,8 @@ describe('#2760 CR4 finding 2 — Legacy flat [[hooks]] block migrates to namesp
     );
     const hooksJsonCommands = readHooksSessionStartCommands(codexHome);
     assert.ok(
-      hooksJsonCommands.some((cmd) => typeof cmd === 'string' && /gsd-check-update/.test(cmd)),
-      'GSD entry must appear in hooks.json SessionStart entries: '
+      hooksJsonCommands.some((cmd) => typeof cmd === 'string' && /msd-check-update/.test(cmd)),
+      'MSD entry must appear in hooks.json SessionStart entries: '
         + JSON.stringify(hooksJsonCommands)
     );
 
@@ -903,16 +903,16 @@ describe('#2760 CR4 finding 2 — Legacy flat [[hooks]] block migrates to namesp
         + JSON.stringify(parsed.hooks)
     );
 
-    // No duplicate gsd-check-update entries — exactly one managed entry.
-    const gsdEntries = hooksJsonCommands.filter((cmd) => typeof cmd === 'string' && /gsd-check-update/.test(cmd));
-    assert.equal(gsdEntries.length, 1,
-      'exactly one gsd-check-update entry after migration, got: ' + gsdEntries.length);
+    // No duplicate msd-check-update entries — exactly one managed entry.
+    const msdEntries = hooksJsonCommands.filter((cmd) => typeof cmd === 'string' && /msd-check-update/.test(cmd));
+    assert.equal(msdEntries.length, 1,
+      'exactly one msd-check-update entry after migration, got: ' + msdEntries.length);
   });
 });
 
 describe('#2760 CR4 finding 3 / #3245 — parseTomlToObject handles edge-case value types (floats accepted; dates/trailing-garbage rejected)', () => {
   // #3245 inverts the float-rejection requirement: Codex CLI's serde schema
-  // requires f64 for tool_timeout_sec/startup_timeout_sec, so GSD's parser
+  // requires f64 for tool_timeout_sec/startup_timeout_sec, so MSD's parser
   // must now ACCEPT floats. The original guard (from #2760 CR4 finding 3) was
   // "don't silently truncate 0.5 to integer 0" — that goal is still met
   // because we parse the full float as a JS Number (not truncate to prefix).
@@ -977,7 +977,7 @@ describe('#2760 CR4 finding 1 — atomicWriteFileSync failure aborts install (po
   let consoleOutput;
 
   beforeEach(() => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-2760-cr4-f1-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-2760-cr4-f1-'));
     codexHome = path.join(tmpDir, 'codex-home');
     originalRenameSync = fs.renameSync;
     originalConsoleLog = console.log;
@@ -1010,7 +1010,7 @@ describe('#2760 CR4 finding 1 — atomicWriteFileSync failure aborts install (po
         let isHookWrite = false;
         try {
           const data = fs.readFileSync(src, 'utf8');
-          isHookWrite = /GSD codex_hooks ownership/.test(data);
+          isHookWrite = /MSD codex_hooks ownership/.test(data);
         } catch (_) { /* ignore */ }
         if (isHookWrite) {
           throw new Error('simulated rename failure');
@@ -1058,7 +1058,7 @@ describe('#2760 CR5 finding 1 — pre-write failures abort install (outer catch 
   const installModule = require('../bin/install.js');
 
   beforeEach(() => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-2760-cr5-f1-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-2760-cr5-f1-'));
     codexHome = path.join(tmpDir, 'codex-home');
     originalConsoleLog = console.log;
     consoleOutput = [];
@@ -1213,7 +1213,7 @@ describe('#2760 CR5 finding 3 — migration emits namespaced AoT (no flat/namesp
   let codexHome;
 
   beforeEach(() => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-2760-cr5-f3-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-2760-cr5-f3-'));
     codexHome = path.join(tmpDir, 'codex-home');
   });
 
@@ -1229,7 +1229,7 @@ describe('#2760 CR5 finding 3 — migration emits namespaced AoT (no flat/namesp
     //    with event="SessionStart", leaving a mixed flat+namespaced layout.
     //  - Post-CR5 migration emits [[hooks.SessionStart]] directly so both
     //    of the user's hooks coexist in the namespaced shape, and the
-    //    GSD-managed entry converges on namespaced too.
+    //    MSD-managed entry converges on namespaced too.
     const userPlusLegacy = [
       '[[hooks.AfterTool]]',
       'command = "x"',
@@ -1283,11 +1283,11 @@ describe('#2760 CR5 finding 3 — migration emits namespaced AoT (no flat/namesp
       'user SessionStart command "y" must be preserved in namespaced array: ' +
         JSON.stringify(ssCommands)
     );
-    // GSD's managed gsd-check-update entry also lives in the namespaced array.
+    // MSD's managed msd-check-update entry also lives in the namespaced array.
     const hooksJsonCommands = readHooksSessionStartCommands(codexHome);
     assert.ok(
-      hooksJsonCommands.some((cmd) => typeof cmd === 'string' && /gsd-check-update/.test(cmd)),
-      'managed gsd-check-update entry must appear in hooks.json SessionStart entries: ' +
+      hooksJsonCommands.some((cmd) => typeof cmd === 'string' && /msd-check-update/.test(cmd)),
+      'managed msd-check-update entry must appear in hooks.json SessionStart entries: ' +
         JSON.stringify(hooksJsonCommands)
     );
 
@@ -1358,7 +1358,7 @@ describe('bug #279: Codex adapter documents Agent() and deferred tool discovery'
   __foldDescribe("folded:bug-3017-codex-hook-absolute-node (consolidation epic #1969 B1 #1970)", () => {
 'use strict';
 
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 /**
  * Bug #3017: Codex SessionStart hook still emits bare `node` after #3002.
@@ -1394,8 +1394,8 @@ const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 
-const HOOKS_SURFACE = require(path.join(__dirname, '..', 'gsd-core', 'bin', 'lib', 'runtime-hooks-surface.cjs'));
-const projection = require(path.join(__dirname, '..', 'gsd-core', 'bin', 'lib', 'shell-command-projection.cjs'));
+const HOOKS_SURFACE = require(path.join(__dirname, '..', 'msd-core', 'bin', 'lib', 'runtime-hooks-surface.cjs'));
+const projection = require(path.join(__dirname, '..', 'msd-core', 'bin', 'lib', 'shell-command-projection.cjs'));
 const { buildCodexHookBlock, rewriteLegacyCodexHookBlock, resolveNodeRunner } = HOOKS_SURFACE;
 const { projectCodexHookTomlCommand } = projection;
 
@@ -1406,9 +1406,9 @@ const { projectCodexHookTomlCommand } = projection;
  */
 function parseCodexHookBlock(block) {
   if (!block) return { ok: false, reason: 'empty' };
-  // The block always carries the "# GSD Hooks" marker, the AoT tables,
+  // The block always carries the "# MSD Hooks" marker, the AoT tables,
   // a type=command, and a command="<runner> <quoted-hook-path>" line.
-  const hasMarker = /^# GSD Hooks$/m.test(block);
+  const hasMarker = /^# MSD Hooks$/m.test(block);
   const hasEvent = /^\[\[hooks\.SessionStart\]\]$/m.test(block);
   const hasHandler = /^\[\[hooks\.SessionStart\.hooks\]\]$/m.test(block);
   const typeMatch = block.match(/^type\s*=\s*"([^"]+)"$/m);
@@ -1450,12 +1450,12 @@ describe('Bug #3017 / #3440: Codex hook projection seam', () => {
   test('projectCodexHookTomlCommand renders escaped command value from shared projection module', () => {
     const commandValue = projectCodexHookTomlCommand({
       absoluteRunner: '"/usr/local/bin/node"',
-      scriptPath: '/tmp/codex-test/.codex/hooks/gsd-check-update.js',
+      scriptPath: '/tmp/codex-test/.codex/hooks/msd-check-update.js',
       platform: 'linux',
     });
     assert.equal(
       commandValue,
-      '\\"/usr/local/bin/node\\" \\"/tmp/codex-test/.codex/hooks/gsd-check-update.js\\"',
+      '\\"/usr/local/bin/node\\" \\"/tmp/codex-test/.codex/hooks/msd-check-update.js\\"',
     );
   });
 });
@@ -1472,7 +1472,7 @@ describe('Bug #3017: buildCodexHookBlock emits absolute node runner', () => {
     const block = buildCodexHookBlock(targetDir, { absoluteRunner });
     const parsed = parseCodexHookBlock(block);
     assert.equal(parsed.ok, true, `parse failed: ${block}`);
-    assert.equal(parsed.hasMarker, true, '# GSD Hooks marker present');
+    assert.equal(parsed.hasMarker, true, '# MSD Hooks marker present');
     assert.equal(parsed.hasEvent, true, '[[hooks.SessionStart]] AoT entry present');
     assert.equal(parsed.hasHandler, true, '[[hooks.SessionStart.hooks]] handler entry present');
     assert.equal(parsed.type, 'command', 'handler is type=command');
@@ -1484,7 +1484,7 @@ describe('Bug #3017: buildCodexHookBlock emits absolute node runner', () => {
       `parsed runner must equal supplied absolute path: got ${parsed.runner}, want ${expectedRunnerPath}`);
     // On Windows, path.resolve prepends the current drive letter ("D:") to
     // the POSIX-shaped fixture path. Accept either form.
-    const expectedHookSuffix = '/tmp/codex-test/.codex/hooks/gsd-check-update.js';
+    const expectedHookSuffix = '/tmp/codex-test/.codex/hooks/msd-check-update.js';
     assert.ok(
       parsed.hookPath === expectedHookSuffix ||
         parsed.hookPath.replace(/^[A-Za-z]:/, '') === expectedHookSuffix,
@@ -1524,12 +1524,12 @@ describe('Bug #3017: rewriteLegacyCodexHookBlock migrates bare-node on reinstall
       '[model]',
       'name = "o3"',
       '',
-      '# GSD Hooks',
+      '# MSD Hooks',
       '[[hooks.SessionStart]]',
       '',
       '[[hooks.SessionStart.hooks]]',
       'type = "command"',
-      'command = "node /Users/x/.codex/hooks/gsd-check-update.js"',
+      'command = "node /Users/x/.codex/hooks/msd-check-update.js"',
       '',
     ].join('\n');
     const expectedRunnerPath = '/usr/local/bin/node';
@@ -1543,20 +1543,20 @@ describe('Bug #3017: rewriteLegacyCodexHookBlock migrates bare-node on reinstall
     assert.equal(parsed.ok, true);
     assert.equal(unescapeRunner(parsed.runner), expectedRunnerPath,
       `runner must equal supplied absolute path: ${parsed.runner}`);
-    assert.equal(parsed.hookPath, '/Users/x/.codex/hooks/gsd-check-update.js');
-    // Non-GSD content (the [model] block) must be preserved verbatim.
+    assert.equal(parsed.hookPath, '/Users/x/.codex/hooks/msd-check-update.js');
+    // Non-MSD content (the [model] block) must be preserved verbatim.
     assert.ok(result.content.includes('[model]'));
     assert.ok(result.content.includes('name = "o3"'));
   });
 
   test('decodes TOML-escaped quoted script paths before projection', () => {
     const before = [
-      '# GSD Hooks',
+      '# MSD Hooks',
       '[[hooks.SessionStart]]',
       '',
       '[[hooks.SessionStart.hooks]]',
       'type = "command"',
-      'command = "node \\"C:\\\\Users\\\\x\\\\.codex\\\\hooks\\\\gsd-check-update.js\\""',
+      'command = "node \\"C:\\\\Users\\\\x\\\\.codex\\\\hooks\\\\msd-check-update.js\\""',
       '',
     ].join('\n');
     const runner = '"/usr/local/bin/node"';
@@ -1566,25 +1566,25 @@ describe('Bug #3017: rewriteLegacyCodexHookBlock migrates bare-node on reinstall
     assert.equal(parsed.ok, true, 'hook block must parse correctly');
     const expected = projectCodexHookTomlCommand({
       absoluteRunner: runner,
-      scriptPath: 'C:\\Users\\x\\.codex\\hooks\\gsd-check-update.js',
+      scriptPath: 'C:\\Users\\x\\.codex\\hooks\\msd-check-update.js',
       platform: 'win32',
     });
     assert.equal(parsed.command, expected,
       'rewritten command must project from decoded Windows path (not TOML-escaped token text)');
     assert.equal(unescapeRunner(parsed.runner), '/usr/local/bin/node',
       'runner must equal supplied absolute path');
-    assert.equal(parsed.hookPath, 'C:/Users/x/.codex/hooks/gsd-check-update.js',
+    assert.equal(parsed.hookPath, 'C:/Users/x/.codex/hooks/msd-check-update.js',
       'hook path must equal decoded Windows path after projection normalization');
   });
 
   test('does NOT touch a managed-hook entry that already uses an absolute runner', () => {
     const already = [
-      '# GSD Hooks',
+      '# MSD Hooks',
       '[[hooks.SessionStart]]',
       '',
       '[[hooks.SessionStart.hooks]]',
       'type = "command"',
-      'command = "\\"/usr/local/bin/node\\" /Users/x/.codex/hooks/gsd-check-update.js"',
+      'command = "\\"/usr/local/bin/node\\" /Users/x/.codex/hooks/msd-check-update.js"',
       '',
     ].join('\n');
     const result = rewriteLegacyCodexHookBlock(already, '"/usr/local/bin/node"');
@@ -1603,12 +1603,12 @@ describe('Bug #3017: rewriteLegacyCodexHookBlock migrates bare-node on reinstall
     ].join('\n');
     const result = rewriteLegacyCodexHookBlock(userOwned, '"/usr/local/bin/node"');
     assert.equal(result.changed, false,
-      'user-authored hooks must be left alone; only managed gsd-* hooks are migrated');
+      'user-authored hooks must be left alone; only managed msd-* hooks are migrated');
     assert.equal(result.content, userOwned);
   });
 
   test('returns content unchanged when absoluteRunner is null', () => {
-    const before = 'command = "node /path/to/gsd-check-update.js"';
+    const before = 'command = "node /path/to/msd-check-update.js"';
     const result = rewriteLegacyCodexHookBlock(before, null);
     assert.equal(result.changed, false);
     assert.equal(result.content, before);
@@ -1627,7 +1627,7 @@ describe('Bug #3017: rewriteLegacyCodexHookBlock migrates bare-node on reinstall
 /**
  * Regression test for bug #3018.
  *
- * @jon-hendry: running `$gsd-discuss-phase 81` in Codex Default mode (where
+ * @jon-hendry: running `$msd-discuss-phase 81` in Codex Default mode (where
  * `request_user_input` is rejected) caused the agent to pick "reasonable
  * defaults" and proceed straight into writing CONTEXT.md / DISCUSSION-LOG.md
  * checkpoints — without ever surfacing the questions to the user. The
@@ -1651,7 +1651,7 @@ describe('Bug #3017: rewriteLegacyCodexHookBlock migrates bare-node on reinstall
 
 'use strict';
 
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
@@ -1659,7 +1659,7 @@ const path = require('node:path');
 
 const INSTALL = require(path.join(__dirname, '..', 'bin', 'install.js'));
 const { getCodexSkillAdapterHeader } = INSTALL;
-const { tokenizeHeadings } = require('../gsd-core/bin/lib/markdown-sectionizer.cjs');
+const { tokenizeHeadings } = require('../msd-core/bin/lib/markdown-sectionizer.cjs');
 
 /**
  * Extract the "Execute mode fallback" section text from the adapter header.
@@ -1751,7 +1751,7 @@ describe('bug #3018: codex skill adapter encodes the discuss-mode fallback contr
   });
 
   test('Execute mode fallback section exists and has content', () => {
-    const header = getCodexSkillAdapterHeader('gsd-discuss-phase');
+    const header = getCodexSkillAdapterHeader('msd-discuss-phase');
     const section = extractExecuteModeFallback(header);
     const parsed = parseExecuteModeFallback(section);
     assert.equal(parsed.ok, true, `section must parse, got header:\n${header}`);
@@ -1759,35 +1759,35 @@ describe('bug #3018: codex skill adapter encodes the discuss-mode fallback contr
   });
 
   test('fallback instructs STOP/WAIT (not silent continuation)', () => {
-    const section = extractExecuteModeFallback(getCodexSkillAdapterHeader('gsd-discuss-phase'));
+    const section = extractExecuteModeFallback(getCodexSkillAdapterHeader('msd-discuss-phase'));
     const parsed = parseExecuteModeFallback(section);
     assert.equal(parsed.instructsStop, true,
       `must instruct stop/halt/wait — section was:\n${section}`);
   });
 
   test('fallback prescribes plain-text question presentation', () => {
-    const section = extractExecuteModeFallback(getCodexSkillAdapterHeader('gsd-discuss-phase'));
+    const section = extractExecuteModeFallback(getCodexSkillAdapterHeader('msd-discuss-phase'));
     const parsed = parseExecuteModeFallback(section);
     assert.equal(parsed.presentsPlainTextQuestions, true,
       `must mention plain-text / numbered-list presentation — section was:\n${section}`);
   });
 
   test('fallback names a permission path under which defaults ARE allowed (--auto / --all / explicit approval / autonomous)', () => {
-    const section = extractExecuteModeFallback(getCodexSkillAdapterHeader('gsd-discuss-phase'));
+    const section = extractExecuteModeFallback(getCodexSkillAdapterHeader('msd-discuss-phase'));
     const parsed = parseExecuteModeFallback(section);
     assert.equal(parsed.namesPermissionPath, true,
       `must name at least one permission path — section was:\n${section}`);
   });
 
   test('fallback forbids writing workflow artifacts before user answers', () => {
-    const section = extractExecuteModeFallback(getCodexSkillAdapterHeader('gsd-discuss-phase'));
+    const section = extractExecuteModeFallback(getCodexSkillAdapterHeader('msd-discuss-phase'));
     const parsed = parseExecuteModeFallback(section);
     assert.equal(parsed.forbidsWritingArtifactsBeforeAnswer, true,
       `must encode write-ban + named artifact class — section was:\n${section}`);
   });
 
   test('fallback does NOT contain the #3018 anti-pattern ("pick a reasonable default")', () => {
-    const section = extractExecuteModeFallback(getCodexSkillAdapterHeader('gsd-discuss-phase'));
+    const section = extractExecuteModeFallback(getCodexSkillAdapterHeader('msd-discuss-phase'));
     const parsed = parseExecuteModeFallback(section);
     assert.equal(parsed.silentlyPicksDefaults, false,
       `regression — fallback must NOT instruct the agent to pick defaults autonomously, section was:\n${section}`);
@@ -1797,7 +1797,7 @@ describe('bug #3018: codex skill adapter encodes the discuss-mode fallback contr
     // Single assertion that the whole semantic record matches the contract.
     // If any flag flips, the test fails with a structured diff naming the
     // exact invariant that broke.
-    const section = extractExecuteModeFallback(getCodexSkillAdapterHeader('gsd-discuss-phase'));
+    const section = extractExecuteModeFallback(getCodexSkillAdapterHeader('msd-discuss-phase'));
     const parsed = parseExecuteModeFallback(section);
     const semanticContract = {
       ok: parsed.ok,
@@ -1834,7 +1834,7 @@ describe('bug #3018: codex skill adapter encodes the discuss-mode fallback contr
  *
  *   Defect 1 — parseTomlValue rejects TOML floats (e.g. tool_timeout_sec = 20.0).
  *     Codex CLI's serde schema requires f64 for tool_timeout_sec / startup_timeout_sec
- *     (integers fail with "invalid type: integer"). GSD's strict-integer-only parser
+ *     (integers fail with "invalid type: integer"). MSD's strict-integer-only parser
  *     was the inverse of what Codex requires — any float triggers the rejection branch.
  *     Fix: extend parseTomlValue to accept TOML 1.0 float literals and return them as
  *     JS Number. The merged config.toml preserves the float form verbatim so
@@ -1849,10 +1849,10 @@ describe('bug #3018: codex skill adapter encodes the discuss-mode fallback contr
  *     Codex-specific mutation, and extend the rollback to cover all of them.
  */
 
-// GSD_TEST_MODE must be set before require('../bin/install.js') so the module
+// MSD_TEST_MODE must be set before require('../bin/install.js') so the module
 // skips the main CLI entry point and exports its internals.
-const previousGsdTestMode = process.env.GSD_TEST_MODE;
-process.env.GSD_TEST_MODE = '1';
+const previousMsdTestMode = process.env.MSD_TEST_MODE;
+process.env.MSD_TEST_MODE = '1';
 
 const { test, describe, before, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
@@ -1866,10 +1866,10 @@ const { cleanup } = require('./helpers.cjs');
 const { parseTomlToObject, validateCodexConfigSchema, install } = require('../bin/install.js');
 const installModule = require('../bin/install.js');
 
-if (previousGsdTestMode === undefined) {
-  delete process.env.GSD_TEST_MODE;
+if (previousMsdTestMode === undefined) {
+  delete process.env.MSD_TEST_MODE;
 } else {
-  process.env.GSD_TEST_MODE = previousGsdTestMode;
+  process.env.MSD_TEST_MODE = previousMsdTestMode;
 }
 
 // Ensure hooks/dist/ is populated — mirrors the shared hooks/dist bootstrap pattern at the top of this file.
@@ -2070,7 +2070,7 @@ describe('#3245 — install succeeds with TOML float in pre-existing config', { 
   let codexHome;
 
   beforeEach(() => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-3245-float-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-3245-float-'));
     codexHome = path.join(tmpDir, 'codex-home');
   });
 
@@ -2198,7 +2198,7 @@ describe('#3245 — idempotent rollback reverts skills/, agents/, and VERSION', 
   let codexHome;
 
   beforeEach(() => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-3245-rollback-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-3245-rollback-'));
     codexHome = path.join(tmpDir, 'codex-home');
   });
 
@@ -2208,7 +2208,7 @@ describe('#3245 — idempotent rollback reverts skills/, agents/, and VERSION', 
   });
 
   test('validation failure rolls back skills/, agents/, and VERSION to pre-install state', () => {
-    // Start from a clean codexHome with no pre-existing GSD content — the dirs
+    // Start from a clean codexHome with no pre-existing MSD content — the dirs
     // do not exist yet. After a failed install they must be absent (or contain
     // only what was there before, i.e. nothing).
     fs.mkdirSync(codexHome, { recursive: true });
@@ -2228,34 +2228,34 @@ describe('#3245 — idempotent rollback reverts skills/, agents/, and VERSION', 
     }
     assert.strictEqual(threw, true, 'install must throw when validation fails');
 
-    // skills/ — GSD writes gsd-* subdirs here. All must be absent after rollback.
+    // skills/ — MSD writes msd-* subdirs here. All must be absent after rollback.
     const skillsDir = codexSkillsRoot(codexHome);
     if (fs.existsSync(skillsDir)) {
-      const gsdSkills = fs.readdirSync(skillsDir, { withFileTypes: true })
-        .filter(e => e.isDirectory() && e.name.startsWith('gsd-'));
+      const msdSkills = fs.readdirSync(skillsDir, { withFileTypes: true })
+        .filter(e => e.isDirectory() && e.name.startsWith('msd-'));
       assert.strictEqual(
-        gsdSkills.length,
+        msdSkills.length,
         0,
-        'rollback must remove all gsd-* skill directories: ' + gsdSkills.map(e => e.name).join(', ')
+        'rollback must remove all msd-* skill directories: ' + msdSkills.map(e => e.name).join(', ')
       );
     }
 
-    // agents/ — GSD writes gsd-*.md and gsd-*.toml here. All must be absent.
+    // agents/ — MSD writes msd-*.md and msd-*.toml here. All must be absent.
     // Not the shared listAgentFiles() helper: reads the INSTALLED Codex dest
     // dir and is .toml-inclusive, so its semantics differ from the source roster.
     const agentsDir = path.join(codexHome, 'agents');
     if (fs.existsSync(agentsDir)) {
-      const gsdAgents = fs.readdirSync(agentsDir)
-        .filter(f => f.startsWith('gsd-') && (f.endsWith('.md') || f.endsWith('.toml')));
+      const msdAgents = fs.readdirSync(agentsDir)
+        .filter(f => f.startsWith('msd-') && (f.endsWith('.md') || f.endsWith('.toml')));
       assert.strictEqual(
-        gsdAgents.length,
+        msdAgents.length,
         0,
-        'rollback must remove all gsd-* agent files: ' + gsdAgents.join(', ')
+        'rollback must remove all msd-* agent files: ' + msdAgents.join(', ')
       );
     }
 
-    // VERSION — GSD writes gsd-core/VERSION. Must be absent (wasn't there before).
-    const versionPath = path.join(codexHome, 'gsd-core', 'VERSION');
+    // VERSION — MSD writes msd-core/VERSION. Must be absent (wasn't there before).
+    const versionPath = path.join(codexHome, 'msd-core', 'VERSION');
     assert.strictEqual(
       fs.existsSync(versionPath),
       false,
@@ -2282,23 +2282,23 @@ describe('#3245 — idempotent rollback reverts skills/, agents/, and VERSION', 
       threw = true;
     }
     assert.strictEqual(threw, true, 'install must throw when validation fails (very early failure)');
-    // Rollback removes all gsd-* skill dirs it wrote. Even if skills/ was
-    // created during the install, no gsd-* dirs should survive after rollback.
+    // Rollback removes all msd-* skill dirs it wrote. Even if skills/ was
+    // created during the install, no msd-* dirs should survive after rollback.
     const skillsDir = codexSkillsRoot(codexHome);
-    const remainingGsdSkills = fs.existsSync(skillsDir)
+    const remainingMsdSkills = fs.existsSync(skillsDir)
       ? fs.readdirSync(skillsDir, { withFileTypes: true })
-          .filter((e) => e.isDirectory() && e.name.startsWith('gsd-'))
+          .filter((e) => e.isDirectory() && e.name.startsWith('msd-'))
           .map((e) => e.name)
       : [];
     assert.deepStrictEqual(
-      remainingGsdSkills,
+      remainingMsdSkills,
       [],
-      'rollback must remove all gsd-* skill dirs even when fired after minimal writes'
+      'rollback must remove all msd-* skill dirs even when fired after minimal writes'
     );
   });
 
-  test('rollback does not remove pre-existing user skills that GSD did not write', () => {
-    // If the user has a custom skill dir (not gsd-*) it must survive rollback.
+  test('rollback does not remove pre-existing user skills that MSD did not write', () => {
+    // If the user has a custom skill dir (not msd-*) it must survive rollback.
     const skillsDir = codexSkillsRoot(codexHome);
     const userSkill = path.join(skillsDir, 'my-custom-skill');
     fs.mkdirSync(userSkill, { recursive: true });
@@ -2316,7 +2316,7 @@ describe('#3245 — idempotent rollback reverts skills/, agents/, and VERSION', 
     assert.strictEqual(
       fs.existsSync(path.join(userSkill, 'SKILL.md')),
       true,
-      'pre-existing non-gsd-* skill must survive rollback'
+      'pre-existing non-msd-* skill must survive rollback'
     );
   });
 
@@ -2368,13 +2368,13 @@ describe('#3245 — idempotent rollback reverts skills/, agents/, and VERSION', 
   const { test, describe, beforeEach, afterEach } = require('node:test');
   const os = require('os');
   const { cleanup } = require('./helpers.cjs');
-  const previousGsdTestMode = process.env.GSD_TEST_MODE;
-  process.env.GSD_TEST_MODE = '1';
+  const previousMsdTestMode = process.env.MSD_TEST_MODE;
+  process.env.MSD_TEST_MODE = '1';
   const { install } = require('../bin/install.js');
-  if (previousGsdTestMode === undefined) {
-    delete process.env.GSD_TEST_MODE;
+  if (previousMsdTestMode === undefined) {
+    delete process.env.MSD_TEST_MODE;
   } else {
-    process.env.GSD_TEST_MODE = previousGsdTestMode;
+    process.env.MSD_TEST_MODE = previousMsdTestMode;
   }
 
   // concurrency: false — drives the real install pipeline like the block above.
@@ -2383,7 +2383,7 @@ describe('#3245 — idempotent rollback reverts skills/, agents/, and VERSION', 
     let codexHome;
 
     beforeEach(() => {
-      tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-4249-codex-rollback-'));
+      tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-4249-codex-rollback-'));
       codexHome = path.join(tmpDir, 'codex-home');
       fs.mkdirSync(codexHome, { recursive: true });
     });
@@ -2416,13 +2416,13 @@ describe('#3245 — idempotent rollback reverts skills/, agents/, and VERSION', 
         result.rollbackPreInstallSnapshot();
 
         const skillsDir = codexSkillsRoot(codexHome);
-        const gsdSkills = fs.existsSync(skillsDir)
-          ? fs.readdirSync(skillsDir, { withFileTypes: true }).filter(e => e.isDirectory() && e.name.startsWith('gsd-'))
+        const msdSkills = fs.existsSync(skillsDir)
+          ? fs.readdirSync(skillsDir, { withFileTypes: true }).filter(e => e.isDirectory() && e.name.startsWith('msd-'))
           : [];
-        assert.strictEqual(gsdSkills.length, 0, 'rollback must remove all gsd-* skill directories: ' + gsdSkills.map(e => e.name).join(', '));
+        assert.strictEqual(msdSkills.length, 0, 'rollback must remove all msd-* skill directories: ' + msdSkills.map(e => e.name).join(', '));
 
-        const versionPath = path.join(codexHome, 'gsd-core', 'VERSION');
-        assert.strictEqual(fs.existsSync(versionPath), false, 'rollback must remove gsd-core/VERSION');
+        const versionPath = path.join(codexHome, 'msd-core', 'VERSION');
+        assert.strictEqual(fs.existsSync(versionPath), false, 'rollback must remove msd-core/VERSION');
 
         // #4249 (agy adversarial review): the whole point of this describe block
         // is that rollback covers the full pre-install snapshot, not just
@@ -2472,10 +2472,10 @@ describe('#3245 — idempotent rollback reverts skills/, agents/, and VERSION', 
  * require AoT.
  */
 
-// GSD_TEST_MODE must be set before require('../bin/install.js') so the module
+// MSD_TEST_MODE must be set before require('../bin/install.js') so the module
 // skips the main CLI entry point and exports its internals.
-const previousGsdTestMode = process.env.GSD_TEST_MODE;
-process.env.GSD_TEST_MODE = '1';
+const previousMsdTestMode = process.env.MSD_TEST_MODE;
+process.env.MSD_TEST_MODE = '1';
 
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
@@ -2488,10 +2488,10 @@ const { throwIfFailed } = require('./helpers/git-fixture.cjs');
 const { validateCodexConfigSchema, install } = require('../bin/install.js');
 const { cleanup } = require('./helpers.cjs');
 
-if (previousGsdTestMode === undefined) {
-  delete process.env.GSD_TEST_MODE;
+if (previousMsdTestMode === undefined) {
+  delete process.env.MSD_TEST_MODE;
 } else {
-  process.env.GSD_TEST_MODE = previousGsdTestMode;
+  process.env.MSD_TEST_MODE = previousMsdTestMode;
 }
 
 // Ensure hooks/dist/ is populated — mirrors the shared hooks/dist bootstrap pattern at the top of this file.
@@ -2543,7 +2543,7 @@ describe('#3285 — validateCodexConfigSchema: hooks.state is a regular table (n
   });
 
   test('hooks.state alongside [[hooks.SessionStart]] AoT both pass', () => {
-    // The real-world fixture: user has both Codex trust state AND GSD-managed
+    // The real-world fixture: user has both Codex trust state AND MSD-managed
     // event hooks in the same config.toml.
     const content = [
       '[hooks.state]',
@@ -2556,7 +2556,7 @@ describe('#3285 — validateCodexConfigSchema: hooks.state is a regular table (n
       '',
       '[[hooks.SessionStart.hooks]]',
       'type = "command"',
-      'command = "/usr/local/bin/gsd-check-update"',
+      'command = "/usr/local/bin/msd-check-update"',
       '',
     ].join('\n');
     const result = validateCodexConfigSchema(content);
@@ -2694,7 +2694,7 @@ describe('#3285 — install succeeds when config.toml contains hooks.state entri
   }
 
   beforeEach(() => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-3285-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-3285-'));
     codexHome = path.join(tmpDir, 'codex-home');
   });
 
@@ -2793,7 +2793,7 @@ describe('#3285 — install succeeds when config.toml contains hooks.state entri
 
 'use strict';
 
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
@@ -2910,7 +2910,7 @@ describe('#3346 — Codex AoT hooks migration emits event-name leaf key, not loc
 
 'use strict';
 
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -2918,7 +2918,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
-const EXECUTE_PHASE = path.join(ROOT, 'gsd-core', 'workflows', 'execute-phase.md');
+const EXECUTE_PHASE = path.join(ROOT, 'msd-core', 'workflows', 'execute-phase.md');
 const { getCodexSkillAdapterHeader } = require('../bin/install.js');
 
 function parseWorkflowSteps(content) {
@@ -2927,8 +2927,8 @@ function parseWorkflowSteps(content) {
       const body = match[2];
       return {
         name: match[1],
-        // After #3797 architectural fix, callsites use gsd_run
-        readsRuntimeConfig: body.includes('RUNTIME=$(gsd_run query config-get runtime --default claude'),
+        // After #3797 architectural fix, callsites use msd_run
+        readsRuntimeConfig: body.includes('RUNTIME=$(msd_run query config-get runtime --default claude'),
         // #1521 generalized the guard from Codex-specific to all non-Claude
         // runtimes; #2584 Phase 3 (#2627) generalized it again — off runtime
         // identity entirely and onto the negotiated `dispatch.isolation`
@@ -2966,7 +2966,7 @@ describe('#3360 — execute-phase fails closed for unsupported worktree isolatio
   // longer key on its name — but #3360's actual protection (never run executors
   // unisolated against the main checkout) is unchanged and asserted below.
   const ISOLATION_FRAGMENT = path.join(
-    ROOT, 'gsd-core', 'workflows', 'execute-phase', 'steps', 'executor-isolation-dispatch.md',
+    ROOT, 'msd-core', 'workflows', 'execute-phase', 'steps', 'executor-isolation-dispatch.md',
   );
 
   test('execute-phase resolves the isolation capability before any worktree dispatch', () => {
@@ -3002,7 +3002,7 @@ describe('#3360 — execute-phase fails closed for unsupported worktree isolatio
   });
 
   test('Codex adapter documents the orchestrator-managed worktree mapping', () => {
-    const header = getCodexSkillAdapterHeader('gsd-execute-phase');
+    const header = getCodexSkillAdapterHeader('msd-execute-phase');
     assert.match(header, /isolation="worktree"/);
     assert.match(header, /orchestrator-worktree/i,
       'the adapter header must no longer claim Codex has no worktree mapping — #2584 Phase 3 gave it one');
@@ -3033,7 +3033,7 @@ describe('#3360 — execute-phase fails closed for unsupported worktree isolatio
  * execution environment (see install.js comment at buildHookCommand).  The
  * command string written to hooks.json was:
  *
- *   "C:/Program Files/nodejs/node.exe" "C:/path/.codex/hooks/gsd-check-update.js"
+ *   "C:/Program Files/nodejs/node.exe" "C:/path/.codex/hooks/msd-check-update.js"
  *
  * When Codex's hook runner passes this to its subprocess spawner, the quoted
  * path resolves through Git Bash (MSYS), which then tries to POSIX-exec
@@ -3044,7 +3044,7 @@ describe('#3360 — execute-phase fails closed for unsupported worktree isolatio
  * uses as its hook-dispatch shell.
  *
  * Fix: on Windows, write a .cmd shim (using the same buildWindowsShimTriple
- * IR pattern as gsd-sdk.cmd) and put the .cmd path as the hooks.json command.
+ * IR pattern as msd-sdk.cmd) and put the .cmd path as the hooks.json command.
  * cmd.exe executes .cmd files natively via CreateProcess — no POSIX exec layer,
  * no MSYS shebang walk.
  *
@@ -3057,7 +3057,7 @@ describe('#3360 — execute-phase fails closed for unsupported worktree isolatio
  * runners.  Local test exercises the generator IR shape only.
  */
 
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 const { describe, test, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
@@ -3065,8 +3065,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const INSTALL = require('../bin/install.js');
-const HOOKS_SURFACE = require('../gsd-core/bin/lib/runtime-hooks-surface.cjs');
-const PROJECTION = require('../gsd-core/bin/lib/shell-command-projection.cjs');
+const HOOKS_SURFACE = require('../msd-core/bin/lib/runtime-hooks-surface.cjs');
+const PROJECTION = require('../msd-core/bin/lib/shell-command-projection.cjs');
 const { createTempDir, cleanup } = require('./helpers.cjs');
 
 const {
@@ -3113,7 +3113,7 @@ describe('#3426 — export surface: buildCodexHookWindowsShimIR must be exported
 // ─── Step 2: Typed IR shape for Windows Codex hook shim ──────────────────────
 
 describe('#3426 — buildCodexHookWindowsShimIR: typed IR (not rendered text)', () => {
-  const FAKE_SCRIPT = 'C:/Users/me/.codex/hooks/gsd-check-update.js';
+  const FAKE_SCRIPT = 'C:/Users/me/.codex/hooks/msd-check-update.js';
   const FAKE_RUNNER = '"C:/Program Files/nodejs/node.exe"';
 
   test('returns typed IR with invocation, cmdPath, and render factory', () => {
@@ -3131,7 +3131,7 @@ describe('#3426 — buildCodexHookWindowsShimIR: typed IR (not rendered text)', 
     const ir = buildCodexHookWindowsShimIR(FAKE_SCRIPT, FAKE_RUNNER);
     // invocation.target is the JS file being wrapped — same IR contract as buildWindowsShimTriple
     assert.ok(
-      ir.invocation.target.includes('gsd-check-update.js'),
+      ir.invocation.target.includes('msd-check-update.js'),
       `invocation.target must reference the hook script, got: ${ir.invocation.target}`,
     );
   });
@@ -3186,7 +3186,7 @@ describe('#3426 — buildCodexHookWindowsShimIR: typed IR (not rendered text)', 
 // text-matching tests would miss (silent EOL/quoting/passthrough regressions).
 
 describe('#3426 — buildCodexHookWindowsShimIR: typed IR eol / quoting / passthroughArgs', () => {
-  const FAKE_SCRIPT = 'C:/Users/me/.codex/hooks/gsd-check-update.js';
+  const FAKE_SCRIPT = 'C:/Users/me/.codex/hooks/msd-check-update.js';
   const FAKE_RUNNER = '"C:/Program Files/nodejs/node.exe"';
 
   test('eol.cmd is CRLF (\\r\\n) — canonical for cmd.exe .cmd files', () => {
@@ -3232,14 +3232,14 @@ describe('#3426 counter-test: darwin/linux Codex paths use node-runner command (
     const runner = resolveNodeRunner() || '"/usr/local/bin/node"';
     const cmd = projectManagedHookCommand({
       absoluteRunner: runner,
-      scriptPath: '/Users/me/.codex/hooks/gsd-check-update.js',
+      scriptPath: '/Users/me/.codex/hooks/msd-check-update.js',
       runtime: 'codex',
       platform: 'darwin',
     });
     assert.ok(typeof cmd === 'string', 'must return a string on darwin');
     assert.ok(!cmd.endsWith('.cmd'), 'darwin command must NOT reference a .cmd shim');
     assert.ok(
-      cmd.includes('gsd-check-update.js'),
+      cmd.includes('msd-check-update.js'),
       `darwin command must reference the .js hook directly, got: ${cmd}`,
     );
   });
@@ -3248,14 +3248,14 @@ describe('#3426 counter-test: darwin/linux Codex paths use node-runner command (
     const runner = resolveNodeRunner() || '"/usr/local/bin/node"';
     const cmd = projectManagedHookCommand({
       absoluteRunner: runner,
-      scriptPath: '/home/me/.codex/hooks/gsd-check-update.js',
+      scriptPath: '/home/me/.codex/hooks/msd-check-update.js',
       runtime: 'codex',
       platform: 'linux',
     });
     assert.ok(typeof cmd === 'string', 'must return a string on linux');
     assert.ok(!cmd.endsWith('.cmd'), 'linux command must NOT reference a .cmd shim');
     assert.ok(
-      cmd.includes('gsd-check-update.js'),
+      cmd.includes('msd-check-update.js'),
       `linux command must reference the .js hook directly, got: ${cmd}`,
     );
   });
@@ -3267,11 +3267,11 @@ describe('#3426 integration: ensureCodexHooksJsonSessionStart on win32 writes .c
   let tmpDir;
 
   beforeEach(() => {
-    tmpDir = createTempDir('gsd-3426-');
+    tmpDir = createTempDir('msd-3426-');
     fs.mkdirSync(path.join(tmpDir, 'hooks'), { recursive: true });
     // Stub the hook file that must exist for the hook to be registered
     fs.writeFileSync(
-      path.join(tmpDir, 'hooks', 'gsd-check-update.js'),
+      path.join(tmpDir, 'hooks', 'msd-check-update.js'),
       '#!/usr/bin/env node\nconsole.log("ok");\n',
     );
   });
@@ -3301,8 +3301,8 @@ describe('#3426 integration: ensureCodexHooksJsonSessionStart on win32 writes .c
 
     assert.ok(commands.length > 0, 'must have at least one SessionStart hook command');
 
-    const cmd = commands.find((c) => c.includes('gsd-check-update'));
-    assert.ok(cmd, 'must have a gsd-check-update hook command');
+    const cmd = commands.find((c) => c.includes('msd-check-update'));
+    assert.ok(cmd, 'must have a msd-check-update hook command');
 
     // KEY ASSERTION: on win32, the command must reference a .cmd file — not bash
     assert.ok(
@@ -3323,7 +3323,7 @@ describe('#3426 integration: ensureCodexHooksJsonSessionStart on win32 writes .c
       platform: 'win32',
     });
 
-    const cmdShimPath = path.join(tmpDir, 'hooks', 'gsd-check-update.cmd');
+    const cmdShimPath = path.join(tmpDir, 'hooks', 'msd-check-update.cmd');
     assert.ok(
       fs.existsSync(cmdShimPath),
       `win32: .cmd shim must be written at ${cmdShimPath}`,
@@ -3351,8 +3351,8 @@ describe('#3426 integration: ensureCodexHooksJsonSessionStart on win32 writes .c
       .map((h) => h && h.command)
       .filter((c) => typeof c === 'string');
 
-    const cmd = commands.find((c) => c.includes('gsd-check-update'));
-    assert.ok(cmd, 'must have a gsd-check-update hook command on darwin');
+    const cmd = commands.find((c) => c.includes('msd-check-update'));
+    assert.ok(cmd, 'must have a msd-check-update hook command on darwin');
 
     // Counter-test: darwin must NOT use a .cmd shim
     assert.ok(
@@ -3360,12 +3360,12 @@ describe('#3426 integration: ensureCodexHooksJsonSessionStart on win32 writes .c
       `darwin hook command must NOT reference a .cmd shim, got: ${cmd}`,
     );
     assert.ok(
-      cmd.includes('gsd-check-update.js'),
+      cmd.includes('msd-check-update.js'),
       `darwin hook command must reference the .js file directly, got: ${cmd}`,
     );
 
     // .cmd shim must NOT be written on darwin
-    const cmdShimPath = path.join(tmpDir, 'hooks', 'gsd-check-update.cmd');
+    const cmdShimPath = path.join(tmpDir, 'hooks', 'msd-check-update.cmd');
     assert.ok(
       !fs.existsSync(cmdShimPath),
       'darwin must NOT write a .cmd shim',
@@ -3388,18 +3388,18 @@ describe('#3426 integration: ensureCodexHooksJsonSessionStart on win32 writes .c
       .map((h) => h && h.command)
       .filter((c) => typeof c === 'string');
 
-    const cmd = commands.find((c) => c.includes('gsd-check-update'));
-    assert.ok(cmd, 'linux must have a gsd-check-update hook command');
+    const cmd = commands.find((c) => c.includes('msd-check-update'));
+    assert.ok(cmd, 'linux must have a msd-check-update hook command');
     assert.ok(!cmd.endsWith('.cmd'), 'linux must NOT use a .cmd shim');
 
-    const cmdShimPath = path.join(tmpDir, 'hooks', 'gsd-check-update.cmd');
+    const cmdShimPath = path.join(tmpDir, 'hooks', 'msd-check-update.cmd');
     assert.ok(!fs.existsSync(cmdShimPath), 'linux must NOT write a .cmd shim');
   });
 });
 
 // ─── Step 5: Uninstall cleanup — .cmd shim removed from disk ─────────────────
 
-describe('#3426 uninstall: gsd-check-update.cmd is removed from hooks dir on uninstall', () => {
+describe('#3426 uninstall: msd-check-update.cmd is removed from hooks dir on uninstall', () => {
   let tmpDir;
 
   function withCodexHome(dir, fn) {
@@ -3426,16 +3426,16 @@ describe('#3426 uninstall: gsd-check-update.cmd is removed from hooks dir on uni
   }
 
   beforeEach(() => {
-    tmpDir = createTempDir('gsd-3426-uninstall-');
+    tmpDir = createTempDir('msd-3426-uninstall-');
     fs.mkdirSync(path.join(tmpDir, 'hooks'), { recursive: true });
     // Write the .js hook (required by install) and a pre-existing .cmd shim
     fs.writeFileSync(
-      path.join(tmpDir, 'hooks', 'gsd-check-update.js'),
+      path.join(tmpDir, 'hooks', 'msd-check-update.js'),
       '#!/usr/bin/env node\nconsole.log("ok");\n',
     );
     fs.writeFileSync(
-      path.join(tmpDir, 'hooks', 'gsd-check-update.cmd'),
-      '@ECHO OFF\r\n@SETLOCAL\r\n@"C:/node.exe" "C:/path/gsd-check-update.js" %*\r\n',
+      path.join(tmpDir, 'hooks', 'msd-check-update.cmd'),
+      '@ECHO OFF\r\n@SETLOCAL\r\n@"C:/node.exe" "C:/path/msd-check-update.js" %*\r\n',
     );
   });
 
@@ -3443,15 +3443,15 @@ describe('#3426 uninstall: gsd-check-update.cmd is removed from hooks dir on uni
     cleanup(tmpDir);
   });
 
-  test('uninstall removes gsd-check-update.cmd from hooks directory', () => {
-    const cmdShimPath = path.join(tmpDir, 'hooks', 'gsd-check-update.cmd');
+  test('uninstall removes msd-check-update.cmd from hooks directory', () => {
+    const cmdShimPath = path.join(tmpDir, 'hooks', 'msd-check-update.cmd');
     assert.ok(fs.existsSync(cmdShimPath), 'pre-condition: .cmd shim exists before uninstall');
 
     withCodexHome(tmpDir, () => uninstall(true, 'codex'));
 
     assert.ok(
       !fs.existsSync(cmdShimPath),
-      `gsd-check-update.cmd must be removed from disk on uninstall — orphaned .cmd shim would cause stale hook references. Path: ${cmdShimPath}`,
+      `msd-check-update.cmd must be removed from disk on uninstall — orphaned .cmd shim would cause stale hook references. Path: ${cmdShimPath}`,
     );
   });
 });
@@ -3462,10 +3462,10 @@ describe('#3426 upgrade: reinstall on win32 migrates existing "node script.js" t
   let tmpDir;
 
   beforeEach(() => {
-    tmpDir = createTempDir('gsd-3426-upgrade-');
+    tmpDir = createTempDir('msd-3426-upgrade-');
     fs.mkdirSync(path.join(tmpDir, 'hooks'), { recursive: true });
     fs.writeFileSync(
-      path.join(tmpDir, 'hooks', 'gsd-check-update.js'),
+      path.join(tmpDir, 'hooks', 'msd-check-update.js'),
       '#!/usr/bin/env node\nconsole.log("ok");\n',
     );
   });
@@ -3475,7 +3475,7 @@ describe('#3426 upgrade: reinstall on win32 migrates existing "node script.js" t
   });
 
   test('replaces old "node.exe script.js" command with .cmd shim on win32 reinstall', () => {
-    const managedHookPath = path.join(tmpDir, 'hooks', 'gsd-check-update.js').replace(/\\/g, '/');
+    const managedHookPath = path.join(tmpDir, 'hooks', 'msd-check-update.js').replace(/\\/g, '/');
     // Pre-existing stale hooks.json with node-runner command (v1.42.3 shape)
     const staleLegacyCommand = `"C:/Program Files/nodejs/node.exe" "${managedHookPath}"`;
     fs.writeFileSync(
@@ -3497,14 +3497,14 @@ describe('#3426 upgrade: reinstall on win32 migrates existing "node script.js" t
       .map((h) => h && h.command)
       .filter((c) => typeof c === 'string');
 
-    const gsdCmds = commands.filter((c) => c.includes('gsd-check-update'));
+    const msdCmds = commands.filter((c) => c.includes('msd-check-update'));
     // Exactly one managed hook after migration — no duplicates
-    assert.equal(gsdCmds.length, 1, `must have exactly 1 gsd-check-update command after migration, got: ${JSON.stringify(gsdCmds)}`);
+    assert.equal(msdCmds.length, 1, `must have exactly 1 msd-check-update command after migration, got: ${JSON.stringify(msdCmds)}`);
 
     // Must be the .cmd shim
     assert.ok(
-      gsdCmds[0].includes('.cmd'),
-      `migrated command must reference .cmd shim, got: ${gsdCmds[0]}`,
+      msdCmds[0].includes('.cmd'),
+      `migrated command must reference .cmd shim, got: ${msdCmds[0]}`,
     );
   });
 });
@@ -3520,7 +3520,7 @@ describe('#3426 upgrade: reinstall on win32 migrates existing "node script.js" t
   __foldDescribe("folded:bug-3427-3433-codex-install-shape (consolidation epic #1969 B1 #1970)", () => {
 'use strict';
 
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 const { describe, test, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
@@ -3589,7 +3589,7 @@ describe('#3427 + #3433 — Codex installer avoids duplicate skills and mixed ho
         `node ${BUILD_HOOKS_SCRIPT}`,
       );
     }
-    tmpRoot = createTempDir('gsd-3427-3433-');
+    tmpRoot = createTempDir('msd-3427-3433-');
     codexHome = path.join(tmpRoot, '.codex');
     fs.mkdirSync(codexHome, { recursive: true });
   });
@@ -3598,17 +3598,17 @@ describe('#3427 + #3433 — Codex installer avoids duplicate skills and mixed ho
     cleanup(tmpRoot);
   });
 
-  test('regenerates managed gsd-* skill copies and preserves unrelated user skills (#3562 reverses prior #3427/#3433 behaviour)', () => {
+  test('regenerates managed msd-* skill copies and preserves unrelated user skills (#3562 reverses prior #3427/#3433 behaviour)', () => {
     // Stale legacy body — fresh install must overwrite this so Codex sees the
     // current SKILL.md, not whatever was last on disk.
     const legacySkillBody = '# old managed\n';
-    fs.mkdirSync(path.join(codexHome, 'skills', 'gsd-help'), { recursive: true });
-    fs.writeFileSync(path.join(codexHome, 'skills', 'gsd-help', 'SKILL.md'), legacySkillBody);
+    fs.mkdirSync(path.join(codexHome, 'skills', 'msd-help'), { recursive: true });
+    fs.writeFileSync(path.join(codexHome, 'skills', 'msd-help', 'SKILL.md'), legacySkillBody);
     const legacyHash = crypto.createHash('sha256').update(legacySkillBody).digest('hex');
-    fs.writeFileSync(path.join(codexHome, 'gsd-file-manifest.json'), JSON.stringify({
+    fs.writeFileSync(path.join(codexHome, 'msd-file-manifest.json'), JSON.stringify({
       version: 1,
       files: {
-        'skills/gsd-help/SKILL.md': legacyHash,
+        'skills/msd-help/SKILL.md': legacyHash,
       },
     }, null, 2));
 
@@ -3617,7 +3617,7 @@ describe('#3427 + #3433 — Codex installer avoids duplicate skills and mixed ho
 
     withCodexHome(codexHome, () => install(true, 'codex'));
 
-    // #2088: the managed gsd-* skill surface now regenerates at the
+    // #2088: the managed msd-* skill surface now regenerates at the
     // canonical $HOME/.agents/skills root (fakeHome === tmpRoot here — see
     // withCodexHome above), not under the legacy $CODEX_HOME/skills.
     const newSkillsDir = codexSkillsRoot(tmpRoot);
@@ -3625,27 +3625,27 @@ describe('#3427 + #3433 — Codex installer avoids duplicate skills and mixed ho
       ? fs.readdirSync(newSkillsDir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name)
       : [];
 
-    // #3562: $gsd-* commands are discoverable only when
-    // .agents/skills/gsd-*/SKILL.md exists. The installer must regenerate
-    // (not remove) the managed gsd-* directories.
-    assert.equal(newEntries.includes('gsd-help'), true);
-    const refreshedBody = fs.readFileSync(path.join(newSkillsDir, 'gsd-help', 'SKILL.md'), 'utf8');
+    // #3562: $msd-* commands are discoverable only when
+    // .agents/skills/msd-*/SKILL.md exists. The installer must regenerate
+    // (not remove) the managed msd-* directories.
+    assert.equal(newEntries.includes('msd-help'), true);
+    const refreshedBody = fs.readFileSync(path.join(newSkillsDir, 'msd-help', 'SKILL.md'), 'utf8');
     assert.notEqual(refreshedBody, legacySkillBody, 'stale legacy body must be overwritten');
     const frontmatter = parseFrontmatter(refreshedBody);
-    assert.equal(frontmatter.name, 'gsd-help', 'refreshed SKILL.md frontmatter must declare name: gsd-help');
+    assert.equal(frontmatter.name, 'msd-help', 'refreshed SKILL.md frontmatter must declare name: msd-help');
 
-    // #2088 migration: the installer cleans stale gsd-* dirs out of the old
+    // #2088 migration: the installer cleans stale msd-* dirs out of the old
     // $CODEX_HOME/skills location on a pre-move install.
-    const legacyHelpDir = path.join(codexHome, 'skills', 'gsd-help');
-    assert.equal(fs.existsSync(legacyHelpDir), false, 'migration must remove the stale legacy gsd-help skill dir from $CODEX_HOME/skills');
+    const legacyHelpDir = path.join(codexHome, 'skills', 'msd-help');
+    assert.equal(fs.existsSync(legacyHelpDir), false, 'migration must remove the stale legacy msd-help skill dir from $CODEX_HOME/skills');
 
     // Unrelated user skills are preserved in place — migration only removes
-    // `gsd-*` dirs from the old location; non-gsd-* user dirs are untouched.
+    // `msd-*` dirs from the old location; non-msd-* user dirs are untouched.
     const userSkill = path.join(codexHome, 'skills', 'custom-user-skill', 'SKILL.md');
     assert.equal(fs.existsSync(userSkill), true, 'unrelated user skill must survive the #2088 migration');
   });
 
-  test('stores managed SessionStart update hook in hooks.json and removes inline gsd hook from config.toml', () => {
+  test('stores managed SessionStart update hook in hooks.json and removes inline msd hook from config.toml', () => {
     const configToml = [
       '[features]',
       'codex_hooks = true',
@@ -3653,7 +3653,7 @@ describe('#3427 + #3433 — Codex installer avoids duplicate skills and mixed ho
       '[[hooks.SessionStart]]',
       '[[hooks.SessionStart.hooks]]',
       'type = "command"',
-      'command = "node /tmp/legacy/.codex/hooks/gsd-check-update.js"',
+      'command = "node /tmp/legacy/.codex/hooks/msd-check-update.js"',
       '',
     ].join('\n');
     fs.writeFileSync(path.join(codexHome, 'config.toml'), configToml);
@@ -3675,21 +3675,21 @@ describe('#3427 + #3433 — Codex installer avoids duplicate skills and mixed ho
     const tomlCommands = tomlSessionStart.flatMap((entry) =>
       (Array.isArray(entry?.hooks) ? entry.hooks : []).map((hook) => hook.command).filter((cmd) => typeof cmd === 'string')
     );
-    assert.equal(tomlCommands.some((cmd) => cmd.includes('gsd-check-update.js')), false);
+    assert.equal(tomlCommands.some((cmd) => cmd.includes('msd-check-update.js')), false);
 
     const hooksJson = JSON.parse(fs.readFileSync(path.join(codexHome, 'hooks.json'), 'utf8'));
     const sessionStartCommands = extractSessionStartCommandsFromHooksJson(hooksJson);
-    const gsdCommands = sessionStartCommands.filter((cmd) => cmd.includes('gsd-check-update'));
+    const msdCommands = sessionStartCommands.filter((cmd) => cmd.includes('msd-check-update'));
 
-    assert.equal(gsdCommands.length, 1);
+    assert.equal(msdCommands.length, 1);
     assert.equal(sessionStartCommands.includes('node "/Users/example/bin/user-hook.js"'), true);
   });
 
   test('uninstall removes managed SessionStart hook from hooks.json but preserves user hooks', () => {
     const hooksDir = path.join(codexHome, 'hooks');
     fs.mkdirSync(hooksDir, { recursive: true });
-    fs.writeFileSync(path.join(hooksDir, 'gsd-check-update.js'), '// managed hook\n');
-    const managedHookPath = path.join(codexHome, 'hooks', 'gsd-check-update.js').replace(/\\/g, '/');
+    fs.writeFileSync(path.join(hooksDir, 'msd-check-update.js'), '// managed hook\n');
+    const managedHookPath = path.join(codexHome, 'hooks', 'msd-check-update.js').replace(/\\/g, '/');
 
     fs.writeFileSync(path.join(codexHome, 'hooks.json'), JSON.stringify({
       SessionStart: [
@@ -3708,9 +3708,9 @@ describe('#3427 + #3433 — Codex installer avoids duplicate skills and mixed ho
     const sessionStartCommands = extractSessionStartCommandsFromHooksJson(hooksJson);
     // On Windows the managed hook is the .cmd shim path; on POSIX it is the .js node-runner command.
     // Either way the managed hook is gone after uninstall — only the user hook remains.
-    const gsdCommands = sessionStartCommands.filter((cmd) => cmd.includes('gsd-check-update'));
+    const msdCommands = sessionStartCommands.filter((cmd) => cmd.includes('msd-check-update'));
 
-    assert.equal(gsdCommands.length, 0);
+    assert.equal(msdCommands.length, 0);
     assert.equal(sessionStartCommands.includes('node "/Users/example/bin/user-hook.js"'), true);
   });
 });
@@ -3749,12 +3749,12 @@ describe('#3427 + #3433 — Codex installer avoids duplicate skills and mixed ho
     }
   }
 
-  describe('#4544 — manifest-driven rollback covers hooks/, scripts/, gsd-core payload, and the manifest', { concurrency: false }, () => {
+  describe('#4544 — manifest-driven rollback covers hooks/, scripts/, msd-core payload, and the manifest', { concurrency: false }, () => {
   let tmpDir;
   let codexHome;
 
   beforeEach(() => {
-    tmpDir = createTempDir('gsd-4544-rollback-');
+    tmpDir = createTempDir('msd-4544-rollback-');
     codexHome = path.join(tmpDir, 'codex-home');
   });
 
@@ -3768,7 +3768,7 @@ describe('#3427 + #3433 — Codex installer avoids duplicate skills and mixed ho
     const files = {};
     for (const rel of relPaths) files[rel] = 'prior-install-hash';
     fs.writeFileSync(
-      path.join(codexHome, 'gsd-file-manifest.json'),
+      path.join(codexHome, 'msd-file-manifest.json'),
       JSON.stringify({ manifestVersion: 2, version: '1.12.0', files }),
       'utf8',
     );
@@ -3795,11 +3795,11 @@ describe('#3427 + #3433 — Codex installer avoids duplicate skills and mixed ho
   test('restores prior-manifest files the failed install overwrote (#4544 must-have)', () => {
     fs.mkdirSync(codexHome, { recursive: true });
     const sentinels = new Map([
-      ['gsd-core/CHANGELOG.md', 'SENTINEL-CHANGELOG'],
-      ['gsd-core/.gsd-runtime', 'SENTINEL-RUNTIME'],
+      ['msd-core/CHANGELOG.md', 'SENTINEL-CHANGELOG'],
+      ['msd-core/.msd-runtime', 'SENTINEL-RUNTIME'],
       ['scripts/lib/drift-scan.cjs', 'SENTINEL-LIB'],
     ]);
-    fs.mkdirSync(path.join(codexHome, 'gsd-core'), { recursive: true });
+    fs.mkdirSync(path.join(codexHome, 'msd-core'), { recursive: true });
     fs.mkdirSync(path.join(codexHome, 'scripts', 'lib'), { recursive: true });
     for (const [rel, body] of sentinels) {
       fs.writeFileSync(path.join(codexHome, rel), body, 'utf8');
@@ -3838,14 +3838,14 @@ describe('#3427 + #3433 — Codex installer avoids duplicate skills and mixed ho
 
   test('wholesale-restores the hooks/ directory (the Codex manifest omits it)', () => {
     fs.mkdirSync(path.join(codexHome, 'hooks'), { recursive: true });
-    fs.writeFileSync(path.join(codexHome, 'hooks', 'gsd-check-update.js'),
+    fs.writeFileSync(path.join(codexHome, 'hooks', 'msd-check-update.js'),
       'SENTINEL-USER-EDITED-HOOK', 'utf8');
 
     forceValidationFailure();
     runFailingInstall();
 
     assert.strictEqual(
-      fs.readFileSync(path.join(codexHome, 'hooks', 'gsd-check-update.js'), 'utf8'),
+      fs.readFileSync(path.join(codexHome, 'hooks', 'msd-check-update.js'), 'utf8'),
       'SENTINEL-USER-EDITED-HOOK',
       'rollback must restore the pre-install hook bytes the install overwrote'
     );
@@ -3880,26 +3880,26 @@ describe('#3427 + #3433 — Codex installer avoids duplicate skills and mixed ho
     );
   });
 
-  test('restores the prior gsd-file-manifest.json the failed install rewrote', () => {
+  test('restores the prior msd-file-manifest.json the failed install rewrote', () => {
     fs.mkdirSync(codexHome, { recursive: true });
     const priorManifest = JSON.stringify({
       manifestVersion: 2, version: '1.12.0',
-      files: { 'gsd-core/CHANGELOG.md': 'prior-hash' },
+      files: { 'msd-core/CHANGELOG.md': 'prior-hash' },
     }, null, 2);
-    fs.writeFileSync(path.join(codexHome, 'gsd-file-manifest.json'), priorManifest, 'utf8');
-    fs.mkdirSync(path.join(codexHome, 'gsd-core'), { recursive: true });
-    fs.writeFileSync(path.join(codexHome, 'gsd-core', 'CHANGELOG.md'), 'SENTINEL', 'utf8');
+    fs.writeFileSync(path.join(codexHome, 'msd-file-manifest.json'), priorManifest, 'utf8');
+    fs.mkdirSync(path.join(codexHome, 'msd-core'), { recursive: true });
+    fs.writeFileSync(path.join(codexHome, 'msd-core', 'CHANGELOG.md'), 'SENTINEL', 'utf8');
 
     forceValidationFailure();
     runFailingInstall();
 
     assert.strictEqual(
-      fs.readFileSync(path.join(codexHome, 'gsd-file-manifest.json'), 'utf8'),
+      fs.readFileSync(path.join(codexHome, 'msd-file-manifest.json'), 'utf8'),
       priorManifest,
       'rollback must restore the prior manifest bytes'
     );
     assert.strictEqual(
-      fs.readFileSync(path.join(codexHome, 'gsd-core', 'CHANGELOG.md'), 'utf8'),
+      fs.readFileSync(path.join(codexHome, 'msd-core', 'CHANGELOG.md'), 'utf8'),
       'SENTINEL',
       'the manifest-listed file must be restored alongside the manifest itself'
     );
@@ -3912,7 +3912,7 @@ describe('#3427 + #3433 — Codex installer avoids duplicate skills and mixed ho
     runFailingInstall();
 
     assert.strictEqual(
-      fs.existsSync(path.join(codexHome, 'gsd-file-manifest.json')),
+      fs.existsSync(path.join(codexHome, 'msd-file-manifest.json')),
       false,
       'no prior manifest existed, so the manifest the failed install wrote must be gone'
     );
@@ -3928,18 +3928,18 @@ describe('#3427 + #3433 — Codex installer avoids duplicate skills and mixed ho
     // one the failed install wrote -- an unreadable prior manifest must cost
     // the original restores nothing.
     fs.mkdirSync(codexHome, { recursive: true });
-    fs.writeFileSync(path.join(codexHome, 'gsd-file-manifest.json'), 'garbage{{{', 'utf8');
+    fs.writeFileSync(path.join(codexHome, 'msd-file-manifest.json'), 'garbage{{{', 'utf8');
 
     forceValidationFailure();
     runFailingInstall();
 
-    assert.strictEqual(fs.existsSync(path.join(codexHome, 'gsd-core', 'VERSION')), false,
+    assert.strictEqual(fs.existsSync(path.join(codexHome, 'msd-core', 'VERSION')), false,
       'VERSION rollback must still work when the prior manifest is unreadable');
   });
 
   test('a prior manifest that is a JSON array degrades gracefully', () => {
     fs.mkdirSync(codexHome, { recursive: true });
-    fs.writeFileSync(path.join(codexHome, 'gsd-file-manifest.json'), '[]', 'utf8');
+    fs.writeFileSync(path.join(codexHome, 'msd-file-manifest.json'), '[]', 'utf8');
 
     forceValidationFailure();
     runFailingInstall();
@@ -3947,7 +3947,7 @@ describe('#3427 + #3433 — Codex installer avoids duplicate skills and mixed ho
     // The array file PRE-EXISTED, so it is pre-install state: rollback
     // restores those exact bytes rather than deleting them. What must be gone
     // is any manifest the failed install wrote over it.
-    assert.strictEqual(fs.readFileSync(path.join(codexHome, 'gsd-file-manifest.json'), 'utf8'), '[]',
+    assert.strictEqual(fs.readFileSync(path.join(codexHome, 'msd-file-manifest.json'), 'utf8'), '[]',
       'an array-shaped prior manifest is restored as pre-install state; rollback must not crash on it');
   });
 
@@ -3972,7 +3972,7 @@ describe('#3427 + #3433 — Codex installer avoids duplicate skills and mixed ho
     forceValidationFailure();
     runFailingInstall();
 
-    assert.strictEqual(fs.existsSync(path.join(codexHome, 'gsd-file-manifest.json')), false,
+    assert.strictEqual(fs.existsSync(path.join(codexHome, 'msd-file-manifest.json')), false,
       'an empty home must still be empty after rollback');
     assert.strictEqual(fs.existsSync(path.join(codexHome, 'hooks')), false,
       'an empty home must have no hooks/ residue after rollback');
@@ -3984,15 +3984,15 @@ describe('#3427 + #3433 — Codex installer avoids duplicate skills and mixed ho
     // as "hooks/ was absent". Seeds the profile marker so the in-process
     // install runs minimal without a validator-unreachable subprocess.
     fs.mkdirSync(path.join(codexHome, 'hooks'), { recursive: true });
-    fs.writeFileSync(path.join(codexHome, 'hooks', 'gsd-check-update.js'), 'SENTINEL-OLD-HOOK', 'utf8');
+    fs.writeFileSync(path.join(codexHome, 'hooks', 'msd-check-update.js'), 'SENTINEL-OLD-HOOK', 'utf8');
     fs.writeFileSync(path.join(codexHome, 'hooks', 'user-backup.js'), 'PRECIOUS-USER-DATA', 'utf8');
-    fs.writeFileSync(path.join(codexHome, '.gsd-profile'), 'core', 'utf8');
+    fs.writeFileSync(path.join(codexHome, '.msd-profile'), 'core', 'utf8');
 
     forceValidationFailure();
     runFailingInstall();
 
     assert.strictEqual(
-      fs.readFileSync(path.join(codexHome, 'hooks', 'gsd-check-update.js'), 'utf8'),
+      fs.readFileSync(path.join(codexHome, 'hooks', 'msd-check-update.js'), 'utf8'),
       'SENTINEL-OLD-HOOK',
       'minimal-mode rollback must preserve the pre-existing hook file'
     );
@@ -4004,7 +4004,7 @@ describe('#3427 + #3433 — Codex installer avoids duplicate skills and mixed ho
   });
 
   test('a symlink under hooks/ is never followed; downgrade preserves it uncaptured', (t) => {
-    const canaryDir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'gsd-4544-canary-'));
+    const canaryDir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'msd-4544-canary-'));
     t.after(() => cleanup(canaryDir));
     const canary = path.join(canaryDir, 'secret.txt');
     fs.writeFileSync(canary, 'DO-NOT-READ', 'utf8');

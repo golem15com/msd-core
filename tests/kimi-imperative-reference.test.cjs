@@ -14,10 +14,10 @@
  * kimi contributes two real upgrades covered in tests/kimi-upgrades.test.cjs:
  *
  *   UPGRADE 1 — native hook bus: `hooksSurface` moved from `"none"` to
- *   `"kimi-hooks-toml"` — GSD's lifecycle hooks are now registered as
+ *   `"kimi-hooks-toml"` — MSD's lifecycle hooks are now registered as
  *   `[[hooks]]` array-of-tables entries in Kimi's own native
  *   `~/.kimi/config.toml` (Beta feature on Kimi's side), marker-delimited so
- *   reinstall only ever touches GSD's own block.
+ *   reinstall only ever touches MSD's own block.
  *
  *   UPGRADE 2 — background dispatch: `hostIntegration.dispatch.backgroundDispatch`
  *   flipped `false` → `true`, which flips `shouldFlattenDispatch` to `false`
@@ -33,13 +33,13 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { createImperativeAdapter } = require('../gsd-core/bin/lib/adapter-imperative.cjs');
+const { createImperativeAdapter } = require('../msd-core/bin/lib/adapter-imperative.cjs');
 const {
   profileOf,
   negotiateHostCapabilities,
   PROFILE_BASELINES,
   UNDOCUMENTED,
-} = require('../gsd-core/bin/lib/host-integration.cjs');
+} = require('../msd-core/bin/lib/host-integration.cjs');
 
 const KIMI_CAP = JSON.parse(
   fs.readFileSync(path.join(__dirname, '..', 'capabilities', 'kimi', 'capability.json'), 'utf8'),
@@ -113,7 +113,7 @@ test("kimi's undocumented dispatch.subagentToolkit degrades closed to 'read-only
 test('kimi descriptor declares runtime.hostBehaviors (the folded-in behaviors)', () => {
   const hb = KIMI_CAP.runtime.hostBehaviors;
   assert.ok(hb && typeof hb === 'object');
-  assert.equal(hb.reapplyCommand, '/skill:gsd-update --reapply');
+  assert.equal(hb.reapplyCommand, '/skill:msd-update --reapply');
   assert.equal(hb.localInstallDeferred, true);
   assert.equal(hb.verificationStyle, 'kimi');
   assert.equal(hb.agentManifestStyle, 'kimi-nested');

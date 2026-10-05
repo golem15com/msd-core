@@ -1,9 +1,9 @@
 'use strict';
 
 // GENERATED FILE — DO NOT EDIT BY HAND.
-// Source of truth: gsd-core/bin/shared/exit-codes.json. Regenerate with:
+// Source of truth: msd-core/bin/shared/exit-codes.json. Regenerate with:
 //   node scripts/gen-exit-code-registry.cjs --write
-// This exact content is emitted to THREE locations — gsd-core/bin/lib/exit-code-registry.cjs,
+// This exact content is emitted to THREE locations — msd-core/bin/lib/exit-code-registry.cjs,
 // scripts/lib/exit-code-registry.cjs, and hooks/lib/exit-code-registry.js (the latter two
 // committed so scripts/ and hooks/ consumers work on an unbuilt clone) — all byte-compared by
 // `npm run lint:generated-sync` (#3905 ADR-3889 Phase 1; #3906 Phase 2 added the second copy;
@@ -52,7 +52,7 @@ const EXIT_CODES = Object.freeze([
     code: 80,
     name: "DEGRADED",
     meaning: "Ran to completion and is reporting a condition through its result payload rather than as a process failure",
-    owner: "gsd-tools",
+    owner: "msd-tools",
     authorizedBy: "ADR-3889 + ADR-2980",
   })
 ]);

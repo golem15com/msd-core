@@ -10,10 +10,10 @@
 
 ## Context
 
-GSD must run correctly when installed and run on Windows (backslash paths, `C:\`,
+MSD must run correctly when installed and run on Windows (backslash paths, `C:\`,
 `cmd`/PowerShell, no `/bin/sh`, DOS file modes, `\r\n`), not just macOS/Linux. `CONTEXT.md`
 documents a `DEFECT.WINDOWS-*` taxonomy of failure shapes that recur and ship to the
-`windows-latest` CI lane undetected because the local `gsd-test` gate is Mac/Linux only.
+`windows-latest` CI lane undetected because the local `msd-test` gate is Mac/Linux only.
 
 Enforcement accreted as **three incompatible, hand-rolled mechanisms**:
 
@@ -76,8 +76,8 @@ Replace all three with a single coherent mechanism: **AST-based ESLint rules in 
 | `require-userprofile-with-home` | `DEFECT.WINDOWS-TEST-PORTABILITY` (G6) | tests |
 | `normalize-path-in-content` | `DEFECT.WINDOWS-PATH-LEAK-IN-MARKDOWN-CONTENT` (`RULESET.CONTENT-PATH-NORMALIZATION`) | `src/**/*.cts` |
 | `require-fs-op-fallback` | `DEFECT.WINDOWS-FS-OPS` | `src/**/*.cts`, build/install |
-| `no-private-binary-resolution` | `DEFECT.WINDOWS-PRIVATE-BINARY-RESOLUTION` | `src/**/*.cts`, `gsd-core/bin/**`, `scripts/**`, `hooks/**` |
-| `no-exact-case-env-access` | `DEFECT.WINDOWS-EXACT-CASE-ENV-ACCESS` | `src/**/*.cts`, `gsd-core/bin/**`, `scripts/**`, `hooks/**` |
+| `no-private-binary-resolution` | `DEFECT.WINDOWS-PRIVATE-BINARY-RESOLUTION` | `src/**/*.cts`, `msd-core/bin/**`, `scripts/**`, `hooks/**` |
+| `no-exact-case-env-access` | `DEFECT.WINDOWS-EXACT-CASE-ENV-ACCESS` | `src/**/*.cts`, `msd-core/bin/**`, `scripts/**`, `hooks/**` |
 | `require-full-tmpdir-triad` | `DEFECT.WINDOWS-TEST-PORTABILITY` (#4220) | tests |
 | `no-unbounded-dirname-walk` | `DEFECT.WINDOWS-TEST-PORTABILITY` (#4020 / #4220) | tests, scripts |
 | `no-rendered-text-length-assert` | ADR-456 §(c) typed-surface mandate (not a `DEFECT.WINDOWS-*` class — see #4590 amendment below) | tests |
@@ -104,7 +104,7 @@ Two scoping consequences worth recording, because both were arrived at rather th
   tree*, never by an exemption, so rule 3 holds.
 - **The seam exemption is path-suffix-anchored**, matching `src/shell-command-projection.cts`
   or any path ending in `/src/shell-command-projection.cts` — not a substring match. The rule's
-  own configured surface is `src/**/*.cts`, `gsd-core/bin/**/*.cjs`, `scripts/**/*.cjs`, and
+  own configured surface is `src/**/*.cts`, `msd-core/bin/**/*.cjs`, `scripts/**/*.cjs`, and
   `hooks/**/*.js`; `tests/**` is deliberately outside that surface, because test setup
   legitimately assigns `process.env.PATHEXT` (`tests/fallow-runner.test.cjs`'s P3 case does this).
   So the suffix-vs-substring distinction is proven only by case I9 of the rule's `RuleTester`
@@ -268,7 +268,7 @@ argv chunking under `RUN_TESTS_MAX_CMDLINE_CHARS`, with its anchor `tests/run-te
   No new `lint:ci` step; they ride the existing `eslint .` (which `lint:ci` runs via `npm run
   lint`). The **production** rules additionally require expanding the `eslint.config.mjs` file
   globs to cover `bin/install.js` and the build/install scripts — today the globs are
-  `src/**/*.cts`, `gsd-core/bin/**/*.cjs`, `scripts/**/*.cjs`, and `tests/**/*.test.cjs`, so the
+  `src/**/*.cts`, `msd-core/bin/**/*.cjs`, `scripts/**/*.cjs`, and `tests/**/*.test.cjs`, so the
   top-level `bin/install.js` named by `DEFECT.WINDOWS-FS-OPS` is **not yet linted**; the glob
   expansion lands in the phase that ships `require-fs-op-fallback`.
 

@@ -22,7 +22,7 @@ const PROJECT_ROOT = path.join(__dirname, '..');
 
 describe('#2198 regression: dead scan exports removed, docs corrected', () => {
   test('scanEntropyAnomalies is no longer exported from security.cjs', () => {
-    const security = require('../gsd-core/bin/lib/security.cjs');
+    const security = require('../msd-core/bin/lib/security.cjs');
     assert.equal(
       security.scanEntropyAnomalies,
       undefined,
@@ -31,7 +31,7 @@ describe('#2198 regression: dead scan exports removed, docs corrected', () => {
   });
 
   test('shannonEntropy is not accessible from the security module', () => {
-    const security = require('../gsd-core/bin/lib/security.cjs');
+    const security = require('../msd-core/bin/lib/security.cjs');
     assert.equal(
       security.shannonEntropy,
       undefined,
@@ -40,7 +40,7 @@ describe('#2198 regression: dead scan exports removed, docs corrected', () => {
   });
 
   test('scanForInjection is retained (CI codebase scanner uses it)', () => {
-    const security = require('../gsd-core/bin/lib/security.cjs');
+    const security = require('../msd-core/bin/lib/security.cjs');
     assert.equal(
       typeof security.scanForInjection,
       'function',
@@ -73,8 +73,8 @@ describe('#2198 regression: dead scan exports removed, docs corrected', () => {
 
   test('live hooks inline patterns independently (do not import security.cjs)', () => {
     const hookFiles = [
-      'hooks/gsd-prompt-guard.js',
-      'hooks/gsd-read-injection-scanner.js',
+      'hooks/msd-prompt-guard.js',
+      'hooks/msd-read-injection-scanner.js',
     ];
 
     for (const relPath of hookFiles) {

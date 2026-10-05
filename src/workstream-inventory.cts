@@ -565,7 +565,7 @@ function inspectWorkstream(cwd: string, name: string, options: InspectWorkstream
   //
   // #2761 B1 (trek-e review): `undefined`, not `null` — same discriminator fix
   // as `countRoadmapPhases` above. This site iterates workstreams by NAME, so
-  // it is exactly the caller that cannot set `GSD_WORKSTREAM`; spelling `null`
+  // it is exactly the caller that cannot set `MSD_WORKSTREAM`; spelling `null`
   // pinned every workstream to the legacy grammar and made `headingScoped`
   // unreachable (`phaseCount > 0` never held) on a bracket workstream.
   const headingFilter = getMilestonePhaseFilter(cwd, currentVersion, undefined, name);
@@ -581,7 +581,7 @@ function inspectWorkstream(cwd: string, name: string, options: InspectWorkstream
   }
 
   // #2562: the current milestone is DECLARED but nothing attributes a phase to
-  // it yet — the window right after `/gsd-new-milestone`, where STATE.md's
+  // it yet — the window right after `/msd-new-milestone`, where STATE.md's
   // `milestone:` field updates the moment the heading lands but the Progress
   // table and phase sections have not caught up.
   //

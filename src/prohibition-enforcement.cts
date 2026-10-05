@@ -1,6 +1,6 @@
 /**
  * prohibition-enforcement — the deterministic PRODUCER for test-tier prohibition verification
- * (#1259, ADR-550 Decision 5d "heavy half"; the D1 seam — a NEW deterministic gsd-tools
+ * (#1259, ADR-550 Decision 5d "heavy half"; the D1 seam — a NEW deterministic msd-tools
  * sub-command, NOT free-form workflow prose).
  *
  * Today `dispositionForProhibition()` (src/probe-core.cts) already carries the POLICY seam: with
@@ -29,7 +29,7 @@
  *
  * Authored as strict TypeScript (`src/prohibition-enforcement.cts`) and compiled by
  * `tsc -p tsconfig.build.json` (`npm run build:lib`) to the gitignored runtime artifact
- * `gsd-core/bin/lib/prohibition-enforcement.cjs`. Do NOT hand-write the `.cjs`; it is emitted.
+ * `msd-core/bin/lib/prohibition-enforcement.cjs`. Do NOT hand-write the `.cjs`; it is emitted.
  *
  * DETERMINISM SCOPE: the DECISION layer is pure/deterministic and no-LLM — given a `runCheck` result
  * the disposition is same-input-same-output and mutation-survivable, and the parse/filter helpers
@@ -71,7 +71,7 @@ export interface CheckDescriptor {
    * Author-supplied path to a KNOWN-BAD subject the prover runs the check against to machine-prove
    * the check is fail-first (#1279). For `lint-rule`: a file whose content violates `rule` (the
    * prover lints it and requires the rule id to appear). For `node-test`: a subject the negative
-   * test exercises via the `GSD_PROHIB_SUBJECT` env convention, expected to drive the test RED.
+   * test exercises via the `MSD_PROHIB_SUBJECT` env convention, expected to drive the test RED.
    * A generic producer cannot synthesize a violation for an arbitrary check, so this is required to
    * prove fail-first; ABSENT for node-test → the default prover fails closed (never attestation).
    */
@@ -80,12 +80,12 @@ export interface CheckDescriptor {
    * Author-supplied path to a KNOWN-CLEAN control subject (#1346; MANDATORY for the node-test kind as
    * of #1906). The prover runs the check against it as a CAUSATION CONTROL and requires it to stay
    * GREEN — proof that the RED on `violationFixture` was caused by the subject's CONTENT, not merely by
-   * `GSD_PROHIB_SUBJECT` being set. A deceptive content-independent check reds on the clean subject too
+   * `MSD_PROHIB_SUBJECT` being set. A deceptive content-independent check reds on the clean subject too
    * → control fails → not proven. For the `node-test` kind this is now REQUIRED: ABSENT → the node-test
    * is UN-PROVABLE (fail-closed), never accepted under the weaker violation-only proof (#1906 supersedes
    * #1346's opt-in; ADR-1606 Decision 4). A supplied-but-missing path fails closed. The field stays
    * optional at the type level because the `lint-rule` kind needs no analog (its subject IS the linted
-   * file — no `GSD_PROHIB_SUBJECT` indirection, so the "reds because the env var is set" gap can't exist).
+   * file — no `MSD_PROHIB_SUBJECT` indirection, so the "reds because the env var is set" gap can't exist).
    */
   cleanFixture?: string;
 }
@@ -547,7 +547,7 @@ function posTimeout(timeoutMs: number | undefined, def: number): number {
 }
 
 /**
- * Spawn the negative `node --test` against a single subject (set via the `GSD_PROHIB_SUBJECT`
+ * Spawn the negative `node --test` against a single subject (set via the `MSD_PROHIB_SUBJECT`
  * convention, #1279) and return its TAP output. Reuses the bounded-subprocess machinery
  * (`process.execPath`, arg arrays → no shell, `childEnv`, bounded `timeout`/`maxBuffer`) and NEVER
  * throws — a RED run exits non-zero, so the partial TAP (with the `# fail` summary) is recovered from
@@ -561,7 +561,7 @@ function runNodeTestWithSubject(check: CheckDescriptor, cwd: string, subject: st
       encoding: 'utf-8',
       stdio: ['ignore', 'pipe', 'pipe'],
       windowsHide: true,
-      env: { ...childEnv(), GSD_PROHIB_SUBJECT: subject },
+      env: { ...childEnv(), MSD_PROHIB_SUBJECT: subject },
       timeout: posTimeout(timeoutMs, NODE_TEST_TIMEOUT_MS),
       maxBuffer: CHECK_MAX_BUFFER,
     });
@@ -639,7 +639,7 @@ function defaultRunCheck(check: CheckDescriptor, cwd: string, timeoutMs?: number
  *     and require the target to actually lint (>=1 file result) AND no fatal/parse error AND the rule
  *     id to appear in the report (messages OR suppressedMessages — an inline-disabled violation still
  *     proves the rule has teeth, #1259 B1). Absent fixture / unresolvable eslint → not proven.
- *   - node-test: spawn the negative test (TAP) with `GSD_PROHIB_SUBJECT` set to the `violationFixture`
+ *   - node-test: spawn the negative test (TAP) with `MSD_PROHIB_SUBJECT` set to the `violationFixture`
  *     — the CONVENTION (#1279) by which a negative test reads its subject-under-test — and require a
  *     NON-VACUOUS red (`isNonVacuousNodeTestRed`: `# fail >= 1` AND a failing test named distinctly
  *     from the file, so a load-CRASH on the bad subject is not mistaken for the assertion firing red).
@@ -681,20 +681,20 @@ function defaultProveFailFirst(check: CheckDescriptor, cwd: string, timeoutMs?: 
       const fixture = check.violationFixture;
       // Fail-CLOSED on a missing/typo'd/stale fixture path, SYMMETRIC with the lint-rule path's
       // `eslintFileResultCount >= 1` guard. Without the existence check, a non-existent fixture makes
-      // `GSD_PROHIB_SUBJECT` point at a missing file; an honest negative test reading that subject
+      // `MSD_PROHIB_SUBJECT` point at a missing file; an honest negative test reading that subject
       // throws ENOENT *inside its callback* — a failing test named DISTINCTLY from the file, which
       // `isNonVacuousNodeTestRed` would accept as proof. That is fail-OPEN: a typo forges a green from
       // a setup crash, not from the prohibition firing. Requiring the fixture to exist before spawning
       // closes the realistic typo/stale-path case (#1279 review, Major 1).
       //
       // CAUSATION (#1346; MANDATORY as of #1906): existence + a non-vacuous red is necessary but not
-      // sufficient — a deceptive negative test that reds merely BECAUSE `GSD_PROHIB_SUBJECT` is set
+      // sufficient — a deceptive negative test that reds merely BECAUSE `MSD_PROHIB_SUBJECT` is set
       // (rather than because the subject's CONTENT violates the must-NOT) would otherwise be accepted.
       // The `cleanFixture` control below proves content-dependence (red on bad AND green on clean) and is
       // now REQUIRED for the node-test kind: absent it, the check is un-provable (fail-closed), not
       // accepted under the weaker violation-only proof (#1906 supersedes #1346's opt-in; ADR-1606 D4).
       // Resolve the fixture against `cwd` (NOT the verify process's cwd): the spawned test reads
-      // `GSD_PROHIB_SUBJECT` and resolves a relative subject against `cwd`, so the existence check must
+      // `MSD_PROHIB_SUBJECT` and resolves a relative subject against `cwd`, so the existence check must
       // use the SAME base or it could pass here yet ENOENT in the child (re-opening the fail-open hole).
       if (!fixture || !fs.existsSync(path.resolve(cwd, fixture))) return { provenFailFirst: false };
       // Run the negative test against the KNOWN-BAD subject and require a NON-VACUOUS red.
@@ -703,7 +703,7 @@ function defaultProveFailFirst(check: CheckDescriptor, cwd: string, timeoutMs?: 
       // #1906 CAUSATION CONTROL (MANDATORY for node-test — supersedes #1346's opt-in, ADR-1606 D4): the
       // clean control subject is REQUIRED. Run the SAME test against it and require it to stay GREEN,
       // proving the red above was caused by the subject's CONTENT — a deceptive test that reds merely
-      // because GSD_PROHIB_SUBJECT is SET reds here too → not content-dependent → not proven. ABSENT →
+      // because MSD_PROHIB_SUBJECT is SET reds here too → not content-dependent → not proven. ABSENT →
       // the control cannot run → un-provable → fail-closed (NOT accepted under the weaker violation-only
       // proof). This is the one behavior change vs #1346: absent `cleanFixture` was previously proven.
       const clean = check.cleanFixture;
@@ -854,7 +854,7 @@ function parseRequest(args: string[]): { prohibition: unknown; check: CheckDescr
 }
 
 /**
- * CLI surface: `gsd_run check prohibition-enforcement <request.json>` (or `--json '<inline>'`).
+ * CLI surface: `msd_run check prohibition-enforcement <request.json>` (or `--json '<inline>'`).
  * Parses the request, runs the producer, and emits the result as JSON. Honors the no-throw
  * contract: malformed input -> structured `error(...)`, never an uncaught throw.
  */

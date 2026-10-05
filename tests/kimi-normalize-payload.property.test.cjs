@@ -50,7 +50,7 @@ const fc = require('./helpers/fast-check-setup.cjs');
 // `const KIMI_TOOL_NAMES` … `  return data;\n}` span), so a source edit that
 // breaks one breaks both rather than leaving this file silently testing a stale
 // or empty block.
-const HOOK = path.join(__dirname, '..', 'hooks', 'gsd-worktree-path-guard.js');
+const HOOK = path.join(__dirname, '..', 'hooks', 'msd-worktree-path-guard.js');
 
 function loadNormalizer() {
   const src = fs.readFileSync(HOOK, 'utf8');

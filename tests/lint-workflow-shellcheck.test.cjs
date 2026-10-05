@@ -14,7 +14,7 @@
  * Note: scripts/lint-workflow-shellcheck.cjs guards its CLI entry point
  * with `if (require.main === module) runMain(main);`, so requiring it here
  * for its exported pure functions does not also trigger a live ShellCheck
- * run against the real gsd-core/workflows/ tree.
+ * run against the real msd-core/workflows/ tree.
  */
 
 const { test, describe } = require('node:test');

@@ -27,7 +27,7 @@ const path = require('node:path');
 const {
   shouldFlattenDispatch,
   degradationFor,
-} = require('../gsd-core/bin/lib/host-integration.cjs');
+} = require('../msd-core/bin/lib/host-integration.cjs');
 
 const CLN_CAP = JSON.parse(
   fs.readFileSync(path.join(__dirname, '..', 'capabilities', 'cline', 'capability.json'), 'utf8'),
@@ -64,7 +64,7 @@ test('cline backgroundDispatch is false (background commands run, but no nested-
 
 test('shouldFlattenDispatch(cline) is true — waves run inline (the #853 rule)', () => {
   assert.equal(shouldFlattenDispatch(CLN_DISPATCH), true,
-    'cline has backgroundDispatch:false → GSD must force-flatten (run inline)');
+    'cline has backgroundDispatch:false → MSD must force-flatten (run inline)');
 });
 
 test('a hypothetical full-upgrade (backgroundDispatch:true) would NOT flatten — proving the discriminator', () => {

@@ -1,7 +1,7 @@
 /**
  * Quick task branching tests
  *
- * Validates that /gsd-quick exposes branch_name from init and that the Step 2.5
+ * Validates that /msd-quick exposes branch_name from init and that the Step 2.5
  * "Handle quick-task branching" block:
  *   1. Reuses an existing branch as-is (no rebase / no reset).
  *   2. When the branch does not exist, creates it from origin/HEAD's default
@@ -23,7 +23,7 @@ const { gitOrThrow, throwIfFailed } = require('./helpers/git-fixture.cjs');
 const { runHook } = require('./helpers/process-seam.cjs');
 const { HOOK_FANOUT_TIMEOUT_MS } = require('./helpers/timeouts.cjs');
 
-const QUICK_PATH = path.join(__dirname, '..', 'gsd-core', 'workflows', 'quick.md');
+const QUICK_PATH = path.join(__dirname, '..', 'msd-core', 'workflows', 'quick.md');
 
 /**
  * Bound for every subprocess in this file: git plumbing against small mkdtemp
@@ -108,7 +108,7 @@ function extractStep25Bash() {
  * defaults to `main`, every assertion below collapses (#2921 CR nitpick).
  */
 function setupFixture(defaultBranch = 'trunk') {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-quick-branching-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-quick-branching-'));
   const seedPath = path.join(root, 'seed');
   const originPath = path.join(root, 'origin.git');
   const clonePath = path.join(root, 'clone');
@@ -142,7 +142,7 @@ function runStep(bash, cwd, branchName) {
   // Write the script to a sibling tempdir, not inside the repo — putting it in
   // `cwd` would create an untracked file that trips `git status --porcelain`
   // and steers the step into the dirty-tree path.
-  const scriptDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-quick-step-'));
+  const scriptDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-quick-step-'));
   const scriptPath = path.join(scriptDir, 'step25.sh');
   const script = `#!/usr/bin/env bash\nset -uo pipefail\nbranch_name="${branchName}"\n${bash}\n`;
   fs.writeFileSync(scriptPath, script, { mode: 0o755 });

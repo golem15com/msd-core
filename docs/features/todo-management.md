@@ -4,7 +4,7 @@ title: Todo Management
 group: Utility Features
 ---
 
-**Commands:** `/gsd-capture [desc]`, `/gsd-capture --list`
+**Commands:** `/msd-capture [desc]`, `/msd-capture --list`
 
 **Purpose:** Capture ideas and tasks during sessions for later work.
 

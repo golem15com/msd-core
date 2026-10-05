@@ -12,27 +12,27 @@ const path = require('path');
 // The underlying workflow (workflows/scan.md) remains functional.
 describe('scan command', () => {
   test('scan is now a --fast flag on map-codebase.md (#2790)', () => {
-    const p = path.join(__dirname, '..', 'commands', 'gsd', 'map-codebase.md');
-    assert.ok(fs.existsSync(p), 'commands/gsd/map-codebase.md should exist');
+    const p = path.join(__dirname, '..', 'commands', 'msd', 'map-codebase.md');
+    assert.ok(fs.existsSync(p), 'commands/msd/map-codebase.md should exist');
     const content = fs.readFileSync(p, 'utf-8');
     assert.ok(content.includes('--fast'), 'map-codebase.md must document --fast flag (absorbed scan)');
     assert.ok(content.includes('description:'), 'Command must have description frontmatter');
   });
 
   test('workflow file exists', () => {
-    const p = path.join(__dirname, '..', 'gsd-core', 'workflows', 'scan.md');
-    assert.ok(fs.existsSync(p), 'gsd-core/workflows/scan.md should exist');
+    const p = path.join(__dirname, '..', 'msd-core', 'workflows', 'scan.md');
+    assert.ok(fs.existsSync(p), 'msd-core/workflows/scan.md should exist');
   });
 
   test('workflow has focus-to-document mapping table', () => {
-    const p = path.join(__dirname, '..', 'gsd-core', 'workflows', 'scan.md');
+    const p = path.join(__dirname, '..', 'msd-core', 'workflows', 'scan.md');
     const content = fs.readFileSync(p, 'utf-8');
     assert.ok(content.includes('Focus-to-Document Mapping') || content.includes('Focus | Documents'),
       'Workflow should contain a focus-to-document mapping table');
   });
 
   test('all 5 focus areas are documented', () => {
-    const p = path.join(__dirname, '..', 'gsd-core', 'workflows', 'scan.md');
+    const p = path.join(__dirname, '..', 'msd-core', 'workflows', 'scan.md');
     const content = fs.readFileSync(p, 'utf-8');
     const focusAreas = ['tech', 'arch', 'quality', 'concerns', 'tech+arch'];
     for (const area of focusAreas) {
@@ -42,16 +42,16 @@ describe('scan command', () => {
   });
 
   test('overwrite prompt is mentioned', () => {
-    const p = path.join(__dirname, '..', 'gsd-core', 'workflows', 'scan.md');
+    const p = path.join(__dirname, '..', 'msd-core', 'workflows', 'scan.md');
     const content = fs.readFileSync(p, 'utf-8');
     assert.ok(content.includes('Overwrite') || content.includes('overwrite'),
       'Workflow should mention overwrite prompt for existing documents');
   });
 
-  test('workflow references gsd-codebase-mapper', () => {
-    const p = path.join(__dirname, '..', 'gsd-core', 'workflows', 'scan.md');
+  test('workflow references msd-codebase-mapper', () => {
+    const p = path.join(__dirname, '..', 'msd-core', 'workflows', 'scan.md');
     const content = fs.readFileSync(p, 'utf-8');
-    assert.ok(content.includes('gsd-codebase-mapper'),
-      'Workflow should reference the gsd-codebase-mapper agent');
+    assert.ok(content.includes('msd-codebase-mapper'),
+      'Workflow should reference the msd-codebase-mapper agent');
   });
 });

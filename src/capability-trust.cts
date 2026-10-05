@@ -6,7 +6,7 @@
  * PURE module. It computes *what* a capability would do and *whether* policy allows it; it
  * never mutates the filesystem and never performs I/O beyond reading staged files to confirm
  * declared executable artifacts exist. The actual consent decision (yes/no) is passed in by the
- * caller — GSD has no interactive-prompt layer in lib (the runtime/CLI edge owns that), so the
+ * caller — MSD has no interactive-prompt layer in lib (the runtime/CLI edge owns that), so the
  * gate stays testable and side-effect-free. See docs/explanation/capability-trust-model.md.
  *
  * LEAF MODULE — imports ONLY: node:fs, node:path, and ./semver-compare.cjs.
@@ -19,7 +19,7 @@
  * class existed, so no already-consented capability re-prompts on upgrade. The RESOLVED host (as
  * opposed to the declared `hostConfigKey`) is disclosed to a human but deliberately EXCLUDED from
  * the signature — the loader has no config resolver and must compute the same signature as the
- * lifecycle (constraint 2, `.gsd/phase/chore-2796-reviewer-trust-disclosure/40-design.md`).
+ * lifecycle (constraint 2, `.msd/phase/chore-2796-reviewer-trust-disclosure/40-design.md`).
  *
  * ADR-2363 D5 (#3248): a capability's declared `skills` are INSTRUCTION surfaces — their bodies are
  * copied verbatim into the user's agent instruction context, so their reach is bounded only by what
@@ -43,7 +43,7 @@
  *   collectInstructionSurfaces(...)   — the instruction-surface collector, independently testable
  *   checkReservedNamespace(id)        — is this id in a reserved namespace?
  *   evaluateSourceAllowed(parsed,...) — strictKnownRegistries enforcement
- *   checkEngines(manifest, host)      — engines.gsd hard gate + compatVersions downgrade
+ *   checkEngines(manifest, host)      — engines.msd hard gate + compatVersions downgrade
  *   evaluateInstallTrust(args)        — compose: source + namespace + engines + disclosure
  *   executableSetChanged(old, new)    — did the executable surface set change between versions?
  *   summarizeDisclosure(disclosure)   — human-readable consent-prompt lines
@@ -70,7 +70,7 @@ const semverMod = require('./semver-compare.cjs') as {
  * id begins with any of these is rejected at install so it cannot impersonate a first-party
  * one. Match is case-insensitive on the normalized id.
  */
-const RESERVED_NAMESPACES = ['gsd-', 'gsd-core-', 'anthropic-'];
+const RESERVED_NAMESPACES = ['msd-', 'msd-core-', 'anthropic-'];
 
 /**
  * ADR-2782 D5's gating requirement (#2796): every reviewer lane is piped the plan text,
@@ -312,7 +312,7 @@ interface InstructionSurface {
 interface Disclosure {
   /** Hook scripts the capability registers (each runs as a runtime hook command). */
   hooks: HookSurface[];
-  /** Command modules the capability ships (each is require()'d into the GSD CLI process). */
+  /** Command modules the capability ships (each is require()'d into the MSD CLI process). */
   commandModules: CommandModuleSurface[];
   /** MCP servers the capability declares (each spawned by the host runtime) — name AND command. */
   mcpServers: McpServerSurface[];
@@ -368,7 +368,7 @@ interface SourceVerdict {
 interface EnginesVerdict {
   /** Does the capability's *current* version run on this host? */
   compatible: boolean;
-  /** The declared engines.gsd range, or null if unconstrained. */
+  /** The declared engines.msd range, or null if unconstrained. */
   range: string | null;
   satisfiedBy: 'engines' | 'compatVersions' | 'unconstrained' | null;
   /** When the current version is incompatible but compatVersions names one that works. */
@@ -578,7 +578,7 @@ function collectHookSurfaces(
 
 /**
  * Collect the `commands` executable-surface class: [{ family, module, router? }] — modules
- * require()'d into the GSD CLI process. Extracted, BEHAVIOR UNCHANGED — see `collectHookSurfaces`.
+ * require()'d into the MSD CLI process. Extracted, BEHAVIOR UNCHANGED — see `collectHookSurfaces`.
  */
 function collectCommandSurfaces(
   manifest: CapabilityManifest,
@@ -656,7 +656,7 @@ function collectMcpSurfaces(manifest: CapabilityManifest): McpServerSurface[] {
       const cwd = asString(cfg['cwd']);
       // Finding 5 (MEDIUM, #1459): capture the FULL config (every declared field the writer persists),
       // not just the whitelisted ones. Prototype-pollution-safe: copy only own enumerable keys and
-      // never the dangerous keys. The CAP_MARKER the writer stamps on persist (`_gsdCapability`) is the
+      // never the dangerous keys. The CAP_MARKER the writer stamps on persist (`_msdCapability`) is the
       // capability id (constant per cap), so it does not perturb the signature; we copy config as
       // DECLARED here (pre-stamp) and the writer adds the marker at write time.
       const rawConfig: Record<string, unknown> = {};
@@ -1098,18 +1098,18 @@ function evaluateSourceAllowed(parsed: ParsedSpec, strict: StrictKnownRegistries
 }
 
 // ---------------------------------------------------------------------------
-// engines.gsd hard gate + compatVersions downgrade
+// engines.msd hard gate + compatVersions downgrade
 // ---------------------------------------------------------------------------
 
 /**
- * Hard-gate a manifest against the running host version via engines.gsd, consulting
+ * Hard-gate a manifest against the running host version via engines.msd, consulting
  * compatVersions for a graceful-downgrade target when the current version is incompatible.
  */
 function checkEngines(manifest: CapabilityManifest, hostVersion: string): EnginesVerdict {
   const engines = manifest.engines;
   let range: string | null = null;
   if (engines && typeof engines === 'object' && !Array.isArray(engines)) {
-    const g = (engines as Record<string, unknown>)['gsd'];
+    const g = (engines as Record<string, unknown>)['msd'];
     if (typeof g === 'string' && g) range = g;
   }
 
@@ -1124,9 +1124,9 @@ function checkEngines(manifest: CapabilityManifest, hostVersion: string): Engine
   const compat = manifest.compatVersions;
   let best: string | undefined;
   if (compat && typeof compat === 'object' && !Array.isArray(compat)) {
-    for (const [capVer, gsdRange] of Object.entries(compat as Record<string, unknown>)) {
-      if (typeof gsdRange !== 'string' || !gsdRange) continue;
-      if (!semverMod.semverSatisfies(hostVersion, gsdRange)) continue;
+    for (const [capVer, msdRange] of Object.entries(compat as Record<string, unknown>)) {
+      if (typeof msdRange !== 'string' || !msdRange) continue;
+      if (!semverMod.semverSatisfies(hostVersion, msdRange)) continue;
       if (best === undefined || semverMod.isSemverNewer(capVer, best)) best = capVer;
     }
   }
@@ -1146,7 +1146,7 @@ function checkEngines(manifest: CapabilityManifest, hostVersion: string): Engine
  * executable-surface disclosure. `allowed` is true only when no gate blocks; `requiresConsent`
  * is true when allowed AND the capability ships any executable surface.
  *
- * engines.gsd is also enforced inside resolveCapabilitySource at resolve time; re-checking here
+ * engines.msd is also enforced inside resolveCapabilitySource at resolve time; re-checking here
  * is defense-in-depth and lets callers surface a compatVersions downgrade hint.
  */
 function evaluateInstallTrust(args: InstallTrustArgs): InstallTrustVerdict {
@@ -1170,7 +1170,7 @@ function evaluateInstallTrust(args: InstallTrustArgs): InstallTrustVerdict {
       ? ` (compatVersions offers ${engines.downgradeTo} for this host)`
       : '';
     blockReasons.push(
-      `capability requires engines.gsd "${engines.range}" but host is ${hostVersion}${hint}`,
+      `capability requires engines.msd "${engines.range}" but host is ${hostVersion}${hint}`,
     );
   }
 
@@ -1497,7 +1497,7 @@ function summarizeInstructionSurfaces(disclosure: Disclosure): string[] {
  * bounds the length. These lines are joined with `\n` and written RAW to stderr on the
  * needs-consent path (`capability-command-router.cjs`), so an unescaped value could forge a line or
  * rewrite/clear output already printed — defeating the informed-consent guarantee this function
- * exists to provide. GSD-authored literals (fallback placeholders, headings, `<redacted>`) are never
+ * exists to provide. MSD-authored literals (fallback placeholders, headings, `<redacted>`) are never
  * escaped — only manifest-supplied data is.
  */
 /**
@@ -1539,7 +1539,7 @@ function summarizeDisclosure(disclosure: Disclosure): string[] {
   }
   if (disclosure.commandModules.length > 0) {
     lines.push(
-      `  command modules (${disclosure.commandModules.length}): require()'d into the GSD CLI process`,
+      `  command modules (${disclosure.commandModules.length}): require()'d into the MSD CLI process`,
     );
     for (const m of disclosure.commandModules) {
       // TRUST2-3 (#1459): show the router (which exported fn runs) so the user consents to the exact entry point.
@@ -1696,7 +1696,7 @@ function summarizeDisclosure(disclosure: Disclosure): string[] {
 
 /**
  * #3514 (F21c): the one-line integrity status for the consent prompt, or null when the caller
- * supplied no `integrityPin` (legacy — no line, byte-identical output). GSD-authored literals,
+ * supplied no `integrityPin` (legacy — no line, byte-identical output). MSD-authored literals,
  * never manifest data — no escaping needed. A consent-prompt claim must be EXACT: a git
  * commit-pinned source renders its own line, never "sha512 pin" — no sha512 was supplied
  * (isolated review finding).

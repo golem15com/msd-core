@@ -28,7 +28,7 @@ const _require: NodeRequire = require;
 // ─── Manifest requires ───────────────────────────────────────────────────────
 function loadConfigurationManifest(fileName: string): Record<string, unknown> {
   const candidates = [
-    // Installed runtime layout: gsd-core/bin/shared/*.manifest.json
+    // Installed runtime layout: msd-core/bin/shared/*.manifest.json
     join(__dirname, '..', 'shared', fileName),
   ];
   let lastErr: Error | null = null;
@@ -166,7 +166,7 @@ interface SkippedNormalization {
    * The type is the whole diagnostic ("this is a string where an object belongs"),
    * and the value is still sitting untouched in the file, so echoing it buys
    * nothing. It would cost something: `cmdMigrateConfig` prints this report
-   * verbatim on `gsd-tools migrate-config --json`, and config values are treated
+   * verbatim on `msd-tools migrate-config --json`, and config values are treated
    * as potentially secret-bearing elsewhere in this module (`maskSecret` on the
    * `config set/unset` output path).
    */
@@ -328,7 +328,7 @@ function migrateOnDisk(cwd: string, workstream?: string, configPathOverride?: st
   // This module cannot import that sibling (#3571 install-layout contract),
   // and its own local planningDir above is deliberately workstream-only —
   // resolving here through the local copy made migrate-config under
-  // GSD_PROJECT rewrite the ROOT config instead of the scoped one.
+  // MSD_PROJECT rewrite the ROOT config instead of the scoped one.
   const configPath = configPathOverride ?? join(planningDir(cwd, workstream), 'config.json');
   let raw: string;
   try {

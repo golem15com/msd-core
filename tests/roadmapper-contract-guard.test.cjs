@@ -1,7 +1,7 @@
 'use strict';
 
 // ─────────────────────────────────────────────────────────────────────────────
-// #3797 — gsd-roadmapper must follow ONE contract: write-first.
+// #3797 — msd-roadmapper must follow ONE contract: write-first.
 //
 // The agent's role blurb, output format, and completion checklist described
 // an approve-first flow ("Return structured draft for user approval",
@@ -20,7 +20,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const ROADMAPPER = path.join(__dirname, '..', 'agents', 'gsd-roadmapper.md');
+const ROADMAPPER = path.join(__dirname, '..', 'agents', 'msd-roadmapper.md');
 
 // agents/*.md is shipped agent text — the bytes ARE what the runtime loads;
 // a structural scan over it tests the deployed contract.

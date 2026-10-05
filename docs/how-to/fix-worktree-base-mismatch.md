@@ -1,14 +1,14 @@
 # How to fix the worktree base-mismatch (exit 42) error
 
-**Goal:** Understand why `/gsd-execute-phase` or `/gsd-quick` halts with `FATAL: worktree base mismatch` / exit 42 when your branch is ahead of the default branch, and choose the right fix to restore normal — or parallel — execution.
+**Goal:** Understand why `/msd-execute-phase` or `/msd-quick` halts with `FATAL: worktree base mismatch` / exit 42 when your branch is ahead of the default branch, and choose the right fix to restore normal — or parallel — execution.
 
-**Prerequisites:** GSD Core is installed and you have an active project. You have run `/gsd-execute-phase` or `/gsd-quick` and either seen the exit-42 error or the one-line `⚠ Worktree base mismatch` warning.
+**Prerequisites:** MSD Core is installed and you have an active project. You have run `/msd-execute-phase` or `/msd-quick` and either seen the exit-42 error or the one-line `⚠ Worktree base mismatch` warning.
 
 ---
 
 ## What you will see
 
-When you run `/gsd-execute-phase` or `/gsd-quick` on a branch that is ahead of the repository's default branch (for example, an unmerged milestone branch, a long-lived feature branch, or a branch with commits not yet in `origin/HEAD`), you may see one of two messages:
+When you run `/msd-execute-phase` or `/msd-quick` on a branch that is ahead of the repository's default branch (for example, an unmerged milestone branch, a long-lived feature branch, or a branch with commits not yet in `origin/HEAD`), you may see one of two messages:
 
 **Automatic-degrade warning (phase or quick task still completes):**
 
@@ -17,10 +17,10 @@ When you run `/gsd-execute-phase` or `/gsd-quick` on a branch that is ahead of t
 Running this phase sequentially on the main working tree. Parallel worktrees
 return once HEAD is merged/pushed so origin/HEAD matches it, or set
 worktree.baseRef:"head" to fork worktrees from HEAD instead (honored by
-GSD-created worktrees and by the Claude Code harness; #683, #4588).
+MSD-created worktrees and by the Claude Code harness; #683, #4588).
 ```
 
-The phase or quick task runs to completion sequentially; nothing is blocked. This is the runtime mitigation (`/gsd-execute-phase`: #683/#1369; `/gsd-quick`: #1941).
+The phase or quick task runs to completion sequentially; nothing is blocked. This is the runtime mitigation (`/msd-execute-phase`: #683/#1369; `/msd-quick`: #1941).
 
 **Exit-42 halt (older installs or misconfigured environments):**
 
@@ -34,7 +34,7 @@ All worktree-isolated executors halt immediately. Zero progress is made.
 
 ## Why this happens
 
-Unless `worktree.baseRef` is set to `"head"`, Claude Code's `isolation="worktree"` forks executor worktrees from the repository's default branch (`origin/HEAD`), not from your current `HEAD`. When your branch contains commits that `origin/HEAD` does not have — plan files, new source files, anything added since the branch diverged — those files are absent inside each worktree. GSD's `worktree-branch-check` safety guard correctly refuses to act on a worktree that does not match the orchestrator's state, and exits with code 42.
+Unless `worktree.baseRef` is set to `"head"`, Claude Code's `isolation="worktree"` forks executor worktrees from the repository's default branch (`origin/HEAD`), not from your current `HEAD`. When your branch contains commits that `origin/HEAD` does not have — plan files, new source files, anything added since the branch diverged — those files are absent inside each worktree. MSD's `worktree-branch-check` safety guard correctly refuses to act on a worktree that does not match the orchestrator's state, and exits with code 42.
 
 This is the guard working as designed: it prevents silent data loss or phantom edits in the wrong tree. The error is a branch-state condition, not an OS-specific or hardware issue.
 
@@ -42,7 +42,7 @@ This is the guard working as designed: it prevents silent data loss or phantom e
 
 ## Option 1 — Do nothing (you are already unblocked)
 
-If you saw the `⚠ Worktree base mismatch` warning rather than an exit-42 halt, GSD has already automatically degraded to sequential execution on the main working tree for this run. The phase will complete. No action is required.
+If you saw the `⚠ Worktree base mismatch` warning rather than an exit-42 halt, MSD has already automatically degraded to sequential execution on the main working tree for this run. The phase will complete. No action is required.
 
 Use this option when:
 
@@ -56,24 +56,24 @@ Use this option when:
 
 **What this setting does (#3659, #4588):** it makes new worktrees fork from your current `HEAD`
 instead of `origin/HEAD`, so the files your branch added are present inside each executor
-worktree and the wave can run in parallel. It is honored by GSD-created worktrees by construction
+worktree and the wave can run in parallel. It is honored by MSD-created worktrees by construction
 and, as measured, by Claude Code's harness:
 
-- **Runtimes where GSD itself runs `git worktree add <path> <start-point>`** (Codex, OpenCode,
+- **Runtimes where MSD itself runs `git worktree add <path> <start-point>`** (Codex, OpenCode,
   Kimi, Kimi Code) — by construction; the check suppresses on it (`reason: "baseref-head"`).
 - **Claude Code's `Agent(isolation="worktree")`** — because the harness reads the setting and
   forks from `HEAD`. This was measured on current Claude Code from the project-local,
   project-shared and user/global settings layers on macOS, Windows and Linux (#4588). Cursor,
   the other runtime whose harness creates the worktree, has not been measured — see below. An earlier finding that the harness did *not* read it (#48,
   verified against the Claude Code of the time; upstream claude-code#44965) was fixed upstream in
-  claude-code#54940, but until #4588 GSD's pre-dispatch check still assumed it and degraded every
+  claude-code#54940, but until #4588 MSD's pre-dispatch check still assumed it and degraded every
   wave on an unmerged branch regardless of the setting — the `baseref-head-ignored-by-harness`
   reason you may have seen on older installs.
 
 Run the convenience command from your project root:
 
 ```bash
-node "$HOME/.claude/gsd-core/bin/gsd-tools.cjs" worktree set-baseref
+node "$HOME/.claude/msd-core/bin/msd-tools.cjs" worktree set-baseref
 ```
 
 This writes `worktree.baseRef: "head"` into `.claude/settings.local.json` in your project root. It is no-clobber: if you already have an explicit `baseRef` set to something else, it leaves your value in place and tells you.
@@ -81,7 +81,7 @@ This writes `worktree.baseRef: "head"` into `.claude/settings.local.json` in you
 To verify the result, pass the dispatch mode the runtime uses:
 
 ```bash
-node "$HOME/.claude/gsd-core/bin/gsd-tools.cjs" worktree base-check --mode harness-worktree
+node "$HOME/.claude/msd-core/bin/msd-tools.cjs" worktree base-check --mode harness-worktree
 ```
 
 The output is JSON. With the setting in place expect `shouldDegrade: false` with
@@ -111,7 +111,7 @@ inside a freshly created isolated worktree, before any commit — the full sha, 
 pass it and the check evaluates that instead of inferring:
 
 ```bash
-node "$HOME/.claude/gsd-core/bin/gsd-tools.cjs" worktree base-check --observed-fork-base <sha>
+node "$HOME/.claude/msd-core/bin/msd-tools.cjs" worktree base-check --observed-fork-base <sha>
 ```
 
 A match returns `reason: "observed-fork-matches-head"`; a mismatch with `"head"` set returns
@@ -134,7 +134,7 @@ Alternatively, set the value by hand in `.claude/settings.local.json`:
 }
 ```
 
-**Note:** Fresh installs and upgrades of GSD Core both set `worktree.baseRef:"head"` automatically in `.claude/settings.local.json` (no-clobber) when `workflow.use_worktrees` is enabled (the default). If you see the degrade warning on a fresh install, check that the key is still present — a hand-edited `settings.local.json` is the usual reason it is not.
+**Note:** Fresh installs and upgrades of MSD Core both set `worktree.baseRef:"head"` automatically in `.claude/settings.local.json` (no-clobber) when `workflow.use_worktrees` is enabled (the default). If you see the degrade warning on a fresh install, check that the key is still present — a hand-edited `settings.local.json` is the usual reason it is not.
 
 Use this option when:
 
@@ -171,7 +171,7 @@ See also: [`workflow.use_worktrees`](../CONFIGURATION.md#workflow-toggles) in th
 
 ## The exit-42 backstop
 
-The `worktree-branch-check` guard (exit 42) remains active in all execution modes as a safety backstop. It fires only when an executor worktree's branch does not match the expected orchestrator state — a condition that should not arise once you have applied one of the options above. It is also the observation-based check behind Option 2: with `worktree.baseRef: "head"` set, the pre-dispatch check trusts the setting and does not compare, so a host that does *not* honor it is caught here — the mismatched executors of that dispatch halt (every one of them, in a concurrent wave), and nothing is merged. If you continue to see exit 42 after setting `worktree.baseRef: "head"`, your runtime is forking from somewhere other than `HEAD`; run `/gsd-forensics` to investigate, and pass the SHA the halted executor printed as `--observed-fork-base` to `worktree base-check` to see the verdict GSD would reach with that measurement.
+The `worktree-branch-check` guard (exit 42) remains active in all execution modes as a safety backstop. It fires only when an executor worktree's branch does not match the expected orchestrator state — a condition that should not arise once you have applied one of the options above. It is also the observation-based check behind Option 2: with `worktree.baseRef: "head"` set, the pre-dispatch check trusts the setting and does not compare, so a host that does *not* honor it is caught here — the mismatched executors of that dispatch halt (every one of them, in a concurrent wave), and nothing is merged. If you continue to see exit 42 after setting `worktree.baseRef: "head"`, your runtime is forking from somewhere other than `HEAD`; run `/msd-forensics` to investigate, and pass the SHA the halted executor printed as `--observed-fork-base` to `worktree base-check` to see the verdict MSD would reach with that measurement.
 
 ---
 
@@ -182,7 +182,7 @@ The `worktree-branch-check` guard (exit 42) remains active in all execution mode
 | Saw the warning, phase completed | Nothing — degrade handled it automatically |
 | Regularly on diverged branches, want parallel execution | `worktree set-baseref` (Option 2) |
 | Worktrees consistently problematic | Set `workflow.use_worktrees: false` (Option 3) |
-| Still seeing exit 42 after fixes | Run `/gsd-forensics "exit 42 after fix"` |
+| Still seeing exit 42 after fixes | Run `/msd-forensics "exit 42 after fix"` |
 
 ---
 

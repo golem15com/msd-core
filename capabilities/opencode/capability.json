@@ -7,7 +7,7 @@
   "tier": "core",
   "requires": [],
   "engines": {
-    "gsd": ">=1.6.0"
+    "msd": ">=1.6.0"
   },
   "runtime": {
     "configHome": {
@@ -26,7 +26,7 @@
         {
           "kind": "commands",
           "destSubpath": "commands",
-          "prefix": "gsd-",
+          "prefix": "msd-",
           "nesting": "flat",
           "recursive": false,
           "converter": null
@@ -34,7 +34,7 @@
         {
           "kind": "skills",
           "destSubpath": "skills",
-          "prefix": "gsd-",
+          "prefix": "msd-",
           "nesting": "flat",
           "recursive": true,
           "converter": "convertClaudeCommandToOpencodeSkill"
@@ -42,7 +42,7 @@
         {
           "kind": "agents",
           "destSubpath": "agents",
-          "prefix": "gsd-",
+          "prefix": "msd-",
           "nesting": "flat",
           "recursive": false,
           "converter": "convertClaudeToOpencodeFrontmatter"
@@ -52,7 +52,7 @@
         {
           "kind": "commands",
           "destSubpath": "commands",
-          "prefix": "gsd-",
+          "prefix": "msd-",
           "nesting": "flat",
           "recursive": false,
           "converter": null
@@ -60,7 +60,7 @@
         {
           "kind": "skills",
           "destSubpath": "skills",
-          "prefix": "gsd-",
+          "prefix": "msd-",
           "nesting": "flat",
           "recursive": true,
           "converter": "convertClaudeCommandToOpencodeSkill"
@@ -68,7 +68,7 @@
         {
           "kind": "agents",
           "destSubpath": "agents",
-          "prefix": "gsd-",
+          "prefix": "msd-",
           "nesting": "flat",
           "recursive": false,
           "converter": "convertClaudeToOpencodeFrontmatter"
@@ -117,15 +117,15 @@
       "promptFlag": null
     },
     "hostBehaviors": {
-      "reapplyCommand": "/gsd-update --reapply",
+      "reapplyCommand": "/msd-update --reapply",
       "attributionConfigResolver": "opencode",
       "flatCommandDir": "commands",
       "combinedFamilyInstall": true,
       "frontmatterDialect": "opencode",
       "nativePlugin": {
         "dir": "plugins",
-        "file": "gsd-core.js",
-        "source": ".opencode/plugins/gsd-core.js"
+        "file": "msd-core.js",
+        "source": ".opencode/plugins/msd-core.js"
       },
       "skipHomePrefixSubstitution": true,
       "skipSettingsUi": true,

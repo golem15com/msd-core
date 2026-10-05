@@ -4,7 +4,7 @@ title: Discuss Chain Mode
 group: v1.31 Features
 ---
 
-**Flag:** `/gsd-discuss-phase <N> --chain`
+**Flag:** `/msd-discuss-phase <N> --chain`
 
 **Purpose:** Auto-chain discuss, plan, and execute phases in one flow to reduce manual command sequencing.
 

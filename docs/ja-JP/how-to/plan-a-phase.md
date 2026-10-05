@@ -2,23 +2,23 @@
 
 **目的:** フェーズの決定事項とリサーチを、実行可能なアトミックかつ検証可能なタスクプランに変換します。
 
-**前提条件:** `.planning/ROADMAP.md` が存在すること。`/gsd-discuss-phase` で生成した `{phase}-CONTEXT.md` を強く推奨しますが、必須ではありません。
+**前提条件:** `.planning/ROADMAP.md` が存在すること。`/msd-discuss-phase` で生成した `{phase}-CONTEXT.md` を強く推奨しますが、必須ではありません。
 
 ---
 
 ## 標準的なプランニングフローを実行する
 
 ```bash
-/gsd-plan-phase 2
+/msd-plan-phase 2
 ```
 
 これにより 3 つのステージが順番に実行されます:
 
-1. **リサーチ** — `gsd-phase-researcher` サブエージェントがドメインを調査し、`{phase}-RESEARCH.md` を書き込みます。
-2. **プラン** — `gsd-planner` サブエージェントがコンテキスト、リサーチ、要件を読み込み、1 つ以上の `{phase}-{N}-PLAN.md` ファイルを書き込みます。
-3. **検証** — `gsd-plan-checker` サブエージェントが 8 つの次元でプランの品質を検証し、品質ゲートが通過するまでリビジョンループ（最大 3 回）を実行します。
+1. **リサーチ** — `msd-phase-researcher` サブエージェントがドメインを調査し、`{phase}-RESEARCH.md` を書き込みます。
+2. **プラン** — `msd-planner` サブエージェントがコンテキスト、リサーチ、要件を読み込み、1 つ以上の `{phase}-{N}-PLAN.md` ファイルを書き込みます。
+3. **検証** — `msd-plan-checker` サブエージェントが 8 つの次元でプランの品質を検証し、品質ゲートが通過するまでリビジョンループ（最大 3 回）を実行します。
 
-フェーズ番号を指定しない場合、GSD Core はロードマップから次の未プランフェーズを対象にします。
+フェーズ番号を指定しない場合、MSD Core はロードマップから次の未プランフェーズを対象にします。
 
 ---
 
@@ -27,34 +27,34 @@
 **ドメインに習熟しており新規リサーチが不要な場合:**
 
 ```bash
-/gsd-plan-phase 3 --skip-research
+/msd-plan-phase 3 --skip-research
 ```
 
 **RESEARCH.md がすでに存在するが強制的に更新したい場合:**
 
 ```bash
-/gsd-plan-phase 3 --research
+/msd-plan-phase 3 --research
 ```
 
 **リサーチのみ実行したい場合** — RESEARCH.md を書き込んでプランニング前に終了:
 
 ```bash
-/gsd-plan-phase --research-phase 4
+/msd-plan-phase --research-phase 4
 ```
 
 RESEARCH.md がすでに存在する場合、更新・表示・スキップのプロンプトが表示されます。プロンプトなしに強制更新するには:
 
 ```bash
-/gsd-plan-phase --research-phase 4 --research
+/msd-plan-phase --research-phase 4 --research
 ```
 
 既存の RESEARCH.md をリサーチャーを起動せずに標準出力に表示するには:
 
 ```bash
-/gsd-plan-phase --research-phase 4 --view
+/msd-plan-phase --research-phase 4 --view
 ```
 
-注意: `--research-phase <N>` は `/gsd-plan-phase` のフラグです。独立したリサーチフェーズコマンドは存在しません。以前の独立したリサーチコマンドはこのフラグに移行されました。
+注意: `--research-phase <N>` は `/msd-plan-phase` のフラグです。独立したリサーチフェーズコマンドは存在しません。以前の独立したリサーチコマンドはこのフラグに移行されました。
 
 ---
 
@@ -63,7 +63,7 @@ RESEARCH.md がすでに存在する場合、更新・表示・スキップの�
 **技術レイヤー別ではなく、薄いエンドツーエンドスライス**（フィーチャーごとに UI → API → DB）でタスクを整理したい場合:
 
 ```bash
-/gsd-plan-phase 1 --mvp
+/msd-plan-phase 1 --mvp
 ```
 
 以前のフェーズサマリーがない新規プロジェクトのフェーズ 1 では、`--mvp` は `SKELETON.md` も生成します。これはプロジェクトの骨格、ルーティング、実際の DB 読み書き 1 件、実際の UI インタラクション 1 件、開発用デプロイをカバーするウォーキングスケルトンです。
@@ -77,13 +77,13 @@ RESEARCH.md がすでに存在する場合、更新・表示・スキップの�
 **TDD 強制**が必要な場合 — 振る舞いを追加する各タスクは実装前に失敗するテストから始まります:
 
 ```bash
-/gsd-plan-phase 1 --tdd
+/msd-plan-phase 1 --tdd
 ```
 
 `--mvp` との組み合わせ:
 
 ```bash
-/gsd-plan-phase 1 --mvp --tdd
+/msd-plan-phase 1 --mvp --tdd
 ```
 
 これにより、振る舞いを追加するすべてのタスクが RED → GREEN → REFACTOR に従う垂直スライスが生成されます。プランナーは対象タスク（ビジネスロジック、API エンドポイント、データ変換）に `type: tdd` を適用し、UI、設定、グルーコードには標準の `type: execute` を使用します。
@@ -91,17 +91,17 @@ RESEARCH.md がすでに存在する場合、更新・表示・スキップの�
 TDD モードは設定でも永続化できます:
 
 ```bash
-node gsd-tools.cjs config-set workflow.tdd_mode true
+node msd-tools.cjs config-set workflow.tdd_mode true
 ```
 
 ---
 
 ## クロス AI レビューのフィードバックを使ってリプランする
 
-**`/gsd-review --phase N` を実行済みで `REVIEWS.md` が存在する場合:**
+**`/msd-review --phase N` を実行済みで `REVIEWS.md` が存在する場合:**
 
 ```bash
-/gsd-plan-phase 3 --reviews
+/msd-plan-phase 3 --reviews
 ```
 
 プランナーは `REVIEWS.md` を読み込み、フィードバックに対応するようプランを修正します。`--gaps` との組み合わせはできません。
@@ -109,7 +109,7 @@ node gsd-tools.cjs config-set workflow.tdd_mode true
 **自動ループが必要な場合** — HIGH 懸念がなくなるまでリプランと再レビューを繰り返す:
 
 ```bash
-/gsd-plan-review-convergence 3
+/msd-plan-review-convergence 3
 ```
 
 コンバージェンスループは plan → review → replan → re-review サイクルを（デフォルト最大 3 回）実行します。上限を変更するには `--max-cycles N` を使用します。
@@ -121,7 +121,7 @@ node gsd-tools.cjs config-set workflow.tdd_mode true
 **`VERIFICATION.md` に未解決のギャップが存在し、そのギャップのみを対象にリプランしたい場合:**
 
 ```bash
-/gsd-plan-phase 3 --gaps
+/msd-plan-phase 3 --gaps
 ```
 
 リサーチはスキップされ、プランナーは検証ギャップを直接読み込みます。
@@ -133,13 +133,13 @@ node gsd-tools.cjs config-set workflow.tdd_mode true
 **`workflow.plan_bounce_script` が設定されており、完成したプランに対して外部検証を行いたい場合:**
 
 ```bash
-/gsd-plan-phase 1 --bounce
+/msd-plan-phase 1 --bounce
 ```
 
 設定でバウンスが有効でも実行をスキップするには:
 
 ```bash
-/gsd-plan-phase 1 --skip-bounce
+/msd-plan-phase 1 --skip-bounce
 ```
 
 ---
@@ -147,7 +147,7 @@ node gsd-tools.cjs config-set workflow.tdd_mode true
 ## インタラクティブな確認を抑制する
 
 ```bash
-/gsd-plan-phase --auto
+/msd-plan-phase --auto
 ```
 
 すべてのプロンプトをスキップします。自動化パイプラインで役立ちます。設定で `research_enabled` が false の場合、リサーチはスキップされます。
@@ -171,7 +171,7 @@ node gsd-tools.cjs config-set workflow.tdd_mode true
 
 ### プラン品質の次元
 
-`gsd-plan-checker` は実行を許可する前に 8 つの次元でプランを検証します:
+`msd-plan-checker` は実行を許可する前に 8 つの次元でプランを検証します:
 
 1. タスクのアトミック性 — 各タスクは単一の関心事
 2. 依存関係の正確性 — ウェーブの順序が一貫している
@@ -191,7 +191,7 @@ node gsd-tools.cjs config-set workflow.tdd_mode true
 フェーズに `status: passed` の `VERIFICATION.md` がある場合、そのフェーズはクローズ済みと見なされます。リプランを試みるとエラーで停止します。クローズが誤っていた場合は `--force` で上書きします:
 
 ```bash
-/gsd-plan-phase 2 --force
+/msd-plan-phase 2 --force
 ```
 
 トランスクリプトおよびコミット済みのプランドキュメントに警告が出力されます。

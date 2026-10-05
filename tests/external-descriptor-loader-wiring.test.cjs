@@ -12,25 +12,25 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { cleanup } = require('./helpers.cjs');
-const { loadRegistry } = require('../gsd-core/bin/lib/capability-loader.cjs');
+const { loadRegistry } = require('../msd-core/bin/lib/capability-loader.cjs');
 
 const HOST = '1.6.0';
 
 function featureCap(id, extra) {
   return {
     id, role: 'feature', version: '1.0.0', title: id, description: 'overlay cap',
-    tier: 'standard', requires: [], engines: { gsd: '>=1.0.0' },
+    tier: 'standard', requires: [], engines: { msd: '>=1.0.0' },
     runtimeCompat: { supported: ['*'], unsupported: [] },
     skills: [], agents: [], hooks: [], config: {}, steps: [], contributions: [], gates: [],
     ...extra,
   };
 }
 
-// Build a temp GSD home with .gsd/capabilities/<id>/capability.json per cap.
+// Build a temp MSD home with .msd/capabilities/<id>/capability.json per cap.
 function makeOverlayHome(caps) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'cap-trust-'));
   for (const cap of caps) {
-    const dir = path.join(home, '.gsd', 'capabilities', cap.id);
+    const dir = path.join(home, '.msd', 'capabilities', cap.id);
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, 'capability.json'), JSON.stringify(cap), 'utf8');
   }
@@ -44,7 +44,7 @@ test('loadRegistry configHome confinement: escaping overlay is skipped with a co
   ]);
   try {
     const reg = loadRegistry({
-      includeInstalled: true, gsdHome: home, cwd: home, hostVersion: HOST,
+      includeInstalled: true, msdHome: home, cwd: home, hostVersion: HOST,
       configHome: path.join(home, '.target'),
     });
     const overlayIds = Object.keys(reg.capabilities || {}).filter((id) => id === 'confined-host' || id === 'escape-host');
@@ -65,7 +65,7 @@ test('loadRegistry configHome confinement: omitted configHome = no load-time che
     featureCap('escape-host', { runtime: { artifactLayout: { global: [{ destSubpath: '../../../etc' }] } } }),
   ]);
   try {
-    const reg = loadRegistry({ includeInstalled: true, gsdHome: home, cwd: home, hostVersion: HOST });
+    const reg = loadRegistry({ includeInstalled: true, msdHome: home, cwd: home, hostVersion: HOST });
     const warnings = (reg._overlay && reg._overlay.warnings) || [];
     const confinementSkip = warnings.find((s) => /confinement/.test(s.reason || ''));
     assert.ok(!confinementSkip, 'no configHome → no load-time confinement check (backward-compatible)');

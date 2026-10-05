@@ -1,10 +1,10 @@
-// Migrated (#455): all runGsdTools assertions parse JSON and assert on typed
+// Migrated (#455): all runMsdTools assertions parse JSON and assert on typed
 // fields (parsed.subagent_timeout, parsed.context_window). The workflow/reference
 // file checks are source-text-is-the-product (deployed file content is the product).
 // allow-test-rule: source-text-is-the-product
 
 /**
- * GSD Tools Tests - subagent timeout configuration
+ * MSD Tools Tests - subagent timeout configuration
  *
  * Validates that workflow.subagent_timeout is properly registered,
  * loaded from config, and emitted in init context.
@@ -16,7 +16,7 @@ const { test, describe, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { runGsdTools, createTempProject, cleanup, readWorkflowCombined } = require('./helpers.cjs');
+const { runMsdTools, createTempProject, cleanup, readWorkflowCombined } = require('./helpers.cjs');
 
 // ─── config key registration ─────────────────────────────────────────────────
 
@@ -38,7 +38,7 @@ describe('workflow.subagent_timeout config key (#1472)', () => {
 
     // Load config via init and check the value propagates
     // Use config-get to verify the field is recognized
-    const result = runGsdTools(['config-set', 'workflow.subagent_timeout', '600000'], tmpDir);
+    const result = runMsdTools(['config-set', 'workflow.subagent_timeout', '600000'], tmpDir);
     assert.ok(result.success, `config-set should accept workflow.subagent_timeout: ${result.error}`);
 
     const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
@@ -50,11 +50,11 @@ describe('workflow.subagent_timeout config key (#1472)', () => {
     fs.writeFileSync(configPath, JSON.stringify({}, null, 2));
 
     // Valid key should succeed
-    const valid = runGsdTools(['config-set', 'workflow.subagent_timeout', '900000'], tmpDir);
+    const valid = runMsdTools(['config-set', 'workflow.subagent_timeout', '900000'], tmpDir);
     assert.ok(valid.success, `workflow.subagent_timeout should be a valid key: ${valid.error}`);
 
     // Invalid key should fail
-    const invalid = runGsdTools(['config-set', 'workflow.nonexistent_key', 'true'], tmpDir);
+    const invalid = runMsdTools(['config-set', 'workflow.nonexistent_key', 'true'], tmpDir);
     assert.ok(!invalid.success, 'nonexistent key should be rejected');
   });
 
@@ -64,7 +64,7 @@ describe('workflow.subagent_timeout config key (#1472)', () => {
       workflow: { subagent_timeout: 600000 }
     }, null, 2));
 
-    const result = runGsdTools('init map-codebase', tmpDir, { HOME: tmpDir });
+    const result = runMsdTools('init map-codebase', tmpDir, { HOME: tmpDir });
     assert.ok(result.success, `init map-codebase should succeed: ${result.error}`);
 
     const parsed = JSON.parse(result.output);
@@ -75,7 +75,7 @@ describe('workflow.subagent_timeout config key (#1472)', () => {
     const configPath = path.join(tmpDir, '.planning', 'config.json');
     fs.writeFileSync(configPath, JSON.stringify({}, null, 2));
 
-    const result = runGsdTools('init map-codebase', tmpDir, { HOME: tmpDir });
+    const result = runMsdTools('init map-codebase', tmpDir, { HOME: tmpDir });
     assert.ok(result.success, `init map-codebase should succeed: ${result.error}`);
 
     const parsed = JSON.parse(result.output);
@@ -85,7 +85,7 @@ describe('workflow.subagent_timeout config key (#1472)', () => {
 
 describe('map-codebase workflow references configurable timeout (#1472)', () => {
   test('workflow file references subagent_timeout from init context', () => {
-    const workflowPath = path.join(__dirname, '..', 'gsd-core', 'workflows', 'map-codebase.md');
+    const workflowPath = path.join(__dirname, '..', 'msd-core', 'workflows', 'map-codebase.md');
     const content = fs.readFileSync(workflowPath, 'utf8');
 
     assert.ok(
@@ -99,7 +99,7 @@ describe('map-codebase workflow references configurable timeout (#1472)', () => 
   });
 
   test('workflow file no longer has hardcoded 300000 timeout', () => {
-    const workflowPath = path.join(__dirname, '..', 'gsd-core', 'workflows', 'map-codebase.md');
+    const workflowPath = path.join(__dirname, '..', 'msd-core', 'workflows', 'map-codebase.md');
     const content = fs.readFileSync(workflowPath, 'utf8');
 
     // The timeout line should reference the config variable, not a hardcoded value
@@ -122,7 +122,7 @@ describe('map-codebase workflow references configurable timeout (#1472)', () => 
 // and must not reference TaskOutput either.
 
 describe('#1359: workflows collect background subagents via Read(outputFile), not TaskOutput', () => {
-  const WORKFLOWS_DIR = path.join(__dirname, '..', 'gsd-core', 'workflows');
+  const WORKFLOWS_DIR = path.join(__dirname, '..', 'msd-core', 'workflows');
 
   function readWorkflow(name) {
     return fs.readFileSync(path.join(WORKFLOWS_DIR, name), 'utf8');
@@ -171,8 +171,8 @@ describe('#1359: workflows collect background subagents via Read(outputFile), no
 
   describe('docs-update.md', () => {
     // #2994: dispatch_monorepo_packages was extracted to
-    // gsd-core/workflows/docs-update/steps/dispatch-monorepo-packages.md behind a
-    // <!-- gsd:section --> stub, so the bare host file no longer contains that
+    // msd-core/workflows/docs-update/steps/dispatch-monorepo-packages.md behind a
+    // <!-- msd:section --> stub, so the bare host file no longer contains that
     // <step> block. readWorkflowCombined follows the host + its step fragments so
     // the property below still evaluates against the step's real content.
     const content = readWorkflowCombined(path.join(WORKFLOWS_DIR, 'docs-update.md'));
@@ -218,7 +218,7 @@ describe('#1359: workflows collect background subagents via Read(outputFile), no
 
 describe('planning-config.md documents subagent_timeout (#1472)', () => {
   test('reference doc includes subagent_timeout entry', () => {
-    const refPath = path.join(__dirname, '..', 'gsd-core', 'references', 'planning-config.md');
+    const refPath = path.join(__dirname, '..', 'msd-core', 'references', 'planning-config.md');
     const content = fs.readFileSync(refPath, 'utf8');
 
     assert.ok(
@@ -257,7 +257,7 @@ describe('init execute-phase context_window (#1472)', () => {
     fs.mkdirSync(phaseDir, { recursive: true });
     fs.writeFileSync(path.join(phaseDir, '01-01-PLAN.md'), '# Plan');
 
-    const result = runGsdTools('init execute-phase 1', tmpDir, { HOME: tmpDir });
+    const result = runMsdTools('init execute-phase 1', tmpDir, { HOME: tmpDir });
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -273,7 +273,7 @@ describe('init execute-phase context_window (#1472)', () => {
     fs.mkdirSync(phaseDir, { recursive: true });
     fs.writeFileSync(path.join(phaseDir, '01-01-PLAN.md'), '# Plan');
 
-    const result = runGsdTools('init execute-phase 1', tmpDir, { HOME: tmpDir });
+    const result = runMsdTools('init execute-phase 1', tmpDir, { HOME: tmpDir });
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -300,7 +300,7 @@ describe('config-get context_window (#1472)', () => {
       context_window: 1000000,
     }, null, 2));
 
-    const result = runGsdTools('config-get context_window', tmpDir);
+    const result = runMsdTools('config-get context_window', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -313,7 +313,7 @@ describe('config-get context_window (#1472)', () => {
     const configPath = path.join(tmpDir, '.planning', 'config.json');
     fs.writeFileSync(configPath, JSON.stringify({}, null, 2));
 
-    const result = runGsdTools('config-get context_window', tmpDir);
+    const result = runMsdTools('config-get context_window', tmpDir);
     assert.ok(result.success, `Expected success but got: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -337,7 +337,7 @@ describe('config-set workflow.subagent_timeout numeric values (#1472)', () => {
   });
 
   test('config-set workflow.subagent_timeout coerces string to number', () => {
-    const result = runGsdTools(['config-set', 'workflow.subagent_timeout', '900000'], tmpDir);
+    const result = runMsdTools(['config-set', 'workflow.subagent_timeout', '900000'], tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -352,9 +352,9 @@ describe('config-set workflow.subagent_timeout numeric values (#1472)', () => {
   });
 
   test('config-set workflow.subagent_timeout round-trips through config-get', () => {
-    runGsdTools(['config-set', 'workflow.subagent_timeout', '1200000'], tmpDir);
+    runMsdTools(['config-set', 'workflow.subagent_timeout', '1200000'], tmpDir);
 
-    const result = runGsdTools('config-get workflow.subagent_timeout', tmpDir);
+    const result = runMsdTools('config-get workflow.subagent_timeout', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);

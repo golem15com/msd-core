@@ -2,7 +2,7 @@
 
 /**
  * Example-based unit tests for src/section-manifest.cts (compiled to
- * gsd-core/bin/lib/section-manifest.cjs) — issue #2932 (epic #1671 Phase 5).
+ * msd-core/bin/lib/section-manifest.cjs) — issue #2932 (epic #1671 Phase 5).
  *
  * Covers 50-test-matrix.md rows 1-24: section A (the pure `when=` evaluator)
  * and section B (the `DEFECT.GENERATIVE-FIX` / Greenspun vocabulary parity
@@ -18,8 +18,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { selectSections, WHEN_PREDICATES, REASON } = require('../gsd-core/bin/lib/section-manifest.cjs');
-const { WHEN_VOCABULARY } = require('../gsd-core/bin/lib/workflow-fragments.cjs');
+const { selectSections, WHEN_PREDICATES, REASON } = require('../msd-core/bin/lib/section-manifest.cjs');
+const { WHEN_VOCABULARY } = require('../msd-core/bin/lib/workflow-fragments.cjs');
 
 // The three branch sections named throughout the design doc's behavior
 // table, plus one `always` section — the exact shape `selectSections`
@@ -566,7 +566,7 @@ describe('every when= atom is satisfiable by some InvocationFacts (#2994 matrix 
 // ─── #2994 matrix row A3: no admitted atom lacks a consuming section ───────
 //
 // An atom present in WHEN_VOCABULARY with zero consuming `when=` markers
-// anywhere in the SHIPPED gsd-core/workflows/section-manifest.json is dead
+// anywhere in the SHIPPED msd-core/workflows/section-manifest.json is dead
 // vocabulary: cardinality without a section, the exact rot the frozen list's
 // "no atom is admitted without a consumer, in the same commit" discipline
 // exists to prevent (40-design.md "Vocabulary growth"). Driven from the real
@@ -575,7 +575,7 @@ describe('every when= atom is satisfiable by some InvocationFacts (#2994 matrix 
 // exercises").
 
 describe('no admitted atom lacks a consuming section in the shipped manifest (#2994 matrix row A3)', () => {
-  const SHIPPED_MANIFEST_PATH = path.join(__dirname, '..', 'gsd-core', 'workflows', 'section-manifest.json');
+  const SHIPPED_MANIFEST_PATH = path.join(__dirname, '..', 'msd-core', 'workflows', 'section-manifest.json');
 
   test('every WHEN_VOCABULARY atom is used as a when= value by at least one shipped section', () => {
     const manifest = JSON.parse(fs.readFileSync(SHIPPED_MANIFEST_PATH, 'utf8'));

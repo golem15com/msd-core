@@ -87,7 +87,7 @@ const PATH_RETURNING_FNS = [
 /**
  * Windows executable extensions (lowercase canonical). This is the fixed
  * candidate-extension set both deleted private resolvers (`fallow-runner`'s
- * `['fallow.exe','fallow.cmd','fallow.bat','fallow']` and `gsd-tools`'
+ * `['fallow.exe','fallow.cmd','fallow.bat','fallow']` and `msd-tools`'
  * `'.EXE;.CMD;.BAT;.COM'`) hardcoded; local/no-private-binary-resolution
  * flags a re-occurrence of two-or-more of these outside the seam.
  */

@@ -1,6 +1,6 @@
-# Referência de Recursos do GSD
+# Referência de Recursos do MSD
 
-Visão em Português dos recursos centrais do GSD.  
+Visão em Português dos recursos centrais do MSD.  
 Para catálogo completo e detalhamento exaustivo, consulte [FEATURES.md em inglês](../FEATURES.md).
 
 ---
@@ -13,8 +13,8 @@ Para catálogo completo e detalhamento exaustivo, consulte [FEATURES.md em ingl�
 - **Execução em ondas paralelas** com controle por dependências
 - **Commits atômicos por tarefa** para rastreabilidade e rollback
 - **Verificação pós-execução** com foco em objetivos da fase
-- **UAT guiado** via `/gsd-verify-work`
-- **Suporte brownfield** com `/gsd-onboard` e `/gsd-map-codebase`
+- **UAT guiado** via `/msd-verify-work`
+- **Suporte brownfield** com `/msd-onboard` e `/msd-map-codebase`
 - **Workstreams** para trilhas paralelas sem colisão de estado
 - **Backlog, seeds e threads** para memória de médio/longo prazo
 
@@ -28,21 +28,21 @@ Para catálogo completo e detalhamento exaustivo, consulte [FEATURES.md em ingl�
 
 ## UX de frontend
 
-- **`/gsd-ui-phase`**: contrato visual antes da execução
-- **`/gsd-ui-review`**: auditoria visual em 6 pilares
+- **`/msd-ui-phase`**: contrato visual antes da execução
+- **`/msd-ui-review`**: auditoria visual em 6 pilares
 - **UI safety gate** para uso de registries de terceiros
 
 ## Operação e manutenção
 
 - **Perfis de modelo** (`quality`, `balanced`, `budget`, `inherit`)
 - **Ajuste por toggles** para custo/qualidade/velocidade
-- **Diagnóstico forense** com `/gsd-forensics`
-- **Relatório de sessão** com `/gsd-pause-work --report`
+- **Diagnóstico forense** com `/msd-forensics`
+- **Relatório de sessão** com `/msd-pause-work --report`
 
 ## Novidades v1.31--v1.32
 
 - **Schema drift detection** — detecta alterações em ORM schema sem migração correspondente
-- **Security enforcement** — verificação de segurança ancorada em threat model (`/gsd-secure-phase`)
+- **Security enforcement** — verificação de segurança ancorada em threat model (`/msd-secure-phase`)
 - **Discuss chain mode** — encadeia discuss → plan → execute com `--chain`
 - **Single-phase autonomous** — executa apenas uma fase com `--only N`
 - **Scope reduction detection** — defesa em 3 camadas contra remoção silenciosa de requisitos
@@ -54,8 +54,8 @@ Para catálogo completo e detalhamento exaustivo, consulte [FEATURES.md em ingl�
 - **Read-before-edit guard** — hook que previne loops infinitos de retry (v1.32)
 - **Context reduction** — truncamento de markdown e ordenação cache-friendly (v1.32)
 - **`--power` flag** — respostas em batch via arquivo para discuss-phase (v1.32)
-- **`--diagnose` flag** — modo diagnóstico sem modificações no `/gsd-debug` (v1.32)
-- **`/gsd-manager --analyze-deps`** — detecta dependências entre fases (v1.32)
+- **`--diagnose` flag** — modo diagnóstico sem modificações no `/msd-debug` (v1.32)
+- **`/msd-manager --analyze-deps`** — detecta dependências entre fases (v1.32)
 - **Response language config** — `response_language` para saída consistente em idioma (v1.32)
 - **Novos runtimes** — Trae IDE, Cline, Augment Code (v1.32)
 - **Manual update** — procedimento de atualização sem npm (v1.32)
@@ -66,10 +66,10 @@ Para catálogo completo e detalhamento exaustivo, consulte [FEATURES.md em ingl�
 
 | Cenário | Comandos |
 |--------|----------|
-| Projeto novo | `/gsd-new-project` -> `/gsd-discuss-phase` -> `/gsd-plan-phase` -> `/gsd-execute-phase` |
-| Correção rápida | `/gsd-quick` |
-| Código existente | `/gsd-onboard` -> handoffs para `/gsd-map-codebase`, `/gsd-ingest-docs`, `/gsd-new-project` |
-| Fechamento de release | `/gsd-audit-milestone` -> `/gsd-complete-milestone` |
+| Projeto novo | `/msd-new-project` -> `/msd-discuss-phase` -> `/msd-plan-phase` -> `/msd-execute-phase` |
+| Correção rápida | `/msd-quick` |
+| Código existente | `/msd-onboard` -> handoffs para `/msd-map-codebase`, `/msd-ingest-docs`, `/msd-new-project` |
+| Fechamento de release | `/msd-audit-milestone` -> `/msd-complete-milestone` |
 
 ---
 

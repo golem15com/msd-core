@@ -19,11 +19,11 @@ const {
   buildAdjacencyMap,
   seedAndExpand,
   applyBudget,
-} = require('../gsd-core/bin/lib/graphify.cjs');
+} = require('../msd-core/bin/lib/graphify.cjs');
 
 // The emitter itself, not a local re-implementation of it — the whole point of
 // the #2738 budget-outcome pin below is that these two must never drift.
-const { serializeForOutput } = require('../gsd-core/bin/lib/io.cjs');
+const { serializeForOutput } = require('../msd-core/bin/lib/io.cjs');
 
 /** Tokens of a response as `output()` actually emits it. */
 const emittedTokens = (result) => Math.ceil(serializeForOutput(result).length / 4);
@@ -45,14 +45,14 @@ const {
 // ~/.claude has graphify surfaced.
 //
 // Fix: before each positive-path test, point CLAUDE_CONFIG_DIR at a tmp dir
-// with a full-profile .gsd-surface.json (graphify surfaced), and clear
-// GSD_RUNTIME / GSD_WORKSTREAM / GSD_PROJECT for hermeticity.
+// with a full-profile .msd-surface.json (graphify surfaced), and clear
+// MSD_RUNTIME / MSD_WORKSTREAM / MSD_PROJECT for hermeticity.
 
 /** Create a tmp config dir with graphify surfaced (full profile, no disabled clusters). */
 function makeSurfacedConfigDir() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-graphify-qry-cfg-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-graphify-qry-cfg-'));
   fs.writeFileSync(
-    path.join(dir, '.gsd-surface.json'),
+    path.join(dir, '.msd-surface.json'),
     JSON.stringify({ baseProfile: 'full', disabledClusters: [], explicitAdds: [], explicitRemoves: [] }, null, 2) + '\n',
     'utf8',
   );
@@ -65,21 +65,21 @@ function makeSurfacedConfigDir() {
  */
 function saveSurfacedEnv() {
   const saved = {
-    GSD_RUNTIME: process.env.GSD_RUNTIME,
+    MSD_RUNTIME: process.env.MSD_RUNTIME,
     CLAUDE_CONFIG_DIR: process.env.CLAUDE_CONFIG_DIR,
-    GSD_WORKSTREAM: process.env.GSD_WORKSTREAM,
-    GSD_PROJECT: process.env.GSD_PROJECT,
+    MSD_WORKSTREAM: process.env.MSD_WORKSTREAM,
+    MSD_PROJECT: process.env.MSD_PROJECT,
   };
   return {
     restore() {
-      if (saved.GSD_RUNTIME === undefined) delete process.env.GSD_RUNTIME;
-      else process.env.GSD_RUNTIME = saved.GSD_RUNTIME;
+      if (saved.MSD_RUNTIME === undefined) delete process.env.MSD_RUNTIME;
+      else process.env.MSD_RUNTIME = saved.MSD_RUNTIME;
       if (saved.CLAUDE_CONFIG_DIR === undefined) delete process.env.CLAUDE_CONFIG_DIR;
       else process.env.CLAUDE_CONFIG_DIR = saved.CLAUDE_CONFIG_DIR;
-      if (saved.GSD_WORKSTREAM === undefined) delete process.env.GSD_WORKSTREAM;
-      else process.env.GSD_WORKSTREAM = saved.GSD_WORKSTREAM;
-      if (saved.GSD_PROJECT === undefined) delete process.env.GSD_PROJECT;
-      else process.env.GSD_PROJECT = saved.GSD_PROJECT;
+      if (saved.MSD_WORKSTREAM === undefined) delete process.env.MSD_WORKSTREAM;
+      else process.env.MSD_WORKSTREAM = saved.MSD_WORKSTREAM;
+      if (saved.MSD_PROJECT === undefined) delete process.env.MSD_PROJECT;
+      else process.env.MSD_PROJECT = saved.MSD_PROJECT;
     },
   };
 }
@@ -314,10 +314,10 @@ describe('query', () => {
       planningDir = path.join(tmpDir, '.planning');
       surfacedConfigDir = makeSurfacedConfigDir();
       savedEnv = saveSurfacedEnv();
-      delete process.env.GSD_RUNTIME;
+      delete process.env.MSD_RUNTIME;
       process.env.CLAUDE_CONFIG_DIR = surfacedConfigDir;
-      delete process.env.GSD_WORKSTREAM;
-      delete process.env.GSD_PROJECT;
+      delete process.env.MSD_WORKSTREAM;
+      delete process.env.MSD_PROJECT;
     });
 
     afterEach(() => {
@@ -490,10 +490,10 @@ describe('query', () => {
       planningDir = path.join(tmpDir, '.planning');
       surfacedConfigDir = makeSurfacedConfigDir();
       savedEnv = saveSurfacedEnv();
-      delete process.env.GSD_RUNTIME;
+      delete process.env.MSD_RUNTIME;
       process.env.CLAUDE_CONFIG_DIR = surfacedConfigDir;
-      delete process.env.GSD_WORKSTREAM;
-      delete process.env.GSD_PROJECT;
+      delete process.env.MSD_WORKSTREAM;
+      delete process.env.MSD_PROJECT;
       enableGraphify(planningDir);
     });
 
@@ -618,10 +618,10 @@ describe('query', () => {
       planningDir = path.join(tmpDir, '.planning');
       surfacedConfigDir = makeSurfacedConfigDir();
       savedEnv = saveSurfacedEnv();
-      delete process.env.GSD_RUNTIME;
+      delete process.env.MSD_RUNTIME;
       process.env.CLAUDE_CONFIG_DIR = surfacedConfigDir;
-      delete process.env.GSD_WORKSTREAM;
-      delete process.env.GSD_PROJECT;
+      delete process.env.MSD_WORKSTREAM;
+      delete process.env.MSD_PROJECT;
     });
 
     afterEach(() => {
@@ -750,10 +750,10 @@ describe('query', () => {
       planningDir = path.join(tmpDir, '.planning');
       surfacedConfigDir = makeSurfacedConfigDir();
       savedEnv = saveSurfacedEnv();
-      delete process.env.GSD_RUNTIME;
+      delete process.env.MSD_RUNTIME;
       process.env.CLAUDE_CONFIG_DIR = surfacedConfigDir;
-      delete process.env.GSD_WORKSTREAM;
-      delete process.env.GSD_PROJECT;
+      delete process.env.MSD_WORKSTREAM;
+      delete process.env.MSD_PROJECT;
     });
 
     afterEach(() => {

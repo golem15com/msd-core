@@ -120,14 +120,14 @@ function buildMsgDiverged(headSha: string | null, forkRef: string | null, forkSh
   const remedy = forkRef === FORK_REF_OBSERVED
     ? 'Parallel worktrees return once a fresh dispatch is observed to fork from HEAD, or once HEAD is merged/pushed so the default fork base matches it'
     : `Parallel worktrees return once HEAD is merged/pushed so ${fork} matches it`;
-  return `⚠ Worktree base mismatch: HEAD (${shortSha(headSha)}) differs from ${fork} (${shortSha(forkSha)}). Running this phase sequentially on the main working tree. ${remedy}, or set worktree.baseRef:"head" to fork worktrees from HEAD instead (honored by GSD-created worktrees and by the Claude Code harness; #683, #4588).`;
+  return `⚠ Worktree base mismatch: HEAD (${shortSha(headSha)}) differs from ${fork} (${shortSha(forkSha)}). Running this phase sequentially on the main working tree. ${remedy}, or set worktree.baseRef:"head" to fork worktrees from HEAD instead (honored by MSD-created worktrees and by the Claude Code harness; #683, #4588).`;
 }
 
 const MSG_UNKNOWN = `⚠ Cannot determine the worktree fork base (origin/HEAD unresolved). Running this phase sequentially on the main working tree to avoid a base mismatch. Parallel worktrees return once origin/HEAD resolves and matches HEAD. See #683, #3659.`;
 
 // Mode-neutral on purpose: the observation can come from a harness-created OR a
-// GSD-created worktree, and the message must not attribute the miss to "the harness"
-// when GSD's own `git worktree add` was the creator (P4.6 review, 2026-09-14).
+// MSD-created worktree, and the message must not attribute the miss to "the harness"
+// when MSD's own `git worktree add` was the creator (P4.6 review, 2026-09-14).
 function buildMsgBaserefHeadIgnored(headSha: string | null, forkSha: string | null): string {
   return `⚠ Worktree base mismatch: worktree.baseRef:"head" is set, but a worktree created for this dispatch was observed to fork from ${shortSha(forkSha)} while HEAD is ${shortSha(headSha)} — the worktree was not forked from HEAD despite the setting. Running this phase sequentially on the main working tree. Parallel worktrees return once a fresh dispatch is observed to fork from HEAD, or once HEAD is merged/pushed so the default fork base matches it. See #3659, #4588.`;
 }
@@ -428,7 +428,7 @@ export function cmdWorktreeBaseCheck(
   });
   // Default emit goes through fs.writeSync(1, …), NOT process.stdout.write:
   // the CLI's --pick capture intercepts writeSync, and command substitution
-  // is a pipe — via process.stdout.write a `$(gsd-tools … --pick x)` capture
+  // is a pipe — via process.stdout.write a `$(msd-tools … --pick x)` capture
   // received the full JSON instead of the picked field, so the workflow
   // auto-degrade guards never matched (#3659 review). Short-count loop per
   // io.cjs writeAllSync's rationale (a non-blocking pipe can accept partial
@@ -506,7 +506,7 @@ export function cmdWorktreeSetBaseRef(
   };
   // Default emit goes through fs.writeSync(1, …), NOT process.stdout.write:
   // the CLI's --pick capture intercepts writeSync, and command substitution
-  // is a pipe — via process.stdout.write a `$(gsd-tools … --pick x)` capture
+  // is a pipe — via process.stdout.write a `$(msd-tools … --pick x)` capture
   // received the full JSON instead of the picked field, so the workflow
   // auto-degrade guards never matched (#3659 review). Short-count loop per
   // io.cjs writeAllSync's rationale (a non-blocking pipe can accept partial
@@ -608,7 +608,7 @@ export function classifyGitHead(deps?: {
  * all. So the caller withholds it entirely under that interlock rather than
  * re-keying it; see `hookWithheldHeadTrust` in evaluateWorktreeBaseDegrade.
  *
- * The verdict is cached at `<cwd>/.gsd/harness-fork-probe.json` keyed by the
+ * The verdict is cached at `<cwd>/.msd/harness-fork-probe.json` keyed by the
  * orchestrator HEAD (the decision's keying): trusted only while the
  * orchestrator HEAD is unchanged; any HEAD move re-probes. Cache I/O failures
  * are swallowed — the probe re-runs instead (#3659 fail-closed posture).
@@ -622,7 +622,7 @@ export function observeHarnessForkFromHead(deps: {
 }): { confirmed: boolean; source: 'cache' | 'probe' | 'none'; worktreePath: string | null; worktreeHead: string | null } {
   const execGit = deps.execGit ?? execGitSeam;
   const cwd = deps.cwd ?? '.';
-  const cacheFile = path.join(cwd, '.gsd', 'harness-fork-probe.json');
+  const cacheFile = path.join(cwd, '.msd', 'harness-fork-probe.json');
   const stateRead = deps.stateRead ?? ((file: string) => {
     try {
       return fs.readFileSync(file, 'utf8');
@@ -712,7 +712,7 @@ export function evaluateWorktreeBaseDegrade(deps?: {
   cwd?: string;
   /**
    * Who creates the isolated worktree (#3659). 'harness-worktree' (default):
-   * the runtime harness forks it. 'orchestrator-worktree': GSD itself runs
+   * the runtime harness forks it. 'orchestrator-worktree': MSD itself runs
    * `git worktree add <path> <start-point>` with the orchestrator HEAD.
    * `worktree.baseRef:"head"` is honored by the orchestrator by construction
    * and by the Claude Code harness as measured across all three settings
@@ -725,7 +725,7 @@ export function evaluateWorktreeBaseDegrade(deps?: {
   isolationMode?: BaseCheckIsolationMode;
   /**
    * #4588 (decision A2) cache I/O for the observed fork-from-HEAD verdict.
-   * Defaults read/write `<cwd>/.gsd/harness-fork-probe.json`; inject for tests.
+   * Defaults read/write `<cwd>/.msd/harness-fork-probe.json`; inject for tests.
    * The cache is keyed by the orchestrator HEAD and is trusted only while that
    * HEAD is unchanged.
    */
@@ -755,7 +755,7 @@ export function evaluateWorktreeBaseDegrade(deps?: {
    * mismatch degrades with `baseref-head-bypassed-by-hook`. With `"head"` set it also
    * withholds the #4868 prior-worktree observation, which cannot be attributed to the hook
    * (#4921): on a hook host only `observedForkBase` restores a trusted verdict. Ignored under
-   * `orchestrator-worktree` (GSD's own `git worktree add` never runs a Claude Code hook) and
+   * `orchestrator-worktree` (MSD's own `git worktree add` never runs a Claude Code hook) and
    * whenever an observation is supplied (the measurement already sees where a hook forked).
    */
   worktreeCreateHook?: WorktreeCreateHookFinding | null;
@@ -797,7 +797,7 @@ export function evaluateWorktreeBaseDegrade(deps?: {
   const observedForkBase: string | null = observedTrimmed || null;
 
   // a. baseRef 'head' with no observation: the fork base IS the orchestrator
-  // HEAD, in both isolation modes. orchestrator-worktree: GSD runs
+  // HEAD, in both isolation modes. orchestrator-worktree: MSD runs
   // `git worktree add <path> <start-point>` with the orchestrator HEAD, so it
   // holds by construction (#3659). harness-worktree: the harness honors the
   // setting — measured on current Claude Code from the project-local,
@@ -829,7 +829,7 @@ export function evaluateWorktreeBaseDegrade(deps?: {
   // there is an explicit `--observed-fork-base` measurement of this dispatch. b2's
   // prior-worktree observation deliberately does NOT restore it — see
   // `hookWithheldHeadTrust` below (#4868, #4881, #4921). orchestrator-worktree is
-  // unaffected — GSD runs `git worktree add` itself and no Claude Code hook is in that
+  // unaffected — MSD runs `git worktree add` itself and no Claude Code hook is in that
   // path.
   const hookFinding: WorktreeCreateHookFinding | null = deps?.worktreeCreateHook ?? null;
   const hookBypassesBaseRef = hookFinding !== null && (deps?.isolationMode ?? 'harness-worktree') === 'harness-worktree';
@@ -897,7 +897,7 @@ export function evaluateWorktreeBaseDegrade(deps?: {
   // fork base outranks an inference from a prior worktree, and the two must
   // not disagree silently. The mode gate excludes orchestrator-worktree (no
   // harness, no hook, nothing to observe), and probeStateRead/Write default to
-  // the .gsd cache file under cwd. With no `"head"` setting the #4868 arm is
+  // the .msd cache file under cwd. With no `"head"` setting the #4868 arm is
   // unchanged, hook or not — that trust predates this PR and is not re-scoped
   // here (#4921 round 1).
   if (observedForkBase === null && !hookWithheldHeadTrust && (deps?.isolationMode ?? 'harness-worktree') === 'harness-worktree') {

@@ -2,8 +2,8 @@
 'use strict';
 
 /**
- * gen-plugin-skills.cjs — generates skills/gsd-<stem>/SKILL.md from
- * commands/gsd/*.md using convertClaudeCommandToClaudeSkill.
+ * gen-plugin-skills.cjs — generates skills/msd-<stem>/SKILL.md from
+ * commands/msd/*.md using convertClaudeCommandToClaudeSkill.
  *
  * Usage:
  *   node scripts/gen-plugin-skills.cjs              # print summary to stdout
@@ -11,13 +11,13 @@
  *   node scripts/gen-plugin-skills.cjs --check      # exit 1 if committed skills/ is stale
  *
  * #1596 Phase B-provide. The Claude Code plugin contract discovers skills from
- * a skills/ directory (plugins-reference). GSD's source-of-truth commands live
- * in commands/gsd/*.md (command frontmatter); this script converts each to
+ * a skills/ directory (plugins-reference). MSD's source-of-truth commands live
+ * in commands/msd/*.md (command frontmatter); this script converts each to
  * skill format using the same convertClaudeCommandToClaudeSkill the file-copy
  * installer uses, producing a build-generated skills/ dir that ships in the
  * npm package and serves plugin-only installs.
  *
- * Depends on: gsd-core/bin/lib/runtime-artifact-conversion.cjs (compiled from
+ * Depends on: msd-core/bin/lib/runtime-artifact-conversion.cjs (compiled from
  * src/runtime-artifact-conversion.cts by `npm run build:lib`). Must run AFTER
  * build:lib in the build chain.
  */
@@ -27,14 +27,14 @@ const path = require('node:path');
 const { ExitError, runMain } = require('./lib/cli-exit.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
-const COMMANDS_DIR = path.join(ROOT, 'commands', 'gsd');
+const COMMANDS_DIR = path.join(ROOT, 'commands', 'msd');
 const SKILLS_DIR = path.join(ROOT, 'skills');
-const CONVERSION_MODULE = path.join(ROOT, 'gsd-core', 'bin', 'lib', 'runtime-artifact-conversion.cjs');
-const PREFIX = 'gsd-';
+const CONVERSION_MODULE = path.join(ROOT, 'msd-core', 'bin', 'lib', 'runtime-artifact-conversion.cjs');
+const PREFIX = 'msd-';
 const RUNTIME = 'claude';
 
 function generateSkills(conversion) {
-  const cmdNames = conversion.readGsdCommandNames();
+  const cmdNames = conversion.readMsdCommandNames();
   const files = fs.readdirSync(COMMANDS_DIR).filter(f => f.endsWith('.md'));
   const results = [];
   for (const file of files) {

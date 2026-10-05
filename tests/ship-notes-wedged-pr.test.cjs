@@ -3,11 +3,11 @@ const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
-const { stripFencedCode, scanFencedBlocks } = require('../gsd-core/bin/lib/markdown-sectionizer.cjs');
+const { stripFencedCode, scanFencedBlocks } = require('../msd-core/bin/lib/markdown-sectionizer.cjs');
 const { cleanup, createTempDir, readFileNormalized } = require('./helpers.cjs');
 const { QUICK_SPAWN_TIMEOUT_MS } = require('./helpers/timeouts.cjs');
 
-const SHIP_MD = path.join(__dirname, '..', 'gsd-core', 'workflows', 'ship.md');
+const SHIP_MD = path.join(__dirname, '..', 'msd-core', 'workflows', 'ship.md');
 
 function extractStep(name) {
   const content = readFileNormalized(SHIP_MD);
@@ -31,7 +31,7 @@ function extractTrackShippingScript() {
 }
 
 function runTrackShipping(responses) {
-  const tmpDir = createTempDir('gsd-ship-note-');
+  const tmpDir = createTempDir('msd-ship-note-');
   const responsesPath = path.join(tmpDir, 'responses.jsonl');
   const ghCallsPath = path.join(tmpDir, 'gh-calls.log');
   const gitCallsPath = path.join(tmpDir, 'git-calls.log');
@@ -46,7 +46,7 @@ function runTrackShipping(responses) {
     fs.writeFileSync(gitCallsPath, '', 'utf8');
 
     const preamble = [
-      'gsd_run() { :; }',
+      'msd_run() { :; }',
       'sleep() { :; }',
       'git() {',
       '  if [ "$1" = "rev-parse" ] && [ "$2" = "HEAD" ]; then',

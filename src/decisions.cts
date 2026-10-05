@@ -225,7 +225,7 @@ const boldLeadInBulletRe = /^\s*-\s+\*\*[A-Z]+[0-9]*-[A-Za-z0-9]/m;
 /**
  * #3939: a decision bullet's DECLARATION line — the `- **D[phase]-NN … **` bold
  * lead-in the three grammars above anchor on — may wrap across a line break.
- * Physical line breaks inside a bullet are markdown-insignificant, and GSD's own
+ * Physical line breaks inside a bullet are markdown-insignificant, and MSD's own
  * discuss-phase writer emits the wrapped shape whenever a decision title runs
  * past the wrap column. All three grammars require the closing `**` in the same
  * string as the `- **D…-` anchor, so a wrapped declaration matched none of them
@@ -501,7 +501,7 @@ function parseDecisionLines(block: string): ParseDecisionLinesResult {
     // like a continuation line, before it ever reaches the declaration/
     // parse-miss regexes below. A bullet at the SAME or a SHALLOWER indent
     // is unaffected — tested exactly as before this fix. See design doc
-    // .gsd/phase/chore-3414-tokenizer-first-seam/40-design.md §1.3 for why
+    // .msd/phase/chore-3414-tokenizer-first-seam/40-design.md §1.3 for why
     // nesting depth, not bullet content, is the signal that distinguishes
     // this from a genuinely malformed top-level declaration.
     if (

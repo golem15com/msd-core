@@ -8,7 +8,7 @@
  * which in turn reuses buildParityManifest's exact exclusion set (issue
  * #2266) so the file-set fixtures here and the golden-install-parity content
  * fixtures never diverge on which files they cover. The authoritative test
- * gate remains `gsd-test run`, never a local `node --test`.
+ * gate remains `msd-test run`, never a local `node --test`.
  *
  * Usage: node scripts/gen-install-tree-fixtures.cjs [runtime ...]
  */
@@ -29,7 +29,7 @@ function cleanup(root) {
 }
 
 // Regenerate the fixture for every runtime in RUNTIME_META. Needed when a
-// SHARED gsd-core payload file (e.g. model-catalog.json, capability-registry)
+// SHARED msd-core payload file (e.g. model-catalog.json, capability-registry)
 // changes content — its path appears in every runtime's manifest, so all
 // fixtures must be recaptured together. Usage:
 //   node scripts/gen-install-tree-fixtures.cjs [runtime ...]
@@ -61,8 +61,8 @@ for (const runtime of targets) {
 }
 
 // Also regenerate the claude LOCAL legacy-layout fixture (claude-local.json).
-// This layout is distinct from the global install (commands/gsd-*.md +
-// agents/gsd-*.md) and has its own snapshot assertion in the test harness.
+// This layout is distinct from the global install (commands/msd-*.md +
+// agents/msd-*.md) and has its own snapshot assertion in the test harness.
 const { configDir: localConfigDir, root: localRoot } = runMinimalInstall({ runtime: 'claude', scope: 'local' });
 let localActual;
 try {

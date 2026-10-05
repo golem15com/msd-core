@@ -8,11 +8,11 @@
  * Ported behavior-preserving from `cmdValidateHealth`
  * (`src/verify.cts:2301-2354`), the exact call sites for W018/W019.
  *
- * Design: .gsd/phase/refactor-3309-health-diagnostic-rule-table/40-design.md
+ * Design: .msd/phase/refactor-3309-health-diagnostic-rule-table/40-design.md
  *
  * ADR-457 build-at-publish: source in
  * src/health-diagnostic-rules/milestone-archive-hygiene.cts, compiled to
- * gsd-core/bin/lib/health-diagnostic-rules/milestone-archive-hygiene.cjs
+ * msd-core/bin/lib/health-diagnostic-rules/milestone-archive-hygiene.cjs
  * (gitignored).
  */
 
@@ -84,7 +84,7 @@ function checkW019(snapshot: PlanningSnapshot): Diagnostic[] {
     diagnostics.push({
       code: 'W019',
       severity: SEVERITY.WARNING,
-      message: `Unrecognized .planning/ file: ${filename} — not a canonical GSD artifact`,
+      message: `Unrecognized .planning/ file: ${filename} — not a canonical MSD artifact`,
       remedy: adviseRemedy(
         'Move to .planning/milestones/ archive subdir or delete if stale. See templates/README.md for the canonical artifact list.',
       ),
@@ -106,7 +106,7 @@ const RULES: Rule[] = [
   {
     code: 'W019',
     severity: SEVERITY.WARNING,
-    description: 'Unrecognized .planning/ root file — not a canonical GSD artifact',
+    description: 'Unrecognized .planning/ root file — not a canonical MSD artifact',
     repairable: false,
     check: checkW019,
   },

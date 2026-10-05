@@ -4,7 +4,7 @@
  * Unified capability-state resolver that composes the three toggle systems
  * (install profile, runtime surface, config activation) into one per-capability
  * view. The loop resolver consumes this state so workflow dispatch and the
- * `gsd-tools capability state` diagnostic share the same enablement answer.
+ * `msd-tools capability state` diagnostic share the same enablement answer.
  *
  * Exports (three things, mirroring loop-resolver):
  *   resolveCapabilityState({ registry, installedSkills, surfacedSkills, config, cwd })
@@ -25,7 +25,7 @@
  *   - ./surface.cjs            (resolveSurface)
  *   - ./config-loader.cjs      (loadConfig)
  *   - ./runtime-homes.cjs      (getGlobalConfigDir — for runtimeConfigDir auto-detection)
- *   - ./runtime-slash.cjs      (resolveRuntime — GSD_RUNTIME > config.runtime > 'claude' precedence)
+ *   - ./runtime-slash.cjs      (resolveRuntime — MSD_RUNTIME > config.runtime > 'claude' precedence)
  *   - capability-registry.cjs  (loaded at call time)
  */
 
@@ -314,30 +314,30 @@ function resolveCapabilityState(input: ResolveCapabilityStateInput): ResolveCapa
 // ─── I/O command handler ───────────────────────────────────────────────────────
 
 /**
- * Derive the commands/gsd path from __dirname (which resolves to
- * gsd-core/bin/lib/ at runtime). The source tree is:
- *   <repo>/gsd-core/bin/lib/capability-state.cjs
- *   <repo>/commands/gsd/*.md
- * So we walk up three levels: lib/ → bin/ → gsd-core/ → <repo>/, then
- * into commands/gsd/.
+ * Derive the commands/msd path from __dirname (which resolves to
+ * msd-core/bin/lib/ at runtime). The source tree is:
+ *   <repo>/msd-core/bin/lib/capability-state.cjs
+ *   <repo>/commands/msd/*.md
+ * So we walk up three levels: lib/ → bin/ → msd-core/ → <repo>/, then
+ * into commands/msd/.
  */
-function _resolveCommandsGsdDir(): string {
-  // __dirname = gsd-core/bin/lib/
+function _resolveCommandsMsdDir(): string {
+  // __dirname = msd-core/bin/lib/
   const repoRoot = path.resolve(__dirname, '..', '..', '..');
-  return path.join(repoRoot, 'commands', 'gsd');
+  return path.join(repoRoot, 'commands', 'msd');
 }
 
 /**
  * Build a skill dependency manifest from an INSTALLED runtime's skills directory.
  *
- * In an installed runtime (e.g. Codex at ~/.codex), gsd skills live as
- * configDir/skills/gsd-STEM/SKILL.md. There is no commands/gsd source tree.
+ * In an installed runtime (e.g. Codex at ~/.codex), msd skills live as
+ * configDir/skills/msd-STEM/SKILL.md. There is no commands/msd source tree.
  * This function scans that installed layout and builds the same
  * Map shape that loadSkillsManifest produces from sources.
  *
- * Stem extraction: a directory named gsd-secure-phase maps to stem secure-phase.
- * Only directories whose names start with gsd- are included so user-created
- * skills (without the gsd- prefix) are not accidentally pulled in.
+ * Stem extraction: a directory named msd-secure-phase maps to stem secure-phase.
+ * Only directories whose names start with msd- are included so user-created
+ * skills (without the msd- prefix) are not accidentally pulled in.
  *
  * The requires: field is parsed via the shared parseRequires helper (the same
  * parser loadSkillsManifest uses), so the two paths cannot drift.
@@ -356,15 +356,15 @@ function _loadInstalledSkillsManifest(configDir: string): Map<string, string[]> 
   }
   for (const entry of entries) {
     if (!entry.isDirectory()) continue;
-    if (!entry.name.startsWith('gsd-')) continue;
-    // Strip the 'gsd-' prefix to get the skill stem
-    const stem = entry.name.slice(4); // 'gsd-'.length === 4
+    if (!entry.name.startsWith('msd-')) continue;
+    // Strip the 'msd-' prefix to get the skill stem
+    const stem = entry.name.slice(4); // 'msd-'.length === 4
     if (!stem) continue;
     const skillMdPath = path.join(skillsDir, entry.name, 'SKILL.md');
     // Parity with loadSkillsManifest: a stem exists only when its artifact
     // file is present. loadSkillsManifest registers a stem per .md FILE (and
     // tolerates an unreadable file as []), but never invents a stem for which
-    // no file exists. Mirror that here: a stale gsd-<stem>/ directory with no
+    // no file exists. Mirror that here: a stale msd-<stem>/ directory with no
     // SKILL.md must NOT register the stem — otherwise the capability would be
     // wrongly reported surfaced/enabled and a verify:post hook would render
     // for a skill that cannot run.
@@ -391,11 +391,11 @@ function _loadInstalledSkillsManifest(configDir: string): Map<string, string[]> 
 }
 
 /**
- * #1858 — Build a skill dependency manifest from a FLAT commands/gsd-<stem>.md
- * source layout (the Claude local project install shape, where the `gsd-`
+ * #1858 — Build a skill dependency manifest from a FLAT commands/msd-<stem>.md
+ * source layout (the Claude local project install shape, where the `msd-`
  * prefix is baked into each filename at the commands/ level and there is no
- * commands/gsd/ subdir). Strips the `gsd-` prefix so stems match the nested
- * loader's output (gsd-validate-phase.md → validate-phase, same as nested
+ * commands/msd/ subdir). Strips the `msd-` prefix so stems match the nested
+ * loader's output (msd-validate-phase.md → validate-phase, same as nested
  * validate-phase.md).
  *
  * Map shape is identical to loadSkillsManifest: each stem maps to its
@@ -404,20 +404,20 @@ function _loadInstalledSkillsManifest(configDir: string): Map<string, string[]> 
  * flat and nested paths cannot drift.
  *
  * Returns an empty Map when the parent directory does not exist or contains
- * no gsd-*.md files (so _resolveManifest can use size>0 as the "flat layout
+ * no msd-*.md files (so _resolveManifest can use size>0 as the "flat layout
  * present" signal and fall through to the installed-skills branch otherwise).
  */
-function _loadFlatCommandsGsdManifest(commandsParentDir: string, workflowsDir?: string): Map<string, string[]> {
+function _loadFlatCommandsMsdManifest(commandsParentDir: string, workflowsDir?: string): Map<string, string[]> {
   // #3798: derive agents from the command body PLUS the workflow files it
   // references, exactly like loadSkillsManifest does for the nested layout —
   // the flat (#1858) layout retained the original defect otherwise, and the
   // parity test in tests/capability-state.test.cjs asserts the two loaders
-  // produce identical _calls_agents_* sets. Default: <pkg>/gsd-core/workflows
+  // produce identical _calls_agents_* sets. Default: <pkg>/msd-core/workflows
   // one level above the commands dir — the shape of both the repo checkout
   // (<repo>/commands/) and a flat runtime install (the runtime config dir's
-  // commands/ with the package's gsd-core/ beside it).
+  // commands/ with the package's msd-core/ beside it).
   const flatWorkflowsDir = workflowsDir
-    || path.resolve(commandsParentDir, '..', 'gsd-core', 'workflows');
+    || path.resolve(commandsParentDir, '..', 'msd-core', 'workflows');
   const manifest = new Map<string, string[]>();
   let entries: fs.Dirent[];
   try {
@@ -427,9 +427,9 @@ function _loadFlatCommandsGsdManifest(commandsParentDir: string, workflowsDir?: 
   }
   for (const entry of entries) {
     if (!entry.isFile()) continue;
-    if (!entry.name.startsWith('gsd-')) continue;
+    if (!entry.name.startsWith('msd-')) continue;
     if (!entry.name.endsWith('.md')) continue;
-    // Strip 'gsd-' prefix (4 chars) and '.md' suffix (3 chars) → stem.
+    // Strip 'msd-' prefix (4 chars) and '.md' suffix (3 chars) → stem.
     const stem = entry.name.slice(4, -3);
     if (!stem) continue;
     // Mirror loadSkillsManifest's try/catch structure exactly: wrap read +
@@ -458,14 +458,14 @@ function _loadFlatCommandsGsdManifest(commandsParentDir: string, workflowsDir?: 
  * Resolve the skill dependency manifest for capability-state resolution.
  *
  * Resolution order:
- *   1. If commandsGsdDir exists, load from the nested source layout
- *      (repo-checkout behavior: <repo>/commands/gsd/*.md).
- *   2. #1858 — otherwise, if the flat source layout is present (gsd-<stem>.md
- *      files in dirname(commandsGsdDir)), load from there. This is the Claude
- *      local project install shape where commands/gsd/ does not exist but
- *      commands/gsd-<stem>.md files do.
+ *   1. If commandsMsdDir exists, load from the nested source layout
+ *      (repo-checkout behavior: <repo>/commands/msd/*.md).
+ *   2. #1858 — otherwise, if the flat source layout is present (msd-<stem>.md
+ *      files in dirname(commandsMsdDir)), load from there. This is the Claude
+ *      local project install shape where commands/msd/ does not exist but
+ *      commands/msd-<stem>.md files do.
  *   3. #1160 — otherwise, fall back to installed skills at
- *      configDir/skills/gsd-[stem]/SKILL.md.
+ *      configDir/skills/msd-[stem]/SKILL.md.
  *
  * In an installed runtime both source trees are absent; only the skills/
  * layout exists. Returning an empty manifest caused resolveSurface to
@@ -473,15 +473,15 @@ function _loadFlatCommandsGsdManifest(commandsParentDir: string, workflowsDir?: 
  * capability appear unsurfaced even when the skill was physically installed
  * (#1160) or authored as a flat command file (#1858).
  */
-function _resolveManifest(commandsGsdDir: string, configDir: string): Map<string, string[]> {
-  if (fs.existsSync(commandsGsdDir)) {
-    return loadSkillsManifest(commandsGsdDir);
+function _resolveManifest(commandsMsdDir: string, configDir: string): Map<string, string[]> {
+  if (fs.existsSync(commandsMsdDir)) {
+    return loadSkillsManifest(commandsMsdDir);
   }
-  // #1858: flat source layout — gsd-<stem>.md files at dirname(commandsGsdDir).
-  // Only claim the flat branch when it actually has gsd-*.md files; otherwise
-  // fall through to the installed-skills branch (a commands/ dir with no gsd
+  // #1858: flat source layout — msd-<stem>.md files at dirname(commandsMsdDir).
+  // Only claim the flat branch when it actually has msd-*.md files; otherwise
+  // fall through to the installed-skills branch (a commands/ dir with no msd
   // files must not shadow an installed skills/ tree).
-  const flat = _loadFlatCommandsGsdManifest(path.dirname(commandsGsdDir));
+  const flat = _loadFlatCommandsMsdManifest(path.dirname(commandsMsdDir));
   if (flat.size > 0) return flat;
   return _loadInstalledSkillsManifest(configDir);
 }
@@ -494,7 +494,7 @@ function _resolveManifest(commandsGsdDir: string, configDir: string): Map<string
  *
  * runtimeConfigDir resolution (when not provided or empty):
  *   Detects the active runtime via the canonical precedence:
- *     process.env.GSD_RUNTIME → config.runtime → 'claude'
+ *     process.env.MSD_RUNTIME → config.runtime → 'claude'
  *   (using resolveRuntime() from runtime-slash.cjs, the same precedence used
  *   by profile-output.cjs and the rest of the runtime resolution chain).
  *   Then calls getGlobalConfigDir(detectedRuntime) from runtime-homes.cjs —
@@ -530,7 +530,7 @@ function resolveCapabilityRuntimeState(
 
   // Resolve runtimeConfigDir using the canonical runtime-homes resolver.
   // When not provided, the active runtime is detected via the canonical
-  // precedence:  process.env.GSD_RUNTIME → config.runtime → 'claude'
+  // precedence:  process.env.MSD_RUNTIME → config.runtime → 'claude'
   // (mirrors resolveRuntime() from runtime-slash.cjs and the precedence used
   // by profile-output.cjs and the rest of the runtime resolution chain).
   // getGlobalConfigDir(detectedRuntime) is then called, which honours the
@@ -545,7 +545,7 @@ function resolveCapabilityRuntimeState(
         getGlobalConfigDir: (runtime: string) => string;
       };
       // #2003: an explicit --runtime override bypasses the persisted-runtime
-      // fallback (GSD_RUNTIME → config.runtime → 'claude') so, e.g., a repo with
+      // fallback (MSD_RUNTIME → config.runtime → 'claude') so, e.g., a repo with
       // persisted runtime:"codex" resolves the Claude config dir when the operator
       // is driving from Claude Code. Canonicalize via runtime-name-policy (handles
       // aliases like codex-app → codex); if canonicalization yields nothing, fall
@@ -577,7 +577,7 @@ function resolveCapabilityRuntimeState(
         const runtimeSlash = require('./runtime-slash.cjs') as {
           resolveRuntime: (projectDir: string | null | undefined) => string;
         };
-        // Detect the active runtime via GSD_RUNTIME → config.runtime → 'claude'.
+        // Detect the active runtime via MSD_RUNTIME → config.runtime → 'claude'.
         // resolveRuntime reads config.json directly (no side effects) and returns
         // a lowercased canonical runtime name.
         const detectedRuntime = runtimeSlash.resolveRuntime(cwd);
@@ -597,10 +597,10 @@ function resolveCapabilityRuntimeState(
   // reflected in installed/surfaced state exactly like first-party capabilities.
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { loadRegistry } = require('./capability-loader.cjs') as { loadRegistry: (opts?: Record<string, unknown>) => Record<string, unknown> };
-  // #1459 IC-04: thread the consent home (process.env.GSD_HOME) EXPLICITLY so the overlay's global root
+  // #1459 IC-04: thread the consent home (process.env.MSD_HOME) EXPLICITLY so the overlay's global root
   // and the project-scope consent lookup resolve to the SAME user-owned home this consumer sees — a
   // legitimately-consented project cap then reports ACTIVE here (not falsely inactive at the wrong home).
-  const registry = loadRegistry({ includeInstalled: true, cwd, gsdHome: process.env['GSD_HOME'] });
+  const registry = loadRegistry({ includeInstalled: true, cwd, msdHome: process.env['MSD_HOME'] });
 
   // ── Resolve installed skills (from install profile) ──────────────────────────
   // Distinguish "no profile marker → default full" (legitimate) from a thrown
@@ -608,10 +608,10 @@ function resolveCapabilityRuntimeState(
   // installedSkills='*' as if the install profile were truly unlimited).
   let installedSkills: Set<string> | '*';
   try {
-    const commandsGsdDir = _resolveCommandsGsdDir();
+    const commandsMsdDir = _resolveCommandsMsdDir();
     // Fix #1160: use _resolveManifest so installed-runtime layouts (where
-    // commands/gsd is absent) fall back to <configDir>/skills/gsd-*/SKILL.md.
-    const manifest = _resolveManifest(commandsGsdDir, resolvedConfigDir);
+    // commands/msd is absent) fall back to <configDir>/skills/msd-*/SKILL.md.
+    const manifest = _resolveManifest(commandsMsdDir, resolvedConfigDir);
     const profileName = readActiveProfile(resolvedConfigDir) ?? 'full';
     const resolvedInstall = resolveProfile({
       modes: profileName.split(',').map((s: string) => s.trim()),
@@ -630,10 +630,10 @@ function resolveCapabilityRuntimeState(
   // ── Resolve surfaced skills (from runtime surface) ────────────────────────────
   let surfacedSkills: Set<string>;
   try {
-    const commandsGsdDir = _resolveCommandsGsdDir();
+    const commandsMsdDir = _resolveCommandsMsdDir();
     // Fix #1160: use _resolveManifest so installed-runtime layouts (where
-    // commands/gsd is absent) fall back to <configDir>/skills/gsd-*/SKILL.md.
-    const manifest = _resolveManifest(commandsGsdDir, resolvedConfigDir);
+    // commands/msd is absent) fall back to <configDir>/skills/msd-*/SKILL.md.
+    const manifest = _resolveManifest(commandsMsdDir, resolvedConfigDir);
     const surfaceResult = resolveSurface(resolvedConfigDir, manifest, undefined, registry);
     // resolveSurface returns { name, skills: Set<string>, agents: Set<string> }
     // (always a concrete Set — full profile is materialized)
@@ -686,7 +686,7 @@ function cmdCapabilityState(
   options: Record<string, unknown> = {},
 ): void {
   // #2003: thread an explicit --runtime override so the config-dir resolution
-  // bypasses the persisted-runtime fallback (GSD_RUNTIME → config.runtime).
+  // bypasses the persisted-runtime fallback (MSD_RUNTIME → config.runtime).
   const runtimeOverride = typeof options['runtime'] === 'string' ? options['runtime'] : undefined;
   const result = resolveCapabilityRuntimeState(cwd, runtimeConfigDir, undefined, runtimeOverride);
   for (const warning of result.warnings) {
@@ -734,9 +734,9 @@ export = {
   isCapabilityActive,
   cmdCapabilityState,
   // Exported for tests
-  _resolveCommandsGsdDir,
+  _resolveCommandsMsdDir,
   _loadInstalledSkillsManifest,
-  _loadFlatCommandsGsdManifest,
+  _loadFlatCommandsMsdManifest,
   _resolveManifest,
   _isSafePropKey,
 };

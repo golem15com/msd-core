@@ -12,7 +12,7 @@ const assert = require('node:assert/strict');
 
 const {
   makeDispatchEvent,
-} = require('../../gsd-core/bin/lib/observability/event.cjs');
+} = require('../../msd-core/bin/lib/observability/event.cjs');
 
 describe('makeDispatchEvent — shape', () => {
   test('returns an object with required top-level fields', () => {

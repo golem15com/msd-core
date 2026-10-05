@@ -4,7 +4,7 @@ title: Autonomous `--interactive` Flag
 group: v1.32 Features
 ---
 
-**Flag:** `/gsd-autonomous --interactive`
+**Flag:** `/msd-autonomous --interactive`
 
 **Purpose:** Lean-context autonomous mode that keeps discuss-phase interactive (user answers questions) while dispatching plan and execute as background agents on runtimes that support nested background dispatch; on Claude Code, plan and execute run inline to preserve worktree isolation and independent verification.
 

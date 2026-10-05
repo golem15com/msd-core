@@ -8,8 +8,8 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { runtimeFlags } = require('../gsd-core/bin/lib/runtime-name-policy.cjs');
-const registry = require('../gsd-core/bin/lib/capability-registry.cjs');
+const { runtimeFlags } = require('../msd-core/bin/lib/runtime-name-policy.cjs');
+const registry = require('../msd-core/bin/lib/capability-registry.cjs');
 
 const EXPECTED_FLAGS = [
   'isOpencode', 'isKilo', 'isCodex', 'isCopilot', 'isAntigravity',

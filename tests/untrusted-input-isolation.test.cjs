@@ -5,15 +5,15 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
-const REF = path.join(ROOT, 'gsd-core', 'references', 'untrusted-input-boundary.md');
+const REF = path.join(ROOT, 'msd-core', 'references', 'untrusted-input-boundary.md');
 const INGEST_AGENTS = [
-  'gsd-phase-researcher', 'gsd-project-researcher', 'gsd-domain-researcher',
-  'gsd-ai-researcher', 'gsd-advisor-researcher', 'gsd-research-synthesizer',
-  'gsd-doc-classifier', 'gsd-doc-synthesizer',
-  // AC #2 named agents: gsd-ui-researcher carries the full WebSearch/WebFetch
-  // toolset (web ingress); gsd-assumptions-analyzer reads 5-15 codebase source
+  'msd-phase-researcher', 'msd-project-researcher', 'msd-domain-researcher',
+  'msd-ai-researcher', 'msd-advisor-researcher', 'msd-research-synthesizer',
+  'msd-doc-classifier', 'msd-doc-synthesizer',
+  // AC #2 named agents: msd-ui-researcher carries the full WebSearch/WebFetch
+  // toolset (web ingress); msd-assumptions-analyzer reads 5-15 codebase source
   // files (external/source-document ingress per the boundary).
-  'gsd-ui-researcher', 'gsd-assumptions-analyzer',
+  'msd-ui-researcher', 'msd-assumptions-analyzer',
 ];
 
 describe('untrusted-input isolation (#12)', () => {

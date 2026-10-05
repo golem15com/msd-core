@@ -4,7 +4,7 @@
  * Tests for `src/health-diagnostic-rules/milestone-archive-hygiene.cts`
  * (Phase 11, #3309, ADR-3180 §8.2/§8.3/§8.5) — W018, W019.
  *
- * Design: .gsd/phase/refactor-3309-health-diagnostic-rule-table/40-design.md
+ * Design: .msd/phase/refactor-3309-health-diagnostic-rule-table/40-design.md
  *
  * Fixture provenance (CONTRIBUTING.md / repo rule): every case builds a real
  * `.planning/` tree in a temp dir and runs it through the REAL compiled
@@ -18,7 +18,7 @@
  *
  * TDD RED: `src/health-diagnostic-rules/milestone-archive-hygiene.cts` does
  * not exist yet at the start of this batch — this file's
- * `require('../../gsd-core/bin/lib/health-diagnostic-rules/milestone-archive-hygiene.cjs')`
+ * `require('../../msd-core/bin/lib/health-diagnostic-rules/milestone-archive-hygiene.cjs')`
  * throws MODULE_NOT_FOUND until this batch's implementation lands.
  */
 
@@ -29,9 +29,9 @@ const path = require('node:path');
 
 const { createTempDir, cleanup } = require('../helpers.cjs');
 
-const { buildPlanningSnapshot } = require('../../gsd-core/bin/lib/planning-snapshot.cjs');
-const { RULES } = require('../../gsd-core/bin/lib/health-diagnostic-rules/milestone-archive-hygiene.cjs');
-const { REMEDY_ACTION, REMEDY_RISK, SEVERITY } = require('../../gsd-core/bin/lib/health-diagnostic.cjs');
+const { buildPlanningSnapshot } = require('../../msd-core/bin/lib/planning-snapshot.cjs');
+const { RULES } = require('../../msd-core/bin/lib/health-diagnostic-rules/milestone-archive-hygiene.cjs');
+const { REMEDY_ACTION, REMEDY_RISK, SEVERITY } = require('../../msd-core/bin/lib/health-diagnostic.cjs');
 
 const checkW018 = RULES.find((r) => r.code === 'W018').check;
 const checkW019 = RULES.find((r) => r.code === 'W019').check;
@@ -54,7 +54,7 @@ function writeMinimalRoadmap(cwd) {
 
 describe('W018 — archived milestone snapshot not documented in MILESTONES.md', () => {
   test('fires ONE aggregate diagnostic listing all missing versions, not one per version', () => {
-    const cwd = createTempDir('gsd-w018-');
+    const cwd = createTempDir('msd-w018-');
     try {
       writeMinimalRoadmap(cwd);
       // Real shape, mechanically mutated: MILESTONES.md documents v1.0 but is
@@ -87,7 +87,7 @@ describe('W018 — archived milestone snapshot not documented in MILESTONES.md',
   });
 
   test('aggregates MULTIPLE missing versions into one message, not one diagnostic each', () => {
-    const cwd = createTempDir('gsd-w018-multi-');
+    const cwd = createTempDir('msd-w018-multi-');
     try {
       writeMinimalRoadmap(cwd);
       // MILESTONES.md documents nothing at all; two archive snapshots exist.
@@ -108,7 +108,7 @@ describe('W018 — archived milestone snapshot not documented in MILESTONES.md',
   });
 
   test('does not fire when every archived version is documented', () => {
-    const cwd = createTempDir('gsd-w018-clean-');
+    const cwd = createTempDir('msd-w018-clean-');
     try {
       writeMinimalRoadmap(cwd);
       writeFile(cwd, '.planning/MILESTONES.md', ['## v0.9', '## v1.0', ''].join('\n'));
@@ -123,7 +123,7 @@ describe('W018 — archived milestone snapshot not documented in MILESTONES.md',
   });
 
   test('does not fire when the archive dir has zero recognized -ROADMAP.md snapshots', () => {
-    const cwd = createTempDir('gsd-w018-noarchive-');
+    const cwd = createTempDir('msd-w018-noarchive-');
     try {
       writeMinimalRoadmap(cwd);
       fs.mkdirSync(planningDirOf(cwd), { recursive: true });
@@ -141,7 +141,7 @@ describe('W018 — archived milestone snapshot not documented in MILESTONES.md',
 
 describe('W019 — unrecognized .planning/ root file', () => {
   test('fires one diagnostic for a genuinely stray .md file at .planning/ root', () => {
-    const cwd = createTempDir('gsd-w019-');
+    const cwd = createTempDir('msd-w019-');
     try {
       writeMinimalRoadmap(cwd);
       writeFile(cwd, '.planning/NOTES.md', '# scratch notes\n');
@@ -155,7 +155,7 @@ describe('W019 — unrecognized .planning/ root file', () => {
       assert.equal(diagnostics[0].severity, SEVERITY.WARNING);
       assert.equal(
         diagnostics[0].message,
-        'Unrecognized .planning/ file: NOTES.md — not a canonical GSD artifact',
+        'Unrecognized .planning/ file: NOTES.md — not a canonical MSD artifact',
       );
       assert.deepEqual(diagnostics[0].remedy, {
         action: REMEDY_ACTION.ADVISE,
@@ -171,7 +171,7 @@ describe('W019 — unrecognized .planning/ root file', () => {
   });
 
   test('fires one diagnostic PER unrecognized file when multiple stray files exist', () => {
-    const cwd = createTempDir('gsd-w019-multi-');
+    const cwd = createTempDir('msd-w019-multi-');
     try {
       writeMinimalRoadmap(cwd);
       writeFile(cwd, '.planning/NOTES.md', '# scratch\n');
@@ -184,8 +184,8 @@ describe('W019 — unrecognized .planning/ root file', () => {
       assert.deepEqual(
         diagnostics.map((d) => d.message).sort(),
         [
-          'Unrecognized .planning/ file: NOTES.md — not a canonical GSD artifact',
-          'Unrecognized .planning/ file: SCRATCH.md — not a canonical GSD artifact',
+          'Unrecognized .planning/ file: NOTES.md — not a canonical MSD artifact',
+          'Unrecognized .planning/ file: SCRATCH.md — not a canonical MSD artifact',
         ],
       );
     } finally {
@@ -194,7 +194,7 @@ describe('W019 — unrecognized .planning/ root file', () => {
   });
 
   test('PROJECT.md, ROADMAP.md, and STATE.md do NOT false-positive as W019 findings', () => {
-    const cwd = createTempDir('gsd-w019-canonical-');
+    const cwd = createTempDir('msd-w019-canonical-');
     try {
       writeMinimalRoadmap(cwd);
       writeFile(cwd, '.planning/PROJECT.md', '# Project\n');
@@ -216,7 +216,7 @@ describe('W019 — unrecognized .planning/ root file', () => {
   });
 
   test('non-.md root files are never considered by the rule (loop skips them before the predicate)', () => {
-    const cwd = createTempDir('gsd-w019-nonmd-');
+    const cwd = createTempDir('msd-w019-nonmd-');
     try {
       writeMinimalRoadmap(cwd);
       writeFile(cwd, '.planning/config.json', '{}');

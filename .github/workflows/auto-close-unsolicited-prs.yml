@@ -126,14 +126,14 @@ jobs:
               ? 'it does not link an issue'
               : 'the linked issue is not approved';
             const repoUrl = `${owner}/${repo}`;
-            const marker = '<!-- gsd-auto-close-unsolicited -->';
+            const marker = '<!-- msd-auto-close-unsolicited -->';
             const message = [
               marker,
               '## Closing — no pre-approved issue',
               '',
-              `Thanks for your interest in GSD! This PR was closed automatically because ${reason}.`,
+              `Thanks for your interest in MSD! This PR was closed automatically because ${reason}.`,
               '',
-              '**GSD requires a pre-approved issue before any PR.** The PR must link an issue in this repository that carries a maintainer-applied approval label — `approved-feature`, `approved-enhancement`, or `confirmed-bug`. Opening your own issue or citing an unrelated number is not enough: the label is applied by maintainers after triage.',
+              '**MSD requires a pre-approved issue before any PR.** The PR must link an issue in this repository that carries a maintainer-applied approval label — `approved-feature`, `approved-enhancement`, or `confirmed-bug`. Opening your own issue or citing an unrelated number is not enough: the label is applied by maintainers after triage.',
               '',
               '### What to do',
               '',

@@ -25,7 +25,7 @@ group: v1.7.0 Features
   exemption keyed strictly on the property being `source` (18 safe sites), plus provenance exemptions
   for `_SOURCE` constants reached through a required module (3 sites).
 - **`quick-tasks-append` can write the canonical row.** Optional `--quick-id`, `--slug` and
-  `--directory` let a caller that has a real quick task emit the same row `/gsd-quick` renders. Omit
+  `--directory` let a caller that has a real quick task emit the same row `/msd-quick` renders. Omit
   them — as `fast.md` does, having neither an id nor a directory — and the row is byte-identical to
   before.
 - **A body-only append no longer re-derives progress.** The route was the only body-only STATE.md

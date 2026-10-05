@@ -10,14 +10,14 @@
 
 /**
  * Resolver-hoist guard — #2994 (epic #1671 Phase 6.3) matrix §G
- * (`.gsd/phase/chore-2994-fragment-model-workflows/50-test-matrix.md`):
+ * (`.msd/phase/chore-2994-fragment-model-workflows/50-test-matrix.md`):
  * "did the hoist break the ungated path?" and "did the hoist actually
  * happen?" — a gated section whose own extracted body STILL resolves its own
  * gating fact is a circular, self-disabling section (the `plan-phase.md:125-158`
  * precedent named in `40-design.md`'s negative space).
  *
  * G5 generalizes G1-G4 into ONE data-driven assertion over the SHIPPED
- * `gsd-core/workflows/section-manifest.json`, so a FUTURE extraction cannot
+ * `msd-core/workflows/section-manifest.json`, so a FUTURE extraction cannot
  * reintroduce the class without this test catching it: for every gated
  * section whose `when=` atom has a documented, config-key-backed (or
  * detector-backed) resolution — per `src/section-manifest.cts`'s
@@ -37,7 +37,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
-const SHIPPED_MANIFEST_PATH = path.join(ROOT, 'gsd-core', 'workflows', 'section-manifest.json');
+const SHIPPED_MANIFEST_PATH = path.join(ROOT, 'msd-core', 'workflows', 'section-manifest.json');
 
 function readShippedManifest() {
   return JSON.parse(fs.readFileSync(SHIPPED_MANIFEST_PATH, 'utf8'));
@@ -45,8 +45,8 @@ function readShippedManifest() {
 
 /**
  * Concatenated content of every ```-fenced code block in `content` (fence
- * markers themselves excluded). A LIVE resolver call (an actual `gsd_run
- * query ...`/`gsd_run loop ...` invocation the runtime would execute) only
+ * markers themselves excluded). A LIVE resolver call (an actual `msd_run
+ * query ...`/`msd_run loop ...` invocation the runtime would execute) only
  * ever appears inside a fenced bash block; a PROSE mention of the same
  * config key or command name (e.g. documenting why a resolver was
  * deliberately removed, or naming a config key in a sentence) appears in
@@ -87,7 +87,7 @@ const ATOM_FORBIDDEN_RESOLVER_SUBSTRINGS = Object.freeze({
   'state:phase-mvp-mode': ['phase.mvp-mode'],
   // #2994: detectUiPhaseActive (src/init.cts) resolves this fact via
   // `resolveLoopHooks({point:'plan:pre', ...})` — the CLI-facing equivalent
-  // of that SAME resolution is `gsd_run loop render-hooks plan:pre`.
+  // of that SAME resolution is `msd_run loop render-hooks plan:pre`.
   'state:ui-phase-active': ['render-hooks plan:pre'],
 });
 
@@ -129,7 +129,7 @@ describe('no gated section resolves its own gating fact (matrix row G5, data-dri
 // because ungated "local" bullets still consume it literally ─────────────
 
 describe('autonomous.md retains its $PLAN_STRATEGY resolver — still consumed by ungated content (matrix row G2)', () => {
-  const filePath = path.join(ROOT, 'gsd-core', 'workflows', 'autonomous.md');
+  const filePath = path.join(ROOT, 'msd-core', 'workflows', 'autonomous.md');
   const content = fs.readFileSync(filePath, 'utf8');
 
   test('the PLAN_STRATEGY resolver (local/converge assignment) is present verbatim', () => {
@@ -138,8 +138,8 @@ describe('autonomous.md retains its $PLAN_STRATEGY resolver — still consumed b
   });
 
   test('an ungated "PLAN_STRATEGY=local" consumer exists OUTSIDE any converge-* gated section', () => {
-    const { parseWorkflowSections } = require('../gsd-core/bin/lib/workflow-fragments.cjs');
-    const sections = parseWorkflowSections(content, 'gsd-core/workflows/autonomous.md');
+    const { parseWorkflowSections } = require('../msd-core/bin/lib/workflow-fragments.cjs');
+    const sections = parseWorkflowSections(content, 'msd-core/workflows/autonomous.md');
 
     const CONSUMER_TEXT = 'If `PLAN_STRATEGY=local`, run the regular planner:';
     assert.ok(content.includes(CONSUMER_TEXT), 'the ungated local-strategy consumer text must exist in the host file');

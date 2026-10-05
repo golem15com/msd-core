@@ -1,14 +1,14 @@
-# How to author a host-plugin for GSD
+# How to author a host-plugin for MSD
 
-This guide is for **external tool authors** who want to embed GSD's orchestration
+This guide is for **external tool authors** who want to embed MSD's orchestration
 loop (dispatch + hooks + model + state) into a new host — a CLI, IDE, or agent
-runtime GSD does not special-case — by writing a **host-plugin** against the
-published Host-Integration SDK, **without modifying gsd-core source**.
+runtime MSD does not special-case — by writing a **host-plugin** against the
+published Host-Integration SDK, **without modifying msd-core source**.
 
 The contract is the SDK entry (`src/host-integration-sdk.cts` →
-`gsd-core/bin/lib/host-integration-sdk.cjs`): import only from it. Everything it
+`msd-core/bin/lib/host-integration-sdk.cjs`): import only from it. Everything it
 re-exports is public and versioned (`PROTOCOL_VERSION`); everything else in
-gsd-core is internal and may change. A smoke test
+msd-core is internal and may change. A smoke test
 (`tests/sdk-smoke.test.cjs`) proves a third-party host can be built from this
 surface alone.
 
@@ -36,7 +36,7 @@ Declare the nine negotiated axes (`embeddingMode`, `commandSurface`, `dispatch`,
 ## 3. Compose the engine adapters
 
 ```js
-const SDK = require('@opengsd/gsd-core/sdk'); // the published entry
+const SDK = require('@golem15/msd-core/sdk'); // the published entry
 
 // Engine-owned hook bus (for hosts with no event bus, e.g. VS Code):
 const hookBus = SDK.createHookBus({ bus: 'engine' });
@@ -70,10 +70,10 @@ Map the six interface points (command, dispatch, model, hooks, state, artifact)
 to your host's primitives (palette/chat, plugin API, provider calls, etc.). The
 reference host-plugins (OpenCode, Antigravity, pi, VS Code — see Phase 5) are
 canonical examples to mirror. Your host-plugin is now a self-contained artifact;
-no gsd-core source change is required.
+no msd-core source change is required.
 
 ## See also
 
-- **Tutorial:** `docs/tutorials/embed-gsd-in-a-new-host.md` — a complete end-to-end embedding.
+- **Tutorial:** `docs/tutorials/embed-msd-in-a-new-host.md` — a complete end-to-end embedding.
 - **Reference:** `docs/reference/host-integration-interface.md` — every axis, adapter, and the handshake.
 - **Versioning:** `docs/explanation/interface-versioning-policy.md` — what evolves additively vs. breaking.

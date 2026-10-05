@@ -4,7 +4,7 @@
 // Per CONTRIBUTING.md exception matrix.
 
 /**
- * GSD Tools Tests - Seed Scan in New Milestone (#2169)
+ * MSD Tools Tests - Seed Scan in New Milestone (#2169)
  *
  * Structural tests verifying that new-milestone.md includes seed scanning
  * instructions (step 2.5) and that plant-seed.md still promises auto-surfacing.
@@ -16,8 +16,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
-const NEW_MILESTONE_PATH = path.join(ROOT, 'gsd-core', 'workflows', 'new-milestone.md');
-const PLANT_SEED_PATH = path.join(ROOT, 'gsd-core', 'workflows', 'plant-seed.md');
+const NEW_MILESTONE_PATH = path.join(ROOT, 'msd-core', 'workflows', 'new-milestone.md');
+const PLANT_SEED_PATH = path.join(ROOT, 'msd-core', 'workflows', 'plant-seed.md');
 
 const newMilestone = fs.readFileSync(NEW_MILESTONE_PATH, 'utf-8');
 const plantSeed = fs.readFileSync(PLANT_SEED_PATH, 'utf-8');
@@ -102,7 +102,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
-const PLANT_SEED = path.join(ROOT, 'gsd-core', 'workflows', 'plant-seed.md');
+const PLANT_SEED = path.join(ROOT, 'msd-core', 'workflows', 'plant-seed.md');
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 
@@ -110,7 +110,7 @@ function readPlantSeed() {
   try {
     return fs.readFileSync(PLANT_SEED, 'utf8');
   } catch (err) {
-    throw new Error('gsd-core/workflows/plant-seed.md not found: ' + err.message);
+    throw new Error('msd-core/workflows/plant-seed.md not found: ' + err.message);
   }
 }
 
@@ -147,7 +147,7 @@ describe('#3236: plant-seed.md one-shot capture contract', () => {
   test('plant-seed.md exists', () => {
     assert.ok(
       fs.existsSync(PLANT_SEED),
-      'gsd-core/workflows/plant-seed.md does not exist',
+      'msd-core/workflows/plant-seed.md does not exist',
     );
   });
 

@@ -14,10 +14,10 @@ const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
 const path = require('node:path');
-const { exitCodeFor } = require('../gsd-core/bin/lib/exit-code-registry.cjs');
+const { exitCodeFor } = require('../msd-core/bin/lib/exit-code-registry.cjs');
 const { PROBE_TIMEOUT_MS } = require('./helpers/timeouts.cjs');
 
-const MODULE_PATH = path.join(__dirname, '..', 'gsd-core', 'bin', 'lib', 'assumption-delta.cjs');
+const MODULE_PATH = path.join(__dirname, '..', 'msd-core', 'bin', 'lib', 'assumption-delta.cjs');
 
 describe('detectAssumptionDelta — pure detector (#1561)', () => {
   let mod;
@@ -354,14 +354,14 @@ describe('assumption-delta CLI — NO_INPUT / UNAVAILABLE (ADR-3889 Phase 3, #39
     assert.notStrictEqual(body.reason, 'no_input', 'stdin_error must be distinguishable from no_input');
   });
 
-  test('NO_INPUT / UNAVAILABLE codes are identical under GSD_EXIT_CONTRACT=v1 and v2', () => {
+  test('NO_INPUT / UNAVAILABLE codes are identical under MSD_EXIT_CONTRACT=v1 and v2', () => {
     for (const version of ['v1', 'v2']) {
-      const emptyResult = runCliJson('', [], { GSD_EXIT_CONTRACT: version });
+      const emptyResult = runCliJson('', [], { MSD_EXIT_CONTRACT: version });
       assert.strictEqual(emptyResult.exitCode, exitCodeFor('NO_INPUT'), `NO_INPUT under ${version}`);
 
       const errResult = runNode(['-r', INJECT_STDIN_ERROR, MODULE_PATH, '--json'], {
         timeoutMs: PROBE_TIMEOUT_MS,
-        env: { ...process.env, GSD_EXIT_CONTRACT: version },
+        env: { ...process.env, MSD_EXIT_CONTRACT: version },
       });
       assert.strictEqual(errResult.exitCode, exitCodeFor('UNAVAILABLE'), `UNAVAILABLE under ${version}`);
     }

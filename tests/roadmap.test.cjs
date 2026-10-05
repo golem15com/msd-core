@@ -3,15 +3,15 @@
 // runtime loads — testing text content tests the deployed contract.
 
 /**
- * GSD Tools Tests - Roadmap
+ * MSD Tools Tests - Roadmap
  */
 
 const { test, describe, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { runGsdTools, createTempProject, cleanup, captureFdSync } = require('./helpers.cjs');
-const { scanFencedBlocks } = require('../gsd-core/bin/lib/markdown-sectionizer.cjs');
+const { runMsdTools, createTempProject, cleanup, captureFdSync } = require('./helpers.cjs');
+const { scanFencedBlocks } = require('../msd-core/bin/lib/markdown-sectionizer.cjs');
 
 describe('roadmap get-phase command', () => {
   let tmpDir;
@@ -43,7 +43,7 @@ Some description here.
 `
     );
 
-    const result = runGsdTools('roadmap get-phase 1', tmpDir);
+    const result = runMsdTools('roadmap get-phase 1', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -63,7 +63,7 @@ Some description here.
 `
     );
 
-    const result = runGsdTools('roadmap get-phase 5', tmpDir);
+    const result = runMsdTools('roadmap get-phase 5', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -83,7 +83,7 @@ Some description here.
 `
     );
 
-    const result = runGsdTools('roadmap get-phase 2.1', tmpDir);
+    const result = runMsdTools('roadmap get-phase 2.1', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -110,7 +110,7 @@ This phase covers:
 `
     );
 
-    const result = runGsdTools('roadmap get-phase 1', tmpDir);
+    const result = runMsdTools('roadmap get-phase 1', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -120,7 +120,7 @@ This phase covers:
   });
 
   test('handles missing ROADMAP.md gracefully', () => {
-    const result = runGsdTools('roadmap get-phase 1', tmpDir);
+    const result = runMsdTools('roadmap get-phase 1', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -142,7 +142,7 @@ This phase covers:
 `
     );
 
-    const result = runGsdTools('roadmap get-phase 1', tmpDir);
+    const result = runMsdTools('roadmap get-phase 1', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -165,7 +165,7 @@ This phase covers:
 `
     );
 
-    const result = runGsdTools('roadmap get-phase 5', tmpDir);
+    const result = runMsdTools('roadmap get-phase 5', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -186,11 +186,11 @@ This phase covers:
 `
     );
 
-    const result1 = runGsdTools('roadmap get-phase 1', tmpDir);
+    const result1 = runMsdTools('roadmap get-phase 1', tmpDir);
     const output1 = JSON.parse(result1.output);
     assert.strictEqual(output1.goal, 'Colon inside bold format', 'colon-inside-bold goal extracted');
 
-    const result2 = runGsdTools('roadmap get-phase 2', tmpDir);
+    const result2 = runMsdTools('roadmap get-phase 2', tmpDir);
     const output2 = JSON.parse(result2.output);
     assert.strictEqual(output2.goal, 'Colon outside bold format', 'colon-outside-bold goal extracted');
   });
@@ -207,7 +207,7 @@ This phase covers:
 `
     );
 
-    const result = runGsdTools('roadmap get-phase 1', tmpDir);
+    const result = runMsdTools('roadmap get-phase 1', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -234,7 +234,7 @@ describe('roadmap analyze command', () => {
   });
 
   test('missing ROADMAP.md returns error', () => {
-    const result = runGsdTools('roadmap analyze', tmpDir);
+    const result = runMsdTools('roadmap analyze', tmpDir);
     assert.ok(result.success, `Command should succeed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -274,7 +274,7 @@ describe('roadmap analyze command', () => {
     fs.mkdirSync(p2, { recursive: true });
     fs.writeFileSync(path.join(p2, '02-01-PLAN.md'), '# Plan');
 
-    const result = runGsdTools('roadmap analyze', tmpDir);
+    const result = runMsdTools('roadmap analyze', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -304,7 +304,7 @@ describe('roadmap analyze command', () => {
 `
     );
 
-    const result = runGsdTools('roadmap analyze', tmpDir);
+    const result = runMsdTools('roadmap analyze', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -329,7 +329,7 @@ describe('roadmap analyze command', () => {
 `
     );
 
-    const result = runGsdTools('roadmap analyze', tmpDir);
+    const result = runMsdTools('roadmap analyze', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -354,7 +354,7 @@ describe('roadmap analyze command', () => {
 `
     );
 
-    const result = runGsdTools('roadmap analyze', tmpDir);
+    const result = runMsdTools('roadmap analyze', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -393,7 +393,7 @@ ${lookalikeLine}
 **Goal**: Real.
 `
       );
-      const result = runGsdTools('roadmap analyze', tmpDir);
+      const result = runMsdTools('roadmap analyze', tmpDir);
       assert.ok(result.success, `Command failed: ${result.error}`);
       const output = JSON.parse(result.output);
       assert.strictEqual(output.phase_count, 1, `expected only the real phase, got: ${JSON.stringify(output.phases)}`);
@@ -419,7 +419,7 @@ A note mentioning ### Phase 2: in plain prose.
 **Goal**: Also real.
 `
     );
-    const result = runGsdTools('roadmap analyze', tmpDir);
+    const result = runMsdTools('roadmap analyze', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const output = JSON.parse(result.output);
     assert.strictEqual(output.phase_count, 2, `expected exactly the two real phases, got: ${JSON.stringify(output.phases)}`);
@@ -441,7 +441,7 @@ A note mentioning ### Phase 2: in plain prose.
 **Goal**: Real.
 `
     );
-    const result = runGsdTools('roadmap analyze', tmpDir);
+    const result = runMsdTools('roadmap analyze', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const output = JSON.parse(result.output);
     assert.strictEqual(output.phase_count, 1, `expected the indented heading to still count, got: ${JSON.stringify(output.phases)}`);
@@ -473,7 +473,7 @@ A note mentioning ### Phase 2: in plain prose.
 **Depends on:** Phase 1
 `
     );
-    const result = runGsdTools('roadmap analyze', tmpDir);
+    const result = runMsdTools('roadmap analyze', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const output = JSON.parse(result.output);
     const byNumber = Object.fromEntries(output.phases.map((p) => [p.number, p]));
@@ -515,7 +515,7 @@ describe('roadmap analyze disk status variants', () => {
     fs.mkdirSync(p1, { recursive: true });
     fs.writeFileSync(path.join(p1, '01-RESEARCH.md'), '# Research notes');
 
-    const result = runGsdTools('roadmap analyze', tmpDir);
+    const result = runMsdTools('roadmap analyze', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -545,7 +545,7 @@ describe('roadmap analyze disk status variants', () => {
     fs.writeFileSync(path.join(p2, '01-RESEARCH.md'), '# Research for phase 01');
     fs.writeFileSync(path.join(p2, '01-CONTEXT.md'), '# Context for phase 01');
 
-    const result = runGsdTools('roadmap analyze', tmpDir);
+    const result = runMsdTools('roadmap analyze', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -570,7 +570,7 @@ describe('roadmap analyze disk status variants', () => {
     fs.mkdirSync(p1, { recursive: true });
     fs.writeFileSync(path.join(p1, '01-CONTEXT.md'), '# Context notes');
 
-    const result = runGsdTools('roadmap analyze', tmpDir);
+    const result = runMsdTools('roadmap analyze', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -591,7 +591,7 @@ describe('roadmap analyze disk status variants', () => {
     const p1 = path.join(tmpDir, '.planning', 'phases', '01-empty');
     fs.mkdirSync(p1, { recursive: true });
 
-    const result = runGsdTools('roadmap analyze', tmpDir);
+    const result = runMsdTools('roadmap analyze', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -631,7 +631,7 @@ describe('roadmap analyze milestone extraction', () => {
 `
     );
 
-    const result = runGsdTools('roadmap analyze', tmpDir);
+    const result = runMsdTools('roadmap analyze', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -672,7 +672,7 @@ describe('roadmap analyze missing phase details', () => {
 `
     );
 
-    const result = runGsdTools('roadmap analyze', tmpDir);
+    const result = runMsdTools('roadmap analyze', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -697,7 +697,7 @@ describe('roadmap analyze missing phase details', () => {
 `
     );
 
-    const result = runGsdTools('roadmap analyze', tmpDir);
+    const result = runMsdTools('roadmap analyze', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -727,7 +727,7 @@ describe('roadmap analyze missing phase details', () => {
 `
     );
 
-    const result = runGsdTools('roadmap analyze', tmpDir);
+    const result = runMsdTools('roadmap analyze', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -771,7 +771,7 @@ describe('roadmap get-phase success criteria', () => {
 `
     );
 
-    const result = runGsdTools('roadmap get-phase 1', tmpDir);
+    const result = runMsdTools('roadmap get-phase 1', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -805,7 +805,7 @@ describe('roadmap get-phase success criteria', () => {
       ].join('\n')
     );
 
-    const result = runGsdTools('roadmap get-phase 9', tmpDir);
+    const result = runMsdTools('roadmap get-phase 9', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -840,7 +840,7 @@ describe('roadmap get-phase success criteria', () => {
       ].join('\n')
     );
 
-    const result = runGsdTools('roadmap get-phase 1', tmpDir);
+    const result = runMsdTools('roadmap get-phase 1', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -860,7 +860,7 @@ describe('roadmap get-phase success criteria', () => {
 `
     );
 
-    const result = runGsdTools('roadmap get-phase 1', tmpDir);
+    const result = runMsdTools('roadmap get-phase 1', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -886,7 +886,7 @@ describe('roadmap update-plan-progress command', () => {
   });
 
   test('missing phase number returns error', () => {
-    const result = runGsdTools('roadmap update-plan-progress', tmpDir);
+    const result = runMsdTools('roadmap update-plan-progress', tmpDir);
     assert.strictEqual(result.success, false, 'should fail without phase number');
     assert.ok(result.error.includes('phase number required'), 'error should mention phase number required');
   });
@@ -901,7 +901,7 @@ describe('roadmap update-plan-progress command', () => {
 `
     );
 
-    const result = runGsdTools('roadmap update-plan-progress 99', tmpDir);
+    const result = runMsdTools('roadmap update-plan-progress 99', tmpDir);
     assert.strictEqual(result.success, false, 'should fail for nonexistent phase');
     assert.ok(result.error.includes('not found'), 'error should mention not found');
   });
@@ -921,7 +921,7 @@ describe('roadmap update-plan-progress command', () => {
     fs.mkdirSync(p1, { recursive: true });
     fs.writeFileSync(path.join(p1, '01-CONTEXT.md'), '# Context');
 
-    const result = runGsdTools('roadmap update-plan-progress 1', tmpDir);
+    const result = runMsdTools('roadmap update-plan-progress 1', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -954,7 +954,7 @@ describe('roadmap update-plan-progress command', () => {
     fs.writeFileSync(path.join(p1, '01-02-PLAN.md'), '# Plan 2');
     fs.writeFileSync(path.join(p1, '01-01-SUMMARY.md'), '# Summary 1');
 
-    const result = runGsdTools('roadmap update-plan-progress 1', tmpDir);
+    const result = runMsdTools('roadmap update-plan-progress 1', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -997,7 +997,7 @@ describe('roadmap update-plan-progress command', () => {
     fs.writeFileSync(path.join(phaseDir, '654-02-PLAN.md'), '# Plan 2');
     fs.writeFileSync(path.join(phaseDir, '654-01-SUMMARY.md'), '# Summary 1');
 
-    const result = runGsdTools('roadmap update-plan-progress 654', tmpDir);
+    const result = runMsdTools('roadmap update-plan-progress 654', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1033,7 +1033,7 @@ describe('roadmap update-plan-progress command', () => {
     fs.writeFileSync(path.join(p1, 'PLAN-02.md'), '# Plan 2');
     fs.writeFileSync(path.join(p1, 'SUMMARY-01.md'), '# Summary 1');
 
-    const result = runGsdTools('roadmap analyze', tmpDir);
+    const result = runMsdTools('roadmap analyze', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1075,7 +1075,7 @@ describe('roadmap update-plan-progress command', () => {
     fs.writeFileSync(path.join(p, '30-FIX-WR02-04-SUMMARY.md'), '# fix summary');
     fs.writeFileSync(path.join(p, '30-GAPCLOSURE-SUMMARY.md'), '# gap closure summary');
 
-    const result = runGsdTools('roadmap update-plan-progress 30', tmpDir);
+    const result = runMsdTools('roadmap update-plan-progress 30', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1117,7 +1117,7 @@ describe('roadmap update-plan-progress command', () => {
     fs.writeFileSync(path.join(p1, '01-01-PLAN.md'), '# Plan 1');
     fs.writeFileSync(path.join(p1, '01-01-SUMMARY.md'), '# Summary 1');
 
-    const result = runGsdTools('roadmap update-plan-progress 1', tmpDir);
+    const result = runMsdTools('roadmap update-plan-progress 1', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1155,7 +1155,7 @@ describe('roadmap update-plan-progress command', () => {
     // Verification exists but status is gaps_found (not passed)
     fs.writeFileSync(path.join(p1, '01-VERIFICATION.md'), '---\nstatus: gaps_found\n---\n# Verification\n');
 
-    const result = runGsdTools('roadmap update-plan-progress 1', tmpDir);
+    const result = runMsdTools('roadmap update-plan-progress 1', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1191,7 +1191,7 @@ describe('roadmap update-plan-progress command', () => {
     fs.writeFileSync(path.join(p1, '01-01-SUMMARY.md'), '# Summary 1');
     fs.writeFileSync(path.join(p1, '01-VERIFICATION.md'), '---\nstatus: passed\n---\n# Verification\n');
 
-    const result = runGsdTools('roadmap update-plan-progress 1', tmpDir);
+    const result = runMsdTools('roadmap update-plan-progress 1', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1232,7 +1232,7 @@ describe('roadmap update-plan-progress command', () => {
     fs.writeFileSync(path.join(p3, '03-01-SUMMARY.md'), '# Summary 1');
     fs.writeFileSync(path.join(p3, '03-VERIFICATION.md'), '---\nstatus: passed\n---\n# Verification\n');
 
-    const result = runGsdTools('roadmap update-plan-progress 03', tmpDir);
+    const result = runMsdTools('roadmap update-plan-progress 03', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const roadmapContent = fs.readFileSync(path.join(tmpDir, '.planning', 'ROADMAP.md'), 'utf-8');
@@ -1249,7 +1249,7 @@ describe('roadmap update-plan-progress command', () => {
     fs.writeFileSync(path.join(p1, '01-01-PLAN.md'), '# Plan 1');
     fs.writeFileSync(path.join(p1, '01-01-SUMMARY.md'), '# Summary 1');
 
-    const result = runGsdTools('roadmap update-plan-progress 1', tmpDir);
+    const result = runMsdTools('roadmap update-plan-progress 1', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1283,7 +1283,7 @@ describe('roadmap update-plan-progress command', () => {
     // Only plan 1 has a summary (completed)
     fs.writeFileSync(path.join(p50, '50-01-SUMMARY.md'), '# Summary 1');
 
-    const result = runGsdTools('roadmap update-plan-progress 50', tmpDir);
+    const result = runMsdTools('roadmap update-plan-progress 50', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const roadmap = fs.readFileSync(path.join(tmpDir, '.planning', 'ROADMAP.md'), 'utf-8');
@@ -1314,7 +1314,7 @@ describe('roadmap update-plan-progress command', () => {
     fs.writeFileSync(path.join(p50, '50-01-SUMMARY.md'), '# Summary');
     fs.writeFileSync(path.join(p50, '50-VERIFICATION.md'), '---\nstatus: passed\n---\n# Verification\n');
 
-    const result = runGsdTools('roadmap update-plan-progress 50', tmpDir);
+    const result = runMsdTools('roadmap update-plan-progress 50', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const roadmap = fs.readFileSync(path.join(tmpDir, '.planning', 'ROADMAP.md'), 'utf-8');
@@ -1342,11 +1342,11 @@ describe('roadmap update-plan-progress command', () => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe('#3057 B3: roadmap update-plan-progress — verification staleness-check indeterminate is surfaced', () => {
-  const roadmapMod = require(path.join(__dirname, '..', 'gsd-core', 'bin', 'lib', 'roadmap.cjs'));
+  const roadmapMod = require(path.join(__dirname, '..', 'msd-core', 'bin', 'lib', 'roadmap.cjs'));
   let tmpDir;
 
   beforeEach(() => {
-    tmpDir = createTempProject('gsd-3057-b3-roadmap-');
+    tmpDir = createTempProject('msd-3057-b3-roadmap-');
   });
 
   afterEach(() => {
@@ -1445,7 +1445,7 @@ describe('#3057 B3: roadmap update-plan-progress — verification staleness-chec
 
 /**
  * The checklist house style the bundled roadmapper emits for the summary
- * checklist (`agents/gsd-roadmapper.md` §"Summary Checklist"): long
+ * checklist (`agents/msd-roadmapper.md` §"Summary Checklist"): long
  * `- [ ] **Phase N: Title** - description` entries with column-0 continuation
  * sentences (the shape issue #4247 was filed against), plus a Progress table.
  *
@@ -1497,7 +1497,7 @@ describe('#4247: roadmap update-plan-progress — checklist-form ROADMAP refuses
   let roadmapPath;
 
   beforeEach(() => {
-    tmpDir = createTempProject('gsd-4247-roadmap-');
+    tmpDir = createTempProject('msd-4247-roadmap-');
     roadmapPath = path.join(tmpDir, '.planning', 'ROADMAP.md');
   });
 
@@ -1513,7 +1513,7 @@ describe('#4247: roadmap update-plan-progress — checklist-form ROADMAP refuses
     );
     seedPhase68WithPlans(tmpDir, { roadmap });
 
-    const result = runGsdTools('roadmap update-plan-progress 68', tmpDir);
+    const result = runMsdTools('roadmap update-plan-progress 68', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1540,7 +1540,7 @@ describe('#4247: roadmap update-plan-progress — checklist-form ROADMAP refuses
     ].join('\n');
     seedPhase68WithPlans(tmpDir, { roadmap });
 
-    const result = runGsdTools('roadmap update-plan-progress 68', tmpDir);
+    const result = runMsdTools('roadmap update-plan-progress 68', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1558,7 +1558,7 @@ describe('#4247: roadmap update-plan-progress — checklist-form ROADMAP refuses
     const roadmap = buildChecklistRoadmap4247('Phase 68');
     seedPhase68WithPlans(tmpDir, { roadmap });
 
-    const result = runGsdTools('roadmap update-plan-progress 68', tmpDir);
+    const result = runMsdTools('roadmap update-plan-progress 68', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1597,7 +1597,7 @@ describe('#4247: roadmap update-plan-progress — checklist-form ROADMAP refuses
     ].join('\n');
     seedPhase68WithPlans(tmpDir, { roadmap });
 
-    const result = runGsdTools('roadmap update-plan-progress 68', tmpDir);
+    const result = runMsdTools('roadmap update-plan-progress 68', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1630,7 +1630,7 @@ describe('#4247: roadmap update-plan-progress — checklist-form ROADMAP refuses
     ].join('\n');
     seedPhase68WithPlans(tmpDir, { roadmap });
 
-    const result = runGsdTools('roadmap update-plan-progress 68', tmpDir);
+    const result = runMsdTools('roadmap update-plan-progress 68', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1668,7 +1668,7 @@ describe('#4247: roadmap update-plan-progress — checklist-form ROADMAP refuses
     ].join('\n');
     seedPhase68WithPlans(tmpDir, { roadmap });
 
-    const result = runGsdTools('roadmap update-plan-progress 68', tmpDir);
+    const result = runMsdTools('roadmap update-plan-progress 68', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1697,7 +1697,7 @@ describe('#4247: roadmap update-plan-progress — checklist-form ROADMAP refuses
       ].join('\n');
       seedPhase68WithPlans(tmpDir, { roadmap });
 
-      const result = runGsdTools('roadmap update-plan-progress 68', tmpDir);
+      const result = runMsdTools('roadmap update-plan-progress 68', tmpDir);
       assert.ok(result.success, `Command failed: ${result.error}`);
       const output = JSON.parse(result.output);
       const written = fs.readFileSync(roadmapPath, 'utf-8');
@@ -1711,7 +1711,7 @@ describe('#4247: roadmap update-plan-progress — checklist-form ROADMAP refuses
         assert.strictEqual(written, roadmap, 'nothing written on refusal');
       }
       cleanup(tmpDir);
-      tmpDir = createTempProject('gsd-4247-roadmap-');
+      tmpDir = createTempProject('msd-4247-roadmap-');
       roadmapPath = path.join(tmpDir, '.planning', 'ROADMAP.md');
     }
   });
@@ -1734,7 +1734,7 @@ describe('#4247: roadmap update-plan-progress — checklist-form ROADMAP refuses
     ].join('\n');
     seedPhase68WithPlans(tmpDir, { roadmap });
 
-    const result = runGsdTools('roadmap update-plan-progress 68', tmpDir);
+    const result = runMsdTools('roadmap update-plan-progress 68', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1757,7 +1757,7 @@ describe('#4247: roadmap update-plan-progress — checklist-form ROADMAP refuses
     ].join('\n');
     seedPhase68WithPlans(tmpDir, { roadmap });
 
-    const result = runGsdTools('roadmap update-plan-progress 68', tmpDir);
+    const result = runMsdTools('roadmap update-plan-progress 68', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1780,7 +1780,7 @@ describe('#4247: roadmap update-plan-progress — checklist-form ROADMAP refuses
     }
     fs.writeFileSync(path.join(p68, '68-VERIFICATION.md'), '---\nstatus: passed\n---\n# Verification\n');
 
-    const result = runGsdTools('roadmap update-plan-progress 68', tmpDir);
+    const result = runMsdTools('roadmap update-plan-progress 68', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1841,7 +1841,7 @@ function buildRoadmapBoldPlans(phaseNum = PHASE_NUM_1163, planCount = '0/3 plans
  *   Plans:                   ← checklist header
  *   - [ ] NN-XX-PLAN.md      ← per-plan checkboxes
  *
- * The template (gsd-core/templates/roadmap.md) always uses this two-line form.
+ * The template (msd-core/templates/roadmap.md) always uses this two-line form.
  * `**Plans**:` has the colon OUTSIDE the bold markers.
  */
 function buildRoadmapCanonicalTemplate(phaseNum = PHASE_NUM_1163, existingRows = []) {
@@ -1944,7 +1944,7 @@ describe('regressions: insert missing plan rows (#1163)', () => {
   let roadmapPath;
 
   beforeEach(() => {
-    tmpDir = createTempProject('gsd-1163-');
+    tmpDir = createTempProject('msd-1163-');
     roadmapPath = path.join(tmpDir, '.planning', 'ROADMAP.md');
   });
 
@@ -1962,7 +1962,7 @@ describe('regressions: insert missing plan rows (#1163)', () => {
       '5-03-PLAN.md',
     ]);
 
-    const result = runGsdTools(['roadmap', 'update-plan-progress', '5'], tmpDir);
+    const result = runMsdTools(['roadmap', 'update-plan-progress', '5'], tmpDir);
 
     assert.ok(result.success, `Command failed: ${result.error}`);
     const parsed = JSON.parse(result.output);
@@ -1983,7 +1983,7 @@ describe('regressions: insert missing plan rows (#1163)', () => {
       '5-02-PLAN.md',
     ]);
 
-    const result = runGsdTools(['roadmap', 'update-plan-progress', '5'], tmpDir);
+    const result = runMsdTools(['roadmap', 'update-plan-progress', '5'], tmpDir);
 
     assert.ok(result.success, `Command failed: ${result.error}`);
     const parsed = JSON.parse(result.output);
@@ -2006,7 +2006,7 @@ describe('regressions: insert missing plan rows (#1163)', () => {
     // Create a summary for plan 1 so it's not 0/2
     fs.writeFileSync(path.join(phaseDir, '5-01-SUMMARY.md'), '# Summary\n');
 
-    const result = runGsdTools(['roadmap', 'update-plan-progress', '5'], tmpDir);
+    const result = runMsdTools(['roadmap', 'update-plan-progress', '5'], tmpDir);
 
     assert.ok(result.success, `Command failed: ${result.error}`);
 
@@ -2030,7 +2030,7 @@ describe('regressions: insert missing plan rows (#1163)', () => {
     // Complete 1 plan
     fs.writeFileSync(path.join(phaseDir, '5-01-SUMMARY.md'), '# Summary\n');
 
-    const result = runGsdTools(['roadmap', 'update-plan-progress', '5'], tmpDir);
+    const result = runMsdTools(['roadmap', 'update-plan-progress', '5'], tmpDir);
 
     assert.ok(result.success, `Command failed: ${result.error}`);
 
@@ -2065,7 +2065,7 @@ describe('regressions: insert missing plan rows (#1163)', () => {
     ]);
     fs.writeFileSync(path.join(phaseDir, '5-01-SUMMARY.md'), '# Summary\n');
 
-    const result = runGsdTools(['roadmap', 'update-plan-progress', '5'], tmpDir);
+    const result = runMsdTools(['roadmap', 'update-plan-progress', '5'], tmpDir);
 
     assert.ok(result.success, `Command failed: ${result.error}`);
 
@@ -2090,7 +2090,7 @@ describe('regressions: insert missing plan rows (#1163)', () => {
       '5-02-PLAN.md',
     ]);
 
-    const result = runGsdTools(['roadmap', 'update-plan-progress', '5'], tmpDir);
+    const result = runMsdTools(['roadmap', 'update-plan-progress', '5'], tmpDir);
 
     assert.ok(result.success, `Command failed: ${result.error}`);
 
@@ -2114,7 +2114,7 @@ describe('regressions: insert missing plan rows (#1163)', () => {
     const phaseDir = path.join(tmpDir, '.planning', 'phases', `${PHASE_DIR_SLUG_1163}-test-phase`);
     fs.mkdirSync(phaseDir, { recursive: true });
 
-    const result = runGsdTools(['roadmap', 'update-plan-progress', '5'], tmpDir);
+    const result = runMsdTools(['roadmap', 'update-plan-progress', '5'], tmpDir);
 
     assert.ok(result.success, `Command failed: ${result.error}`);
     const parsed = JSON.parse(result.output);
@@ -2128,7 +2128,7 @@ describe('regressions: insert missing plan rows (#1163)', () => {
     fs.writeFileSync(roadmapPath, content);
     createPhaseWithPlans(tmpDir, '5', ['5-01-PLAN.md', '5-02-PLAN.md']);
 
-    const result = runGsdTools(['roadmap', 'update-plan-progress', '5'], tmpDir);
+    const result = runMsdTools(['roadmap', 'update-plan-progress', '5'], tmpDir);
 
     assert.ok(result.success, `Command failed: ${result.error}`);
     const parsed = JSON.parse(result.output);
@@ -2141,7 +2141,7 @@ describe('regressions: insert missing plan rows (#1163) — adversarial: partial
   let roadmapPath;
 
   beforeEach(() => {
-    tmpDir = createTempProject('gsd-1163-adv-');
+    tmpDir = createTempProject('msd-1163-adv-');
     roadmapPath = path.join(tmpDir, '.planning', 'ROADMAP.md');
   });
 
@@ -2176,7 +2176,7 @@ describe('regressions: insert missing plan rows (#1163) — adversarial: partial
       '5-03-PLAN.md',
     ]);
 
-    const result = runGsdTools(['roadmap', 'update-plan-progress', '5'], tmpDir);
+    const result = runMsdTools(['roadmap', 'update-plan-progress', '5'], tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const written = fs.readFileSync(roadmapPath, 'utf-8');
@@ -2213,9 +2213,9 @@ describe('regressions: insert missing plan rows (#1163) — adversarial: partial
     createPhaseWithPlans(tmpDir, '5', ['5-01-PLAN.md', '5-02-PLAN.md']);
 
     // Run once to insert 5-02
-    runGsdTools(['roadmap', 'update-plan-progress', '5'], tmpDir);
+    runMsdTools(['roadmap', 'update-plan-progress', '5'], tmpDir);
     // Run again — should be a no-op
-    runGsdTools(['roadmap', 'update-plan-progress', '5'], tmpDir);
+    runMsdTools(['roadmap', 'update-plan-progress', '5'], tmpDir);
 
     const written = fs.readFileSync(roadmapPath, 'utf-8');
     const rows01 = (written.match(/- \[.\] 5-01-PLAN\.md/g) || []);
@@ -2225,7 +2225,7 @@ describe('regressions: insert missing plan rows (#1163) — adversarial: partial
   });
 
   // ── Finding 2: canonical template shape ─────────────────────────────────
-  // The canonical template (gsd-core/templates/roadmap.md) uses:
+  // The canonical template (msd-core/templates/roadmap.md) uses:
   //   **Plans**: N plans     ← summary line (bold word, outer colon)
   //   (blank line)
   //   Plans:                 ← checklist header
@@ -2242,7 +2242,7 @@ describe('regressions: insert missing plan rows (#1163) — adversarial: partial
     fs.writeFileSync(roadmapPath, buildRoadmapCanonicalTemplate('5', []));
     createPhaseWithPlans(tmpDir, '5', ['5-01-PLAN.md', '5-02-PLAN.md']);
 
-    const result = runGsdTools(['roadmap', 'update-plan-progress', '5'], tmpDir);
+    const result = runMsdTools(['roadmap', 'update-plan-progress', '5'], tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const written = fs.readFileSync(roadmapPath, 'utf-8');
@@ -2264,7 +2264,7 @@ describe('regressions: insert missing plan rows (#1163) — adversarial: partial
     const phaseDir = createPhaseWithPlans(tmpDir, '5', ['5-01-PLAN.md', '5-02-PLAN.md']);
     fs.writeFileSync(path.join(phaseDir, '5-01-SUMMARY.md'), '# Summary\n');
 
-    const result = runGsdTools(['roadmap', 'update-plan-progress', '5'], tmpDir);
+    const result = runMsdTools(['roadmap', 'update-plan-progress', '5'], tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const written = fs.readFileSync(roadmapPath, 'utf-8');
@@ -2287,7 +2287,7 @@ describe('regressions: insert missing plan rows (#1163) — adversarial: partial
       '5-03-PLAN.md',
     ]);
 
-    const result = runGsdTools(['roadmap', 'update-plan-progress', '5'], tmpDir);
+    const result = runMsdTools(['roadmap', 'update-plan-progress', '5'], tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const written = fs.readFileSync(roadmapPath, 'utf-8');
@@ -2330,7 +2330,7 @@ describe('regressions: insert missing plan rows (#1163) — adversarial: partial
       '5-03-PLAN.md',
     ]);
 
-    const result = runGsdTools(['roadmap', 'update-plan-progress', '5'], tmpDir);
+    const result = runMsdTools(['roadmap', 'update-plan-progress', '5'], tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const written = fs.readFileSync(roadmapPath, 'utf-8');
@@ -2362,7 +2362,7 @@ describe('regressions: insert missing plan rows (#1163) — adversarial: partial
 
 /**
  * Regression tests for bug #2661:
- *   `/gsd-execute-phase N --auto` with parallelization: true, use_worktrees: false
+ *   `/msd-execute-phase N --auto` with parallelization: true, use_worktrees: false
  *   left ROADMAP plan checkboxes unchecked until a manual
  *   `roadmap update-plan-progress` was run.
  *
@@ -2396,9 +2396,9 @@ const { test, describe, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { runGsdTools, createTempProject, cleanup } = require('./helpers.cjs');
+const { runMsdTools, createTempProject, cleanup } = require('./helpers.cjs');
 
-const WORKFLOW_PATH = path.join(__dirname, '..', 'gsd-core', 'workflows', 'execute-plan.md');
+const WORKFLOW_PATH = path.join(__dirname, '..', 'msd-core', 'workflows', 'execute-plan.md');
 
 function writeRoadmap(tmpDir, content) {
   fs.writeFileSync(path.join(tmpDir, '.planning', 'ROADMAP.md'), content);
@@ -2449,18 +2449,18 @@ describe('bug #2661: execute-plan.md update_roadmap gating', () => {
 
   test('update_roadmap step exists and invokes roadmap.update-plan-progress', () => {
     assert.ok(stepMatch, 'update_roadmap step must exist');
-    // After #3797 architectural fix, callsites use gsd_run
+    // After #3797 architectural fix, callsites use msd_run
     assert.ok(
-      /gsd_run query roadmap\.update-plan-progress/.test(step),
+      /msd_run query roadmap\.update-plan-progress/.test(step),
       'update_roadmap must still invoke roadmap.update-plan-progress'
     );
   });
 
   test('use_worktrees: false mode — sync call is gated to fire (the #2661 reproducer)', () => {
     // The non-worktree branch must contain the sync call.
-    // After #3797 architectural fix, callsites use gsd_run
+    // After #3797 architectural fix, callsites use msd_run
     assert.ok(
-      /IS_WORKTREE.*!=.*"true"[\s\S]*?gsd_run query roadmap\.update-plan-progress/.test(step),
+      /IS_WORKTREE.*!=.*"true"[\s\S]*?msd_run query roadmap\.update-plan-progress/.test(step),
       'sync call must execute on the IS_WORKTREE != "true" branch (use_worktrees: false)'
     );
   });
@@ -2481,9 +2481,9 @@ describe('bug #2661: execute-plan.md update_roadmap gating', () => {
       'bash block must include the IS_WORKTREE worktree-detection check'
     );
     // Sync call must appear after the guard check, not before.
-    // After #3797 architectural fix, callsites use gsd_run
+    // After #3797 architectural fix, callsites use msd_run
     const guardIdx = bash.search(/if \[ "\$IS_WORKTREE" != "true" \]/);
-    const callIdx = bash.search(/gsd_run query roadmap\.update-plan-progress/);
+    const callIdx = bash.search(/msd_run query roadmap\.update-plan-progress/);
     assert.ok(guardIdx >= 0, 'guard must be present');
     assert.ok(callIdx > guardIdx,
       'sync call must appear inside the use_worktrees: false guard, not before/outside it');
@@ -2503,14 +2503,14 @@ describe('bug #2661: execute-plan.md update_roadmap gating', () => {
 
 describe('bug #2661: roadmap update-plan-progress handler (use_worktrees: false)', () => {
   let tmpDir;
-  beforeEach(() => { tmpDir = createTempProject('gsd-2661-'); });
+  beforeEach(() => { tmpDir = createTempProject('msd-2661-'); });
   afterEach(() => { cleanup(tmpDir); });
 
   test('three parallel SUMMARY.md files produce three [x] plan checkboxes', () => {
     writeRoadmap(tmpDir, THREE_PLAN_ROADMAP);
     seedPhase(tmpDir, 1, ['01-01', '01-02', '01-03'], ['01-01', '01-02', '01-03']);
 
-    const result = runGsdTools('roadmap update-plan-progress 1', tmpDir);
+    const result = runMsdTools('roadmap update-plan-progress 1', tmpDir);
     assert.ok(result.success, `handler failed: ${result.error}`);
 
     const roadmap = readRoadmap(tmpDir);
@@ -2524,11 +2524,11 @@ describe('bug #2661: roadmap update-plan-progress handler (use_worktrees: false)
     writeRoadmap(tmpDir, THREE_PLAN_ROADMAP);
     seedPhase(tmpDir, 1, ['01-01', '01-02', '01-03'], ['01-01', '01-02', '01-03']);
 
-    const first = runGsdTools('roadmap update-plan-progress 1', tmpDir);
+    const first = runMsdTools('roadmap update-plan-progress 1', tmpDir);
     assert.ok(first.success, first.error);
     const afterFirst = readRoadmap(tmpDir);
 
-    const second = runGsdTools('roadmap update-plan-progress 1', tmpDir);
+    const second = runMsdTools('roadmap update-plan-progress 1', tmpDir);
     assert.ok(second.success, second.error);
     const afterSecond = readRoadmap(tmpDir);
 
@@ -2541,7 +2541,7 @@ describe('bug #2661: roadmap update-plan-progress handler (use_worktrees: false)
     // Only plan 01-02 has a SUMMARY.md
     seedPhase(tmpDir, 1, ['01-01', '01-02', '01-03'], ['01-02']);
 
-    const result = runGsdTools('roadmap update-plan-progress 1', tmpDir);
+    const result = runMsdTools('roadmap update-plan-progress 1', tmpDir);
     assert.ok(result.success, result.error);
 
     const roadmap = readRoadmap(tmpDir);
@@ -2560,7 +2560,7 @@ describe('bug #2661: roadmap update-plan-progress handler (use_worktrees: false)
 
     const invocations = Array.from({ length: 3 }, () =>
       new Promise((resolve) => {
-        const r = runGsdTools('roadmap update-plan-progress 1', tmpDir);
+        const r = runMsdTools('roadmap update-plan-progress 1', tmpDir);
         resolve(r);
       })
     );
@@ -2599,7 +2599,7 @@ describe('bug #2661: roadmap update-plan-progress handler (use_worktrees: false)
  * Bug #3599: roadmap.get-phase no longer matches custom phase IDs with
  * project-code prefixes like `PROJ-42`.
  *
- * `phaseMarkdownRegexSource(phaseNum)` in gsd-core/bin/lib/core.cjs
+ * `phaseMarkdownRegexSource(phaseNum)` in msd-core/bin/lib/core.cjs
  * (and its SDK twin in sdk/src/query/roadmap-update-plan-progress.ts) strips
  * the `PROJ-` prefix before building the padding-tolerant numeric regex.
  * Result: `roadmap get-phase PROJ-42` produces a regex of `0*42`, which
@@ -2620,7 +2620,7 @@ const { describe, test, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { runGsdTools, createTempProject, cleanup } = require('./helpers.cjs');
+const { runMsdTools, createTempProject, cleanup } = require('./helpers.cjs');
 
 function writeRoadmap(tmpDir, body) {
   fs.writeFileSync(path.join(tmpDir, '.planning', 'ROADMAP.md'), body);
@@ -2659,7 +2659,7 @@ describe('bug #3599: roadmap get-phase preserves project-code prefix in lookup',
       ].join('\n'),
     );
 
-    const result = runGsdTools('roadmap get-phase PROJ-42 --json', tmpDir);
+    const result = runMsdTools('roadmap get-phase PROJ-42 --json', tmpDir);
     assert.ok(result.success, `command failed: ${result.error || result.output}`);
 
     const payload = JSON.parse(result.output);
@@ -2692,7 +2692,7 @@ describe('bug #3599: roadmap get-phase preserves project-code prefix in lookup',
       ].join('\n'),
     );
 
-    const result = runGsdTools('roadmap get-phase 42 --json', tmpDir);
+    const result = runMsdTools('roadmap get-phase 42 --json', tmpDir);
     assert.ok(result.success);
     const payload = JSON.parse(result.output);
     assert.strictEqual(payload.found, true, `expected found=true, got: ${result.output}`);
@@ -2722,7 +2722,7 @@ describe('bug #3599: roadmap get-phase preserves project-code prefix in lookup',
       ].join('\n'),
     );
 
-    const result = runGsdTools('roadmap get-phase CK-01 --json', tmpDir);
+    const result = runMsdTools('roadmap get-phase CK-01 --json', tmpDir);
     assert.ok(result.success);
     const payload = JSON.parse(result.output);
     assert.strictEqual(
@@ -2753,8 +2753,8 @@ describe('bug #3599: roadmap get-phase preserves project-code prefix in lookup',
       ].join('\n'),
     );
 
-    const r42 = runGsdTools('roadmap get-phase 42 --json', tmpDir);
-    const rProj = runGsdTools('roadmap get-phase PROJ-42 --json', tmpDir);
+    const r42 = runMsdTools('roadmap get-phase 42 --json', tmpDir);
+    const rProj = runMsdTools('roadmap get-phase PROJ-42 --json', tmpDir);
 
     const p42 = JSON.parse(r42.output);
     const pProj = JSON.parse(rProj.output);
@@ -2792,7 +2792,7 @@ const { test, describe, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { runGsdTools, createTempProject, cleanup } = require('./helpers.cjs');
+const { runMsdTools, createTempProject, cleanup } = require('./helpers.cjs');
 
 const PLAN_TEMPLATE = (wave, truths = []) => `---
 phase: "1"
@@ -2857,7 +2857,7 @@ describe('bug #2114: roadmap get-phase resolves drifted prefixed headings by bar
       ].join('\n'),
     );
 
-    const resultAB29 = runGsdTools('roadmap get-phase 29 --json', tmpDir);
+    const resultAB29 = runMsdTools('roadmap get-phase 29 --json', tmpDir);
     assert.ok(resultAB29.success, `command failed: ${resultAB29.error || resultAB29.output}`);
     const payloadAB29 = JSON.parse(resultAB29.output);
     assert.strictEqual(payloadAB29.found, true, `expected found=true for drifted AB-29, got: ${resultAB29.output}`);
@@ -2865,7 +2865,7 @@ describe('bug #2114: roadmap get-phase resolves drifted prefixed headings by bar
     assert.strictEqual(payloadAB29.goal, 'Drifted prefixed heading');
 
     // The canonical bare heading still resolves.
-    const result30 = runGsdTools('roadmap get-phase 30 --json', tmpDir);
+    const result30 = runMsdTools('roadmap get-phase 30 --json', tmpDir);
     assert.ok(result30.success);
     const payload30 = JSON.parse(result30.output);
     assert.strictEqual(payload30.found, true);
@@ -2892,7 +2892,7 @@ describe('bug #2114: roadmap get-phase resolves drifted prefixed headings by bar
       ].join('\n'),
     );
 
-    const prefixed = runGsdTools('roadmap get-phase PROJ-42 --json', tmpDir);
+    const prefixed = runMsdTools('roadmap get-phase PROJ-42 --json', tmpDir);
     assert.ok(prefixed.success, `command failed: ${prefixed.error || prefixed.output}`);
     const pPayload = JSON.parse(prefixed.output);
     assert.strictEqual(pPayload.found, false, 'malformed roadmap: phase must not be found');
@@ -2900,7 +2900,7 @@ describe('bug #2114: roadmap get-phase resolves drifted prefixed headings by bar
     assert.ok(pPayload.message.includes('missing'), 'message must explain the missing detail section');
 
     // Parity: the bare numeric form yields the same diagnostic against the same fixture.
-    const bare = runGsdTools('roadmap get-phase 42 --json', tmpDir);
+    const bare = runMsdTools('roadmap get-phase 42 --json', tmpDir);
     assert.ok(bare.success, `command failed: ${bare.error || bare.output}`);
     assert.strictEqual(JSON.parse(bare.output).error, 'malformed_roadmap', 'bare query surfaces the same diagnostic');
   });
@@ -2927,7 +2927,7 @@ Plans:
       '.planning/phases/01-foundation/01-02-PLAN.md': PLAN_TEMPLATE(2, ['API returns 200']),
     });
 
-    const result = runGsdTools('roadmap annotate-dependencies 1', tmpDir);
+    const result = runMsdTools('roadmap annotate-dependencies 1', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const out = JSON.parse(result.output);
@@ -2956,7 +2956,7 @@ Plans:
       '.planning/phases/01-foundation/01-02-PLAN.md': PLAN_TEMPLATE(1, ['API returns 200']),
     });
 
-    const result = runGsdTools('roadmap annotate-dependencies 1', tmpDir);
+    const result = runMsdTools('roadmap annotate-dependencies 1', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const roadmap = fs.readFileSync(path.join(tmpDir, '.planning', 'ROADMAP.md'), 'utf-8');
@@ -2981,7 +2981,7 @@ Plans:
       '.planning/phases/01-foundation/01-02-PLAN.md': PLAN_TEMPLATE(2, [sharedTruth, 'API returns 200']),
     });
 
-    const result = runGsdTools('roadmap annotate-dependencies 1', tmpDir);
+    const result = runMsdTools('roadmap annotate-dependencies 1', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const out = JSON.parse(result.output);
@@ -3012,7 +3012,7 @@ Plans:
       '.planning/phases/01-foundation/01-02-PLAN.md': PLAN_TEMPLATE(2, [backstopTruth, 'API returns 200']),
     });
 
-    const result = runGsdTools('roadmap annotate-dependencies 1', tmpDir);
+    const result = runMsdTools('roadmap annotate-dependencies 1', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const out = JSON.parse(result.output);
     assert.strictEqual(out.cross_cutting_constraints, 1, 'the shared backstop truth is surfaced, not dropped');
@@ -3036,7 +3036,7 @@ Plans:
       '.planning/phases/01-foundation/01-02-PLAN.md': PLAN_TEMPLATE(2, ['Only in plan 2']),
     });
 
-    const result = runGsdTools('roadmap annotate-dependencies 1', tmpDir);
+    const result = runMsdTools('roadmap annotate-dependencies 1', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const out = JSON.parse(result.output);
@@ -3062,8 +3062,8 @@ Plans:
       '.planning/phases/01-foundation/01-02-PLAN.md': PLAN_TEMPLATE(2),
     });
 
-    runGsdTools('roadmap annotate-dependencies 1', tmpDir);
-    const secondResult = runGsdTools('roadmap annotate-dependencies 1', tmpDir);
+    runMsdTools('roadmap annotate-dependencies 1', tmpDir);
+    const secondResult = runMsdTools('roadmap annotate-dependencies 1', tmpDir);
     assert.ok(secondResult.success);
 
     const out = JSON.parse(secondResult.output);
@@ -3079,7 +3079,7 @@ Plans:
       '.planning/ROADMAP.md': `# Roadmap\n\n### Phase 1: Foundation\n**Goal:** Set up project\n`,
     });
 
-    const result = runGsdTools('roadmap annotate-dependencies 1', tmpDir);
+    const result = runMsdTools('roadmap annotate-dependencies 1', tmpDir);
     assert.ok(result.success);
     const out = JSON.parse(result.output);
     assert.strictEqual(out.updated, false);
@@ -3098,7 +3098,7 @@ Plans:
       '.planning/phases/01-foundation/01-01-PLAN.md': PLAN_TEMPLATE(1, colonTruths),
     });
 
-    const result = runGsdTools('roadmap annotate-dependencies 1', tmpDir);
+    const result = runMsdTools('roadmap annotate-dependencies 1', tmpDir);
     assert.ok(result.success, `Command threw on colon-containing truths: ${result.error}`);
     const out = JSON.parse(result.output);
     assert.ok(typeof out.updated === 'boolean', 'should return a valid result object');
@@ -3123,7 +3123,7 @@ Plans:
       // 01-99-PLAN.md intentionally absent — simulates a checklist entry with no backing plan file
     });
 
-    const result = runGsdTools('roadmap annotate-dependencies 1', tmpDir);
+    const result = runMsdTools('roadmap annotate-dependencies 1', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const roadmap = fs.readFileSync(path.join(tmpDir, '.planning', 'ROADMAP.md'), 'utf-8');
@@ -3146,7 +3146,7 @@ Plans:
 
   test('plan-phase.md documents annotate-dependencies step', () => {
     const planPhase = fs.readFileSync(
-      path.join(__dirname, '../gsd-core/workflows/plan-phase.md'), 'utf-8'
+      path.join(__dirname, '../msd-core/workflows/plan-phase.md'), 'utf-8'
     );
     assert.ok(planPhase.includes('annotate-dependencies'), 'plan-phase.md references annotate-dependencies command');
     assert.ok(planPhase.includes('13d'), 'plan-phase.md has step 13d');
@@ -3182,7 +3182,7 @@ const { test, describe, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { runGsdTools, createTempProject, cleanup } = require('./helpers.cjs');
+const { runMsdTools, createTempProject, cleanup } = require('./helpers.cjs');
 
 // ─── Fixtures ────────────────────────────────────────────────────────────────
 
@@ -3216,7 +3216,7 @@ const ROADMAP_DETAILS_SUMMARY = `# Roadmap
 
 // STATE.md with milestone: v1.3 — version matches the <summary> tag above
 const STATE_V13 = `---
-gsd_state_version: 1.0
+msd_state_version: 1.0
 milestone: v1.3
 milestone_name: Active Sprint
 status: in_progress
@@ -3257,7 +3257,7 @@ const ROADMAP_ROTATE_HEADING = `# Roadmap
 `;
 
 const STATE_V21 = `---
-gsd_state_version: 1.0
+msd_state_version: 1.0
 milestone: v2.1
 milestone_name: Active Milestone
 status: in_progress
@@ -3291,7 +3291,7 @@ describe('bug #557 — <details>/<summary> active milestone strip', () => {
     fs.writeFileSync(path.join(planning, 'STATE.md'), STATE_V13, 'utf-8');
     fs.writeFileSync(path.join(planning, 'config.json'), '{}', 'utf-8');
 
-    const result = runGsdTools(['roadmap', 'analyze'], tmpDir);
+    const result = runMsdTools(['roadmap', 'analyze'], tmpDir);
     assert.ok(result.success, `roadmap.analyze failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -3309,7 +3309,7 @@ describe('bug #557 — <details>/<summary> active milestone strip', () => {
     fs.writeFileSync(path.join(planning, 'STATE.md'), STATE_V13, 'utf-8');
     fs.writeFileSync(path.join(planning, 'config.json'), '{}', 'utf-8');
 
-    const result = runGsdTools(['roadmap', 'analyze'], tmpDir);
+    const result = runMsdTools(['roadmap', 'analyze'], tmpDir);
     assert.ok(result.success, `roadmap.analyze failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -3327,7 +3327,7 @@ describe('bug #557 — <details>/<summary> active milestone strip', () => {
     fs.writeFileSync(path.join(planning, 'STATE.md'), STATE_V13, 'utf-8');
     fs.writeFileSync(path.join(planning, 'config.json'), '{}', 'utf-8');
 
-    const result = runGsdTools(['roadmap', 'get-phase', '3'], tmpDir);
+    const result = runMsdTools(['roadmap', 'get-phase', '3'], tmpDir);
     assert.ok(result.success, `roadmap get-phase failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -3345,7 +3345,7 @@ describe('bug #557 — <details>/<summary> active milestone strip', () => {
     fs.writeFileSync(path.join(planning, 'STATE.md'), STATE_V13, 'utf-8');
     fs.writeFileSync(path.join(planning, 'config.json'), '{}', 'utf-8');
 
-    const result = runGsdTools(['roadmap', 'analyze'], tmpDir);
+    const result = runMsdTools(['roadmap', 'analyze'], tmpDir);
     assert.ok(result.success, `roadmap.analyze failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -3365,7 +3365,7 @@ describe('bug #557 — <details>/<summary> active milestone strip', () => {
     fs.writeFileSync(path.join(planning, 'STATE.md'), STATE_V21, 'utf-8');
     fs.writeFileSync(path.join(planning, 'config.json'), '{}', 'utf-8');
 
-    const result = runGsdTools(['roadmap', 'analyze'], tmpDir);
+    const result = runMsdTools(['roadmap', 'analyze'], tmpDir);
     assert.ok(result.success, `roadmap.analyze failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -3389,7 +3389,7 @@ describe('bug #557 — <details>/<summary> active milestone strip', () => {
     fs.writeFileSync(path.join(planning, 'ROADMAP.md'), ROADMAP_DETAILS_SUMMARY, 'utf-8');
     // STATE falsely says milestone complete
     fs.writeFileSync(path.join(planning, 'STATE.md'), `---
-gsd_state_version: 1.0
+msd_state_version: 1.0
 milestone: v1.3
 milestone_name: Active Sprint
 status: v1.3 milestone complete
@@ -3403,7 +3403,7 @@ Phase: Milestone v1.3 complete
 `, 'utf-8');
     fs.writeFileSync(path.join(planning, 'config.json'), '{}', 'utf-8');
 
-    const result = runGsdTools(['validate', 'health'], tmpDir);
+    const result = runMsdTools(['validate', 'health'], tmpDir);
     assert.ok(result.success, `validate health failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -3471,7 +3471,7 @@ const { test, describe, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { runGsdTools, createTempProject, cleanup } = require('./helpers.cjs');
+const { runMsdTools, createTempProject, cleanup } = require('./helpers.cjs');
 
 // ROADMAP: 6 integer phases + 1 inserted decimal + `## Phase Overview:` section header.
 // The section header must include a trailing `:` so it matches the getMilestonePhaseFilter
@@ -3516,7 +3516,7 @@ describe('bug #549 — total_phases over-counted by non-phase section headings',
       path.join(planning, 'STATE.md'),
       [
         '---',
-        'gsd_state_version: 1.0',
+        'msd_state_version: 1.0',
         'milestone: v1.0',
         'milestone_name: Test Milestone',
         'status: executing',
@@ -3557,7 +3557,7 @@ describe('bug #549 — total_phases over-counted by non-phase section headings',
 
   test('state json total_phases matches roadmap.analyze phase_count (7, not 8)', () => {
     // Authoritative count from roadmap.analyze — uses the digit-anchored pattern.
-    const analyzeResult = runGsdTools(['roadmap', 'analyze'], tmpDir);
+    const analyzeResult = runMsdTools(['roadmap', 'analyze'], tmpDir);
     assert.ok(analyzeResult.success, `roadmap analyze failed: ${analyzeResult.error}`);
     const analyzed = JSON.parse(analyzeResult.output);
 
@@ -3568,7 +3568,7 @@ describe('bug #549 — total_phases over-counted by non-phase section headings',
     );
 
     // State frontmatter must equal the authoritative count.
-    const stateResult = runGsdTools(['state', 'json'], tmpDir);
+    const stateResult = runMsdTools(['state', 'json'], tmpDir);
     assert.ok(stateResult.success, `state json failed: ${stateResult.error}`);
     const state = JSON.parse(stateResult.output);
 
@@ -3591,11 +3591,11 @@ describe('bug #549 — total_phases over-counted by non-phase section headings',
     const before = fs.readFileSync(statePath, 'utf-8');
     fs.writeFileSync(statePath, before.replace('Last Activity: 2026-01-01', 'Last Activity: 2026-01-01\nProgress: [░░░░░░░░░░] 0%'), 'utf-8');
 
-    const syncResult = runGsdTools(['state', 'sync'], tmpDir);
+    const syncResult = runMsdTools(['state', 'sync'], tmpDir);
     assert.ok(syncResult.success, `state sync failed: ${syncResult.error}`);
 
     // Read frontmatter via state json (authoritative JSON path).
-    const stateResult = runGsdTools(['state', 'json'], tmpDir);
+    const stateResult = runMsdTools(['state', 'json'], tmpDir);
     assert.ok(stateResult.success, `state json after sync failed: ${stateResult.error}`);
     const state = JSON.parse(stateResult.output);
 
@@ -3637,7 +3637,7 @@ describe('bug #549 — total_phases over-counted by non-phase section headings',
       );
       fs.writeFileSync(
         path.join(planning2, 'STATE.md'),
-        '---\ngsd_state_version: 1.0\nmilestone: v1.0\nstatus: executing\n---\n\n# State\n\nStatus: Executing Phase 1\nLast Activity: 2026-01-01\n',
+        '---\nmsd_state_version: 1.0\nmilestone: v1.0\nstatus: executing\n---\n\n# State\n\nStatus: Executing Phase 1\nLast Activity: 2026-01-01\n',
         'utf-8',
       );
       fs.writeFileSync(path.join(planning2, 'config.json'), '{}', 'utf-8');
@@ -3648,12 +3648,12 @@ describe('bug #549 — total_phases over-counted by non-phase section headings',
         fs.writeFileSync(path.join(dir, 'PLAN.md'), '# Plan\n', 'utf-8');
       }
 
-      const analyzeResult = runGsdTools(['roadmap', 'analyze'], tmpDir2);
+      const analyzeResult = runMsdTools(['roadmap', 'analyze'], tmpDir2);
       assert.ok(analyzeResult.success, `roadmap analyze failed: ${analyzeResult.error}`);
       const analyzed = JSON.parse(analyzeResult.output);
       assert.equal(analyzed.phase_count, 4, `expected 4 phases, got ${analyzed.phase_count}`);
 
-      const stateResult = runGsdTools(['state', 'json'], tmpDir2);
+      const stateResult = runMsdTools(['state', 'json'], tmpDir2);
       assert.ok(stateResult.success, `state json failed: ${stateResult.error}`);
       const state = JSON.parse(stateResult.output);
       assert.ok(state.progress, 'state json must return a progress block');
@@ -3715,7 +3715,7 @@ const { test, describe, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { runGsdTools, createTempProject, cleanup } = require('./helpers.cjs');
+const { runMsdTools, createTempProject, cleanup } = require('./helpers.cjs');
 
 // ---------------------------------------------------------------------------
 // Shared test helpers
@@ -3784,7 +3784,7 @@ describe('bug #3691 — Bug 1: Plans-block detection with inline summary', () =>
       '.planning/phases/01-foundation/01-02-PLAN.md': makePlan({ phase: '1', plan: '01-02', wave: 2, dependsOn: ['01-01'] }),
     });
 
-    const result = runGsdTools('roadmap annotate-dependencies 1', tmpDir);
+    const result = runMsdTools('roadmap annotate-dependencies 1', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const out = JSON.parse(result.output);
@@ -3816,7 +3816,7 @@ describe('bug #3691 — Bug 1: Plans-block detection with inline summary', () =>
       '.planning/phases/01-foundation/01-03-PLAN.md': makePlan({ phase: '1', plan: '01-03', wave: 2, dependsOn: ['01-01'] }),
     });
 
-    const result = runGsdTools('roadmap annotate-dependencies 1', tmpDir);
+    const result = runMsdTools('roadmap annotate-dependencies 1', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const out = JSON.parse(result.output);
     assert.strictEqual(out.updated, true,
@@ -3842,7 +3842,7 @@ describe('bug #3691 — Bug 1: Plans-block detection with inline summary', () =>
       '.planning/phases/01-foundation/01-02-PLAN.md': makePlan({ phase: '1', plan: '01-02', wave: 2 }),
     });
 
-    const result = runGsdTools('roadmap annotate-dependencies 1', tmpDir);
+    const result = runMsdTools('roadmap annotate-dependencies 1', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const out = JSON.parse(result.output);
     assert.strictEqual(out.updated, true,
@@ -3868,7 +3868,7 @@ describe('bug #3691 — Bug 1: Plans-block detection with inline summary', () =>
       '.planning/phases/01-foundation/01-02-PLAN.md': makePlan({ phase: '1', plan: '01-02', wave: 2 }),
     });
 
-    const result = runGsdTools('roadmap annotate-dependencies 1', tmpDir);
+    const result = runMsdTools('roadmap annotate-dependencies 1', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const out = JSON.parse(result.output);
     assert.strictEqual(out.updated, true,
@@ -3904,7 +3904,7 @@ describe('bug #3691 — Bug 3: decimal plan IDs (e.g. 02.3-01-PLAN.md) parse cor
       '.planning/phases/02.3-surgical-edit-ops/02.3-02-PLAN.md': makePlan({ phase: '02.3', plan: '02.3-02', wave: 2, dependsOn: ['02.3-01'] }),
     });
 
-    const result = runGsdTools('roadmap annotate-dependencies 02.3', tmpDir);
+    const result = runMsdTools('roadmap annotate-dependencies 02.3', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const out = JSON.parse(result.output);
     assert.strictEqual(out.updated, true,
@@ -3941,7 +3941,7 @@ describe('bug #3691 — Bug 3: decimal plan IDs (e.g. 02.3-01-PLAN.md) parse cor
       '.planning/phases/02.3-surgical-edit-ops/02.3-03-PLAN.md': makePlan({ phase: '02.3', plan: '02.3-03', wave: 2, dependsOn: ['02.3-01', '02.3-02'] }),
     });
 
-    const result = runGsdTools('roadmap annotate-dependencies 02.3', tmpDir);
+    const result = runMsdTools('roadmap annotate-dependencies 02.3', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const out = JSON.parse(result.output);
     assert.strictEqual(out.updated, true,
@@ -3984,7 +3984,7 @@ describe('review fix F3 — leading-dot plan ID is rejected (defensive guard)', 
       '.planning/phases/01-foundation/01-02-PLAN.md': makePlan({ phase: '1', plan: '01-02', wave: 2, dependsOn: ['01-01'] }),
     });
 
-    const result = runGsdTools('roadmap annotate-dependencies 1', tmpDir);
+    const result = runMsdTools('roadmap annotate-dependencies 1', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const out = JSON.parse(result.output);
     // Two valid plans resolve to 2 waves — annotation must still proceed
@@ -4027,7 +4027,7 @@ describe('review fix F4 — adversarial test gaps', () => {
       '.planning/phases/001.10-extended/001.10-02-PLAN.md': makePlan({ phase: '001.10', plan: '001.10-02', wave: 2, dependsOn: ['001.10-01'] }),
     });
 
-    const result = runGsdTools('roadmap annotate-dependencies 001.10', tmpDir);
+    const result = runMsdTools('roadmap annotate-dependencies 001.10', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const out = JSON.parse(result.output);
     assert.strictEqual(out.updated, true,
@@ -4057,7 +4057,7 @@ describe('review fix F4 — adversarial test gaps', () => {
       '.planning/phases/01-foundation/01-02-PLAN.md': makePlan({ phase: '1', plan: '01-02', wave: 2, dependsOn: ['01-01'] }),
     });
 
-    const result = runGsdTools('roadmap annotate-dependencies 1', tmpDir);
+    const result = runMsdTools('roadmap annotate-dependencies 1', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const out = JSON.parse(result.output);
     assert.strictEqual(out.updated, true,
@@ -4105,7 +4105,7 @@ describe('bug #1103 — annotate-dependencies preserves newline before Plans: he
       '.planning/phases/01-foundation/01-03-PLAN.md': makePlan({ phase: '1', plan: '01-03', wave: 2, dependsOn: ['01-01'] }),
     });
 
-    const result = runGsdTools('roadmap annotate-dependencies 1', tmpDir);
+    const result = runMsdTools('roadmap annotate-dependencies 1', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const out = JSON.parse(result.output);
     assert.strictEqual(out.updated, true, 'annotation must succeed and write back');
@@ -4143,7 +4143,7 @@ describe('bug #1103 — annotate-dependencies preserves newline before Plans: he
       '.planning/phases/01-foundation/01-02-PLAN.md': makePlan({ phase: '1', plan: '01-02', wave: 2, dependsOn: ['01-01'] }),
     });
 
-    const result = runGsdTools('roadmap annotate-dependencies 1', tmpDir);
+    const result = runMsdTools('roadmap annotate-dependencies 1', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const out = JSON.parse(result.output);
     assert.strictEqual(out.updated, true, 'inline Plans: header must still be annotated after fix');
@@ -4170,7 +4170,7 @@ describe('bug #1103 — annotate-dependencies preserves newline before Plans: he
       '.planning/phases/01-foundation/01-02-PLAN.md': makePlan({ phase: '1', plan: '01-02', wave: 2, dependsOn: ['01-01'] }),
     });
 
-    const result = runGsdTools('roadmap annotate-dependencies 1', tmpDir);
+    const result = runMsdTools('roadmap annotate-dependencies 1', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const out = JSON.parse(result.output);
     assert.strictEqual(out.updated, true, 'Plans: must still be detected and annotated');
@@ -4193,10 +4193,10 @@ describe('bug #1103 — annotate-dependencies preserves newline before Plans: he
 
 describe('bug #2978: roadmap validate performs structural validation', () => {
   test('empty (zero-byte) ROADMAP.md → non-empty warnings, non-zero exit', () => {
-    const tmpDir = createTempProject('gsd-2978-empty-');
+    const tmpDir = createTempProject('msd-2978-empty-');
     try {
       fs.writeFileSync(path.join(tmpDir, '.planning', 'ROADMAP.md'), '');
-      const result = runGsdTools(['roadmap', 'validate', '--raw'], tmpDir);
+      const result = runMsdTools(['roadmap', 'validate', '--raw'], tmpDir);
       assert.strictEqual(result.success, false, 'empty file must exit non-zero');
       const payload = JSON.parse(result.output);
       assert.ok(Array.isArray(payload.warnings) && payload.warnings.length > 0,
@@ -4205,10 +4205,10 @@ describe('bug #2978: roadmap validate performs structural validation', () => {
   });
 
   test('garbage/non-roadmap text → non-empty warnings, non-zero exit', () => {
-    const tmpDir = createTempProject('gsd-2978-garbage-');
+    const tmpDir = createTempProject('msd-2978-garbage-');
     try {
       fs.writeFileSync(path.join(tmpDir, '.planning', 'ROADMAP.md'), 'not a roadmap at all');
-      const result = runGsdTools(['roadmap', 'validate', '--raw'], tmpDir);
+      const result = runMsdTools(['roadmap', 'validate', '--raw'], tmpDir);
       assert.strictEqual(result.success, false, 'garbage must exit non-zero');
       const payload = JSON.parse(result.output);
       assert.ok(payload.warnings.length > 0, 'garbage must produce warnings');
@@ -4216,10 +4216,10 @@ describe('bug #2978: roadmap validate performs structural validation', () => {
   });
 
   test('missing ROADMAP.md → non-empty warnings, non-zero exit', () => {
-    const tmpDir = createTempProject('gsd-2978-missing-');
+    const tmpDir = createTempProject('msd-2978-missing-');
     try {
       // createTempProject creates .planning/phases but no ROADMAP.md — don't write one
-      const result = runGsdTools(['roadmap', 'validate', '--raw'], tmpDir);
+      const result = runMsdTools(['roadmap', 'validate', '--raw'], tmpDir);
       assert.strictEqual(result.success, false, 'missing file must exit non-zero');
       const payload = JSON.parse(result.output);
       assert.ok(payload.warnings.length > 0, 'missing file must produce warnings');
@@ -4227,11 +4227,11 @@ describe('bug #2978: roadmap validate performs structural validation', () => {
   });
 
   test('truncated frontmatter (unterminated ---) → non-empty warnings', () => {
-    const tmpDir = createTempProject('gsd-2978-trunc-');
+    const tmpDir = createTempProject('msd-2978-trunc-');
     try {
       fs.writeFileSync(path.join(tmpDir, '.planning', 'ROADMAP.md'),
         '---\nmilestone: v1.0\n### Phase 1: Setup\n');
-      const result = runGsdTools(['roadmap', 'validate', '--raw'], tmpDir);
+      const result = runMsdTools(['roadmap', 'validate', '--raw'], tmpDir);
       assert.strictEqual(result.success, false, 'truncated frontmatter must exit non-zero');
       const payload = JSON.parse(result.output);
       assert.ok(payload.warnings.length > 0, 'truncated frontmatter must produce warnings');
@@ -4239,11 +4239,11 @@ describe('bug #2978: roadmap validate performs structural validation', () => {
   });
 
   test('well-formed roadmap → warnings: [], exit 0 (no false positive)', () => {
-    const tmpDir = createTempProject('gsd-2978-good-');
+    const tmpDir = createTempProject('msd-2978-good-');
     try {
       fs.writeFileSync(path.join(tmpDir, '.planning', 'ROADMAP.md'),
         '# Roadmap\n\n## v1.0\n\n### Phase 1: Foundation\n**Goal:** setup\n');
-      const result = runGsdTools(['roadmap', 'validate', '--raw'], tmpDir);
+      const result = runMsdTools(['roadmap', 'validate', '--raw'], tmpDir);
       assert.ok(result.success, `well-formed roadmap must exit 0; got: ${result.error}`);
       const payload = JSON.parse(result.output);
       assert.deepStrictEqual(payload.warnings, [], 'well-formed roadmap must have no warnings');
@@ -4251,11 +4251,11 @@ describe('bug #2978: roadmap validate performs structural validation', () => {
   });
 
   test('BOM-prefixed well-formed roadmap → warnings: [], exit 0 (not corruption)', () => {
-    const tmpDir = createTempProject('gsd-2978-bom-');
+    const tmpDir = createTempProject('msd-2978-bom-');
     try {
       fs.writeFileSync(path.join(tmpDir, '.planning', 'ROADMAP.md'),
         '\uFEFF# Roadmap\n\n### Phase 1: Foundation\n**Goal:** setup\n');
-      const result = runGsdTools(['roadmap', 'validate', '--raw'], tmpDir);
+      const result = runMsdTools(['roadmap', 'validate', '--raw'], tmpDir);
       assert.ok(result.success, `BOM-prefixed roadmap must exit 0; got: ${result.error}`);
       const payload = JSON.parse(result.output);
       assert.deepStrictEqual(payload.warnings, [], 'BOM is not corruption');
@@ -4268,7 +4268,7 @@ describe('bug #2978: roadmap validate performs structural validation', () => {
 // truncated (phase entries exist in the document but are excluded from the
 // resolved window). The scope discriminator (#3184) already classifies this
 // as SCOPE.TRUNCATED; validate must surface it as V005 + non-zero exit.
-// Matrix: .gsd/bug/fix-3263-milestone-window-truncation-retest/50-test-matrix.md
+// Matrix: .msd/bug/fix-3263-milestone-window-truncation-retest/50-test-matrix.md
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe('bug #3263: roadmap validate warns on a truncated milestone window', () => {
@@ -4283,7 +4283,7 @@ describe('bug #3263: roadmap validate warns on a truncated milestone window', ()
   }
 
   test('window closed before its phase entries → V005 warning, non-zero exit', () => {
-    const tmpDir = createTempProject('gsd-3263-truncated-');
+    const tmpDir = createTempProject('msd-3263-truncated-');
     try {
       // v3.0's window closes at the intervening `## v4.0 Next` heading,
       // before the phase entries — which exist in the document, under v4.0.
@@ -4300,7 +4300,7 @@ describe('bug #3263: roadmap validate warns on a truncated milestone window', ()
         '',
         '### Phase 2: Bar',
       ].join('\n'), { milestone: 'v3.0' });
-      const result = runGsdTools(['roadmap', 'validate', '--raw'], tmpDir);
+      const result = runMsdTools(['roadmap', 'validate', '--raw'], tmpDir);
       assert.strictEqual(result.success, false, 'truncated window must exit non-zero');
       const payload = JSON.parse(result.output);
       const v005 = payload.warnings.find((w) => w.code === 'V005');
@@ -4310,7 +4310,7 @@ describe('bug #3263: roadmap validate warns on a truncated milestone window', ()
   });
 
   test('phases inside the window → no V005, exit 0 (no false positive)', () => {
-    const tmpDir = createTempProject('gsd-3263-normal-');
+    const tmpDir = createTempProject('msd-3263-normal-');
     try {
       writeFixture(tmpDir, [
         '# Roadmap',
@@ -4325,7 +4325,7 @@ describe('bug #3263: roadmap validate warns on a truncated milestone window', ()
         '',
         'Later plans.',
       ].join('\n'), { milestone: 'v3.0' });
-      const result = runGsdTools(['roadmap', 'validate', '--raw'], tmpDir);
+      const result = runMsdTools(['roadmap', 'validate', '--raw'], tmpDir);
       assert.ok(result.success, `normal roadmap must exit 0; got: ${result.error}`);
       const payload = JSON.parse(result.output);
       assert.deepStrictEqual(payload.warnings, [], 'normal roadmap must have no warnings');
@@ -4333,7 +4333,7 @@ describe('bug #3263: roadmap validate warns on a truncated milestone window', ()
   });
 
   test('genuinely phase-less milestone → V004 only, no V005', () => {
-    const tmpDir = createTempProject('gsd-3263-empty-');
+    const tmpDir = createTempProject('msd-3263-empty-');
     try {
       writeFixture(tmpDir, [
         '# Roadmap',
@@ -4342,7 +4342,7 @@ describe('bug #3263: roadmap validate warns on a truncated milestone window', ()
         '',
         'Nothing planned yet.',
       ].join('\n'), { milestone: 'v1.0' });
-      const result = runGsdTools(['roadmap', 'validate', '--raw'], tmpDir);
+      const result = runMsdTools(['roadmap', 'validate', '--raw'], tmpDir);
       assert.strictEqual(result.success, false, 'phase-less roadmap must exit non-zero');
       const payload = JSON.parse(result.output);
       assert.ok(payload.warnings.some((w) => w.code === 'V004'),
@@ -4353,7 +4353,7 @@ describe('bug #3263: roadmap validate warns on a truncated milestone window', ()
   });
 
   test('unscoped versioned roadmap (no STATE.md milestone) → no V005 over-fire', () => {
-    const tmpDir = createTempProject('gsd-3263-unscoped-');
+    const tmpDir = createTempProject('msd-3263-unscoped-');
     try {
       // No STATE.md: scope is UNSCOPED, not TRUNCATED — must not fire V005.
       writeFixture(tmpDir, [
@@ -4363,7 +4363,7 @@ describe('bug #3263: roadmap validate warns on a truncated milestone window', ()
         '',
         '### Phase 1: Foo',
       ].join('\n'));
-      const result = runGsdTools(['roadmap', 'validate', '--raw'], tmpDir);
+      const result = runMsdTools(['roadmap', 'validate', '--raw'], tmpDir);
       assert.ok(result.success, `unscoped roadmap must exit 0; got: ${result.error}`);
       const payload = JSON.parse(result.output);
       assert.deepStrictEqual(payload.warnings, [], 'unscoped roadmap must have no warnings');
@@ -4373,16 +4373,16 @@ describe('bug #3263: roadmap validate warns on a truncated milestone window', ()
 
 // ─────────────────────────────────────────────────────────────────────────────
 // #3641: hasPhaseEntries is convention-blind — V005 (and V004) cannot see
-// bracket-convention phase entries (`### [GSD.04] 01: Name`), so a genuinely
+// bracket-convention phase entries (`### [MSD.04] 01: Name`), so a genuinely
 // truncated bracket window classifies COMPLETE and validate stays silent
 // (while V004 falsely reports "no recognizable phase entries"). The fix
 // threads the resolved `phase_id_convention` into hasPhaseEntries and routes
 // V004 through the same owner. Mirrors the #3263 harness directly above.
-// Matrix: .gsd/bug/fix-3641-hasphaseentries-convention-v005/50-test-matrix.md
+// Matrix: .msd/bug/fix-3641-hasphaseentries-convention-v005/50-test-matrix.md
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe('bug #3641: bracket-convention windows are visible to validate (V005/V004)', () => {
-  const ROADMAP_PARSER_LIB = path.join(__dirname, '..', 'gsd-core', 'bin', 'lib', 'roadmap-parser.cjs');
+  const ROADMAP_PARSER_LIB = path.join(__dirname, '..', 'msd-core', 'bin', 'lib', 'roadmap-parser.cjs');
 
   function writeFixture3641(tmpDir, roadmapContent, stateFields, conventionSource) {
     fs.writeFileSync(path.join(tmpDir, '.planning', 'ROADMAP.md'), roadmapContent);
@@ -4410,16 +4410,16 @@ describe('bug #3641: bracket-convention windows are visible to validate (V005/V0
     '',
     '## v4.0 Next',
     '',
-    '### [GSD.04] 01: Foo',
+    '### [MSD.04] 01: Foo',
     '',
-    '### [GSD.04] 02: Bar',
+    '### [MSD.04] 02: Bar',
   ].join('\n');
 
   test('bracket truncated window (config convention) → V005 fires, no false V004', (t) => {
-    const tmpDir = createTempProject('gsd-3641-bracket-truncated-');
+    const tmpDir = createTempProject('msd-3641-bracket-truncated-');
     t.after(() => cleanup(tmpDir));
   writeFixture3641(tmpDir, BRACKET_TRUNCATED_ROADMAP, { milestone: 'v3.0' }, { kind: 'config' });
-  const result = runGsdTools(['roadmap', 'validate', '--raw'], tmpDir);
+  const result = runMsdTools(['roadmap', 'validate', '--raw'], tmpDir);
   assert.strictEqual(result.success, false, 'truncated bracket window must exit non-zero');
   const payload = JSON.parse(result.output);
   assert.ok(payload.warnings.some((w) => w.code === 'V005'),
@@ -4429,29 +4429,29 @@ describe('bug #3641: bracket-convention windows are visible to validate (V005/V0
   });
 
   test('bracket complete window → no warnings, exit 0', (t) => {
-    const tmpDir = createTempProject('gsd-3641-bracket-complete-');
+    const tmpDir = createTempProject('msd-3641-bracket-complete-');
     t.after(() => cleanup(tmpDir));
   writeFixture3641(tmpDir, [
     '# Roadmap',
     '',
     '## v3.0 In Progress 🚧',
     '',
-    '### [GSD.03] 01: Foo',
+    '### [MSD.03] 01: Foo',
     '',
-    '### [GSD.03] 02: Bar',
+    '### [MSD.03] 02: Bar',
     '',
     '## v4.0 Next',
     '',
     'Later plans.',
   ].join('\n'), { milestone: 'v3.0' }, { kind: 'config' });
-  const result = runGsdTools(['roadmap', 'validate', '--raw'], tmpDir);
+  const result = runMsdTools(['roadmap', 'validate', '--raw'], tmpDir);
   assert.ok(result.success, `complete bracket window must exit 0; got: ${result.error}`);
   const payload = JSON.parse(result.output);
   assert.deepStrictEqual(payload.warnings, [], `complete bracket window must have no warnings; got: ${JSON.stringify(payload)}`);
   });
 
   test('bracket truncated window (frontmatter convention) → V005 fires', (t) => {
-    const tmpDir = createTempProject('gsd-3641-bracket-fm-');
+    const tmpDir = createTempProject('msd-3641-bracket-fm-');
     t.after(() => cleanup(tmpDir));
   const withFrontmatter = [
     '---',
@@ -4461,7 +4461,7 @@ describe('bug #3641: bracket-convention windows are visible to validate (V005/V0
     BRACKET_TRUNCATED_ROADMAP,
   ].join('\n');
   writeFixture3641(tmpDir, withFrontmatter, { milestone: 'v3.0' }, { kind: 'frontmatter' });
-  const result = runGsdTools(['roadmap', 'validate', '--raw'], tmpDir);
+  const result = runMsdTools(['roadmap', 'validate', '--raw'], tmpDir);
   assert.strictEqual(result.success, false, 'frontmatter-convention truncated window must exit non-zero');
   const payload = JSON.parse(result.output);
   assert.ok(payload.warnings.some((w) => w.code === 'V005'),
@@ -4469,7 +4469,7 @@ describe('bug #3641: bracket-convention windows are visible to validate (V005/V0
   });
 
   test('legacy truncated window without convention → V005 still fires (parity)', (t) => {
-    const tmpDir = createTempProject('gsd-3641-legacy-parity-');
+    const tmpDir = createTempProject('msd-3641-legacy-parity-');
     t.after(() => cleanup(tmpDir));
   writeFixture3641(tmpDir, [
     '# Roadmap',
@@ -4484,7 +4484,7 @@ describe('bug #3641: bracket-convention windows are visible to validate (V005/V0
     '',
     '### Phase 2: Bar',
   ].join('\n'), { milestone: 'v3.0' }, null);
-  const result = runGsdTools(['roadmap', 'validate', '--raw'], tmpDir);
+  const result = runMsdTools(['roadmap', 'validate', '--raw'], tmpDir);
   assert.strictEqual(result.success, false, 'legacy truncated window must still exit non-zero');
   const payload = JSON.parse(result.output);
   assert.ok(payload.warnings.some((w) => w.code === 'V005'),
@@ -4492,10 +4492,10 @@ describe('bug #3641: bracket-convention windows are visible to validate (V005/V0
   });
 
   test('bracket-spelling roadmap without convention → not widened (V004 only)', (t) => {
-    const tmpDir = createTempProject('gsd-3641-no-convention-');
+    const tmpDir = createTempProject('msd-3641-no-convention-');
     t.after(() => cleanup(tmpDir));
   writeFixture3641(tmpDir, BRACKET_TRUNCATED_ROADMAP, { milestone: 'v3.0' }, null);
-  const result = runGsdTools(['roadmap', 'validate', '--raw'], tmpDir);
+  const result = runMsdTools(['roadmap', 'validate', '--raw'], tmpDir);
   assert.strictEqual(result.success, false, 'unrecognized entries must still exit non-zero');
   const payload = JSON.parse(result.output);
   assert.ok(payload.warnings.some((w) => w.code === 'V004'),
@@ -4505,17 +4505,17 @@ describe('bug #3641: bracket-convention windows are visible to validate (V005/V0
   });
 
   test('bracket phase-less roadmap with bracket milestone name headings → V004 only, no V005', (t) => {
-    const tmpDir = createTempProject('gsd-3641-bracket-phaseless-');
+    const tmpDir = createTempProject('msd-3641-bracket-phaseless-');
     t.after(() => cleanup(tmpDir));
   writeFixture3641(tmpDir, [
     '# Roadmap',
     '',
-    '## [GSD.02] Foundation',
+    '## [MSD.02] Foundation',
     '',
     'Nothing planned yet. A bracket MILESTONE heading is a bracket plus a',
     'name — not a phase entry (no digit-then-colon tail).',
   ].join('\n'), { milestone: 'v3.0' }, { kind: 'config' });
-  const result = runGsdTools(['roadmap', 'validate', '--raw'], tmpDir);
+  const result = runMsdTools(['roadmap', 'validate', '--raw'], tmpDir);
   assert.strictEqual(result.success, false, 'genuinely phase-less bracket roadmap must exit non-zero');
   const payload = JSON.parse(result.output);
   assert.ok(payload.warnings.some((w) => w.code === 'V004'),
@@ -4525,7 +4525,7 @@ describe('bug #3641: bracket-convention windows are visible to validate (V005/V0
   });
 
   test('fenced bracket heading example does not count as a phase entry', (t) => {
-    const tmpDir = createTempProject('gsd-3641-bracket-fence-');
+    const tmpDir = createTempProject('msd-3641-bracket-fence-');
     t.after(() => cleanup(tmpDir));
   writeFixture3641(tmpDir, [
     '# Roadmap',
@@ -4535,7 +4535,7 @@ describe('bug #3641: bracket-convention windows are visible to validate (V005/V0
     'Documentation example of the syntax:',
     '',
     '```markdown',
-    '### [GSD.03] 01: Documented example',
+    '### [MSD.03] 01: Documented example',
     '```',
     '',
     'No real phase headings anywhere.',
@@ -4544,7 +4544,7 @@ describe('bug #3641: bracket-convention windows are visible to validate (V005/V0
     '',
     'Later plans.',
   ].join('\n'), { milestone: 'v3.0' }, { kind: 'config' });
-  const result = runGsdTools(['roadmap', 'validate', '--raw'], tmpDir);
+  const result = runMsdTools(['roadmap', 'validate', '--raw'], tmpDir);
   assert.strictEqual(result.success, false, 'fenced-example-only roadmap must exit non-zero');
   const payload = JSON.parse(result.output);
   assert.ok(payload.warnings.some((w) => w.code === 'V004'),
@@ -4554,41 +4554,41 @@ describe('bug #3641: bracket-convention windows are visible to validate (V005/V0
   });
 
   test('bracket+label mixed spelling still recognized under bracket convention', (t) => {
-    const tmpDir = createTempProject('gsd-3641-bracket-mixed-');
+    const tmpDir = createTempProject('msd-3641-bracket-mixed-');
     t.after(() => cleanup(tmpDir));
   writeFixture3641(tmpDir, [
     '# Roadmap',
     '',
     '## v3.0 In Progress 🚧',
     '',
-    '### [GSD.03] Phase 01: Foo',
+    '### [MSD.03] Phase 01: Foo',
     '',
     '## v4.0 Next',
     '',
     'Later plans.',
   ].join('\n'), { milestone: 'v3.0' }, { kind: 'config' });
-  const result = runGsdTools(['roadmap', 'validate', '--raw'], tmpDir);
+  const result = runMsdTools(['roadmap', 'validate', '--raw'], tmpDir);
   assert.ok(result.success, `mixed spelling is already-recognized — must exit 0; got: ${result.error}`);
   const payload = JSON.parse(result.output);
   assert.deepStrictEqual(payload.warnings, [], `mixed spelling must stay recognized; got: ${JSON.stringify(payload)}`);
   });
 
   test('colon-bearing bracket milestone heading in-window does not read as a phase entry (#3641 review HIGH)', (t) => {
-    const tmpDir = createTempProject('gsd-3641-bracket-colon-milestone-');
+    const tmpDir = createTempProject('msd-3641-bracket-colon-milestone-');
     t.after(() => cleanup(tmpDir));
     writeFixture3641(tmpDir, [
       '# Roadmap',
       '',
-      '## [GSD.03] v3.0: Current',
+      '## [MSD.03] v3.0: Current',
       '',
       'No phases under the active milestone — and its own heading carries a',
       'colon, which must NOT make the window read as having phase entries.',
       '',
-      '## [GSD.04] v4.0: Next',
+      '## [MSD.04] v4.0: Next',
       '',
-      '### [GSD.04] 01: Foo',
+      '### [MSD.04] 01: Foo',
     ].join('\n'), { milestone: 'v3.0' }, { kind: 'config' });
-    const result = runGsdTools(['roadmap', 'validate', '--raw'], tmpDir);
+    const result = runMsdTools(['roadmap', 'validate', '--raw'], tmpDir);
     assert.strictEqual(result.success, false, 'truncated bracket window (colon-bearing milestone heading) must exit non-zero');
     const payload = JSON.parse(result.output);
     assert.ok(payload.warnings.some((w) => w.code === 'V005'),
@@ -4597,7 +4597,7 @@ describe('bug #3641: bracket-convention windows are visible to validate (V005/V0
   });
 
   test('decoy bracket notes heading outside the window does not manufacture V005 (#3641 review MEDIUM)', (t) => {
-    const tmpDir = createTempProject('gsd-3641-bracket-decoy-');
+    const tmpDir = createTempProject('msd-3641-bracket-decoy-');
     t.after(() => cleanup(tmpDir));
     writeFixture3641(tmpDir, [
       '# Roadmap',
@@ -4608,11 +4608,11 @@ describe('bug #3641: bracket-convention windows are visible to validate (V005/V0
       '',
       '## v4.0 Next',
       '',
-      '### [GSD.04] Notes: follow-ups',
+      '### [MSD.04] Notes: follow-ups',
       '',
       'Prose under a later milestone, not a phase entry.',
     ].join('\n'), { milestone: 'v3.0' }, { kind: 'config' });
-    const result = runGsdTools(['roadmap', 'validate', '--raw'], tmpDir);
+    const result = runMsdTools(['roadmap', 'validate', '--raw'], tmpDir);
     assert.strictEqual(result.success, false, 'phase-less bracket roadmap must exit non-zero');
     const payload = JSON.parse(result.output);
     assert.ok(payload.warnings.some((w) => w.code === 'V004'),
@@ -4622,10 +4622,10 @@ describe('bug #3641: bracket-convention windows are visible to validate (V005/V0
   });
 
   test('milestone-scope probe agrees with validate on a truncated bracket window (#3641 review MEDIUM)', (t) => {
-    const tmpDir = createTempProject('gsd-3641-bracket-probe-');
+    const tmpDir = createTempProject('msd-3641-bracket-probe-');
     t.after(() => cleanup(tmpDir));
     writeFixture3641(tmpDir, BRACKET_TRUNCATED_ROADMAP, { milestone: 'v3.0' }, { kind: 'config' });
-    const result = runGsdTools(['roadmap', 'milestone-scope', '--raw'], tmpDir);
+    const result = runMsdTools(['roadmap', 'milestone-scope', '--raw'], tmpDir);
     assert.ok(result.success, `probe must exit 0; got: ${result.error}`);
     const payload = JSON.parse(result.output);
     assert.strictEqual(payload.scope, 'truncated',
@@ -4633,7 +4633,7 @@ describe('bug #3641: bracket-convention windows are visible to validate (V005/V0
   });
 
   test('colon-less legacy phase heading alone still yields V004 (owner-entry definition pin)', (t) => {
-    const tmpDir = createTempProject('gsd-3641-colonless-');
+    const tmpDir = createTempProject('msd-3641-colonless-');
     t.after(() => cleanup(tmpDir));
     writeFixture3641(tmpDir, [
       '# Roadmap',
@@ -4642,7 +4642,7 @@ describe('bug #3641: bracket-convention windows are visible to validate (V005/V0
       '',
       '### Phase 1 — Foo',
     ].join('\n'), { milestone: 'v3.0' }, null);
-    const result = runGsdTools(['roadmap', 'validate', '--raw'], tmpDir);
+    const result = runMsdTools(['roadmap', 'validate', '--raw'], tmpDir);
     assert.strictEqual(result.success, false, 'colon-less-only roadmap must exit non-zero');
     const payload = JSON.parse(result.output);
     assert.ok(payload.warnings.some((w) => w.code === 'V004'),
@@ -4655,10 +4655,10 @@ describe('bug #3641: bracket-convention windows are visible to validate (V005/V0
     const roadmapParser = require(ROADMAP_PARSER_LIB);
     assert.strictEqual(typeof roadmapParser.hasPhaseEntries, 'function',
       'hasPhaseEntries must be exported for the validate seam (#3641)');
-    const bracketHeading = '### [GSD.04] 01: Foo';
+    const bracketHeading = '### [MSD.04] 01: Foo';
     const legacyHeading = '### Phase 01: Foo';
     assert.strictEqual(roadmapParser.hasPhaseEntries(bracketHeading, 'bracket'), true,
-      "bracket convention: '[GSD.04] 01:' is a phase entry");
+      "bracket convention: '[MSD.04] 01:' is a phase entry");
     assert.strictEqual(roadmapParser.hasPhaseEntries(bracketHeading, null), false,
       'no convention: the bracket+bare-number spelling is not an entry');
     assert.strictEqual(roadmapParser.hasPhaseEntries(legacyHeading, 'bracket'), true,
@@ -4702,7 +4702,7 @@ describe('#3885 (ADR-3473 §8.5): countPhasePlansAndSummaries distinguishes unre
 
   beforeEach(() => {
     tmpDir = createTempProject();
-    roadmapLib = require('../gsd-core/bin/lib/roadmap.cjs');
+    roadmapLib = require('../msd-core/bin/lib/roadmap.cjs');
     fs.writeFileSync(
       path.join(tmpDir, '.planning', 'ROADMAP.md'),
       '# Roadmap\n\n### Phase 3: API\n**Goal:** Build API\n',
@@ -4878,14 +4878,14 @@ describe('#3885 (ADR-3473 §8.5): countPhasePlansAndSummaries distinguishes unre
 
 // ═══════════════════════════════════════════════════════════════════════════
 // #3957 (epic #3473 B9) — a no-op decline reports the real condition.
-// .gsd/phase/enhance-3957-noop-real-condition/{40-design,50-test-matrix}.md
-// Rows 11-18 of the test matrix. In-process (not runGsdTools's subprocess):
+// .msd/phase/enhance-3957-noop-real-condition/{40-design,50-test-matrix}.md
+// Rows 11-18 of the test matrix. In-process (not runMsdTools's subprocess):
 // a subprocess's legacy result shape drops stderr on a clean (exit 0) run
 // (tests/helpers.cjs toLegacyShape), and a no-op decline is exactly that.
 // ═══════════════════════════════════════════════════════════════════════════
 
 describe('#3957 (epic #3473 B9): no-op decline reports the real condition', () => {
-  const roadmapLib = require('../gsd-core/bin/lib/roadmap.cjs');
+  const roadmapLib = require('../msd-core/bin/lib/roadmap.cjs');
 
   // Mirrors state.test.cjs's captureCliIO — see that file's doc comment.
   function captureCliIO(fn) {
@@ -4951,7 +4951,7 @@ describe('#3957 (epic #3473 B9): no-op decline reports the real condition', () =
       assert.strictEqual(fs.statSync(roadmapPath).mtimeMs, beforeMtime, 'ROADMAP.md must not be rewritten (no write call)');
       assert.match(
         second.stderr,
-        /^\[gsd-tools\] WARNING: roadmap update-plan-progress skipped — no changes were needed;/,
+        /^\[msd-tools\] WARNING: roadmap update-plan-progress skipped — no changes were needed;/,
       );
     });
 
@@ -5000,7 +5000,7 @@ describe('#3957 (epic #3473 B9): no-op decline reports the real condition', () =
       assert.strictEqual(out.reason, 'ROADMAP.md not found');
       assert.strictEqual(out.plan_count, 1);
       assert.strictEqual(out.summary_count, 0);
-      assert.match(stderr, /^\[gsd-tools\] WARNING: roadmap update-plan-progress skipped — ROADMAP\.md not found\./);
+      assert.match(stderr, /^\[msd-tools\] WARNING: roadmap update-plan-progress skipped — ROADMAP\.md not found\./);
     });
 
     // Row 14 (helper adoption — the issue's own cited "correct" example).
@@ -5020,7 +5020,7 @@ describe('#3957 (epic #3473 B9): no-op decline reports the real condition', () =
       assert.strictEqual(out.reason, 'No plans found');
       assert.strictEqual(out.plan_count, 0);
       assert.strictEqual(out.summary_count, 0);
-      assert.match(stderr, /^\[gsd-tools\] WARNING: roadmap update-plan-progress skipped — no plans found for this phase\./);
+      assert.match(stderr, /^\[msd-tools\] WARNING: roadmap update-plan-progress skipped — no plans found for this phase\./);
     });
   });
 
@@ -5042,7 +5042,7 @@ describe('#3957 (epic #3473 B9): no-op decline reports the real condition', () =
       const out = JSON.parse(stdout);
       assert.strictEqual(out.updated, false);
       assert.strictEqual(out.reason, 'phase 2 not found');
-      assert.match(stderr, /^\[gsd-tools\] WARNING: roadmap annotate-dependencies skipped — phase "2" not found\./);
+      assert.match(stderr, /^\[msd-tools\] WARNING: roadmap annotate-dependencies skipped — phase "2" not found\./);
     });
 
     // Row 16 (boundary vs #15) — the phase resolves to a real directory, but
@@ -5060,7 +5060,7 @@ describe('#3957 (epic #3473 B9): no-op decline reports the real condition', () =
       assert.strictEqual(out.updated, false);
       assert.strictEqual(out.reason, 'phase 1 has no plans');
       assert.notStrictEqual(out.reason, 'phase 1 not found', 'must be a distinct string from the not-found case');
-      assert.match(stderr, /^\[gsd-tools\] WARNING: roadmap annotate-dependencies skipped — phase "1" has no plans\./);
+      assert.match(stderr, /^\[msd-tools\] WARNING: roadmap annotate-dependencies skipped — phase "1" has no plans\./);
     });
 
     // Row 17 (helper adoption).
@@ -5073,7 +5073,7 @@ describe('#3957 (epic #3473 B9): no-op decline reports the real condition', () =
       const out = JSON.parse(stdout);
       assert.strictEqual(out.updated, false);
       assert.strictEqual(out.reason, 'ROADMAP.md not found');
-      assert.match(stderr, /^\[gsd-tools\] WARNING: roadmap annotate-dependencies skipped — ROADMAP\.md not found\./);
+      assert.match(stderr, /^\[msd-tools\] WARNING: roadmap annotate-dependencies skipped — ROADMAP\.md not found\./);
     });
 
     // Row 18 (helper adoption) — every plan file in the phase is unreadable.
@@ -5113,7 +5113,7 @@ describe('#3957 (epic #3473 B9): no-op decline reports the real condition', () =
       const out = JSON.parse(stdout);
       assert.strictEqual(out.updated, false);
       assert.strictEqual(out.reason, 'could not read plan frontmatter');
-      assert.match(stderr, /^\[gsd-tools\] WARNING: roadmap annotate-dependencies skipped — could not read plan frontmatter/);
+      assert.match(stderr, /^\[msd-tools\] WARNING: roadmap annotate-dependencies skipped — could not read plan frontmatter/);
     });
   });
 });
@@ -5173,7 +5173,7 @@ describe('roadmap update-plan-progress — superseded plans (#4741)', () => {
   }
 
   function runUpdate(tmpDir) {
-    const result = runGsdTools('roadmap update-plan-progress 1', tmpDir);
+    const result = runMsdTools('roadmap update-plan-progress 1', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     return JSON.parse(result.output);
   }
@@ -5287,7 +5287,7 @@ describe('#4786: suffix-less hand-written plan lists are recognized, not duplica
   let roadmapPath;
 
   beforeEach(() => {
-    tmpDir = createTempProject('gsd-4786-');
+    tmpDir = createTempProject('msd-4786-');
     roadmapPath = path.join(tmpDir, '.planning', 'ROADMAP.md');
   });
 
@@ -5331,7 +5331,7 @@ describe('#4786: suffix-less hand-written plan lists are recognized, not duplica
       fs.writeFileSync(path.join(tmpDir, '.planning', 'phases', '05-test-phase', `${n}-SUMMARY.md`), '# Summary\n');
     }
 
-    const result = runGsdTools(['roadmap', 'update-plan-progress', '5'], tmpDir);
+    const result = runMsdTools(['roadmap', 'update-plan-progress', '5'], tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const parsed = JSON.parse(result.output);
     assert.equal(parsed.updated, true, 'the unchecked plan must be ticked');
@@ -5382,7 +5382,7 @@ describe('#4786: suffix-less hand-written plan lists are recognized, not duplica
       '5-03-PLAN.md',
     ]);
 
-    const result = runGsdTools(['roadmap', 'update-plan-progress', '5'], tmpDir);
+    const result = runMsdTools(['roadmap', 'update-plan-progress', '5'], tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const written = fs.readFileSync(roadmapPath, 'utf-8');
@@ -5403,7 +5403,7 @@ describe('#4801: init.manager resolves archived phase directories', () => {
   let tmpDir;
 
   beforeEach(() => {
-    tmpDir = createTempProject('gsd-4801-');
+    tmpDir = createTempProject('msd-4801-');
   });
 
   afterEach(() => {
@@ -5457,7 +5457,7 @@ describe('#4801: init.manager resolves archived phase directories', () => {
     fs.mkdirSync(live, { recursive: true });
     fs.writeFileSync(path.join(live, '05-01-PLAN.md'), '# Plan\n');
 
-    const output = JSON.parse(runGsdTools(['query', 'init.manager'], tmpDir).output);
+    const output = JSON.parse(runMsdTools(['query', 'init.manager'], tmpDir).output);
     const rows = new Map(output.phases.map((p) => [String(p.number), p]));
 
     const archived = rows.get('3');
@@ -5479,7 +5479,7 @@ describe('#4801: init.manager resolves archived phase directories', () => {
     fs.mkdirSync(live, { recursive: true });
     fs.writeFileSync(path.join(live, '05-01-PLAN.md'), '# Plan\n');
 
-    const output = JSON.parse(runGsdTools(['query', 'init.manager'], tmpDir).output);
+    const output = JSON.parse(runMsdTools(['query', 'init.manager'], tmpDir).output);
     const row = output.phases.find((p) => String(p.number) === '5');
     assert.strictEqual(row.phase_complete, false);
     assert.ok(['planned', 'empty', 'no_directory'].includes(row.disk_status),
@@ -5488,7 +5488,7 @@ describe('#4801: init.manager resolves archived phase directories', () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// #4906 Phase 2 (.gsd/phase/feat-4906-phase2-field-writes/50-test-matrix.md):
+// #4906 Phase 2 (.msd/phase/feat-4906-phase2-field-writes/50-test-matrix.md):
 // cmdRoadmapUpdatePlanProgress's `**Plans:**` write migrated onto the
 // PlanningDoc parse -> setFieldValue -> serialize seam (src/planning-document.
 // cjs). Row numbers refer to the locked matrix.
@@ -5509,7 +5509,7 @@ describe('#4906 Phase 2: cmdRoadmapUpdatePlanProgress Plans-line seam migration 
   let roadmapPath;
 
   beforeEach(() => {
-    tmpDir = createTempProject('gsd-4906-roadmap-');
+    tmpDir = createTempProject('msd-4906-roadmap-');
     roadmapPath = path.join(tmpDir, '.planning', 'ROADMAP.md');
   });
 
@@ -5548,14 +5548,14 @@ describe('#4906 Phase 2: cmdRoadmapUpdatePlanProgress Plans-line seam migration 
     // rows 4/5 below seed the colon-outside spelling, and a finder anchored
     // to only one spelling silently reports "field not found" (`undefined`)
     // rather than a real assertion failure, masking whichever bug is actually
-    // present. Caught by gsd-test (#4906 Phase 2 verification run).
+    // present. Caught by msd-test (#4906 Phase 2 verification run).
     return content.split(/\r?\n/).find((l) => /^\*\*Plans(?::\*\*|\*\*:)/.test(l.trim()));
   }
 
   test('row 2 (non-regression of #2853/#3584): trailing prose survives migration', () => {
     const annotation = '— replanned per review';
     seedPhase10(`**Plans:** 1 plans ${annotation}`);
-    const result = runGsdTools('roadmap update-plan-progress 10', tmpDir);
+    const result = runMsdTools('roadmap update-plan-progress 10', tmpDir);
     assert.ok(result.success, `command failed: ${result.error}`);
     const line = plansLineIn(fs.readFileSync(roadmapPath, 'utf-8'));
     assert.equal(line, `**Plans:** 1/1 plans complete ${annotation}`,
@@ -5564,7 +5564,7 @@ describe('#4906 Phase 2: cmdRoadmapUpdatePlanProgress Plans-line seam migration 
 
   test('row 3: a Plans line with a real count and no trailing content updates cleanly', () => {
     seedPhase10('**Plans:** 1 plans');
-    const result = runGsdTools('roadmap update-plan-progress 10', tmpDir);
+    const result = runMsdTools('roadmap update-plan-progress 10', tmpDir);
     assert.ok(result.success, `command failed: ${result.error}`);
     const line = plansLineIn(fs.readFileSync(roadmapPath, 'utf-8'));
     assert.equal(line, '**Plans:** 1/1 plans complete');
@@ -5572,7 +5572,7 @@ describe('#4906 Phase 2: cmdRoadmapUpdatePlanProgress Plans-line seam migration 
 
   test('row 4: the fresh-template placeholder is replaced with the real count', () => {
     seedPhase10('**Plans**: [Number of plans, e.g., "3 plans" or "TBD"]');
-    const result = runGsdTools('roadmap update-plan-progress 10', tmpDir);
+    const result = runMsdTools('roadmap update-plan-progress 10', tmpDir);
     assert.ok(result.success, `command failed: ${result.error}`);
     const line = plansLineIn(fs.readFileSync(roadmapPath, 'utf-8'));
     assert.equal(line, '**Plans**: 1/1 plans complete');
@@ -5580,7 +5580,7 @@ describe('#4906 Phase 2: cmdRoadmapUpdatePlanProgress Plans-line seam migration 
 
   test('row 5: freeform prose (not the template placeholder, not a real count) is left untouched', () => {
     seedPhase10('**Plans**: TBD — annotation');
-    const result = runGsdTools('roadmap update-plan-progress 10', tmpDir);
+    const result = runMsdTools('roadmap update-plan-progress 10', tmpDir);
     assert.ok(result.success, `command failed: ${result.error}`);
     const line = plansLineIn(fs.readFileSync(roadmapPath, 'utf-8'));
     assert.equal(line, '**Plans**: TBD — annotation', 'freeform prose must never be classified as a writable count');
@@ -5606,7 +5606,7 @@ describe('#4906 Phase 2: cmdRoadmapUpdatePlanProgress Plans-line seam migration 
     fs.writeFileSync(path.join(phaseDir, '10-01-SUMMARY.md'), '# Summary\n');
     fs.writeFileSync(path.join(phaseDir, '10-VERIFICATION.md'), '---\nstatus: passed\n---\n\n# Verification\n');
 
-    const result = runGsdTools('roadmap update-plan-progress 10', tmpDir);
+    const result = runMsdTools('roadmap update-plan-progress 10', tmpDir);
     assert.ok(result.success, `must not crash on a missing Plans field: ${result.error}`);
   });
 
@@ -5637,7 +5637,7 @@ describe('#4906 Phase 2: cmdRoadmapUpdatePlanProgress Plans-line seam migration 
     fs.writeFileSync(path.join(phaseDir, '10-01-SUMMARY.md'), '# Summary\n');
     fs.writeFileSync(path.join(phaseDir, '10-VERIFICATION.md'), '---\nstatus: passed\n---\n\n# Verification\n');
 
-    const result = runGsdTools('roadmap update-plan-progress 10', tmpDir);
+    const result = runMsdTools('roadmap update-plan-progress 10', tmpDir);
     assert.ok(result.success, `command failed: ${result.error}`);
     const lines = fs.readFileSync(roadmapPath, 'utf-8')
       .split(/\r?\n/)
@@ -5649,10 +5649,10 @@ describe('#4906 Phase 2: cmdRoadmapUpdatePlanProgress Plans-line seam migration 
 
   test('row 10: a migrated Plans write round-trips identically through the seam\'s own read path', () => {
     seedPhase10('**Plans:** 1 plans');
-    const result = runGsdTools('roadmap update-plan-progress 10', tmpDir);
+    const result = runMsdTools('roadmap update-plan-progress 10', tmpDir);
     assert.ok(result.success, `command failed: ${result.error}`);
     const written = fs.readFileSync(roadmapPath, 'utf-8');
-    const { parsePlanningDoc, findField, readNode } = require('../gsd-core/bin/lib/planning-document.cjs');
+    const { parsePlanningDoc, findField, readNode } = require('../msd-core/bin/lib/planning-document.cjs');
     const parsed = parsePlanningDoc(written, 'ROADMAP.md');
     assert.ok(parsed.ok, 'the written ROADMAP.md must remain parseable by the same seam');
     const fieldId = findField(parsed.value, 'Plans');
@@ -5663,12 +5663,12 @@ describe('#4906 Phase 2: cmdRoadmapUpdatePlanProgress Plans-line seam migration 
   });
 
   test('row 12: the Plans-line migration is CRLF-safe', () => {
-    const { splitLines } = require('../gsd-core/bin/lib/text-lines.cjs');
+    const { splitLines } = require('../msd-core/bin/lib/text-lines.cjs');
     const annotation = '— crlf annotation';
     seedPhase10(`**Plans:** 1 plans ${annotation}`);
     const lf = fs.readFileSync(roadmapPath, 'utf-8');
     fs.writeFileSync(roadmapPath, splitLines(lf).join('\r\n'));
-    const result = runGsdTools('roadmap update-plan-progress 10', tmpDir);
+    const result = runMsdTools('roadmap update-plan-progress 10', tmpDir);
     assert.ok(result.success, `command failed: ${result.error}`);
     const written = fs.readFileSync(roadmapPath, 'utf-8');
     const line = splitLines(written).find((l) => l.trim().startsWith('**Plans:**'));

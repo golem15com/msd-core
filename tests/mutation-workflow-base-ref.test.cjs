@@ -180,7 +180,7 @@ describe('#2452 CI gates: base-ref fetch must preserve ancestry', () => {
   const MERGE_BASE_DEPTH = BASE_ADVANCE + 1;
 
   test('base-ref fetch depth determines whether the three-dot diff resolves', () => {
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-2452-'));
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-2452-'));
     try {
       // ---- origin: a base branch that advances past a feature branch --------
       const origin = path.join(tmp, 'origin');

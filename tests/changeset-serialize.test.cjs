@@ -1,5 +1,5 @@
 'use strict';
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
@@ -198,7 +198,7 @@ describe('changeset serialize: shipped CHANGELOG citation integrity (#2359)', ()
   // entry and silently corrupts the Cline one. The Cline assertion below is the
   // guard for exactly that, and is expected to pass both before and after.
   const CHANGELOG = fs.readFileSync(path.join(__dirname, '..', 'CHANGELOG.md'), 'utf8');
-  const CURSOR_MARKER = /`\.cursor\/commands\/gsd-<name>\.md`/;
+  const CURSOR_MARKER = /`\.cursor\/commands\/gsd-<name>\.md`/; // CHANGELOG.md is unswept history
   const CLINE_MARKER = /Elevate the Cline runtime to hook parity/;
 
   function bulletsOf(version) {

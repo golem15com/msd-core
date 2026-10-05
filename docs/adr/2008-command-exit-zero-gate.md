@@ -17,7 +17,7 @@ and the loop-resolver (`loop-resolver.cts:renderLoopHooks`) renders all active
 gates to the workflow gate-dispatch sites.
 
 Prior to this ADR, only `check.query` was **enforced**: every workflow
-gate-dispatch site ran `gsd_run check ${hook.check.query}`, which routes through
+gate-dispatch site ran `msd_run check ${hook.check.query}`, which routes through
 the fixed if-chain in `check-command-router.cts:routeCheckCommand`. A
 `check.predicate` (e.g. the `security` capability's
 `artifact-frontmatter-equals` declaration) was **declaration-only** — rendered
@@ -88,14 +88,14 @@ A capability declares a `command-exit-zero` gate under the existing
   so it is trivially unit-testable without spawning. A `KIND_TABLE` dispatches
   by `predicate.kind`; adding a future kind is a one-line registration.
 - `check-command-router.cts` gains a `predicate` subcommand
-  (`gsd_run check predicate --predicate '<json>' [--phase-dir …] [--phase-number …]
+  (`msd_run check predicate --predicate '<json>' [--phase-dir …] [--phase-number …]
   [--phase-req-ids …] --raw`). It parses flags, builds the production deps
   (wrapping `execTool`), calls `evaluatePredicate`, and emits the standard
   `{ block, message, details? }` envelope via `output()`.
 - The three generic workflow gate-dispatch sites — `execute:wave:post`,
   `execute:post`, `plan:post` — now branch on the gate's `check` shape:
-  `check.query` → existing `gsd_run check <query>` path; `check.predicate` →
-  `gsd_run check predicate`. The two-step Step-1 (command-failure → `onError`)
+  `check.query` → existing `msd_run check <query>` path; `check.predicate` →
+  `msd_run check predicate`. The two-step Step-1 (command-failure → `onError`)
   / Step-2 (`block` → halt) contract is **unchanged** — the predicate path
   emits the same envelope and the same check-command-failure semantics.
 

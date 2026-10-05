@@ -18,17 +18,17 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const fc = require('./helpers/fast-check-setup.cjs');
-const { createTempProject, cleanup, runGsdTools } = require('./helpers.cjs');
+const { createTempProject, cleanup, runMsdTools } = require('./helpers.cjs');
 const {
   parsePhaseId,
   renderMilestoneId,
   renderPhaseId,
   toDir,
-} = require('../gsd-core/bin/lib/phase-id.cjs');
+} = require('../msd-core/bin/lib/phase-id.cjs');
 const {
   renderBracketMilestoneDisplay,
-} = require('../gsd-core/bin/lib/phase-id-display.cjs');
-const statusline = require('../hooks/gsd-statusline.js');
+} = require('../msd-core/bin/lib/phase-id-display.cjs');
+const statusline = require('../hooks/msd-statusline.js');
 
 const UPPER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const CODE_TAIL = `${UPPER}0123456789_`;
@@ -68,25 +68,25 @@ function bracketProject(t) {
   const planning = path.join(cwd, '.planning');
   fs.writeFileSync(
     path.join(planning, 'config.json'),
-    JSON.stringify({ phase_id_convention: 'bracket', project_code: 'GSD' }),
+    JSON.stringify({ phase_id_convention: 'bracket', project_code: 'MSD' }),
   );
   fs.writeFileSync(
     path.join(planning, 'ROADMAP.md'),
     [
       '# Roadmap',
       '',
-      '## [GSD.02] v2.0: Display',
+      '## [MSD.02] v2.0: Display',
       '',
-      '- [ ] **[GSD.02] 05.03: Display Slice**',
+      '- [ ] **[MSD.02] 05.03: Display Slice**',
       '',
-      '### [GSD.02] 05.03: Display Slice',
+      '### [MSD.02] 05.03: Display Slice',
       '',
       '**Goal:** Render the canonical ID',
       '',
     ].join('\n'),
   );
   writeState(planning);
-  const phaseDir = path.join(planning, 'phases', 'GSD.02-05.03-display-slice');
+  const phaseDir = path.join(planning, 'phases', 'MSD.02-05.03-display-slice');
   fs.mkdirSync(phaseDir, { recursive: true });
   fs.writeFileSync(path.join(phaseDir, '05.03-01-PLAN.md'), '# Plan\n');
   return cwd;
@@ -98,7 +98,7 @@ function legacyProject(t) {
   const planning = path.join(cwd, '.planning');
   fs.writeFileSync(
     path.join(planning, 'config.json'),
-    JSON.stringify({ phase_id_convention: 'sequential', project_code: 'GSD' }),
+    JSON.stringify({ phase_id_convention: 'sequential', project_code: 'MSD' }),
   );
   fs.writeFileSync(
     path.join(planning, 'ROADMAP.md'),
@@ -128,26 +128,26 @@ function malformedBracketProject(t) {
   const planning = path.join(cwd, '.planning');
   fs.writeFileSync(
     path.join(planning, 'config.json'),
-    JSON.stringify({ phase_id_convention: 'bracket', project_code: 'GSD' }),
+    JSON.stringify({ phase_id_convention: 'bracket', project_code: 'MSD' }),
   );
   fs.writeFileSync(
     path.join(planning, 'ROADMAP.md'),
     [
       '# Roadmap',
       '',
-      '## [GSD.02] v2.0: Display',
+      '## [MSD.02] v2.0: Display',
       '',
     ].join('\n'),
   );
   writeState(planning);
-  const phaseDir = path.join(planning, 'phases', 'gsd.02-05.03-recovered-display-name');
+  const phaseDir = path.join(planning, 'phases', 'msd.02-05.03-recovered-display-name');
   fs.mkdirSync(phaseDir, { recursive: true });
   fs.writeFileSync(path.join(phaseDir, '05.03-01-PLAN.md'), '# Plan\n');
   return cwd;
 }
 
 function runJson(command, cwd) {
-  const result = runGsdTools(command, cwd);
+  const result = runMsdTools(command, cwd);
   assert.ok(result.success, `${command} failed: ${result.error}`);
   return JSON.parse(result.output);
 }
@@ -162,21 +162,21 @@ describe('#3638: canonical bracket display examples', () => {
     ]) {
       const output = runJson(command, cwd);
       assert.equal(output.phases.length, 1, `${command} must report the bracket phase`);
-      assert.equal(output.milestone_version, '[GSD.02]');
+      assert.equal(output.milestone_version, '[MSD.02]');
       assert.deepEqual(
         {
           number: output.phases[0].number,
           display_id: output.phases[0].display_id,
           name: output.phases[0].name,
         },
-        { number: '05.03', display_id: '[GSD.02] 05.03', name: expectedName },
+        { number: '05.03', display_id: '[MSD.02] 05.03', name: expectedName },
       );
     }
 
     const progressTable = runJson('progress table', cwd).rendered;
     const statsTable = runJson('stats table', cwd).rendered;
-    assert.match(progressTable, /\| \[GSD\.02\] 05\.03 \| display slice \|/);
-    assert.match(statsTable, /\| \[GSD\.02\] 05\.03 \| Display Slice \|/);
+    assert.match(progressTable, /\| \[MSD\.02\] 05\.03 \| display slice \|/);
+    assert.match(statsTable, /\| \[MSD\.02\] 05\.03 \| Display Slice \|/);
     assert.doesNotMatch(progressTable, /v2\.0/);
     assert.doesNotMatch(statsTable, /v2\.0/);
   });
@@ -195,7 +195,7 @@ describe('#3638: canonical bracket display examples', () => {
       },
       {
         number: '05.03',
-        display_id: '[GSD.02] 05.03',
+        display_id: '[MSD.02] 05.03',
         name: 'Display Slice',
         disk_status: 'planned',
       },
@@ -252,11 +252,11 @@ describe('#3638: canonical bracket display examples', () => {
 
 describe('#3638: bracket milestone renderer', () => {
   test('pins the milestone label as the shared phase-display prefix', () => {
-    const id = parsePhaseId('[GSD.02] 05.03-01');
+    const id = parsePhaseId('[MSD.02] 05.03-01');
 
-    assert.equal(renderMilestoneId(id), '[GSD.02]');
+    assert.equal(renderMilestoneId(id), '[MSD.02]');
     assert.equal(renderPhaseId(id), `${renderMilestoneId(id)} 05.03-01`);
-    assert.equal(renderBracketMilestoneDisplay('v2.0', 'GSD'), '[GSD.02]');
+    assert.equal(renderBracketMilestoneDisplay('v2.0', 'MSD'), '[MSD.02]');
   });
 });
 
@@ -268,27 +268,27 @@ describe('#3638: statusline/progress-card convention gate', () => {
     status: 'executing',
     percent: '50',
   };
-  const bracket = { convention: 'bracket', projectCode: 'GSD' };
+  const bracket = { convention: 'bracket', projectCode: 'MSD' };
 
   test('full and compact cards render only the canonical bracket identity', () => {
-    const full = statusline.formatGsdState(state, bracket);
-    const compact = statusline.formatGsdStateCompact(state, bracket);
+    const full = statusline.formatMsdState(state, bracket);
+    const compact = statusline.formatMsdStateCompact(state, bracket);
 
     assert.equal(
       full,
-      '[GSD.02] Display [█████░░░░░] 50% · [GSD.02] 05.03 executing',
+      '[MSD.02] Display [█████░░░░░] 50% · [MSD.02] 05.03 executing',
     );
-    assert.equal(compact, '[GSD.02] · [GSD.02] 05.03 · executing');
+    assert.equal(compact, '[MSD.02] · [MSD.02] 05.03 · executing');
     assert.doesNotMatch(`${full}\n${compact}`, /v2\.0|\bPhase\b|\bP05\.03\b/);
   });
 
   test('a non-bracket convention retains the exact legacy card strings', () => {
     assert.equal(
-      statusline.formatGsdState(state, { convention: 'sequential', projectCode: 'GSD' }),
+      statusline.formatMsdState(state, { convention: 'sequential', projectCode: 'MSD' }),
       'v2.0 Display [█████░░░░░] 50% · Phase 05.03 executing',
     );
     assert.equal(
-      statusline.formatGsdStateCompact(state, { convention: 'sequential', projectCode: 'GSD' }),
+      statusline.formatMsdStateCompact(state, { convention: 'sequential', projectCode: 'MSD' }),
       'v2.0 · P05.03 · executing',
     );
   });
@@ -302,19 +302,19 @@ describe('#3638: statusline/progress-card convention gate', () => {
     };
 
     const full = statusline.renderStatusline(input);
-    assert.match(full, /\[GSD\.02\]/);
+    assert.match(full, /\[MSD\.02\]/);
     assert.doesNotMatch(full, /v2\.0/);
 
     fs.writeFileSync(
       path.join(cwd, '.planning', 'config.json'),
       JSON.stringify({
         phase_id_convention: 'bracket',
-        project_code: 'GSD',
+        project_code: 'MSD',
         statusline: { state_format: 'compact' },
       }),
     );
     const compact = statusline.renderStatusline(input);
-    assert.match(compact, /\[GSD\.02\]/);
+    assert.match(compact, /\[MSD\.02\]/);
     assert.doesNotMatch(compact, /v2\.0/);
   });
 });

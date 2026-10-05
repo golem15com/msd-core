@@ -9,10 +9,10 @@
 > record for the verify-time enforcement subsystem. Authored by the #644/#1259 implementer.
 > The *area* (why prohibitions are first-class at all) traces to the author's
 > prohibition-elicitation (N18) and verifier-abstention (N17) findings — *the author's own
-> research*, cited as motivation, not claimed as a novel GSD contribution; the *enforcement
+> research*, cited as motivation, not claimed as a novel MSD contribution; the *enforcement
 > mechanism* in this ADR is motivated specifically by closing the caller-attestation fake-
 > green hole. Verified against `next` + `src/prohibition-enforcement.cts` (≈43KB) and
-> `gsd-core/references/prohibition-probe.md`.
+> `msd-core/references/prohibition-probe.md`.
 
 ## Relationship to ADR-550 (read this first)
 
@@ -124,7 +124,7 @@ to be made that are not derivable from the contract alone:
    requires RED. The subject is sourced from `violationFixture`:
    - `lint-rule`: a file whose content violates `rule`; the rule id must appear in the JSON
      report (the rule must have teeth).
-   - `node-test`: injected into the child as `GSD_PROHIB_SUBJECT=<violationFixture>`; the
+   - `node-test`: injected into the child as `MSD_PROHIB_SUBJECT=<violationFixture>`; the
      negative test reads that env var to locate its subject and must go RED against it.
    - **Absent fixture → fail closed** (never attestation). Existence is checked
      (`fs.existsSync(path.resolve(cwd, fixture))`) before spawning, symmetric with the
@@ -132,7 +132,7 @@ to be made that are not derivable from the contract alone:
 
 4. **Causation control (opt-in).** A node-test red proves nothing about *why* it is red. An
    optional `cleanFixture` runs the same negative test a second time with
-   `GSD_PROHIB_SUBJECT=<cleanFixture>` and requires **non-vacuous GREEN**
+   `MSD_PROHIB_SUBJECT=<cleanFixture>` and requires **non-vacuous GREEN**
    (`isNonVacuousNodeTestPass`) — so fail-first is proven only when the check is **RED on the
    violation AND GREEN on the clean subject** (content-dependent red). ~~Opt-in, not mandatory:
    absent `cleanFixture`, behaviour matches the pre-#1346 zero-authoring compose path and the
@@ -174,7 +174,7 @@ to be made that are not derivable from the contract alone:
 - **Costs:** one more ADR to keep in sync with `src/prohibition-enforcement.cts`; the dedup
   against ADR-550's addenda must actually be executed at PR time or the repo carries two
   homes for the same decision (the explicit risk this ADR is meant to *remove*).
-- **Open conventions (renamable at review, zero live consumers):** `GSD_PROHIB_SUBJECT` and
+- **Open conventions (renamable at review, zero live consumers):** `MSD_PROHIB_SUBJECT` and
   the `check_violation_fixture`/`check_clean_fixture` scalars have **no in-tree `node-test`
   consumer** yet (the only live dogfood is the lint-rule `local/no-source-grep`; node-test
   fail-first is exercised only by synthetic temp fixtures). A rename or an argv-for-env-var
@@ -182,7 +182,7 @@ to be made that are not derivable from the contract alone:
   settle at review, exactly as #1278/#1279 were. (Hyrum's Law: this ADR deliberately marks
   them as not-yet-depended-on so they remain changeable; the *scalar key names emitted by
   `projectProhibitions` in shipped code* are, by contrast, already a contract.)
-- **Boundary held:** canon security/compliance is referred to `/gsd:secure-phase` + eslint,
+- **Boundary held:** canon security/compliance is referred to `/msd:secure-phase` + eslint,
   not minted here (ADR-550 D6); this ADR governs only bespoke product/values test-tier
   enforcement.
 
@@ -221,8 +221,8 @@ belong to the spec-phase contract and are recorded in ADR-550's "Alternatives co
 Decision 4 made the `cleanFixture` causation control **opt-in** to avoid regressing the #1314
 zero-authoring compose path. That trade-off left a Goodhart hole open **by default**: a node-test
 that omits `cleanFixture` is proven fail-first on the violation alone, so a deceptive
-content-independent negative test — one that reds merely *because* `GSD_PROHIB_SUBJECT` is set,
-ignoring the subject's CONTENT (`assert.ok(!process.env.GSD_PROHIB_SUBJECT)`) — passes the proof.
+content-independent negative test — one that reds merely *because* `MSD_PROHIB_SUBJECT` is set,
+ignoring the subject's CONTENT (`assert.ok(!process.env.MSD_PROHIB_SUBJECT)`) — passes the proof.
 The proof's observed signal (RED) thus diverges from its target (RED *caused by content*), and the
 divergence is the **default**, not an edge case an author opts into.
 
@@ -240,7 +240,7 @@ the control fails and the proof does not pass.
   synthetic temp fixtures. So the mandatory control hard-gates **zero** real checks today; its cost is
   paid only by future node-test authors, who now must supply a clean control subject to earn a green.
 - **Scope — node-test only.** The `lint-rule` kind is unchanged (byte-identical): its subject *is* the
-  linted file, with no `GSD_PROHIB_SUBJECT` indirection, so the "reds because the env var is set" gap
+  linted file, with no `MSD_PROHIB_SUBJECT` indirection, so the "reds because the env var is set" gap
   cannot exist there. Net effect on D4's disposition is unchanged — every miss/fail/**un-provable**
   still hard-gates; this only *tightens* what counts as proven.
 - **Breaking change (Hyrum).** A previously-green node-test prohibition with no clean fixture now
@@ -259,7 +259,7 @@ the control fails and the proof does not pass.
 - **ADR-857** — section *"Verification substrate vs. plug-in tier (the predicate boundary)"*
   (decision #6): the verifier↔predicate contract lands on the **core verify rail**
   (non-toggleable), never in `capabilities/`; this seam is its concrete enforcement instance.
-- **`gsd-core/references/prohibition-probe.md`** — the portable runtime reference.
+- **`msd-core/references/prohibition-probe.md`** — the portable runtime reference.
 - **`docs/how-to/resolve-prohibition-findings.md`** — user-facing resolution guide.
 - Code: `src/prohibition-enforcement.cts`, `src/probe-core.cts` (`projectProhibitions`),
-  `gsd-core/workflows/verify-phase (retired in #1892)`. Issues: #644, #1259, #1278, #1279, #1346, #1906.
+  `msd-core/workflows/verify-phase (retired in #1892)`. Issues: #644, #1259, #1278, #1279, #1346, #1906.

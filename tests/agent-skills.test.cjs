@@ -1,5 +1,5 @@
 /**
- * GSD Tools Tests - Agent Skills Injection
+ * MSD Tools Tests - Agent Skills Injection
  *
  * CLI integration tests for the `agent-skills` command that reads
  * `agent_skills` from .planning/config.json and returns a formatted
@@ -16,15 +16,15 @@ const { spawnSync } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { runGsdTools, createTempProject, cleanup, TOOLS_PATH, TEST_ENV_BASE } = require('./helpers.cjs');
+const { runMsdTools, createTempProject, cleanup, TOOLS_PATH, TEST_ENV_BASE } = require('./helpers.cjs');
 const { runNode } = require('./helpers/process-seam.cjs');
 const { PROBE_TIMEOUT_MS } = require('./helpers/timeouts.cjs');
 
 /**
- * Run gsd-tools and capture BOTH stdout and stderr on success.
+ * Run msd-tools and capture BOTH stdout and stderr on success.
  * Returns { success, stdout, stderr }.
  */
-function runGsdToolsWithStderr(args, cwd, env) {
+function runMsdToolsWithStderr(args, cwd, env) {
   const childEnv = { ...process.env, ...TEST_ENV_BASE, ...(env || {}) };
   const result = runNode([TOOLS_PATH, ...args], { cwd, env: childEnv, timeoutMs: PROBE_TIMEOUT_MS });
   return {
@@ -35,7 +35,7 @@ function runGsdToolsWithStderr(args, cwd, env) {
   };
 }
 
-const { loadTrustedGlobalRoots, tryWithinRoot, PathAcceptance } = require('../gsd-core/bin/lib/security.cjs');
+const { loadTrustedGlobalRoots, tryWithinRoot, PathAcceptance } = require('../msd-core/bin/lib/security.cjs');
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
 
@@ -49,9 +49,9 @@ function readConfig(tmpDir) {
   return JSON.parse(fs.readFileSync(configPath, 'utf-8'));
 }
 
-function markLocalGsdInstall(tmpDir) {
+function markLocalMsdInstall(tmpDir) {
   fs.writeFileSync(
-    path.join(tmpDir, '.codex', 'gsd-file-manifest.json'),
+    path.join(tmpDir, '.codex', 'msd-file-manifest.json'),
     JSON.stringify({ files: {} }),
   );
 }
@@ -65,7 +65,7 @@ function runAgentSkillsJson(args, tmpDir, env) {
   if (cmdIdx !== -1) {
     withJson.splice(cmdIdx + 1, 0, '--json');
   }
-  const result = runGsdTools(withJson, tmpDir, env || { HOME: tmpDir, USERPROFILE: tmpDir });
+  const result = runMsdTools(withJson, tmpDir, env || { HOME: tmpDir, USERPROFILE: tmpDir });
   if (!result.success) return { success: false, error: result.error, ir: null };
   try {
     return { success: true, ir: JSON.parse(result.output) };
@@ -88,15 +88,15 @@ describe('agent-skills command', () => {
   });
 
   test('returns empty block when no config exists', () => {
-    const r = runAgentSkillsJson(['agent-skills', 'gsd-executor'], tmpDir);
+    const r = runAgentSkillsJson(['agent-skills', 'msd-executor'], tmpDir);
     assert.ok(r.success, `Command failed: ${r.error}`);
-    assert.strictEqual(r.ir.agent_type, 'gsd-executor');
+    assert.strictEqual(r.ir.agent_type, 'msd-executor');
     assert.strictEqual(r.ir.block, '', 'block must be empty when no skills configured');
   });
 
   test('returns empty block when config has no agent_skills section', () => {
     writeConfig(tmpDir, { model_profile: 'balanced' });
-    const r = runAgentSkillsJson(['agent-skills', 'gsd-executor'], tmpDir);
+    const r = runAgentSkillsJson(['agent-skills', 'msd-executor'], tmpDir);
     assert.ok(r.success, `Command failed: ${r.error}`);
     assert.strictEqual(r.ir.block, '');
   });
@@ -104,12 +104,12 @@ describe('agent-skills command', () => {
   test('returns empty block for unconfigured agent type', () => {
     writeConfig(tmpDir, {
       agent_skills: {
-        'gsd-executor': ['skills/test-skill'],
+        'msd-executor': ['skills/test-skill'],
       },
     });
-    const r = runAgentSkillsJson(['agent-skills', 'gsd-planner'], tmpDir);
+    const r = runAgentSkillsJson(['agent-skills', 'msd-planner'], tmpDir);
     assert.ok(r.success, `Command failed: ${r.error}`);
-    assert.strictEqual(r.ir.agent_type, 'gsd-planner');
+    assert.strictEqual(r.ir.agent_type, 'msd-planner');
     assert.strictEqual(r.ir.block, '');
   });
 
@@ -119,15 +119,15 @@ describe('agent-skills command', () => {
     const localPersona = '# Local Codex executor\nUse the project-local agent.\n';
     fs.mkdirSync(agentsDir, { recursive: true });
     fs.mkdirSync(descendant, { recursive: true });
-    fs.writeFileSync(path.join(agentsDir, 'gsd-executor.md'), localPersona);
-    markLocalGsdInstall(tmpDir);
+    fs.writeFileSync(path.join(agentsDir, 'msd-executor.md'), localPersona);
+    markLocalMsdInstall(tmpDir);
     writeConfig(tmpDir, { runtime: 'codex' });
 
-    const r = runAgentSkillsJson(['agent-skills', 'gsd-executor'], descendant, {
+    const r = runAgentSkillsJson(['agent-skills', 'msd-executor'], descendant, {
       HOME: tmpDir,
       USERPROFILE: tmpDir,
       CODEX_HOME: path.join(tmpDir, 'global-codex'),
-      GSD_RUNTIME: '',
+      MSD_RUNTIME: '',
     });
     assert.ok(r.success, `Command failed: ${r.error}`);
     assert.strictEqual(r.ir.block, localPersona);
@@ -137,19 +137,19 @@ describe('agent-skills command', () => {
     const agentsDir = path.join(tmpDir, '.codex', 'agents');
     const localPersona = '# Local Codex executor\nUse the overridden runtime.\n';
     fs.mkdirSync(agentsDir, { recursive: true });
-    fs.writeFileSync(path.join(agentsDir, 'gsd-executor.md'), localPersona);
-    markLocalGsdInstall(tmpDir);
+    fs.writeFileSync(path.join(agentsDir, 'msd-executor.md'), localPersona);
+    markLocalMsdInstall(tmpDir);
     writeConfig(tmpDir, { runtime: 'claude' });
     const workstreamDir = path.join(tmpDir, '.planning', 'workstreams', 'feature-x');
     fs.mkdirSync(workstreamDir, { recursive: true });
     fs.writeFileSync(path.join(workstreamDir, 'config.json'), JSON.stringify({ runtime: 'codex' }));
 
-    const r = runAgentSkillsJson(['agent-skills', 'gsd-executor'], tmpDir, {
+    const r = runAgentSkillsJson(['agent-skills', 'msd-executor'], tmpDir, {
       HOME: tmpDir,
       USERPROFILE: tmpDir,
       CODEX_HOME: path.join(tmpDir, 'global-codex'),
-      GSD_RUNTIME: '',
-      GSD_WORKSTREAM: 'feature-x',
+      MSD_RUNTIME: '',
+      MSD_WORKSTREAM: 'feature-x',
     });
     assert.ok(r.success, `Command failed: ${r.error}`);
     assert.strictEqual(r.ir.block, localPersona);
@@ -158,10 +158,10 @@ describe('agent-skills command', () => {
   test('unconfigured Claude remains empty when a local Codex companion exists', () => {
     const agentsDir = path.join(tmpDir, '.codex', 'agents');
     fs.mkdirSync(agentsDir, { recursive: true });
-    fs.writeFileSync(path.join(agentsDir, 'gsd-executor.md'), '# Local Codex executor\n');
+    fs.writeFileSync(path.join(agentsDir, 'msd-executor.md'), '# Local Codex executor\n');
     writeConfig(tmpDir, { runtime: 'claude' });
 
-    const r = runAgentSkillsJson(['agent-skills', 'gsd-executor'], tmpDir, { GSD_RUNTIME: 'claude' });
+    const r = runAgentSkillsJson(['agent-skills', 'msd-executor'], tmpDir, { MSD_RUNTIME: 'claude' });
     assert.ok(r.success, `Command failed: ${r.error}`);
     assert.strictEqual(r.ir.block, '');
   });
@@ -169,7 +169,7 @@ describe('agent-skills command', () => {
   // ── #4407 (ADR-4139 stream 2): compact/canonical payload selection ────────
   // Same fixture pattern as the Codex-fallback tests immediately above — a real
   // `<runtime>/agents/` directory under a temp project, no mocking of
-  // `checkAgentsInstalled`. See .gsd/phase/enhance-4407-agent-skill-seam/
+  // `checkAgentsInstalled`. See .msd/phase/enhance-4407-agent-skill-seam/
   // 50-test-matrix.md for the full input-class table.
   describe('#4407 compact payload selection (the #2454 persona fallback)', () => {
     const CANONICAL = '# Local Codex executor\nCanonical persona.\n';
@@ -178,12 +178,12 @@ describe('agent-skills command', () => {
     test('class 1: compact on + compact file present -> compact content verbatim', () => {
       const agentsDir = path.join(tmpDir, '.codex', 'agents');
       fs.mkdirSync(agentsDir, { recursive: true });
-      fs.writeFileSync(path.join(agentsDir, 'gsd-executor.md'), CANONICAL);
-      fs.writeFileSync(path.join(agentsDir, 'gsd-executor.compact.md'), COMPACT);
+      fs.writeFileSync(path.join(agentsDir, 'msd-executor.md'), CANONICAL);
+      fs.writeFileSync(path.join(agentsDir, 'msd-executor.compact.md'), COMPACT);
       writeConfig(tmpDir, { runtime: 'codex', workflow: { compact_content: true } });
 
-      const r = runAgentSkillsJson(['agent-skills', 'gsd-executor'], tmpDir, {
-        HOME: tmpDir, USERPROFILE: tmpDir, GSD_RUNTIME: '',
+      const r = runAgentSkillsJson(['agent-skills', 'msd-executor'], tmpDir, {
+        HOME: tmpDir, USERPROFILE: tmpDir, MSD_RUNTIME: '',
       });
       assert.ok(r.success, `Command failed: ${r.error}`);
       assert.strictEqual(r.ir.block, COMPACT);
@@ -191,8 +191,8 @@ describe('agent-skills command', () => {
 
       // Raw (non-JSON) mode is what ${AGENT_SKILLS_*} substitution actually
       // consumes — must match the JSON block byte-for-byte.
-      const raw = runGsdTools(['agent-skills', 'gsd-executor'], tmpDir, {
-        HOME: tmpDir, USERPROFILE: tmpDir, GSD_RUNTIME: '',
+      const raw = runMsdTools(['agent-skills', 'msd-executor'], tmpDir, {
+        HOME: tmpDir, USERPROFILE: tmpDir, MSD_RUNTIME: '',
       });
       assert.ok(raw.success, `Raw command failed: ${raw.error}`);
       assert.strictEqual(raw.output, COMPACT.trimEnd());
@@ -201,11 +201,11 @@ describe('agent-skills command', () => {
     test('class 2: compact off (default) -> canonical content, unchanged from today', () => {
       const agentsDir = path.join(tmpDir, '.codex', 'agents');
       fs.mkdirSync(agentsDir, { recursive: true });
-      fs.writeFileSync(path.join(agentsDir, 'gsd-executor.md'), CANONICAL);
+      fs.writeFileSync(path.join(agentsDir, 'msd-executor.md'), CANONICAL);
       writeConfig(tmpDir, { runtime: 'codex' });
 
-      const r = runAgentSkillsJson(['agent-skills', 'gsd-executor'], tmpDir, {
-        HOME: tmpDir, USERPROFILE: tmpDir, GSD_RUNTIME: '',
+      const r = runAgentSkillsJson(['agent-skills', 'msd-executor'], tmpDir, {
+        HOME: tmpDir, USERPROFILE: tmpDir, MSD_RUNTIME: '',
       });
       assert.ok(r.success, `Command failed: ${r.error}`);
       assert.strictEqual(r.ir.block, CANONICAL);
@@ -215,21 +215,21 @@ describe('agent-skills command', () => {
     test('class 3: compact on + no compact file registered -> canonical with disclosed fallback', () => {
       const agentsDir = path.join(tmpDir, '.codex', 'agents');
       fs.mkdirSync(agentsDir, { recursive: true });
-      fs.writeFileSync(path.join(agentsDir, 'gsd-executor.md'), CANONICAL);
+      fs.writeFileSync(path.join(agentsDir, 'msd-executor.md'), CANONICAL);
       writeConfig(tmpDir, { runtime: 'codex', workflow: { compact_content: true } });
 
-      const r = runAgentSkillsJson(['agent-skills', 'gsd-executor'], tmpDir, {
-        HOME: tmpDir, USERPROFILE: tmpDir, GSD_RUNTIME: '',
+      const r = runAgentSkillsJson(['agent-skills', 'msd-executor'], tmpDir, {
+        HOME: tmpDir, USERPROFILE: tmpDir, MSD_RUNTIME: '',
       });
       assert.ok(r.success, `Command failed: ${r.error}`);
       assert.strictEqual(
         r.ir.block,
-        '<!-- gsd: no compact payload registered for gsd-executor; serving canonical -->\n\n' + CANONICAL,
+        '<!-- msd: no compact payload registered for msd-executor; serving canonical -->\n\n' + CANONICAL,
       );
       assert.strictEqual(r.ir.agent_payload_variant, 'canonical');
 
-      const raw = runGsdTools(['agent-skills', 'gsd-executor'], tmpDir, {
-        HOME: tmpDir, USERPROFILE: tmpDir, GSD_RUNTIME: '',
+      const raw = runMsdTools(['agent-skills', 'msd-executor'], tmpDir, {
+        HOME: tmpDir, USERPROFILE: tmpDir, MSD_RUNTIME: '',
       });
       assert.ok(raw.success, `Raw command failed: ${raw.error}`);
       assert.strictEqual(raw.output, r.ir.block.trimEnd());
@@ -238,17 +238,17 @@ describe('agent-skills command', () => {
     test('class 4 (boundary): compact file exists but is empty -> treated as not registered', () => {
       const agentsDir = path.join(tmpDir, '.codex', 'agents');
       fs.mkdirSync(agentsDir, { recursive: true });
-      fs.writeFileSync(path.join(agentsDir, 'gsd-executor.md'), CANONICAL);
-      fs.writeFileSync(path.join(agentsDir, 'gsd-executor.compact.md'), '');
+      fs.writeFileSync(path.join(agentsDir, 'msd-executor.md'), CANONICAL);
+      fs.writeFileSync(path.join(agentsDir, 'msd-executor.compact.md'), '');
       writeConfig(tmpDir, { runtime: 'codex', workflow: { compact_content: true } });
 
-      const r = runAgentSkillsJson(['agent-skills', 'gsd-executor'], tmpDir, {
-        HOME: tmpDir, USERPROFILE: tmpDir, GSD_RUNTIME: '',
+      const r = runAgentSkillsJson(['agent-skills', 'msd-executor'], tmpDir, {
+        HOME: tmpDir, USERPROFILE: tmpDir, MSD_RUNTIME: '',
       });
       assert.ok(r.success, `Command failed: ${r.error}`);
       assert.strictEqual(
         r.ir.block,
-        '<!-- gsd: no compact payload registered for gsd-executor; serving canonical -->\n\n' + CANONICAL,
+        '<!-- msd: no compact payload registered for msd-executor; serving canonical -->\n\n' + CANONICAL,
       );
       assert.strictEqual(r.ir.agent_payload_variant, 'canonical');
     });
@@ -256,11 +256,11 @@ describe('agent-skills command', () => {
     test('class 5: Claude runtime + compact on -> fallback never invoked, unchanged contract', () => {
       const agentsDir = path.join(tmpDir, '.codex', 'agents');
       fs.mkdirSync(agentsDir, { recursive: true });
-      fs.writeFileSync(path.join(agentsDir, 'gsd-executor.md'), CANONICAL);
-      fs.writeFileSync(path.join(agentsDir, 'gsd-executor.compact.md'), COMPACT);
+      fs.writeFileSync(path.join(agentsDir, 'msd-executor.md'), CANONICAL);
+      fs.writeFileSync(path.join(agentsDir, 'msd-executor.compact.md'), COMPACT);
       writeConfig(tmpDir, { runtime: 'claude', workflow: { compact_content: true } });
 
-      const r = runAgentSkillsJson(['agent-skills', 'gsd-executor'], tmpDir, { GSD_RUNTIME: 'claude' });
+      const r = runAgentSkillsJson(['agent-skills', 'msd-executor'], tmpDir, { MSD_RUNTIME: 'claude' });
       assert.ok(r.success, `Command failed: ${r.error}`);
       assert.strictEqual(r.ir.block, '');
       assert.strictEqual(r.ir.agent_payload_variant, null);
@@ -272,16 +272,16 @@ describe('agent-skills command', () => {
       fs.writeFileSync(path.join(skillDir, 'SKILL.md'), '# Test Skill\n');
       const agentsDir = path.join(tmpDir, '.codex', 'agents');
       fs.mkdirSync(agentsDir, { recursive: true });
-      fs.writeFileSync(path.join(agentsDir, 'gsd-executor.md'), CANONICAL);
-      fs.writeFileSync(path.join(agentsDir, 'gsd-executor.compact.md'), COMPACT);
+      fs.writeFileSync(path.join(agentsDir, 'msd-executor.md'), CANONICAL);
+      fs.writeFileSync(path.join(agentsDir, 'msd-executor.compact.md'), COMPACT);
       writeConfig(tmpDir, {
         runtime: 'codex',
         workflow: { compact_content: true },
-        agent_skills: { 'gsd-executor': ['skills/test-skill'] },
+        agent_skills: { 'msd-executor': ['skills/test-skill'] },
       });
 
-      const r = runAgentSkillsJson(['agent-skills', 'gsd-executor'], tmpDir, {
-        HOME: tmpDir, USERPROFILE: tmpDir, GSD_RUNTIME: '',
+      const r = runAgentSkillsJson(['agent-skills', 'msd-executor'], tmpDir, {
+        HOME: tmpDir, USERPROFILE: tmpDir, MSD_RUNTIME: '',
       });
       assert.ok(r.success, `Command failed: ${r.error}`);
       assert.ok(r.ir.block.includes('test-skill'), 'expected the user-configured skills block, not the persona fallback');
@@ -296,13 +296,13 @@ describe('agent-skills command', () => {
 
     writeConfig(tmpDir, {
       agent_skills: {
-        'gsd-executor': ['skills/test-skill'],
+        'msd-executor': ['skills/test-skill'],
       },
     });
 
-    const r = runAgentSkillsJson(['agent-skills', 'gsd-executor'], tmpDir);
+    const r = runAgentSkillsJson(['agent-skills', 'msd-executor'], tmpDir);
     assert.ok(r.success, `Command failed: ${r.error}`);
-    assert.strictEqual(r.ir.agent_type, 'gsd-executor');
+    assert.strictEqual(r.ir.agent_type, 'msd-executor');
     assert.ok(r.ir.block.includes('<agent_skills>'), `block must contain <agent_skills> tag, got: ${r.ir.block}`);
     assert.ok(r.ir.block.includes('</agent_skills>'), 'block must contain closing tag');
     assert.ok(r.ir.block.includes('skills/test-skill/SKILL.md'), 'block must contain skill path');
@@ -315,11 +315,11 @@ describe('agent-skills command', () => {
 
     writeConfig(tmpDir, {
       agent_skills: {
-        'gsd-executor': ['skills/test-skill'],
+        'msd-executor': ['skills/test-skill'],
       },
     });
 
-    const r = runAgentSkillsJson(['agent-skills', 'gsd-executor'], tmpDir);
+    const r = runAgentSkillsJson(['agent-skills', 'msd-executor'], tmpDir);
     assert.ok(r.success, `Command failed: ${r.error}`);
     assert.strictEqual(r.ir.skills_count, 1, 'skills_count must be 1 for single configured skill path');
   });
@@ -331,11 +331,11 @@ describe('agent-skills command', () => {
 
     writeConfig(tmpDir, {
       agent_skills: {
-        'gsd-executor': 'skills/my-skill',
+        'msd-executor': 'skills/my-skill',
       },
     });
 
-    const r = runAgentSkillsJson(['agent-skills', 'gsd-executor'], tmpDir);
+    const r = runAgentSkillsJson(['agent-skills', 'msd-executor'], tmpDir);
     assert.ok(r.success, `Command failed: ${r.error}`);
     assert.ok(r.ir.block.includes('skills/my-skill/SKILL.md'), 'block must contain skill path');
     assert.strictEqual(r.ir.skills_count, 1, 'skills_count must be 1 for single string path');
@@ -351,11 +351,11 @@ describe('agent-skills command', () => {
 
     writeConfig(tmpDir, {
       agent_skills: {
-        'gsd-executor': ['skills/skill-a', 'skills/skill-b'],
+        'msd-executor': ['skills/skill-a', 'skills/skill-b'],
       },
     });
 
-    const r = runAgentSkillsJson(['agent-skills', 'gsd-executor'], tmpDir);
+    const r = runAgentSkillsJson(['agent-skills', 'msd-executor'], tmpDir);
     assert.ok(r.success, `Command failed: ${r.error}`);
     assert.ok(r.ir.block.includes('skills/skill-a/SKILL.md'), 'block must contain first skill');
     assert.ok(r.ir.block.includes('skills/skill-b/SKILL.md'), 'block must contain second skill');
@@ -365,11 +365,11 @@ describe('agent-skills command', () => {
   test('warns for nonexistent skill path but does not error', () => {
     writeConfig(tmpDir, {
       agent_skills: {
-        'gsd-executor': ['skills/nonexistent'],
+        'msd-executor': ['skills/nonexistent'],
       },
     });
 
-    const r = runAgentSkillsJson(['agent-skills', 'gsd-executor'], tmpDir);
+    const r = runAgentSkillsJson(['agent-skills', 'msd-executor'], tmpDir);
     assert.ok(r.success, 'Command should succeed even with missing skill paths');
     assert.strictEqual(r.ir.block, '', 'block must be empty when all skill paths are missing');
     // The --json IR carries a warnings[] field (#1374): a skipped path must not
@@ -385,11 +385,11 @@ describe('agent-skills command', () => {
   test('validates path safety — rejects traversal attempts', () => {
     writeConfig(tmpDir, {
       agent_skills: {
-        'gsd-executor': ['../../../etc/passwd'],
+        'msd-executor': ['../../../etc/passwd'],
       },
     });
 
-    const r = runAgentSkillsJson(['agent-skills', 'gsd-executor'], tmpDir);
+    const r = runAgentSkillsJson(['agent-skills', 'msd-executor'], tmpDir);
     assert.ok(!r.ir || !r.ir.block.includes('/etc/passwd'), 'block must not include traversal path');
   });
 
@@ -428,10 +428,10 @@ describe('agent-skills empty-resolution diagnostics', () => {
 
   test('configured agent whose only skill is missing → warnings[] names the path and the aggregate drop', () => {
     writeConfig(tmpDir, {
-      agent_skills: { 'gsd-phase-researcher': ['references/other-skill'] },
+      agent_skills: { 'msd-phase-researcher': ['references/other-skill'] },
     });
 
-    const r = runAgentSkillsJson(['agent-skills', 'gsd-phase-researcher'], tmpDir);
+    const r = runAgentSkillsJson(['agent-skills', 'msd-phase-researcher'], tmpDir);
     assert.ok(r.success, `Command failed: ${r.error}`);
     assert.strictEqual(r.ir.block, '', 'block must be empty when the only configured skill is missing');
     assert.strictEqual(r.ir.skills_count, 1, 'skills_count still reflects the configured path count');
@@ -449,17 +449,17 @@ describe('agent-skills empty-resolution diagnostics', () => {
 
   test('configured agent with all skills missing → aggregate WARNING on stderr naming the agent', () => {
     writeConfig(tmpDir, {
-      agent_skills: { 'gsd-planner': ['references/a', 'references/b'] },
+      agent_skills: { 'msd-planner': ['references/a', 'references/b'] },
     });
 
-    const r = runGsdToolsWithStderr(['agent-skills', '--json', 'gsd-planner'], tmpDir, {
+    const r = runMsdToolsWithStderr(['agent-skills', '--json', 'msd-planner'], tmpDir, {
       HOME: tmpDir,
       USERPROFILE: tmpDir,
     });
     assert.ok(r.success, `Command failed (exit ${r.exitCode}): ${r.stderr}`);
     assert.ok(
       r.stderr.includes('[agent-skills] WARNING') &&
-        r.stderr.includes('gsd-planner') &&
+        r.stderr.includes('msd-planner') &&
         r.stderr.includes('none resolved to a valid skill'),
       `stderr must carry the aggregate empty-resolution warning naming the agent, got: ${r.stderr}`,
     );
@@ -474,10 +474,10 @@ describe('agent-skills empty-resolution diagnostics', () => {
     fs.writeFileSync(path.join(skillDir, 'SKILL.md'), '# present\n');
 
     writeConfig(tmpDir, {
-      agent_skills: { 'gsd-executor': ['skills/present', 'skills/absent'] },
+      agent_skills: { 'msd-executor': ['skills/present', 'skills/absent'] },
     });
 
-    const r = runAgentSkillsJson(['agent-skills', 'gsd-executor'], tmpDir);
+    const r = runAgentSkillsJson(['agent-skills', 'msd-executor'], tmpDir);
     assert.ok(r.success, `Command failed: ${r.error}`);
     assert.ok(r.ir.block.includes('skills/present/SKILL.md'), 'block must include the resolvable skill');
     assert.strictEqual(r.ir.skills_count, 2, 'skills_count reflects both configured paths');
@@ -498,10 +498,10 @@ describe('agent-skills empty-resolution diagnostics', () => {
     fs.writeFileSync(path.join(skillDir, 'SKILL.md'), '# only\n');
 
     writeConfig(tmpDir, {
-      agent_skills: { 'gsd-executor': ['skills/only'] },
+      agent_skills: { 'msd-executor': ['skills/only'] },
     });
 
-    const r = runAgentSkillsJson(['agent-skills', 'gsd-executor'], tmpDir);
+    const r = runAgentSkillsJson(['agent-skills', 'msd-executor'], tmpDir);
     assert.ok(r.success, `Command failed: ${r.error}`);
     assert.ok(r.ir.block.includes('skills/only/SKILL.md'), 'block must include the resolved skill');
     assert.ok(Array.isArray(r.ir.warnings), 'IR must include a warnings array');
@@ -510,10 +510,10 @@ describe('agent-skills empty-resolution diagnostics', () => {
 
   test('unconfigured agent → warnings[] empty (no skills configured is not a drop)', () => {
     writeConfig(tmpDir, {
-      agent_skills: { 'gsd-executor': ['skills/whatever'] },
+      agent_skills: { 'msd-executor': ['skills/whatever'] },
     });
 
-    const r = runAgentSkillsJson(['agent-skills', 'gsd-planner'], tmpDir);
+    const r = runAgentSkillsJson(['agent-skills', 'msd-planner'], tmpDir);
     assert.ok(r.success, `Command failed: ${r.error}`);
     assert.strictEqual(r.ir.block, '');
     assert.ok(Array.isArray(r.ir.warnings), 'IR must include a warnings array');
@@ -524,10 +524,10 @@ describe('agent-skills empty-resolution diagnostics', () => {
     // A hand-edited config.json could carry a scalar instead of an array.
     // cmdAgentSkills still counts it as a configured path, so it must be surfaced.
     writeConfig(tmpDir, {
-      agent_skills: { 'gsd-executor': 42 },
+      agent_skills: { 'msd-executor': 42 },
     });
 
-    const r = runAgentSkillsJson(['agent-skills', 'gsd-executor'], tmpDir);
+    const r = runAgentSkillsJson(['agent-skills', 'msd-executor'], tmpDir);
     assert.ok(r.success, `Command failed: ${r.error}`);
     assert.strictEqual(r.ir.block, '', 'block must be empty for a malformed value');
     assert.ok(Array.isArray(r.ir.warnings), 'IR must include a warnings array');
@@ -552,7 +552,7 @@ describe('config-ensure-section with agent_skills', () => {
   });
 
   test('new configs include agent_skills key', () => {
-    const result = runGsdTools('config-ensure-section', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir });
+    const result = runMsdTools('config-ensure-section', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir });
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const config = readConfig(tmpDir);
@@ -569,7 +569,7 @@ describe('config-set agent_skills', () => {
   beforeEach(() => {
     tmpDir = createTempProject();
     // Ensure config exists first
-    runGsdTools('config-ensure-section', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir });
+    runMsdTools('config-ensure-section', tmpDir, { HOME: tmpDir, USERPROFILE: tmpDir });
   });
 
   afterEach(() => {
@@ -577,8 +577,8 @@ describe('config-set agent_skills', () => {
   });
 
   test('can set agent_skills via dot notation', () => {
-    const result = runGsdTools(
-      ['config-set', 'agent_skills.gsd-executor', '["skills/my-skill"]'],
+    const result = runMsdTools(
+      ['config-set', 'agent_skills.msd-executor', '["skills/my-skill"]'],
       tmpDir,
       { HOME: tmpDir, USERPROFILE: tmpDir }
     );
@@ -586,7 +586,7 @@ describe('config-set agent_skills', () => {
 
     const config = readConfig(tmpDir);
     assert.deepStrictEqual(
-      config.agent_skills['gsd-executor'],
+      config.agent_skills['msd-executor'],
       ['skills/my-skill'],
       'Should store array of skill paths'
     );
@@ -603,7 +603,7 @@ describe('agent-skills global: prefix', () => {
   beforeEach(() => {
     tmpDir = createTempProject();
     // Create a fake HOME with ~/.claude/skills/ structure
-    fakeHome = fs.mkdtempSync(path.join(require('os').tmpdir(), 'gsd-1992-home-'));
+    fakeHome = fs.mkdtempSync(path.join(require('os').tmpdir(), 'msd-1992-home-'));
     globalSkillsDir = path.join(fakeHome, '.claude', 'skills');
     fs.mkdirSync(globalSkillsDir, { recursive: true });
   });
@@ -623,11 +623,11 @@ describe('agent-skills global: prefix', () => {
   test('global:valid-skill resolves to $HOME/.claude/skills/valid-skill/SKILL.md', () => {
     createGlobalSkill('valid-skill');
     writeConfig(tmpDir, {
-      agent_skills: { 'gsd-executor': ['global:valid-skill'] },
+      agent_skills: { 'msd-executor': ['global:valid-skill'] },
     });
 
     const r = runAgentSkillsJson(
-      ['agent-skills', 'gsd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
+      ['agent-skills', 'msd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
     );
     assert.ok(r.success, `Command failed: ${r.error}`);
     assert.ok(r.ir.block.includes('valid-skill/SKILL.md'), `block must reference the global skill: ${r.ir.block}`);
@@ -636,11 +636,11 @@ describe('agent-skills global: prefix', () => {
 
   test('global:invalid!name is rejected by regex and skipped', () => {
     writeConfig(tmpDir, {
-      agent_skills: { 'gsd-executor': ['global:invalid!name'] },
+      agent_skills: { 'msd-executor': ['global:invalid!name'] },
     });
 
     const r = runAgentSkillsJson(
-      ['agent-skills', 'gsd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
+      ['agent-skills', 'msd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
     );
     assert.ok(r.success, `Command failed: ${r.error}`);
     assert.strictEqual(r.ir.block, '', 'block must be empty when invalid name is rejected');
@@ -648,11 +648,11 @@ describe('agent-skills global: prefix', () => {
 
   test('global:missing-skill is skipped when directory is absent', () => {
     writeConfig(tmpDir, {
-      agent_skills: { 'gsd-executor': ['global:missing-skill'] },
+      agent_skills: { 'msd-executor': ['global:missing-skill'] },
     });
 
     const r = runAgentSkillsJson(
-      ['agent-skills', 'gsd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
+      ['agent-skills', 'msd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
     );
     assert.ok(r.success, `Command failed: ${r.error}`);
     assert.strictEqual(r.ir.block, '', 'block must be empty when skill is missing');
@@ -667,11 +667,11 @@ describe('agent-skills global: prefix', () => {
     // project-relative, which doesn't exist, so it's skipped. The warning
     // must hint that the name matches a global skill.
     writeConfig(tmpDir, {
-      agent_skills: { 'gsd-executor': ['patch-coverage-check'] },
+      agent_skills: { 'msd-executor': ['patch-coverage-check'] },
     });
 
     const r = runAgentSkillsJson(
-      ['agent-skills', 'gsd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
+      ['agent-skills', 'msd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
     );
     assert.ok(r.success, `Command failed: ${r.error}`);
     assert.strictEqual(r.ir.block, '', 'block must be empty — bare name does not resolve as project-relative');
@@ -685,11 +685,11 @@ describe('agent-skills global: prefix', () => {
     // No global skill of this name exists. The warning must be the original
     // "Skill not found" message without a global: hint.
     writeConfig(tmpDir, {
-      agent_skills: { 'gsd-executor': ['totally-nonexistent-skill'] },
+      agent_skills: { 'msd-executor': ['totally-nonexistent-skill'] },
     });
 
     const r = runAgentSkillsJson(
-      ['agent-skills', 'gsd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
+      ['agent-skills', 'msd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
     );
     assert.ok(r.success, `Command failed: ${r.error}`);
     assert.strictEqual(r.ir.block, '', 'block must be empty');
@@ -709,11 +709,11 @@ describe('agent-skills global: prefix', () => {
     fs.writeFileSync(path.join(projectSkillDir, 'SKILL.md'), '# local\n');
 
     writeConfig(tmpDir, {
-      agent_skills: { 'gsd-executor': ['global:shadcn', 'skills/local-skill'] },
+      agent_skills: { 'msd-executor': ['global:shadcn', 'skills/local-skill'] },
     });
 
     const r = runAgentSkillsJson(
-      ['agent-skills', 'gsd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
+      ['agent-skills', 'msd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
     );
     assert.ok(r.success, `Command failed: ${r.error}`);
     assert.ok(r.ir.block.includes('shadcn/SKILL.md'), 'block must include global shadcn');
@@ -723,11 +723,11 @@ describe('agent-skills global: prefix', () => {
 
   test('global: with empty name produces clear warning and skips', () => {
     writeConfig(tmpDir, {
-      agent_skills: { 'gsd-executor': ['global:'] },
+      agent_skills: { 'msd-executor': ['global:'] },
     });
 
     const r = runAgentSkillsJson(
-      ['agent-skills', 'gsd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
+      ['agent-skills', 'msd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
     );
     assert.ok(r.success, `Command failed: ${r.error}`);
     assert.strictEqual(r.ir.block, '', 'block must be empty for empty global: prefix');
@@ -761,7 +761,7 @@ describe('loadTrustedGlobalRoots', () => {
 
   test('drops non-string entries from the array', () => {
     // Use a real temp dir so realpathSync succeeds; non-strings are still dropped
-    const realDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-tgr-ns-'));
+    const realDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-tgr-ns-'));
     try {
       const realPath = fs.realpathSync(realDir);
       const config = { agent_skills_security: { trusted_global_roots: [42, null, realDir, true] } };
@@ -778,8 +778,8 @@ describe('loadTrustedGlobalRoots', () => {
 
   test('keeps absolute paths — real dirs are kept and canonicalized', () => {
     // Non-existent dirs are dropped; use real temp dirs and compare against realpaths
-    const dir1 = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-tgr-d1-'));
-    const dir2 = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-tgr-d2-'));
+    const dir1 = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-tgr-d1-'));
+    const dir2 = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-tgr-d2-'));
     try {
       const real1 = fs.realpathSync(dir1);
       const real2 = fs.realpathSync(dir2);
@@ -797,7 +797,7 @@ describe('loadTrustedGlobalRoots', () => {
     // the expansion logic using a known-existing absolute path that happens to be
     // "within" homedir — the tilde expansion is exercised separately; this test
     // verifies the returned value equals the realpath of the expanded path.
-    const subdir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-tgr-tilde-'));
+    const subdir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-tgr-tilde-'));
     try {
       const realSub = fs.realpathSync(subdir);
       // Pass a raw path (non-tilde) to verify realpath canonicalization at minimum
@@ -810,13 +810,13 @@ describe('loadTrustedGlobalRoots', () => {
   });
 
   test('non-existent absolute root is dropped (returns [])', () => {
-    const config = { agent_skills_security: { trusted_global_roots: ['/nonexistent-gsd-root-12345xyz'] } };
+    const config = { agent_skills_security: { trusted_global_roots: ['/nonexistent-msd-root-12345xyz'] } };
     assert.deepStrictEqual(loadTrustedGlobalRoots(config), [], 'non-existent root must be dropped');
   });
 
   test('trusted root that is a symlink is canonicalized to the link target', () => {
-    const realTarget = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-tgr-symtgt-'));
-    const symlinkPath = path.join(os.tmpdir(), `gsd-tgr-symlink-${Date.now()}`);
+    const realTarget = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-tgr-symtgt-'));
+    const symlinkPath = path.join(os.tmpdir(), `msd-tgr-symlink-${Date.now()}`);
     let symlinkCreated = false;
     try {
       try {
@@ -843,7 +843,7 @@ describe('loadTrustedGlobalRoots', () => {
 
   test('de-duplicates entries by canonical path', () => {
     // Both entries point to the same real dir — after canonicalization, only one is kept
-    const realDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-tgr-dedup-'));
+    const realDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-tgr-dedup-'));
     try {
       const realPath = fs.realpathSync(realDir);
       const config = { agent_skills_security: { trusted_global_roots: [realDir, realDir, realPath] } };
@@ -856,13 +856,13 @@ describe('loadTrustedGlobalRoots', () => {
   test('expands ~/ before absolute check — non-existent ~/x is dropped after expansion', () => {
     // ~/x becomes an absolute path after expansion, but if ~/x does not exist it is
     // dropped by the realpathSync guard (non-existent root is not trustworthy).
-    const expandedX = path.join(os.homedir(), 'x-gsd-nonexistent-12345');
+    const expandedX = path.join(os.homedir(), 'x-msd-nonexistent-12345');
     // Ensure it really doesn't exist
     if (fs.existsSync(expandedX)) {
       // Cannot test non-existence reliably — skip assertion
       return;
     }
-    const config = { agent_skills_security: { trusted_global_roots: ['~/x-gsd-nonexistent-12345'] } };
+    const config = { agent_skills_security: { trusted_global_roots: ['~/x-msd-nonexistent-12345'] } };
     const result = loadTrustedGlobalRoots(config);
     assert.deepStrictEqual(result, [], 'non-existent ~/x must be dropped after expansion');
   });
@@ -892,7 +892,7 @@ describe('loadTrustedGlobalRoots', () => {
 // NOTE: These tests validate the trusted-root bypass logic by directly calling
 // loadTrustedGlobalRoots + tryWithinRoot rather than invoking the full CLI
 // (which would require controlling the runtime HOME path in a way that also
-// triggers a symlink escape scenario through gsd-tools subprocess invocation).
+// triggers a symlink escape scenario through msd-tools subprocess invocation).
 // Full end-to-end symlink testing would require OS-level symlink setup in tmp
 // dirs and a mechanism to redirect the runtime home path — coverage here is
 // sufficient to verify the core guard logic.
@@ -902,8 +902,8 @@ describe('trusted_global_roots guard logic', () => {
   let externalDir;
 
   beforeEach(() => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-52-trusted-'));
-    externalDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-52-external-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-52-trusted-'));
+    externalDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-52-external-'));
     // Create a skill file in externalDir
     fs.writeFileSync(path.join(externalDir, 'SKILL.md'), '# External\n');
   });
@@ -937,7 +937,7 @@ describe('trusted_global_roots guard logic', () => {
 
   test('with unrelated trusted root — skill still rejected', () => {
     const skillMd = path.join(externalDir, 'SKILL.md');
-    const unrelatedDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-52-unrelated-'));
+    const unrelatedDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-52-unrelated-'));
     try {
       const config = { agent_skills_security: { trusted_global_roots: [unrelatedDir] } };
       const trustedRoots = loadTrustedGlobalRoots(config);
@@ -966,7 +966,7 @@ describe('trusted_global_roots guard logic', () => {
 
 // ─── trusted_global_roots e2e CLI tests (#52) ─────────────────────────────────
 //
-// These tests exercise the full CLI path (runAgentSkillsJson → gsd-tools →
+// These tests exercise the full CLI path (runAgentSkillsJson → msd-tools →
 // loadConfig → agent-skills command) to verify that agent_skills_security is
 // properly threaded through the config pipeline. Symlinks are created so a
 // global: skill's realpath escapes the ~/.claude/skills/ base, requiring a
@@ -981,10 +981,10 @@ describe('trusted_global_roots e2e CLI (#52)', () => {
 
   beforeEach(() => {
     tmpDir = createTempProject();
-    fakeHome = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-52-e2e-home-'));
+    fakeHome = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-52-e2e-home-'));
     globalSkillsDir = path.join(fakeHome, '.claude', 'skills');
     fs.mkdirSync(globalSkillsDir, { recursive: true });
-    sharedRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-52-e2e-shared-'));
+    sharedRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-52-e2e-shared-'));
 
     // Create the shared skill directory OUTSIDE fakeHome
     const sharedSkillDir = path.join(sharedRoot, 'shared-skill');
@@ -1018,11 +1018,11 @@ describe('trusted_global_roots e2e CLI (#52)', () => {
     // No agent_skills_security in config — symlink escape must be blocked
     writeConfig(tmpDir, {
       runtime: 'claude',
-      agent_skills: { 'gsd-executor': ['global:shared-skill'] },
+      agent_skills: { 'msd-executor': ['global:shared-skill'] },
     });
 
     const r = runAgentSkillsJson(
-      ['agent-skills', 'gsd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
+      ['agent-skills', 'msd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
     );
     assert.ok(r.success, `Command failed: ${r.error}`);
     assert.strictEqual(r.ir.block, '', 'block must be empty when symlink escapes base and no trusted root configured');
@@ -1036,12 +1036,12 @@ describe('trusted_global_roots e2e CLI (#52)', () => {
     // Configure the sharedRoot as a trusted global root
     writeConfig(tmpDir, {
       runtime: 'claude',
-      agent_skills: { 'gsd-executor': ['global:shared-skill'] },
+      agent_skills: { 'msd-executor': ['global:shared-skill'] },
       agent_skills_security: { trusted_global_roots: [sharedRoot] },
     });
 
     const r = runAgentSkillsJson(
-      ['agent-skills', 'gsd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
+      ['agent-skills', 'msd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
     );
     assert.ok(r.success, `Command failed: ${r.error}`);
     assert.ok(r.ir.block.includes('<agent_skills>'), `block must contain <agent_skills> tag, got: ${r.ir.block}`);
@@ -1054,15 +1054,15 @@ describe('trusted_global_roots e2e CLI (#52)', () => {
       t.skip('symlinks not supported on this platform');
       return;
     }
-    // Capture stderr using spawnSync (runGsdTools only captures stderr on failure)
+    // Capture stderr using spawnSync (runMsdTools only captures stderr on failure)
     writeConfig(tmpDir, {
       runtime: 'claude',
-      agent_skills: { 'gsd-executor': ['global:shared-skill'] },
+      agent_skills: { 'msd-executor': ['global:shared-skill'] },
       agent_skills_security: { trusted_global_roots: [sharedRoot] },
     });
 
-    const r = runGsdToolsWithStderr(
-      ['agent-skills', '--json', 'gsd-executor'],
+    const r = runMsdToolsWithStderr(
+      ['agent-skills', '--json', 'msd-executor'],
       tmpDir,
       { HOME: fakeHome, USERPROFILE: fakeHome }
     );
@@ -1082,18 +1082,18 @@ describe('trusted_global_roots e2e CLI (#52)', () => {
     // The unrelated dir MUST exist so it isn't dropped for the wrong reason (non-existence).
     // Rejection must be because it doesn't cover the shared skill location, not because
     // the dir is missing — otherwise the test would pass vacuously.
-    const unrelatedRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-52-e2e-unrelated-'));
+    const unrelatedRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-52-e2e-unrelated-'));
     // Verify the dir actually exists so the trusted root is loaded (not silently dropped)
     assert.ok(fs.existsSync(unrelatedRoot), 'unrelated root must exist so it enters the trusted roots list');
     try {
       writeConfig(tmpDir, {
         runtime: 'claude',
-        agent_skills: { 'gsd-executor': ['global:shared-skill'] },
+        agent_skills: { 'msd-executor': ['global:shared-skill'] },
         agent_skills_security: { trusted_global_roots: [unrelatedRoot] },
       });
 
       const r = runAgentSkillsJson(
-        ['agent-skills', 'gsd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
+        ['agent-skills', 'msd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
       );
       assert.ok(r.success, `Command failed: ${r.error}`);
       assert.strictEqual(r.ir.block, '', 'block must be empty when trusted root does not cover the shared skill location');
@@ -1109,12 +1109,12 @@ describe('trusted_global_roots e2e CLI (#52)', () => {
     }
     writeConfig(tmpDir, {
       runtime: 'claude',
-      agent_skills: { 'gsd-executor': ['global:shared-skill'] },
+      agent_skills: { 'msd-executor': ['global:shared-skill'] },
       agent_skills_security: { trusted_global_roots: ['/'] },
     });
 
     const r = runAgentSkillsJson(
-      ['agent-skills', 'gsd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
+      ['agent-skills', 'msd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
     );
     assert.ok(r.success, `Command failed: ${r.error}`);
     assert.strictEqual(r.ir.block, '', 'block must be empty when "/" is the trusted root (rejected as too broad)');
@@ -1131,7 +1131,7 @@ describe('bug #1243: plugin-namespaced agent skills', () => {
 
   beforeEach(() => {
     tmpDir = createTempProject();
-    fakeHome = fs.mkdtempSync(path.join(require('os').tmpdir(), 'gsd-1243-home-'));
+    fakeHome = fs.mkdtempSync(path.join(require('os').tmpdir(), 'msd-1243-home-'));
     globalSkillsDir = path.join(fakeHome, '.claude', 'skills');
     fs.mkdirSync(globalSkillsDir, { recursive: true });
   });
@@ -1153,11 +1153,11 @@ describe('bug #1243: plugin-namespaced agent skills', () => {
   test('happy: global:coderabbit:code-review (claude) emits directive naming coderabbit:code-review, no @-line, no path', () => {
     writeConfig(tmpDir, {
       runtime: 'claude',
-      agent_skills: { 'gsd-executor': ['global:coderabbit:code-review'] },
+      agent_skills: { 'msd-executor': ['global:coderabbit:code-review'] },
     });
 
     const r = runAgentSkillsJson(
-      ['agent-skills', 'gsd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
+      ['agent-skills', 'msd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
     );
     assert.ok(r.success, `Command failed: ${r.error}`);
     // Must contain the namespaced name
@@ -1189,12 +1189,12 @@ describe('bug #1243: plugin-namespaced agent skills', () => {
     writeConfig(tmpDir, {
       runtime: 'claude',
       agent_skills: {
-        'gsd-executor': ['global:my-local-skill', 'global:vendor:remote-skill'],
+        'msd-executor': ['global:my-local-skill', 'global:vendor:remote-skill'],
       },
     });
 
     const r = runAgentSkillsJson(
-      ['agent-skills', 'gsd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
+      ['agent-skills', 'msd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
     );
     assert.ok(r.success, `Command failed: ${r.error}`);
     // The path-resolvable one must be a @-include
@@ -1215,11 +1215,11 @@ describe('bug #1243: plugin-namespaced agent skills', () => {
     // foo is NOT created on disk
     writeConfig(tmpDir, {
       runtime: 'claude',
-      agent_skills: { 'gsd-executor': ['global:foo'] },
+      agent_skills: { 'msd-executor': ['global:foo'] },
     });
 
     const r = runAgentSkillsJson(
-      ['agent-skills', 'gsd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
+      ['agent-skills', 'msd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
     );
     assert.ok(r.success, `Command failed: ${r.error}`);
     assert.strictEqual(r.ir.block, '', `bare unresolved name must produce empty block, got: ${r.ir.block}`);
@@ -1229,11 +1229,11 @@ describe('bug #1243: plugin-namespaced agent skills', () => {
     createGlobalSkill1243('foo');
     writeConfig(tmpDir, {
       runtime: 'claude',
-      agent_skills: { 'gsd-executor': ['global:foo'] },
+      agent_skills: { 'msd-executor': ['global:foo'] },
     });
 
     const r = runAgentSkillsJson(
-      ['agent-skills', 'gsd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
+      ['agent-skills', 'msd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
     );
     assert.ok(r.success, `Command failed: ${r.error}`);
     assert.ok(
@@ -1247,10 +1247,10 @@ describe('bug #1243: plugin-namespaced agent skills', () => {
   test('negative: global:../evil rejected', () => {
     writeConfig(tmpDir, {
       runtime: 'claude',
-      agent_skills: { 'gsd-executor': ['global:../evil'] },
+      agent_skills: { 'msd-executor': ['global:../evil'] },
     });
     const r = runAgentSkillsJson(
-      ['agent-skills', 'gsd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
+      ['agent-skills', 'msd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
     );
     assert.ok(r.success, `Command failed: ${r.error}`);
     assert.strictEqual(r.ir.block, '', `traversal must be rejected, got: ${r.ir.block}`);
@@ -1259,10 +1259,10 @@ describe('bug #1243: plugin-namespaced agent skills', () => {
   test('negative: global:a::b rejected (empty segment)', () => {
     writeConfig(tmpDir, {
       runtime: 'claude',
-      agent_skills: { 'gsd-executor': ['global:a::b'] },
+      agent_skills: { 'msd-executor': ['global:a::b'] },
     });
     const r = runAgentSkillsJson(
-      ['agent-skills', 'gsd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
+      ['agent-skills', 'msd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
     );
     assert.ok(r.success, `Command failed: ${r.error}`);
     assert.strictEqual(r.ir.block, '', `double-colon must be rejected, got: ${r.ir.block}`);
@@ -1271,10 +1271,10 @@ describe('bug #1243: plugin-namespaced agent skills', () => {
   test('negative: global::x rejected (leading colon)', () => {
     writeConfig(tmpDir, {
       runtime: 'claude',
-      agent_skills: { 'gsd-executor': ['global::x'] },
+      agent_skills: { 'msd-executor': ['global::x'] },
     });
     const r = runAgentSkillsJson(
-      ['agent-skills', 'gsd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
+      ['agent-skills', 'msd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
     );
     assert.ok(r.success, `Command failed: ${r.error}`);
     assert.strictEqual(r.ir.block, '', `leading colon must be rejected, got: ${r.ir.block}`);
@@ -1283,10 +1283,10 @@ describe('bug #1243: plugin-namespaced agent skills', () => {
   test('negative: global:x: rejected (trailing colon)', () => {
     writeConfig(tmpDir, {
       runtime: 'claude',
-      agent_skills: { 'gsd-executor': ['global:x:'] },
+      agent_skills: { 'msd-executor': ['global:x:'] },
     });
     const r = runAgentSkillsJson(
-      ['agent-skills', 'gsd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
+      ['agent-skills', 'msd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
     );
     assert.ok(r.success, `Command failed: ${r.error}`);
     assert.strictEqual(r.ir.block, '', `trailing colon must be rejected, got: ${r.ir.block}`);
@@ -1295,10 +1295,10 @@ describe('bug #1243: plugin-namespaced agent skills', () => {
   test('negative: global:a/b rejected (slash in name)', () => {
     writeConfig(tmpDir, {
       runtime: 'claude',
-      agent_skills: { 'gsd-executor': ['global:a/b'] },
+      agent_skills: { 'msd-executor': ['global:a/b'] },
     });
     const r = runAgentSkillsJson(
-      ['agent-skills', 'gsd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
+      ['agent-skills', 'msd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
     );
     assert.ok(r.success, `Command failed: ${r.error}`);
     assert.strictEqual(r.ir.block, '', `slash in name must be rejected, got: ${r.ir.block}`);
@@ -1307,10 +1307,10 @@ describe('bug #1243: plugin-namespaced agent skills', () => {
   test('negative: global: (empty name) rejected', () => {
     writeConfig(tmpDir, {
       runtime: 'claude',
-      agent_skills: { 'gsd-executor': ['global:'] },
+      agent_skills: { 'msd-executor': ['global:'] },
     });
     const r = runAgentSkillsJson(
-      ['agent-skills', 'gsd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
+      ['agent-skills', 'msd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
     );
     assert.ok(r.success, `Command failed: ${r.error}`);
     assert.strictEqual(r.ir.block, '', `empty name must be rejected, got: ${r.ir.block}`);
@@ -1321,11 +1321,11 @@ describe('bug #1243: plugin-namespaced agent skills', () => {
   test('cross-runtime: namespaced + codex runtime → no directive (skipped/warned)', () => {
     writeConfig(tmpDir, {
       runtime: 'codex',
-      agent_skills: { 'gsd-executor': ['global:vendor:remote-skill'] },
+      agent_skills: { 'msd-executor': ['global:vendor:remote-skill'] },
     });
 
     const r = runAgentSkillsJson(
-      ['agent-skills', 'gsd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
+      ['agent-skills', 'msd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
     );
     assert.ok(r.success, `Command failed: ${r.error}`);
     assert.strictEqual(
@@ -1338,11 +1338,11 @@ describe('bug #1243: plugin-namespaced agent skills', () => {
   test('cross-runtime: namespaced + claude runtime → directive emitted', () => {
     writeConfig(tmpDir, {
       runtime: 'claude',
-      agent_skills: { 'gsd-executor': ['global:vendor:remote-skill'] },
+      agent_skills: { 'msd-executor': ['global:vendor:remote-skill'] },
     });
 
     const r = runAgentSkillsJson(
-      ['agent-skills', 'gsd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
+      ['agent-skills', 'msd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
     );
     assert.ok(r.success, `Command failed: ${r.error}`);
     assert.ok(
@@ -1364,11 +1364,11 @@ describe('bug #1243: plugin-namespaced agent skills', () => {
 
     writeConfig(tmpDir, {
       runtime: 'claude',
-      agent_skills: { 'gsd-executor': ['global:shadcn', 'skills/local'] },
+      agent_skills: { 'msd-executor': ['global:shadcn', 'skills/local'] },
     });
 
     const r = runAgentSkillsJson(
-      ['agent-skills', 'gsd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
+      ['agent-skills', 'msd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
     );
     assert.ok(r.success, `Command failed: ${r.error}`);
 
@@ -1394,7 +1394,7 @@ describe('bug #1243: plugin-namespaced agent skills', () => {
 
   test('regression: empty/missing config → empty block', () => {
     const r = runAgentSkillsJson(
-      ['agent-skills', 'gsd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
+      ['agent-skills', 'msd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
     );
     assert.ok(r.success, `Command failed: ${r.error}`);
     assert.strictEqual(r.ir.block, '', `missing config must produce empty block, got: ${r.ir.block}`);
@@ -1411,12 +1411,12 @@ describe('bug #1243: plugin-namespaced agent skills', () => {
     writeConfig(tmpDir, {
       runtime: 'claude',
       agent_skills: {
-        'gsd-executor': ['global:my-local-skill', 'global:vendor:remote-skill'],
+        'msd-executor': ['global:my-local-skill', 'global:vendor:remote-skill'],
       },
     });
 
     const r = runAgentSkillsJson(
-      ['agent-skills', 'gsd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
+      ['agent-skills', 'msd-executor'], tmpDir, { HOME: fakeHome, USERPROFILE: fakeHome }
     );
     assert.ok(r.success, `Command failed: ${r.error}`);
 
@@ -1448,28 +1448,28 @@ describe('bug #1243: plugin-namespaced agent skills', () => {
 
   test('grant: all 22 agent_skills consumer agents have Skill in their tools frontmatter', () => {
     const CONSUMER_AGENTS = [
-      'gsd-advisor-researcher',
-      'gsd-assumptions-analyzer',
-      'gsd-code-fixer',
-      'gsd-code-reviewer',
-      'gsd-codebase-mapper',
-      'gsd-debugger',
-      'gsd-doc-writer',
-      'gsd-eval-auditor',
-      'gsd-executor',
-      'gsd-integration-checker',
-      'gsd-nyquist-auditor',
-      'gsd-phase-researcher',
-      'gsd-plan-checker',
-      'gsd-planner',
-      'gsd-project-researcher',
-      'gsd-research-synthesizer',
-      'gsd-roadmapper',
-      'gsd-security-auditor',
-      'gsd-ui-auditor',
-      'gsd-ui-checker',
-      'gsd-ui-researcher',
-      'gsd-verifier',
+      'msd-advisor-researcher',
+      'msd-assumptions-analyzer',
+      'msd-code-fixer',
+      'msd-code-reviewer',
+      'msd-codebase-mapper',
+      'msd-debugger',
+      'msd-doc-writer',
+      'msd-eval-auditor',
+      'msd-executor',
+      'msd-integration-checker',
+      'msd-nyquist-auditor',
+      'msd-phase-researcher',
+      'msd-plan-checker',
+      'msd-planner',
+      'msd-project-researcher',
+      'msd-research-synthesizer',
+      'msd-roadmapper',
+      'msd-security-auditor',
+      'msd-ui-auditor',
+      'msd-ui-checker',
+      'msd-ui-researcher',
+      'msd-verifier',
     ];
     const AGENTS_DIR = path.join(__dirname, '..', 'agents');
 
@@ -1538,28 +1538,28 @@ describe('bug #1243: plugin-namespaced agent skills', () => {
     // Skill in its frontmatter tools: — KNOWN_SKILL_AGENTS is the 22 consumers only.
     const KNOWN_SKILL_AGENTS = new Set([
       // ── 22 agent_skills consumers (spawn child agents + inject skill context) ──
-      'gsd-advisor-researcher',
-      'gsd-assumptions-analyzer',
-      'gsd-code-fixer',
-      'gsd-code-reviewer',
-      'gsd-codebase-mapper',
-      'gsd-debugger',
-      'gsd-doc-writer',
-      'gsd-eval-auditor',
-      'gsd-executor',
-      'gsd-integration-checker',
-      'gsd-nyquist-auditor',
-      'gsd-phase-researcher',
-      'gsd-plan-checker',
-      'gsd-planner',
-      'gsd-project-researcher',
-      'gsd-research-synthesizer',
-      'gsd-roadmapper',
-      'gsd-security-auditor',
-      'gsd-ui-auditor',
-      'gsd-ui-checker',
-      'gsd-ui-researcher',
-      'gsd-verifier',
+      'msd-advisor-researcher',
+      'msd-assumptions-analyzer',
+      'msd-code-fixer',
+      'msd-code-reviewer',
+      'msd-codebase-mapper',
+      'msd-debugger',
+      'msd-doc-writer',
+      'msd-eval-auditor',
+      'msd-executor',
+      'msd-integration-checker',
+      'msd-nyquist-auditor',
+      'msd-phase-researcher',
+      'msd-plan-checker',
+      'msd-planner',
+      'msd-project-researcher',
+      'msd-research-synthesizer',
+      'msd-roadmapper',
+      'msd-security-auditor',
+      'msd-ui-auditor',
+      'msd-ui-checker',
+      'msd-ui-researcher',
+      'msd-verifier',
     ]);
 
     // allow-test-rule: source-text-is-the-product (#1243)
@@ -1569,7 +1569,7 @@ describe('bug #1243: plugin-namespaced agent skills', () => {
     // counting them here would double-report every consumer as a "new" agent
     // rather than checking the real agent roster this guard exists for.
     const agentFiles = fs.readdirSync(AGENTS_DIR)
-      .filter((f) => f.startsWith('gsd-') && f.endsWith('.md') && !f.endsWith('.compact.md'));
+      .filter((f) => f.startsWith('msd-') && f.endsWith('.md') && !f.endsWith('.compact.md'));
 
     /**
      * Extract tool names from an agent file's frontmatter (same logic as above).
@@ -1652,7 +1652,7 @@ describe('agent-skills — Resolution Provenance (#1415)', () => {
 
   test('--json IR includes configured, reason, source, degraded fields', () => {
     // Minimal smoke: just the field presence
-    const r = runAgentSkillsJson(['agent-skills', 'gsd-executor'], tmpDir);
+    const r = runAgentSkillsJson(['agent-skills', 'msd-executor'], tmpDir);
     assert.ok(r.success, `Command failed: ${r.error}`);
     assert.ok('configured' in r.ir, 'IR must include "configured" field');
     assert.ok('reason' in r.ir, 'IR must include "reason" field');
@@ -1662,9 +1662,9 @@ describe('agent-skills — Resolution Provenance (#1415)', () => {
 
   test('not_configured: agent not in map → configured:false, reason:not_configured, no stderr warning', () => {
     writeConfig(tmpDir, {
-      agent_skills: { 'gsd-executor': ['skills/foo'] },
+      agent_skills: { 'msd-executor': ['skills/foo'] },
     });
-    const r = runGsdToolsWithStderr(['agent-skills', '--json', 'gsd-planner'], tmpDir, {
+    const r = runMsdToolsWithStderr(['agent-skills', '--json', 'msd-planner'], tmpDir, {
       HOME: tmpDir,
       USERPROFILE: tmpDir,
     });
@@ -1681,9 +1681,9 @@ describe('agent-skills — Resolution Provenance (#1415)', () => {
 
   test('configured_empty: agent_skills[X]=[] → configured:true, reason:configured_empty, stderr WARNING, skills_count:0', () => {
     writeConfig(tmpDir, {
-      agent_skills: { 'gsd-executor': [] },
+      agent_skills: { 'msd-executor': [] },
     });
-    const r = runGsdToolsWithStderr(['agent-skills', '--json', 'gsd-executor'], tmpDir, {
+    const r = runMsdToolsWithStderr(['agent-skills', '--json', 'msd-executor'], tmpDir, {
       HOME: tmpDir,
       USERPROFILE: tmpDir,
     });
@@ -1701,9 +1701,9 @@ describe('agent-skills — Resolution Provenance (#1415)', () => {
 
   test('configured_unresolved: configured path that does not exist → reason:configured_unresolved, stderr WARNING', () => {
     writeConfig(tmpDir, {
-      agent_skills: { 'gsd-executor': ['skills/nonexistent-1415'] },
+      agent_skills: { 'msd-executor': ['skills/nonexistent-1415'] },
     });
-    const r = runGsdToolsWithStderr(['agent-skills', '--json', 'gsd-executor'], tmpDir, {
+    const r = runMsdToolsWithStderr(['agent-skills', '--json', 'msd-executor'], tmpDir, {
       HOME: tmpDir,
       USERPROFILE: tmpDir,
     });
@@ -1723,9 +1723,9 @@ describe('agent-skills — Resolution Provenance (#1415)', () => {
     fs.mkdirSync(skillDir, { recursive: true });
     fs.writeFileSync(path.join(skillDir, 'SKILL.md'), '# My Skill\n');
     writeConfig(tmpDir, {
-      agent_skills: { 'gsd-executor': ['skills/my-skill-1415'] },
+      agent_skills: { 'msd-executor': ['skills/my-skill-1415'] },
     });
-    const r = runAgentSkillsJson(['agent-skills', 'gsd-executor'], tmpDir);
+    const r = runAgentSkillsJson(['agent-skills', 'msd-executor'], tmpDir);
     assert.ok(r.success, `Command failed: ${r.error}`);
     assert.strictEqual(r.ir.configured, true);
     assert.strictEqual(r.ir.reason, 'resolved');
@@ -1737,12 +1737,12 @@ describe('agent-skills — Resolution Provenance (#1415)', () => {
     fs.mkdirSync(skillDir, { recursive: true });
     fs.writeFileSync(path.join(skillDir, 'SKILL.md'), '# Drift Skill\n');
     writeConfig(tmpDir, {
-      agent_skills: { 'gsd-executor': ['skills/drift-skill'] },
+      agent_skills: { 'msd-executor': ['skills/drift-skill'] },
     });
     // Invoke from a descendant subdirectory
     const deepDir = path.join(tmpDir, 'src', 'feature');
     fs.mkdirSync(deepDir, { recursive: true });
-    const r = runAgentSkillsJson(['agent-skills', 'gsd-executor'], deepDir);
+    const r = runAgentSkillsJson(['agent-skills', 'msd-executor'], deepDir);
     assert.ok(r.success, `Command failed: ${r.error}`);
     assert.strictEqual(r.ir.configured, true);
     assert.strictEqual(r.ir.reason, 'resolved');
@@ -1751,9 +1751,9 @@ describe('agent-skills — Resolution Provenance (#1415)', () => {
 
   test('source field matches config provenance (root when config.json present)', () => {
     writeConfig(tmpDir, {
-      agent_skills: { 'gsd-executor': [] },
+      agent_skills: { 'msd-executor': [] },
     });
-    const r = runAgentSkillsJson(['agent-skills', 'gsd-executor'], tmpDir);
+    const r = runAgentSkillsJson(['agent-skills', 'msd-executor'], tmpDir);
     assert.ok(r.success, `Command failed: ${r.error}`);
     assert.strictEqual(r.ir.source, 'root');
     assert.strictEqual(r.ir.degraded, false);
@@ -1761,9 +1761,9 @@ describe('agent-skills — Resolution Provenance (#1415)', () => {
 
   test('Fix 3: agent_skills[X]="" (empty string) → configured_empty, skills_count:0, stderr WARNING', () => {
     writeConfig(tmpDir, {
-      agent_skills: { 'gsd-executor': '' },
+      agent_skills: { 'msd-executor': '' },
     });
-    const r = runGsdToolsWithStderr(['agent-skills', '--json', 'gsd-executor'], tmpDir, {
+    const r = runMsdToolsWithStderr(['agent-skills', '--json', 'msd-executor'], tmpDir, {
       HOME: tmpDir,
       USERPROFILE: tmpDir,
     });
@@ -1790,9 +1790,9 @@ describe('agent-skills — Resolution Provenance (#1415)', () => {
     fs.mkdirSync(skillDir, { recursive: true });
     fs.writeFileSync(path.join(skillDir, 'SKILL.md'), '# P3 Skill\n');
     writeConfig(tmpDir, {
-      agent_skills: { 'gsd-executor': ['skills/p3-skill'] },
+      agent_skills: { 'msd-executor': ['skills/p3-skill'] },
     });
-    const r = runAgentSkillsJson(['agent-skills', 'gsd-executor'], tmpDir);
+    const r = runAgentSkillsJson(['agent-skills', 'msd-executor'], tmpDir);
     assert.ok(r.success, `Command failed: ${r.error}`);
 
     // value field must exist and be an object
@@ -1820,7 +1820,7 @@ describe('agent-skills — Resolution Provenance (#1415)', () => {
 
   test('P3 (#1416): value.block and value.skills_count are consistent when unconfigured', () => {
     // No config → not_configured; value must still be present with empty block and 0 count
-    const r = runAgentSkillsJson(['agent-skills', 'gsd-executor'], tmpDir);
+    const r = runAgentSkillsJson(['agent-skills', 'msd-executor'], tmpDir);
     assert.ok(r.success, `Command failed: ${r.error}`);
     assert.ok(r.ir.value !== undefined, 'ir.value must be present even when unconfigured');
     assert.strictEqual(r.ir.value.block, r.ir.block, 'value.block must match flat block (empty)');
@@ -1833,7 +1833,7 @@ describe('agent-skills — Resolution Provenance (#1415)', () => {
 describe('#1400 regression: plain agent-skills output survives pipe/file stdout', () => {
   // The plain (non---json) path previously did process.stdout.write(block)
   // immediately followed by process.exit(0). When stdout is a pipe or file
-  // (how workflows consume it via `$(gsd_run query agent-skills <type>)`)
+  // (how workflows consume it via `$(msd_run query agent-skills <type>)`)
   // rather than a TTY, process.exit() tears the process down before Node
   // flushes the async stdout buffer — on Windows that reliably truncates the
   // write to 0 bytes, so every ${AGENT_SKILLS_*} substitution expands empty.
@@ -1849,7 +1849,7 @@ describe('#1400 regression: plain agent-skills output survives pipe/file stdout'
     fs.writeFileSync(path.join(skillDir, 'SKILL.md'), '# Test Skill\n');
     writeConfig(tmpDir, {
       agent_skills: {
-        'gsd-executor': ['skills/test-skill'],
+        'msd-executor': ['skills/test-skill'],
       },
     });
   });
@@ -1885,7 +1885,7 @@ describe('#1400 regression: plain agent-skills output survives pipe/file stdout'
   }
 
   test('writes the full block to a redirected file (non-empty, not truncated)', () => {
-    const { status, contents } = runPlainToFile('gsd-executor');
+    const { status, contents } = runPlainToFile('msd-executor');
     assert.strictEqual(status, 0, 'command must exit 0');
     assert.ok(contents.length > 0, 'redirected file must not be empty (exit-before-flush truncation)');
     assert.ok(contents.includes('<agent_skills>'), `file must contain opening tag, got: ${JSON.stringify(contents)}`);
@@ -1894,8 +1894,8 @@ describe('#1400 regression: plain agent-skills output survives pipe/file stdout'
   });
 
   test('plain file output equals the --json .block content byte-for-byte', () => {
-    const { contents } = runPlainToFile('gsd-executor');
-    const jsonResult = runAgentSkillsJson(['agent-skills', 'gsd-executor'], tmpDir, {
+    const { contents } = runPlainToFile('msd-executor');
+    const jsonResult = runAgentSkillsJson(['agent-skills', 'msd-executor'], tmpDir, {
       HOME: tmpDir,
       USERPROFILE: tmpDir,
     });
@@ -1929,13 +1929,13 @@ describe('#1400 regression: plain agent-skills output survives pipe/file stdout'
       fs.writeFileSync(path.join(tmpDir, rel, 'SKILL.md'), '# s\n');
       skillPaths.push(rel.split(path.sep).join('/')); // POSIX form for config
     }
-    writeConfig(tmpDir, { agent_skills: { 'gsd-executor': skillPaths } });
+    writeConfig(tmpDir, { agent_skills: { 'msd-executor': skillPaths } });
 
     // stdout to a pipe (the truncation-prone case the bug is about), captured
     // via the process seam — proves writeAllSync drained every byte before
     // exit. Actual output here is well under the seam's implicit 1MB
     // spawnSync maxBuffer default, so no override is needed.
-    const result = runNode([TOOLS_PATH, 'query', 'agent-skills', 'gsd-executor'], {
+    const result = runNode([TOOLS_PATH, 'query', 'agent-skills', 'msd-executor'], {
       cwd: tmpDir,
       env: { ...process.env, ...TEST_ENV_BASE, HOME: tmpDir, USERPROFILE: tmpDir },
       timeoutMs: PROBE_TIMEOUT_MS,

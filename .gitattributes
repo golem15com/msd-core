@@ -11,7 +11,7 @@
 *.ttf binary
 *.pdf binary
 
-# The `merge=gsd-regen` driver + linguist-generated block that used to live here
+# The `merge=msd-regen` driver + linguist-generated block that used to live here
 # (#2721, ADR-2719 Phase 1) covered tests/fixtures/golden-install-parity/*.json,
 # tests/workflow-size-baseline.json, and tests/agent-size-baseline.json — all
 # three deleted by #2724 (ADR-2719 Phase 4), which retired the bridge driver too.

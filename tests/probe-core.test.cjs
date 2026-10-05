@@ -8,7 +8,7 @@
  * engine, the `byVerification` rollup, and the `runProbeCli` I/O scaffold.
  *
  * Asserts the LOCKED export surface against the BUILT artifact
- * (`gsd-core/bin/lib/probe-core.cjs`), which `npm run build:lib` (run by pretest /
+ * (`msd-core/bin/lib/probe-core.cjs`), which `npm run build:lib` (run by pretest /
  * the run-tests sentinel) emits from `src/probe-core.cts`.
  *
  * The injected runtime validators are the enforcement contract (ADR-550 #5): the
@@ -17,13 +17,13 @@
  * — rather than relying on the type system. These tests pin the validators' behavior.
  */
 'use strict';
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 
-const BUILT_SCRIPT = path.join(__dirname, '..', 'gsd-core', 'bin', 'lib', 'probe-core.cjs');
+const BUILT_SCRIPT = path.join(__dirname, '..', 'msd-core', 'bin', 'lib', 'probe-core.cjs');
 const pc = require(BUILT_SCRIPT);
 
 // A representative validators bundle — the shape the edge adapter injects, used here
@@ -545,7 +545,7 @@ describe('probe-core: projectProhibitions descriptor projection (CHK-02)', () =>
 //     projection ROUND-TRIP — NEVER the LLM verdict (a test asserting the model's judgment is
 //     vacuous and rejected). The abstain-on-unconfirmed-backstop case is the REGRESSION
 //     (trek-e review condition 5) that must fail RED on `next` before the fix.
-const FM_SCRIPT = path.join(__dirname, '..', 'gsd-core', 'bin', 'lib', 'frontmatter.cjs');
+const FM_SCRIPT = path.join(__dirname, '..', 'msd-core', 'bin', 'lib', 'frontmatter.cjs');
 const fm = require(FM_SCRIPT);
 
 // Serialize projected truths into a plan-frontmatter `must_haves.truths` block exactly as

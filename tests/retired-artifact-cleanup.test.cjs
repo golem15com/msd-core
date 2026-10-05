@@ -7,13 +7,13 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const retiredArtifactCleanup = require('../gsd-core/bin/lib/retired-artifact-cleanup.cjs');
-const capabilityRegistry = require('../gsd-core/bin/lib/capability-registry.cjs');
+const retiredArtifactCleanup = require('../msd-core/bin/lib/retired-artifact-cleanup.cjs');
+const capabilityRegistry = require('../msd-core/bin/lib/capability-registry.cjs');
 
 const cursorBehaviors = capabilityRegistry.runtimes.cursor.runtime.hostBehaviors;
 
 function createFixture(t) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-retired-cleanup-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-retired-cleanup-'));
   const configDir = path.join(root, 'config');
   fs.mkdirSync(configDir, { recursive: true });
   t.after(() => {
@@ -43,7 +43,7 @@ function sha256(content) {
 }
 
 function writeManifest(configDir, files) {
-  fs.writeFileSync(path.join(configDir, 'gsd-file-manifest.json'), JSON.stringify({
+  fs.writeFileSync(path.join(configDir, 'msd-file-manifest.json'), JSON.stringify({
     version: '1.8.0',
     timestamp: '2026-07-28T00:00:00.000Z',
     mode: 'full',
@@ -53,11 +53,11 @@ function writeManifest(configDir, files) {
 
 test('rejects malformed and escaping retired-artifact declarations', (t) => {
   const { root, configDir } = createFixture(t);
-  const outsideFile = writeFile(root, 'escape/gsd-help.md', '# outside\n');
-  const localFile = writeFile(configDir, 'commands/gsd-help.md', '# local\n');
+  const outsideFile = writeFile(root, 'escape/msd-help.md', '# outside\n');
+  const localFile = writeFile(configDir, 'commands/msd-help.md', '# local\n');
   setDeclarations(t, [
-    { destSubpath: null, prefix: 'gsd-', suffix: '.md' },
-    { destSubpath: '../escape', prefix: 'gsd-', suffix: '.md' },
+    { destSubpath: null, prefix: 'msd-', suffix: '.md' },
+    { destSubpath: '../escape', prefix: 'msd-', suffix: '.md' },
   ]);
 
   const result = retiredArtifactCleanup.pruneRetiredRuntimeArtifacts('cursor', configDir);
@@ -70,10 +70,10 @@ test('rejects malformed and escaping retired-artifact declarations', (t) => {
 test('refuses a symlinked retired destination directory', (t) => {
   const { root, configDir } = createFixture(t);
   const targetDir = path.join(root, 'outside-commands');
-  const targetFile = writeFile(targetDir, 'gsd-help.md', '# outside\n');
+  const targetFile = writeFile(targetDir, 'msd-help.md', '# outside\n');
   const linkType = process.platform === 'win32' ? 'junction' : 'dir';
   fs.symlinkSync(targetDir, path.join(configDir, 'commands'), linkType);
-  setDeclarations(t, [{ destSubpath: 'commands', prefix: 'gsd-', suffix: '.md' }]);
+  setDeclarations(t, [{ destSubpath: 'commands', prefix: 'msd-', suffix: '.md' }]);
 
   const result = retiredArtifactCleanup.pruneRetiredRuntimeArtifacts('cursor', configDir);
 
@@ -83,12 +83,12 @@ test('refuses a symlinked retired destination directory', (t) => {
 
 test('preserves and reports a user-modified managed file', (t) => {
   const { configDir } = createFixture(t);
-  const relPath = 'commands/gsd-help.md';
+  const relPath = 'commands/msd-help.md';
   const originalContent = '# generated\n';
   const modifiedContent = '# user changed this\n';
   const filePath = writeFile(configDir, relPath, modifiedContent);
   writeManifest(configDir, { [relPath]: sha256(originalContent) });
-  setDeclarations(t, [{ destSubpath: 'commands', prefix: 'gsd-', suffix: '.md' }]);
+  setDeclarations(t, [{ destSubpath: 'commands', prefix: 'msd-', suffix: '.md' }]);
 
   const result = retiredArtifactCleanup.pruneRetiredRuntimeArtifacts('cursor', configDir);
 
@@ -99,12 +99,12 @@ test('preserves and reports a user-modified managed file', (t) => {
 
 test('removes and reports a managed-pristine file and then removes the empty directory', (t) => {
   const { configDir } = createFixture(t);
-  const relPath = 'commands/gsd-help.md';
+  const relPath = 'commands/msd-help.md';
   const content = '# generated\n';
   const filePath = writeFile(configDir, relPath, content);
   const commandsDir = path.dirname(filePath);
   writeManifest(configDir, { [relPath]: sha256(content) });
-  setDeclarations(t, [{ destSubpath: 'commands', prefix: 'gsd-', suffix: '.md' }]);
+  setDeclarations(t, [{ destSubpath: 'commands', prefix: 'msd-', suffix: '.md' }]);
 
   const result = retiredArtifactCleanup.pruneRetiredRuntimeArtifacts('cursor', configDir);
 
@@ -115,12 +115,12 @@ test('removes and reports a managed-pristine file and then removes the empty dir
 
 test('leaves non-matching files untouched and keeps their directory', (t) => {
   const { configDir } = createFixture(t);
-  const managedRelPath = 'commands/gsd-help.md';
+  const managedRelPath = 'commands/msd-help.md';
   const managedContent = '# generated\n';
   const managedFile = writeFile(configDir, managedRelPath, managedContent);
   const unrelatedFile = writeFile(configDir, 'commands/user-command.md', '# user\n');
   writeManifest(configDir, { [managedRelPath]: sha256(managedContent) });
-  setDeclarations(t, [{ destSubpath: 'commands', prefix: 'gsd-', suffix: '.md' }]);
+  setDeclarations(t, [{ destSubpath: 'commands', prefix: 'msd-', suffix: '.md' }]);
 
   const result = retiredArtifactCleanup.pruneRetiredRuntimeArtifacts('cursor', configDir);
 
@@ -132,11 +132,11 @@ test('leaves non-matching files untouched and keeps their directory', (t) => {
 
 test('reports a managed-pristine file as preserved when unlinkSync fails', (t) => {
   const { configDir } = createFixture(t);
-  const relPath = 'commands/gsd-help.md';
+  const relPath = 'commands/msd-help.md';
   const content = '# generated\n';
   const filePath = writeFile(configDir, relPath, content);
   writeManifest(configDir, { [relPath]: sha256(content) });
-  setDeclarations(t, [{ destSubpath: 'commands', prefix: 'gsd-', suffix: '.md' }]);
+  setDeclarations(t, [{ destSubpath: 'commands', prefix: 'msd-', suffix: '.md' }]);
 
   const originalUnlinkSync = fs.unlinkSync;
   fs.unlinkSync = (candidate) => {

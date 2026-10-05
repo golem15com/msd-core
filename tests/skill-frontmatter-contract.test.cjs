@@ -1,5 +1,5 @@
 // allow-test-rule: source-text-is-the-product
-// The commands/gsd/*.md and gsd-core/workflows/*.md files are the
+// The commands/msd/*.md and msd-core/workflows/*.md files are the
 // installed agent stubs — their frontmatter and workflow body IS the
 // deployed contract. These assertions check structural fields (argument-hint,
 // description, early-exit prose) that govern runtime routing.
@@ -43,12 +43,12 @@ function exists(rel) {
   return fs.existsSync(path.join(ROOT, rel));
 }
 
-// ─── #3042: --research-phase flag wired into /gsd-plan-phase ────────────────
+// ─── #3042: --research-phase flag wired into /msd-plan-phase ────────────────
 // (Moved from bug-3042-3044-research-flag-and-stale-refs.test.cjs)
 
-describe('skill frontmatter: /gsd-plan-phase --research-phase flag absorbs the standalone research command', () => {
-  test('commands/gsd/plan-phase.md argument-hint advertises --research-phase', () => {
-    const content = read('commands/gsd/plan-phase.md');
+describe('skill frontmatter: /msd-plan-phase --research-phase flag absorbs the standalone research command', () => {
+  test('commands/msd/plan-phase.md argument-hint advertises --research-phase', () => {
+    const content = read('commands/msd/plan-phase.md');
     // Frontmatter argument-hint is the structural place users discover
     // the flag. Parse the line that starts with "argument-hint:" and
     // assert the flag token is present.
@@ -61,7 +61,7 @@ describe('skill frontmatter: /gsd-plan-phase --research-phase flag absorbs the s
   });
 
   test('plan-phase.md frontmatter description still advertises plan capability (no semantics drift)', () => {
-    const content = read('commands/gsd/plan-phase.md');
+    const content = read('commands/msd/plan-phase.md');
     const m = content.match(/^description:\s*(.+)$/m);
     assert.ok(m, 'plan-phase.md must have a description field');
     // The description should still describe planning — the flag is
@@ -73,7 +73,7 @@ describe('skill frontmatter: /gsd-plan-phase --research-phase flag absorbs the s
   });
 
   test('workflows/plan-phase.md parses --research-phase and sets a research-only mode', () => {
-    const content = read('gsd-core/workflows/plan-phase.md');
+    const content = read('msd-core/workflows/plan-phase.md');
     // The arg-parsing section of the workflow must mention the new flag
     // by name. This is the structural seam the LLM follows.
     // Anchored to the argument/flags section to avoid false positives from prose.
@@ -88,7 +88,7 @@ describe('skill frontmatter: /gsd-plan-phase --research-phase flag absorbs the s
   });
 
   test('workflows/plan-phase.md skips planner/verifier when in research-only mode', () => {
-    const content = read('gsd-core/workflows/plan-phase.md');
+    const content = read('msd-core/workflows/plan-phase.md');
     // Look for explicit early-exit prose so the LLM knows to stop after
     // research. We accept any of: "research-only", "research only mode",
     // "skip if --research-phase", "RESEARCH_ONLY", "exit after research".
@@ -108,14 +108,14 @@ describe('skill frontmatter: /gsd-plan-phase --research-phase flag absorbs the s
 
   test('orphaned workflows/research-phase.md is removed', () => {
     assert.equal(
-      exists('gsd-core/workflows/research-phase.md'),
+      exists('msd-core/workflows/research-phase.md'),
       false,
-      'workflows/research-phase.md must be removed; the capability now lives on /gsd-plan-phase --research-phase'
+      'workflows/research-phase.md must be removed; the capability now lives on /msd-plan-phase --research-phase'
     );
   });
 
   test('argument-hint advertises --view as a research-only modifier', () => {
-    const content = read('commands/gsd/plan-phase.md');
+    const content = read('commands/msd/plan-phase.md');
     const m = content.match(/^argument-hint:\s*"([^"]+)"/m);
     assert.ok(m, 'plan-phase.md must declare an argument-hint frontmatter field');
     assert.ok(
@@ -125,7 +125,7 @@ describe('skill frontmatter: /gsd-plan-phase --research-phase flag absorbs the s
   });
 
   test('workflow handles --view by printing existing RESEARCH.md without spawning', () => {
-    const content = read('gsd-core/workflows/plan-phase.md');
+    const content = read('msd-core/workflows/plan-phase.md');
     // The workflow must reference the --view flag as a no-spawn mode
     // for research-only invocations. We accept any of: "view-only",
     // "VIEW_ONLY", "skip if --view", "no spawn" alongside --view.
@@ -149,7 +149,7 @@ describe('skill frontmatter: /gsd-plan-phase --research-phase flag absorbs the s
   });
 
   test('workflow uses --research as the force-refresh signal in research-only mode', () => {
-    const content = read('gsd-core/workflows/plan-phase.md');
+    const content = read('msd-core/workflows/plan-phase.md');
     // The plan-phase workflow already had a --research flag with
     // "force re-research" semantics. In research-only mode, that flag
     // must short-circuit the "RESEARCH.md exists, what do you want to
@@ -176,8 +176,8 @@ describe('skill frontmatter: /gsd-plan-phase --research-phase flag absorbs the s
   test('research-only mode auto-uses existing RESEARCH.md (no update/view/skip prompt)', () => {
     // #2993 fragmentization moved §5.0 (research-only modifiers, including the
     // existing-RESEARCH.md auto-use notice) out of plan-phase.md into
-    // gsd-core/workflows/plan-phase/steps/research-only-modifiers.md.
-    const content = read('gsd-core/workflows/plan-phase/steps/research-only-modifiers.md');
+    // msd-core/workflows/plan-phase/steps/research-only-modifiers.md.
+    const content = read('msd-core/workflows/plan-phase/steps/research-only-modifiers.md');
     // #159: the §5.0 existing-RESEARCH.md path no longer prompts
     // update/view/skip. When RESEARCH.md exists and neither --research nor
     // --view is set, the workflow emits a brief "using it" notice naming
@@ -226,14 +226,14 @@ describe('skill frontmatter: /gsd-plan-phase --research-phase flag absorbs the s
 'use strict';
 
 // allow-test-rule: source-text-is-the-product (see #2789)
-// commands/gsd/*.md text IS what the runtime loads — testing description
+// commands/msd/*.md text IS what the runtime loads — testing description
 // length tests the deployed system-prompt contract.
 
 /**
  * Tests for #2789 — Trim skill description anti-patterns; enforce 100-char budget
  *
  * Verifies:
- * 1. All skill descriptions in commands/gsd/*.md are <= 100 chars
+ * 1. All skill descriptions in commands/msd/*.md are <= 100 chars
  * 2. No descriptions contain flag documentation anti-patterns (Use --)
  * 3. No descriptions contain "Triggers:" keyword stuffing
  * 4. lint-descriptions.cjs rejects descriptions over 100 chars
@@ -249,7 +249,7 @@ const { cleanup } = require('./helpers.cjs');
 const { runNode } = require('./helpers/process-seam.cjs');
 const { PROBE_TIMEOUT_MS } = require('./helpers/timeouts.cjs');
 
-const COMMANDS_DIR = path.join(__dirname, '../commands/gsd');
+const COMMANDS_DIR = path.join(__dirname, '../commands/msd');
 const LINT_SCRIPT = path.join(__dirname, '../scripts/lint-descriptions.cjs');
 
 const MAX_DESCRIPTION_LENGTH = 100;
@@ -276,7 +276,7 @@ function parseDescription(content) {
 }
 
 /**
- * Get all .md files in commands/gsd/ with their descriptions.
+ * Get all .md files in commands/msd/ with their descriptions.
  */
 function getAllCommandDescriptions() {
   const files = fs.readdirSync(COMMANDS_DIR).filter(f => f.endsWith('.md'));
@@ -291,7 +291,7 @@ function getAllCommandDescriptions() {
 // ── Test 1: All descriptions <= 100 chars ────────────────────────────────────
 
 describe('description length budget', () => {
-  test('all commands/gsd/*.md descriptions are <= 100 chars', () => {
+  test('all commands/msd/*.md descriptions are <= 100 chars', () => {
     const commands = getAllCommandDescriptions();
     const violators = commands
       .filter(c => c.description !== null && c.description.length > MAX_DESCRIPTION_LENGTH)
@@ -360,7 +360,7 @@ describe('lint-descriptions.cjs', () => {
   let tmpDir;
 
   beforeEach(() => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-lint-desc-test-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-lint-desc-test-'));
   });
 
   afterEach(() => {
@@ -371,7 +371,7 @@ describe('lint-descriptions.cjs', () => {
     const longDesc = 'A'.repeat(101);
     const content = [
       '---',
-      'name: gsd:test-long',
+      'name: msd:test-long',
       'description: ' + longDesc,
       '---',
       '',
@@ -396,7 +396,7 @@ describe('lint-descriptions.cjs', () => {
     const shortDesc = 'Short routing description for this skill.';
     const content = [
       '---',
-      'name: gsd:test-short',
+      'name: msd:test-short',
       'description: ' + shortDesc,
       '---',
       '',
@@ -428,7 +428,7 @@ describe('lint-descriptions.cjs', () => {
   const { describe: __foldDescribe } = require('node:test');
   __foldDescribe("folded:enh-2790-skill-consolidation (consolidation epic #1969 B6 #1975)", () => {
 // allow-test-rule: source-text-is-the-product (see #2790)
-// commands/gsd/*.md files ARE what the runtime loads — testing their
+// commands/msd/*.md files ARE what the runtime loads — testing their
 // existence/non-existence tests the deployed skill surface contract.
 
 'use strict';
@@ -440,7 +440,7 @@ const path = require('path');
 const { assertWithinAllowlist } = require('../scripts/lib/allowlist-ratchet.cjs');
 
 // ---------------------------------------------------------------------------
-// Allowlisted set of user-invocable skills (commands/gsd/*.md, ns-* excluded).
+// Allowlisted set of user-invocable skills (commands/msd/*.md, ns-* excluded).
 // Consolidation target ~58; this set may only SHRINK.
 // Adding a new skill requires adding it here with justification.
 // Removing a consolidated skill requires pruning it here.
@@ -484,7 +484,7 @@ const KNOWN_SKILLS = new Set([
   'onboard.md',
   // `next.md` was legitimately reclaimed (#1787): the old workflow-advance
   // command stays absorbed into `progress.md --next`, while the current
-  // `/gsd:next` is a different state-aware smart-entry launcher.
+  // `/msd:next` is a different state-aware smart-entry launcher.
   'next.md',
   'pause-work.md',
   'phase.md',
@@ -494,7 +494,7 @@ const KNOWN_SKILLS = new Set([
   'profile-user.md',
   'progress.md',
   // #3676 (epic #3344, ADR-1239 "Quick-batch binding"): genuinely new
-  // first-party command batching several /gsd:quick-shaped tasks together —
+  // first-party command batching several /msd:quick-shaped tasks together —
   // not a consolidation of an existing skill.
   'quick-batch.md',
   'quick.md',
@@ -521,7 +521,7 @@ const KNOWN_SKILLS = new Set([
   'workstreams.md',
 ]);
 
-const COMMANDS_DIR = path.join(__dirname, '..', 'commands', 'gsd');
+const COMMANDS_DIR = path.join(__dirname, '..', 'commands', 'msd');
 
 /**
  * Parse the YAML frontmatter from a skill .md file.
@@ -561,19 +561,19 @@ function skillPath(name) {
 // Group: New consolidated skills exist
 // ---------------------------------------------------------------------------
 describe('new consolidated skills exist', () => {
-  test('commands/gsd/capture.md exists', () => {
+  test('commands/msd/capture.md exists', () => {
     assert.ok(fs.existsSync(skillPath('capture')), 'capture.md does not exist');
   });
 
-  test('commands/gsd/phase.md exists', () => {
+  test('commands/msd/phase.md exists', () => {
     assert.ok(fs.existsSync(skillPath('phase')), 'phase.md does not exist');
   });
 
-  test('commands/gsd/config.md exists', () => {
+  test('commands/msd/config.md exists', () => {
     assert.ok(fs.existsSync(skillPath('config')), 'config.md does not exist');
   });
 
-  test('commands/gsd/workspace.md exists', () => {
+  test('commands/msd/workspace.md exists', () => {
     assert.ok(fs.existsSync(skillPath('workspace')), 'workspace.md does not exist');
   });
 });
@@ -606,14 +606,14 @@ describe('absorbed skills are removed', () => {
     ['intel', 'absorbed into map-codebase.md'],
     ['code-review-fix', 'absorbed into code-review.md'],
     // NOTE: `next` is intentionally absent here — the workflow-advance behavior
-    // stays absorbed into `progress.md --next`, but `/gsd:next` was reintroduced
+    // stays absorbed into `progress.md --next`, but `/msd:next` was reintroduced
     // (#1787) as a distinct state-aware smart-entry launcher, so `next.md` is a
     // KNOWN_SKILL again rather than an absorbed/removed command.
     ['do', 'absorbed into progress.md'],
   ];
 
   for (const [name, reason] of absorbed) {
-    test(`commands/gsd/${name}.md does NOT exist (${reason})`, () => {
+    test(`commands/msd/${name}.md does NOT exist (${reason})`, () => {
       assert.ok(
         !fs.existsSync(skillPath(name)),
         [
@@ -640,7 +640,7 @@ describe('outright deleted dead skills are removed', () => {
   ];
 
   for (const name of deleted) {
-    test(`commands/gsd/${name}.md does NOT exist`, () => {
+    test(`commands/msd/${name}.md does NOT exist`, () => {
       assert.ok(
         !fs.existsSync(skillPath(name)),
         `${name}.md still exists but should have been deleted (outright dead skill)`,
@@ -661,7 +661,7 @@ describe('#3131 re-wired workflows: standalone command files must not exist', ()
   ];
 
   for (const [name, reason] of rewired) {
-    test(`commands/gsd/${name}.md does NOT exist (${reason})`, () => {
+    test(`commands/msd/${name}.md does NOT exist (${reason})`, () => {
       assert.ok(
         !fs.existsSync(skillPath(name)),
         `${name}.md still exists as a standalone command but should be absorbed (${reason})`,
@@ -825,7 +825,7 @@ describe('parent skills updated with new flags in argument-hint', () => {
 // Group: settings.md is NOT deleted
 // ---------------------------------------------------------------------------
 describe('settings.md is kept (merged into config entry point or remains standalone)', () => {
-  test('commands/gsd/settings.md still exists', () => {
+  test('commands/msd/settings.md still exists', () => {
     assert.ok(
       fs.existsSync(skillPath('settings')),
       'settings.md was deleted — it should be kept (or renamed to config.md, but not both missing)',
@@ -845,7 +845,7 @@ describe('skill set', () => {
     const currentBasenames = fs.readdirSync(COMMANDS_DIR)
       .filter((f) => f.endsWith('.md') && !f.startsWith('ns-'));
     assertWithinAllowlist({
-      label: 'user-invocable skills (commands/gsd)',
+      label: 'user-invocable skills (commands/msd)',
       current: currentBasenames,
       known: KNOWN_SKILLS,
       fail: assert.fail,
@@ -867,11 +867,11 @@ describe('skill set', () => {
 
 // allow-test-rule: source-text-is-the-product (see #3039)
 // `workflows/help/modes/*.md` files ARE the help output — their text is what
-// the runtime emits when the user runs `/gsd:help [--brief|--full|<topic>]`.
+// the runtime emits when the user runs `/msd:help [--brief|--full|<topic>]`.
 // Asserting on their structure tests the deployed contract directly.
 
 /**
- * Feature #3039: tiered /gsd:help output.
+ * Feature #3039: tiered /msd:help output.
  *
  * The legacy single-file 747-line help is replaced by:
  *   - workflows/help.md             — small dispatcher (progressive disclosure)
@@ -890,9 +890,9 @@ describe('skill set', () => {
  *      - bare or `--full <topic>` → topic.md in full scope
  *   5. topic.md documents an explicit routing preamble + compact-scope rule.
  *   6. Every topic alias in topic.md resolves to a heading that exists in full.md.
- *   7. Every /gsd:* sub-block token in topic.md's alias table appears in full.md.
+ *   7. Every /msd:* sub-block token in topic.md's alias table appears in full.md.
  *   8. Every full.md heading is either aliased or in the intentional-orphan allowlist.
- *   9. The `commands/gsd/help.md` shim passes `$ARGUMENTS` through and advertises
+ *   9. The `commands/msd/help.md` shim passes `$ARGUMENTS` through and advertises
  *      the composable `--brief <topic>` form.
  *
  * Tighten-only invariant (issue #597): ceilings track the per-tier high-water mark
@@ -907,10 +907,10 @@ const path = require('node:path');
 const { assertTightCeiling } = require('../scripts/lib/allowlist-ratchet.cjs');
 
 const ROOT = path.join(__dirname, '..');
-const WORKFLOWS = path.join(ROOT, 'gsd-core', 'workflows');
+const WORKFLOWS = path.join(ROOT, 'msd-core', 'workflows');
 const MODES = path.join(WORKFLOWS, 'help', 'modes');
 const DISPATCHER = path.join(WORKFLOWS, 'help.md');
-const COMMAND_SHIM = path.join(ROOT, 'commands', 'gsd', 'help.md');
+const COMMAND_SHIM = path.join(ROOT, 'commands', 'msd', 'help.md');
 
 const MODE_FILES = ['brief.md', 'default.md', 'full.md', 'topic.md'];
 
@@ -1169,15 +1169,15 @@ describe('feature #3039: tiered help — topic alias coverage', () => {
       `topic.md references headings not present in full.md: ${missing.join(' | ')}`);
   });
 
-  test('every /gsd:* sub-block token in topic.md alias table exists in full.md', () => {
+  test('every /msd:* sub-block token in topic.md alias table exists in full.md', () => {
     // Validates fix for review finding #2: sub-block aliases reference bold-line
-    // anchors (**`/gsd:X`**) — assert each token actually appears in full.md.
+    // anchors (**`/msd:X`**) — assert each token actually appears in full.md.
     const tableSection = aliasTableSection(topicSrc);
-    const tokens = [...tableSection.matchAll(/`(\/gsd:[a-z-]+(?:\s+--[a-z-]+)?)`/g)].map(m => m[1]);
-    assert.ok(tokens.length > 0, 'expected at least one /gsd:* token in alias table');
+    const tokens = [...tableSection.matchAll(/`(\/msd:[a-z-]+(?:\s+--[a-z-]+)?)`/g)].map(m => m[1]);
+    assert.ok(tokens.length > 0, 'expected at least one /msd:* token in alias table');
     const missing = tokens.filter(t => !fullSrc.includes(t));
     assert.deepEqual(missing, [],
-      `topic.md references /gsd:* tokens not present in full.md: ${missing.join(' | ')}`);
+      `topic.md references /msd:* tokens not present in full.md: ${missing.join(' | ')}`);
   });
 
   test('every full.md heading is either aliased or in the intentional-orphan allowlist', () => {

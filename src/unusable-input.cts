@@ -17,7 +17,7 @@
  * Two contracts this module must not break:
  *
  *  - **Unconditional.** ADR-1411 diverges deliberately from ADR-227's never-implemented
- *    `GSD_DEBUG` opt-in: "an opt-in nobody sets is indistinguishable from the silence
+ *    `MSD_DEBUG` opt-in: "an opt-in nobody sets is indistinguishable from the silence
  *    #1879 is about". There is no config gate here, by design.
  *  - **Never throws.** Callers are leaf readers that promised a total function. A failed
  *    stderr write (closed stream, EPIPE) must not turn a silent degradation into a crash.
@@ -241,7 +241,7 @@ function warnUnusableInput({ reason, source, content }: WarnUnusableInputArgs): 
   for (const k of keys) _warnedUnusableInputs.add(k);
 
   try {
-    process.stderr.write(`gsd: warning — ${displaySource(identity)}: ${prose}. (#1879)\n`);
+    process.stderr.write(`msd: warning — ${displaySource(identity)}: ${prose}. (#1879)\n`);
     // Counted only after a write that actually completed. Incrementing before the try counted
     // attempts, so on a broken stderr the counter claimed a diagnostic had reached the operator
     // when nothing had — a seam documented as "written" reporting something else.

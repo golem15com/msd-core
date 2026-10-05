@@ -36,8 +36,8 @@ will read it.
 
 ```bash
 # 1. Clone
-git clone https://github.com/open-gsd/gsd-core.git
-cd gsd-core
+git clone https://github.com/golem15com/msd-core.git
+cd msd-core
 
 # 2. Activate the pinned Node version
 nvm use          # nvm
@@ -202,25 +202,25 @@ Add these to your shell profile to make them permanent.
 
 ---
 
-## Alternative: Docker via gsd-test-runner
+## Alternative: Docker via msd-test-runner
 
 For canonical Linux verification from a macOS dev box, use
-[gsd-test-runner](https://github.com/open-gsd/gsd-test-runner).
+[msd-test-runner](https://github.com/open-gsd/gsd-test-runner).
 
 This is the same path CI uses for cross-platform coverage. It is the authoritative way
 to confirm your change passes on Linux before opening a PR:
 
 ```bash
-# One-time: install gsd-test-runner (see repo README)
+# One-time: install msd-test-runner (see repo README)
 # Then, from the project root:
-gsd-test-summary
+msd-test-summary
 ```
 
-`gsd-test-summary` runs the full suite in a Docker container and emits a concise
+`msd-test-summary` runs the full suite in a Docker container and emits a concise
 `Mac: N failed / Docker: N failed` summary.
 
 - **Default rule (code changes):** both lines must show `0 failed` before a PR is opened.
-- **Exception (ADR/doc-only PRs):** if the diff is documentation-only (for example `docs/adr/*.md`, `docs/**/*.md`, `README*.md`) and contains no executable-code or test changes, `gsd-test-summary` is optional.
+- **Exception (ADR/doc-only PRs):** if the diff is documentation-only (for example `docs/adr/*.md`, `docs/**/*.md`, `README*.md`) and contains no executable-code or test changes, `msd-test-summary` is optional.
 
 When using the doc-only exception, note it explicitly in the PR body (for example:
-"Doc-only PR; gsd-test-summary not required by docs-only exception in `docs/contributing/bootstrap.md`").
+"Doc-only PR; msd-test-summary not required by docs-only exception in `docs/contributing/bootstrap.md`").

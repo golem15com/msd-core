@@ -4,7 +4,7 @@ title: Milestone Summary
 group: v1.28 Features
 ---
 
-**Command:** `/gsd-milestone-summary [version]`
+**Command:** `/msd-milestone-summary [version]`
 
 **Purpose:** Generate comprehensive project summary from milestone artifacts for team onboarding.
 

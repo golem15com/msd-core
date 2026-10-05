@@ -6,8 +6,8 @@
  * "prohibition with teeth", epic #2143).
  *
  * `TABLE_SCHEMAS` (`src/markdown-table.cts`, compiled to
- * `gsd-core/bin/lib/markdown-table.cjs`) is the single-source registry naming
- * every canonical GSD pipe-table's column-header shape. Each registered
+ * `msd-core/bin/lib/markdown-table.cjs`) is the single-source registry naming
+ * every canonical MSD pipe-table's column-header shape. Each registered
  * variant's exact `| col | col |` header string MUST appear verbatim in the
  * ONE template/workflow file that emits that table — otherwise the writer and
  * the registry have silently drifted apart, the exact bug class this ADR
@@ -26,10 +26,10 @@ const path = require('node:path');
 // Schema id -> the ONE canonical template/workflow file that must emit every
 // variant's header verbatim (ADR-2143 §3).
 const SCHEMA_SOURCE_FILES = {
-  RoadmapProgress: path.join('gsd-core', 'templates', 'roadmap.md'),
-  RequirementsTraceability: path.join('gsd-core', 'templates', 'requirements.md'),
-  QuickTasks: path.join('gsd-core', 'workflows', 'quick.md'),
-  Security: path.join('gsd-core', 'templates', 'SECURITY.md'),
+  RoadmapProgress: path.join('msd-core', 'templates', 'roadmap.md'),
+  RequirementsTraceability: path.join('msd-core', 'templates', 'requirements.md'),
+  QuickTasks: path.join('msd-core', 'workflows', 'quick.md'),
+  Security: path.join('msd-core', 'templates', 'SECURITY.md'),
 };
 
 /** Build the exact `| a | b | c |` header line for one schema variant. */
@@ -102,7 +102,7 @@ function findTableSchemaDrift(schemas, readFile, sourceFiles = SCHEMA_SOURCE_FIL
  * build:lib`), reports a single actionable violation rather than throwing.
  */
 function scanRepo(root) {
-  const seamPath = path.join(root, 'gsd-core', 'bin', 'lib', 'markdown-table.cjs');
+  const seamPath = path.join(root, 'msd-core', 'bin', 'lib', 'markdown-table.cjs');
   let seam;
   try {
     seam = require(seamPath);

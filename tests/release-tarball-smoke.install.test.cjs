@@ -5,7 +5,7 @@
 
 'use strict';
 
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 const { describe, test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -93,9 +93,9 @@ describe('release-tarball-smoke', () => {
     ensureHooksDist();
 
     // Pack once into a temp dir.
-    packDir = createTempDir('gsd-smoke-pack-');
-    installPrefix = createTempDir('gsd-smoke-prefix-');
-    fixtureDir = createTempDir('gsd-smoke-fixture-');
+    packDir = createTempDir('msd-smoke-pack-');
+    installPrefix = createTempDir('msd-smoke-prefix-');
+    fixtureDir = createTempDir('msd-smoke-fixture-');
 
     // npm pack + npm install -g on a large tarball (1499 files, ~10 MB) can take
     // 3–6 minutes on slow Docker hosts (cold disk, constrained CPU). The runNpm
@@ -161,7 +161,7 @@ describe('release-tarball-smoke', () => {
   // ── Test C — happy lifecycle ───────────────────────────────────────────────
   // Verifies that the installed package has all expected command .md files and
   // that each command resolves a workflow .md file that also exists.
-  // Also verifies that `gsd-core --local --claude` (init) succeeds in
+  // Also verifies that `msd-core --local --claude` (init) succeeds in
   // the fixtureDir and creates the expected .claude/ directories.
   test('C: happy lifecycle — command + workflow files resolve OK', () => {
     const result = runSmoke({
@@ -245,8 +245,8 @@ describe('release-tarball-smoke', () => {
   test('F: packed package carries the complete canonical Runtime Surface corpus', () => {
     const packageRoot = installedPackageRoot(installPrefix);
     assert.deepStrictEqual(
-      hashTree(path.join(packageRoot, 'commands', 'gsd')),
-      hashTree(path.join(__dirname, '..', 'commands', 'gsd')),
+      hashTree(path.join(packageRoot, 'commands', 'msd')),
+      hashTree(path.join(__dirname, '..', 'commands', 'msd')),
     );
     assert.deepStrictEqual(
       hashTree(path.join(packageRoot, 'agents')),
@@ -255,7 +255,7 @@ describe('release-tarball-smoke', () => {
   });
 
   test('G: deployed Codex and Claude modules materially change a surface after package source is unreachable', (t) => {
-    const runtimeRoot = createTempDir('gsd-smoke-offline-runtime-');
+    const runtimeRoot = createTempDir('msd-smoke-offline-runtime-');
     const packageRoot = installedPackageRoot(installPrefix);
     const hiddenPackageRoot = `${packageRoot}.offline-${process.pid}`;
     t.after(() => {
@@ -278,7 +278,7 @@ describe('release-tarball-smoke', () => {
             ...isolatedNpmEnv(),
             HOME: runtimeRoot,
             USERPROFILE: runtimeRoot,
-            GSD_TEST_MODE: '',
+            MSD_TEST_MODE: '',
             NO_UPDATE_NOTIFIER: '1',
             npm_config_update_notifier: 'false',
           },
@@ -294,9 +294,9 @@ describe('release-tarball-smoke', () => {
       // those outputs as source when the executing package disappears.
       const legacyConfigDir = path.join(runtimeRoot, '.legacy-codex');
       fs.cpSync(installs.find((entry) => entry.runtime === 'codex').configDir, legacyConfigDir, { recursive: true });
-      cleanup(path.join(legacyConfigDir, 'gsd-core', 'commands'));
-      cleanup(path.join(legacyConfigDir, 'gsd-core', 'agents'));
-      const legacyMarker = path.join(legacyConfigDir, '.gsd-source');
+      cleanup(path.join(legacyConfigDir, 'msd-core', 'commands'));
+      cleanup(path.join(legacyConfigDir, 'msd-core', 'agents'));
+      const legacyMarker = path.join(legacyConfigDir, '.msd-source');
       if (fs.existsSync(legacyMarker)) fs.unlinkSync(legacyMarker);
 
       // S04: upgrade a synthetic source-less legacy tree while the fixed
@@ -311,13 +311,13 @@ describe('release-tarball-smoke', () => {
       fs.cpSync(path.join(runtimeRoot, '.agents', 'skills'), path.join(upgradedHome, '.agents', 'skills'), { recursive: true });
       fs.mkdirSync(path.join(upgradedHome, '.agents', 'skills', 'user-owned-skill'), { recursive: true });
       fs.writeFileSync(path.join(upgradedHome, '.agents', 'skills', 'user-owned-skill', 'SKILL.md'), '# preserve me\n');
-      cleanup(path.join(upgradedConfigDir, 'gsd-core', 'commands'));
-      cleanup(path.join(upgradedConfigDir, 'gsd-core', 'agents'));
-      const upgradedMarker = path.join(upgradedConfigDir, '.gsd-source');
+      cleanup(path.join(upgradedConfigDir, 'msd-core', 'commands'));
+      cleanup(path.join(upgradedConfigDir, 'msd-core', 'agents'));
+      const upgradedMarker = path.join(upgradedConfigDir, '.msd-source');
       if (fs.existsSync(upgradedMarker)) fs.unlinkSync(upgradedMarker);
       const selectedState = JSON.stringify({ baseProfile: 'core', disabledClusters: [], explicitAdds: [], explicitRemoves: [] }, null, 2) + '\n';
       const priorGates = JSON.stringify({ workflow: { code_review: false, research: true } }, null, 2) + '\n';
-      fs.writeFileSync(path.join(upgradedConfigDir, '.gsd-surface.json'), selectedState);
+      fs.writeFileSync(path.join(upgradedConfigDir, '.msd-surface.json'), selectedState);
       fs.writeFileSync(path.join(upgradedConfigDir, 'user-owned.txt'), 'preserve me\n');
       fs.mkdirSync(path.join(upgradeCwd, '.planning'), { recursive: true });
       fs.writeFileSync(path.join(upgradeCwd, '.planning', 'config.json'), priorGates);
@@ -334,7 +334,7 @@ describe('release-tarball-smoke', () => {
           ...isolatedNpmEnv(),
           HOME: upgradedHome,
           USERPROFILE: upgradedHome,
-          GSD_TEST_MODE: '',
+          MSD_TEST_MODE: '',
           NO_UPDATE_NOTIFIER: '1',
           npm_config_update_notifier: 'false',
         },
@@ -342,7 +342,7 @@ describe('release-tarball-smoke', () => {
         timeout: CHILD_TIMEOUT_MS,
       });
       assert.equal(upgradeResult.status, 0, `legacy upgrade failed:\n${upgradeResult.stdout}\n${upgradeResult.stderr}`);
-      assert.equal(fs.readFileSync(path.join(upgradedConfigDir, '.gsd-surface.json'), 'utf8'), selectedState);
+      assert.equal(fs.readFileSync(path.join(upgradedConfigDir, '.msd-surface.json'), 'utf8'), selectedState);
       assert.equal(fs.readFileSync(path.join(upgradedConfigDir, 'user-owned.txt'), 'utf8'), 'preserve me\n');
       assert.equal(fs.readFileSync(path.join(upgradeCwd, '.planning', 'config.json'), 'utf8'), priorGates);
       // #4667 (sanctioned baseline change): the deployed codex corpus is a
@@ -353,21 +353,21 @@ describe('release-tarball-smoke', () => {
       // would pin the pre-#4667 leak (codex artifacts carrying Claude-rooted
       // @ includes) as required output.
       const deployedCodexCommands = path.join(
-        installs.find((entry) => entry.runtime === 'codex').configDir, 'gsd-core', 'commands', 'gsd',
+        installs.find((entry) => entry.runtime === 'codex').configDir, 'msd-core', 'commands', 'msd',
       );
       const deployedCodexAgents = path.join(
-        installs.find((entry) => entry.runtime === 'codex').configDir, 'gsd-core', 'agents',
+        installs.find((entry) => entry.runtime === 'codex').configDir, 'msd-core', 'agents',
       );
       assert.deepStrictEqual(
-        hashTree(path.join(upgradedConfigDir, 'gsd-core', 'commands', 'gsd')),
+        hashTree(path.join(upgradedConfigDir, 'msd-core', 'commands', 'msd')),
         hashTree(deployedCodexCommands),
       );
       assert.deepStrictEqual(
-        hashTree(path.join(upgradedConfigDir, 'gsd-core', 'agents')),
+        hashTree(path.join(upgradedConfigDir, 'msd-core', 'agents')),
         hashTree(deployedCodexAgents),
       );
       const upgradedSkillRoot = path.join(upgradedHome, '.agents', 'skills');
-      const upgradedSkillCount = fs.readdirSync(upgradedSkillRoot).filter((name) => name.startsWith('gsd-')).length;
+      const upgradedSkillCount = fs.readdirSync(upgradedSkillRoot).filter((name) => name.startsWith('msd-')).length;
       assert.ok(upgradedSkillCount > 0 && upgradedSkillCount < 71, `upgrade must converge the selected core surface, got ${upgradedSkillCount}`);
       assert.equal(fs.readFileSync(path.join(upgradedSkillRoot, 'user-owned-skill', 'SKILL.md'), 'utf8'), '# preserve me\n');
 
@@ -376,23 +376,23 @@ describe('release-tarball-smoke', () => {
       const upgradedOfflineScript = [
         "const fs=require('node:fs'),path=require('node:path');",
         `const configDir=${JSON.stringify(upgradedConfigDir)};`,
-        "const lib=path.join(configDir,'gsd-core','bin','lib');",
+        "const lib=path.join(configDir,'msd-core','bin','lib');",
         "const surface=require(path.join(lib,'surface.cjs'));",
         "const layoutModule=require(path.join(lib,'runtime-artifact-layout.cjs'));",
         "const profiles=require(path.join(lib,'install-profiles.cjs'));",
         "const clusters=require(path.join(lib,'clusters.cjs'));",
-        "const manifest=profiles.loadSkillsManifest(path.join(configDir,'gsd-core','commands','gsd'));",
+        "const manifest=profiles.loadSkillsManifest(path.join(configDir,'msd-core','commands','msd'));",
         "const layout=layoutModule.resolveRuntimeArtifactLayout('codex',configDir,'global');",
         "const skillKind=layout.kinds.find(kind=>kind.kind==='skills');",
         "const skillRoot=path.join(skillKind.home||configDir,skillKind.destSubpath);",
-        "const before=fs.readdirSync(skillRoot).filter(n=>n.startsWith('gsd-')).length;",
+        "const before=fs.readdirSync(skillRoot).filter(n=>n.startsWith('msd-')).length;",
         "surface.applySurface(configDir,layout,manifest,clusters.CLUSTERS,undefined,{surfaceState:{baseProfile:'full',disabledClusters:[],explicitAdds:[],explicitRemoves:[]}});",
-        "const after=fs.readdirSync(skillRoot).filter(n=>n.startsWith('gsd-')).length;",
+        "const after=fs.readdirSync(skillRoot).filter(n=>n.startsWith('msd-')).length;",
         "if(!(after>before))throw new Error(`offline upgraded expansion failed: ${before} -> ${after}`);",
       ].join('');
       const upgradedOfflineResult = spawnSync(process.execPath, ['-e', upgradedOfflineScript], {
         cwd: runtimeRoot,
-        env: { ...process.env, HOME: upgradedHome, USERPROFILE: upgradedHome, GSD_TEST_MODE: '' },
+        env: { ...process.env, HOME: upgradedHome, USERPROFILE: upgradedHome, MSD_TEST_MODE: '' },
         encoding: 'utf8',
         timeout: CHILD_TIMEOUT_MS,
       });
@@ -401,25 +401,25 @@ describe('release-tarball-smoke', () => {
       const legacyChildScript = [
         "const fs=require('node:fs'),path=require('node:path');",
         `const configDir=${JSON.stringify(legacyConfigDir)};`,
-        "const lib=path.join(configDir,'gsd-core','bin','lib');",
+        "const lib=path.join(configDir,'msd-core','bin','lib');",
         "const surface=require(path.join(lib,'surface.cjs'));",
         "const layoutModule=require(path.join(lib,'runtime-artifact-layout.cjs'));",
         "const profiles=require(path.join(lib,'install-profiles.cjs'));",
         "const clusters=require(path.join(lib,'clusters.cjs'));",
-        "const surfacePath=path.join(configDir,'.gsd-surface.json');",
-        "const agentPath=path.join(configDir,'agents','gsd-planner.md');",
+        "const surfacePath=path.join(configDir,'.msd-surface.json');",
+        "const agentPath=path.join(configDir,'agents','msd-planner.md');",
         "const beforeSurface=fs.existsSync(surfacePath)?fs.readFileSync(surfacePath):null;",
         "const beforeAgent=fs.readFileSync(agentPath);",
         "const layout=layoutModule.resolveRuntimeArtifactLayout('codex',configDir,'global');",
         "let error=null;try{surface.applySurface(configDir,layout,new Map(),clusters.CLUSTERS,undefined,{surfaceState:{baseProfile:'core',disabledClusters:[],explicitAdds:[],explicitRemoves:[]}})}catch(value){error=value}",
-        "if(!error||!/install or upgrade gsd-core/.test(error.message))throw new Error(`expected actionable source failure, got ${error&&error.message}`);",
+        "if(!error||!/install or upgrade msd-core/.test(error.message))throw new Error(`expected actionable source failure, got ${error&&error.message}`);",
         "const afterSurface=fs.existsSync(surfacePath)?fs.readFileSync(surfacePath):null;",
         "if(!Buffer.isBuffer(beforeAgent)||!beforeAgent.equals(fs.readFileSync(agentPath)))throw new Error('legacy output changed');",
         "if(beforeSurface===null?afterSurface!==null:!beforeSurface.equals(afterSurface))throw new Error('legacy surface state changed');",
       ].join('');
       const legacyResult = spawnSync(process.execPath, ['-e', legacyChildScript], {
         cwd: runtimeRoot,
-        env: { ...process.env, HOME: runtimeRoot, USERPROFILE: runtimeRoot, GSD_TEST_MODE: '' },
+        env: { ...process.env, HOME: runtimeRoot, USERPROFILE: runtimeRoot, MSD_TEST_MODE: '' },
         encoding: 'utf8',
         timeout: CHILD_TIMEOUT_MS,
       });
@@ -430,12 +430,12 @@ describe('release-tarball-smoke', () => {
           "const path=require('node:path');",
           `const configDir=${JSON.stringify(configDir)};`,
           `const runtime=${JSON.stringify(runtime)};`,
-          "const lib=path.join(configDir,'gsd-core','bin','lib');",
+          "const lib=path.join(configDir,'msd-core','bin','lib');",
           "const surface=require(path.join(lib,'surface.cjs'));",
           "const layoutModule=require(path.join(lib,'runtime-artifact-layout.cjs'));",
           "const profiles=require(path.join(lib,'install-profiles.cjs'));",
           "const clusters=require(path.join(lib,'clusters.cjs'));",
-          "const corpus=path.join(configDir,'gsd-core','commands','gsd');",
+          "const corpus=path.join(configDir,'msd-core','commands','msd');",
           "const manifest=profiles.loadSkillsManifest(corpus);",
           "const layout=layoutModule.resolveRuntimeArtifactLayout(runtime,configDir,'global');",
           "const before=layout.kinds.map(k=>{const root=path.join(k.home||configDir,k.destSubpath);try{return require('node:fs').readdirSync(root).length}catch{return 0}}).reduce((a,b)=>a+b,0);",
@@ -447,7 +447,7 @@ describe('release-tarball-smoke', () => {
         ].join('');
         const result = spawnSync(process.execPath, ['-e', childScript], {
           cwd: runtimeRoot,
-          env: { ...process.env, HOME: runtimeRoot, USERPROFILE: runtimeRoot, GSD_TEST_MODE: '' },
+          env: { ...process.env, HOME: runtimeRoot, USERPROFILE: runtimeRoot, MSD_TEST_MODE: '' },
           encoding: 'utf8',
           timeout: CHILD_TIMEOUT_MS,
         });
@@ -509,7 +509,7 @@ describe('release-tarball-smoke', () => {
     t.after(() => cleanup(runtimeHome));
 
     const configDir = path.join(runtimeHome, '.claude');
-    const ghostHook = path.join(configDir, 'hooks', 'gsd-ghost-hook.js');
+    const ghostHook = path.join(configDir, 'hooks', 'msd-ghost-hook.js');
     fs.mkdirSync(configDir, { recursive: true });
     fs.writeFileSync(path.join(configDir, 'settings.json'), JSON.stringify({
       hooks: {
@@ -548,7 +548,7 @@ describe('release-tarball-smoke', () => {
   // no packed install needed to prove this property.
   test('J: configuredEntrypointsIn resolves a script path even when configDir contains a space', () => {
     const configDir = path.join(os.tmpdir(), 'John Doe', '.claude');
-    const scriptPath = path.join(configDir, 'hooks', 'gsd-write-guard.js');
+    const scriptPath = path.join(configDir, 'hooks', 'msd-write-guard.js');
     const text = JSON.stringify({
       hooks: {
         PreToolUse: [
@@ -569,7 +569,7 @@ describe('release-tarball-smoke', () => {
   // script path alone, not a combined interpreter+script string.
   test('K: configuredEntrypointsIn does not include a preceding interpreter path', () => {
     const configDir = path.join(os.tmpdir(), '.claude');
-    const scriptPath = path.join(configDir, 'hooks', 'gsd-write-guard.js');
+    const scriptPath = path.join(configDir, 'hooks', 'msd-write-guard.js');
     const text = `"command": "/usr/local/bin/node ${scriptPath} --flag"`;
 
     assert.deepEqual(configuredEntrypointsIn(text, configDir), [path.resolve(scriptPath)]);
@@ -662,14 +662,14 @@ describe('bug-131: runNpm isolates HOME from the caller environment', () => {
   // green to red, whereas `npm config get cache` stayed green either way.)
   test('runNpm succeeds even when process HOME is unwritable', () => {
     // Simulate an unwritable HOME with a mechanism that holds for every uid,
-    // including root (as gsd-test Docker benches run). chmod 0o500 is
+    // including root (as msd-test Docker benches run). chmod 0o500 is
     // insufficient because root bypasses mode bits entirely, silently making
     // this assertion vacuous under root — see CLAUDE.md section 4. Instead,
     // make the PARENT of "HOME" a regular file rather than a directory: any
     // attempt to create or write an entry under a non-directory parent fails
     // with ENOTDIR at the filesystem/VFS level, a property that has nothing
     // to do with permission bits and therefore cannot be bypassed by root.
-    const poisonedHomeBlocker = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-bug131-poison-'));
+    const poisonedHomeBlocker = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-bug131-poison-'));
     const blockerFile = path.join(poisonedHomeBlocker, 'blocker');
     fs.writeFileSync(blockerFile, ''); // regular file, not a directory
     const poisonedHome = path.join(blockerFile, 'home'); // parent is a file → ENOTDIR

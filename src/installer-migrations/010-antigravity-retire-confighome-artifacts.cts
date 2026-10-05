@@ -64,8 +64,8 @@ interface InstallerMigration {
 /** The two retired configHome-relative artifact subpaths. */
 const RETIRED_SUBPATHS = ['skills', 'agents'] as const;
 
-/** Only GSD-owned top-level entries are retirement candidates. */
-const GSD_PREFIX = 'gsd-';
+/** Only MSD-owned top-level entries are retirement candidates. */
+const MSD_PREFIX = 'msd-';
 
 const FILE_REASON =
   'Antigravity scans ~/.gemini/config/{skills,agents} for global discovery and does not scan the ' +
@@ -73,17 +73,17 @@ const FILE_REASON =
   "under the global layout's .gemini/config home override";
 
 const FILE_OWNERSHIP_EVIDENCE =
-  'pre-#3738 antigravity installs record skills/gsd-*/** and agents/gsd-*.md keys in ' +
-  'gsd-file-manifest.json at the configHome root; the migration only walks gsd--prefixed entries ' +
+  'pre-#3738 antigravity installs record skills/msd-*/** and agents/msd-*.md keys in ' +
+  'msd-file-manifest.json at the configHome root; the migration only walks msd--prefixed entries ' +
   'under the two retired subpaths';
 
 const DIR_REASON =
-  'the retired container directory is removed only once every GSD-owned entry inside it is gone; a ' +
+  'the retired container directory is removed only once every MSD-owned entry inside it is gone; a ' +
   'directory that still holds an unmanifested user file — or any file-level action that failed to ' +
   'apply — is left in place by the emptiness re-check';
 
 const DIR_OWNERSHIP_EVIDENCE =
-  'skills/ and agents/ at the antigravity configHome root are GSD-installed container directories ' +
+  'skills/ and agents/ at the antigravity configHome root are MSD-installed container directories ' +
   'from the pre-#3738 layout; removal is gated on emptiness by the shared remove-empty-dir action';
 
 /**
@@ -115,7 +115,7 @@ const migration: InstallerMigration = {
   id: '2026-08-26-antigravity-retire-confighome-artifacts',
   title: "Retire Antigravity's configHome skills/agents surfaces",
   description:
-    'Remove manifest-managed skills/gsd-*/ and agents/gsd-*.md under the Antigravity configHome ' +
+    'Remove manifest-managed skills/msd-*/ and agents/msd-*.md under the Antigravity configHome ' +
     '(~/.gemini/antigravity{,-ide,-cli}) — a location Antigravity does not scan for global discovery — ' +
     'and retire the now-empty container directories, now that the global layout installs both kinds ' +
     'under the ~/.gemini/config home override (#3738). Global scope only; the local .agents workspace ' +
@@ -152,7 +152,7 @@ const migration: InstallerMigration = {
       try {
         const entries = fs.readdirSync(surfaceRoot, { withFileTypes: true });
         for (const entry of entries) {
-          if (entry.isSymbolicLink() || !entry.name.startsWith(GSD_PREFIX)) continue;
+          if (entry.isSymbolicLink() || !entry.name.startsWith(MSD_PREFIX)) continue;
           const relPath = path.posix.join(subpath, entry.name);
           if (entry.isDirectory()) {
             dirs.push(relPath);

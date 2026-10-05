@@ -3,7 +3,7 @@
 /**
  * Property-based tests for context-composer.cjs
  *
- * Module: gsd-core/bin/lib/context-composer.cjs
+ * Module: msd-core/bin/lib/context-composer.cjs
  * Exported: composeWithinBudget({ fragments, budget, measure, options })
  *
  * Key invariants (issue #2929 criterion 4):
@@ -24,7 +24,7 @@ const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fc = require('./helpers/fast-check-setup.cjs');
 
-const { composeWithinBudget } = require('../gsd-core/bin/lib/context-composer.cjs');
+const { composeWithinBudget } = require('../msd-core/bin/lib/context-composer.cjs');
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 

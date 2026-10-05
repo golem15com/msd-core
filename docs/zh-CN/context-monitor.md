@@ -19,7 +19,7 @@
 |-------|-----------|----------------|
 | 正常 | > 35% | 无警告 |
 | 警告 | <= 35% | 完成当前任务收尾，避免开启新的复杂工作 |
-| 严重 | <= 25% | 立即停止，保存状态（`/gsd-pause-work`） |
+| 严重 | <= 25% | 立即停止，保存状态（`/msd-pause-work`） |
 
 ## 防抖机制
 
@@ -31,13 +31,13 @@
 ## 架构
 
 ```
-Statusline Hook (gsd-statusline.js)
+Statusline Hook (msd-statusline.js)
     | writes
     v
 /tmp/claude-ctx-{session_id}.json
     ^ reads
     |
-Context Monitor (gsd-context-monitor.js, PostToolUse/AfterTool)
+Context Monitor (msd-context-monitor.js, PostToolUse/AfterTool)
     | injects
     v
 additionalContext -> Agent sees warning
@@ -54,15 +54,15 @@ additionalContext -> Agent sees warning
 }
 ```
 
-## 与 GSD 的集成
+## 与 MSD 的集成
 
-GSD 的 `/gsd-pause-work` 命令用于保存执行状态。WARNING 消息建议使用该命令，CRITICAL 消息则要求立即保存状态。
+MSD 的 `/msd-pause-work` 命令用于保存执行状态。WARNING 消息建议使用该命令，CRITICAL 消息则要求立即保存状态。
 
 ## 配置
 
-两个钩子均在执行 `npx @opengsd/gsd-core` 安装时自动注册——正常情况下无需手动操作。有关钩子配置详情、阈值覆盖以及手动注册示例，请参阅[配置文档](CONFIGURATION.md)。
+两个钩子均在执行 `npx @golem15/msd-core` 安装时自动注册——正常情况下无需手动操作。有关钩子配置详情、阈值覆盖以及手动注册示例，请参阅[配置文档](CONFIGURATION.md)。
 
-简要参考：状态栏钩子在 `settings.json` 中注册为 `statusLine`；上下文监视器（`gsd-context-monitor.js`）注册为 `PostToolUse` 钩子（Antigravity CLI 中为 `AfterTool`）。两项配置均使用运行安装程序时的 Node 可执行文件绝对路径。在 Windows PowerShell 中，需在带引号的可执行文件路径前添加 `&` 前缀。
+简要参考：状态栏钩子在 `settings.json` 中注册为 `statusLine`；上下文监视器（`msd-context-monitor.js`）注册为 `PostToolUse` 钩子（Antigravity CLI 中为 `AfterTool`）。两项配置均使用运行安装程序时的 Node 可执行文件绝对路径。在 Windows PowerShell 中，需在带引号的可执行文件路径前添加 `&` 前缀。
 
 ## 安全性
 

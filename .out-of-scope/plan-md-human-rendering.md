@@ -1,6 +1,6 @@
 # Human-Readable Rendering of PLAN.md
 
-GSD does not change PLAN.md's structural tag convention (`<task>`, `<action>`,
+MSD does not change PLAN.md's structural tag convention (`<task>`, `<action>`,
 `<tasks>`, `<files>`, `<verify>`, etc.) to improve how a PLAN.md renders when a
 human opens the raw file in a markdown viewer on GitHub/GitLab.
 
@@ -12,12 +12,12 @@ explicit:
 - `docs/reference/plan-md.md` — a PLAN.md is *"an executable unit of work — a
   structured document that tells an executor agent exactly what to build and how
   to verify it was built correctly."*
-- `agents/gsd-planner.md` — *"Produce PLAN.md files that Claude executors can
+- `agents/msd-planner.md` — *"Produce PLAN.md files that Claude executors can
   implement without interpretation. Plans are prompts, not documents that become
   prompts."*
 
-PLAN.md is produced by `gsd-planner` and consumed by `gsd-executor`,
-`gsd-plan-checker`, `gsd-verifier`, and cross-AI review agents. There is no
+PLAN.md is produced by `msd-planner` and consumed by `msd-executor`,
+`msd-plan-checker`, `msd-verifier`, and cross-AI review agents. There is no
 documented step in which a human opens, reads, reviews, or signs off on a
 PLAN.md — unlike `SUMMARY.md` / `VERIFICATION.md`, which are produced for human
 validation.
@@ -54,7 +54,7 @@ The same reasoning covers the report's secondary point (unquoted `|` in PLAN.md
 frontmatter breaking rendered markdown tables): that too is a human-render
 concern for a machine artifact.
 
-**Revisit if** GSD ever introduces a human-review gate for PLAN.md — a step
+**Revisit if** MSD ever introduces a human-review gate for PLAN.md — a step
 where a person reads and approves the plan before execution. At that point
 PLAN.md gains a documented human audience and its rendering becomes in-scope.
 

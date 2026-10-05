@@ -1,6 +1,6 @@
-# GSD Core 中的多智能体编排
+# MSD Core 中的多智能体编排
 
-> **说明文档** — 本文档阐述 GSD Core *为何*围绕多智能体编排进行设计，以及*各组件如何协同工作*。这不是操作指南。有关配置，请参阅
+> **说明文档** — 本文档阐述 MSD Core *为何*围绕多智能体编排进行设计，以及*各组件如何协同工作*。这不是操作指南。有关配置，请参阅
 > [配置模型配置文件](../how-to/configure-model-profiles.md) 和
 > [配置参考](../CONFIGURATION.md)。有关完整的智能体清单，
 > 请参阅 [清单](../INVENTORY.md)。
@@ -14,7 +14,7 @@ AI 编程智能体会逐渐退化。这并非因为模型变差，而是因为
 会被中间步骤的噪音挤出或稀释。当智能体在复杂任务中写到第五个文件时，
 它可能已经忘记了第一条消息中说明的约束条件。这种现象有时被称为*上下文腐化*。
 
-GSD Core 的多智能体设计正是对这一问题的直接回应。与其让一个
+MSD Core 的多智能体设计正是对这一问题的直接回应。与其让一个
 长期运行的智能体承担整个会话，不如让一个轻量编排器派生出
 短暂存在的专用智能体，每个智能体都拥有**全新的 200K token 上下文窗口**，
 并且*只获取完成其特定工作所需的工件*。编排器自身从不承担繁重工作；
@@ -24,17 +24,17 @@ GSD Core 的多智能体设计正是对这一问题的直接回应。与其让�
 
 ## 编排器 → 智能体模式
 
-`gsd-core/workflows/` 中的每个工作流都遵循相同的结构：
+`msd-core/workflows/` 中的每个工作流都遵循相同的结构：
 
 ```text
 Orchestrator (workflow .md file)
     │
     ├── Load context
-    │   gsd-tools.cjs init <workflow> <phase>
+    │   msd-tools.cjs init <workflow> <phase>
     │   → JSON: project info, config, state, phase details
     │
     ├── Resolve model
-    │   gsd-tools.cjs resolve-model <agent-name>
+    │   msd-tools.cjs resolve-model <agent-name>
     │   → opus | sonnet | haiku | inherit
     │
     ├── Spawn specialised agent (Task/SubAgent call)
@@ -46,7 +46,7 @@ Orchestrator (workflow .md file)
     ├── Collect result
     │
     └── Update state
-        gsd-tools.cjs state update / state patch / state advance-plan
+        msd-tools.cjs state update / state patch / state advance-plan
 ```
 
 编排器被刻意设计为轻量级。它不对领域进行推理，
@@ -55,19 +55,19 @@ Orchestrator (workflow .md file)
 
 ### 智能体清单
 
-GSD Core 的智能体按功能类别划分，对应
+MSD Core 的智能体按功能类别划分，对应
 研究 → 规划 → 执行 → 验证的流水线：
 
 | 类别 | 智能体 | 典型并行度 |
 |---|---|---|
-| 研究员 | `gsd-project-researcher`、`gsd-phase-researcher`、`gsd-ui-researcher`、`gsd-advisor-researcher` | 4 个并行（技术栈、功能、架构、潜在问题） |
-| 综合员 | `gsd-research-synthesizer` | 顺序执行，在研究员完成后运行 |
-| 规划员 | `gsd-planner`、`gsd-roadmapper` | 顺序执行 |
-| 检查员 | `gsd-plan-checker`、`gsd-integration-checker`、`gsd-ui-checker`、`gsd-nyquist-auditor` | 顺序执行，最多 3 次修订迭代 |
-| 执行员 | `gsd-executor` | 波次内并行，波次间顺序 |
-| 验证员 | `gsd-verifier` | 顺序执行，在所有执行员完成后运行 |
-| 映射员 | `gsd-codebase-mapper` | 4 个并行子探针 |
-| 审计员 | `gsd-ui-auditor`、`gsd-security-auditor` | 顺序执行 |
+| 研究员 | `msd-project-researcher`、`msd-phase-researcher`、`msd-ui-researcher`、`msd-advisor-researcher` | 4 个并行（技术栈、功能、架构、潜在问题） |
+| 综合员 | `msd-research-synthesizer` | 顺序执行，在研究员完成后运行 |
+| 规划员 | `msd-planner`、`msd-roadmapper` | 顺序执行 |
+| 检查员 | `msd-plan-checker`、`msd-integration-checker`、`msd-ui-checker`、`msd-nyquist-auditor` | 顺序执行，最多 3 次修订迭代 |
+| 执行员 | `msd-executor` | 波次内并行，波次间顺序 |
+| 验证员 | `msd-verifier` | 顺序执行，在所有执行员完成后运行 |
+| 映射员 | `msd-codebase-mapper` | 4 个并行子探针 |
+| 审计员 | `msd-ui-auditor`、`msd-security-auditor` | 顺序执行 |
 
 每个智能体定义（位于 `agents/*.md`）声明了其允许的工具访问权限、
 用途以及终端输出颜色。仅需读取文件并写入单个输出文档的智能体
@@ -80,7 +80,7 @@ GSD Core 的智能体按功能类别划分，对应
 
 ## 基于波次的并行执行
 
-多智能体设计最直观的体现是 `/gsd-execute-phase`
+多智能体设计最直观的体现是 `/msd-execute-phase`
 如何处理一组可能相互依赖的计划。
 
 在派生任何执行员之前，编排器会执行**波次分析**：
@@ -159,7 +159,7 @@ AI 智能体上下文窗口中包含的内容与模型层级或提示质量同�
 
 **跨会话的上下文卫生。** 由于所有状态都以人类可读的 Markdown 和 JSON
 存储在 `.planning/` 中（而非任何智能体的上下文窗口中），
-GSD 工作流能够在上下文重置（`/clear`）、标签页切换和
+MSD 工作流能够在上下文重置（`/clear`）、标签页切换和
 多日中断后继续运行。下一个智能体始终从持久化的、经过验证的
 工件启动，而非从漫长对话的重建记忆中启动。
 
@@ -172,7 +172,7 @@ GSD 工作流能够在上下文重置（`/clear`）、标签页切换和
 **协调开销。** 每次智能体派生都是一次往返：编排器
 必须格式化提示、移交上下文、等待子智能体完成
 （通常需 1–5 分钟），然后解析结果。对于简单任务，
-单个能力强大的智能体在一个上下文中工作会更快完成。GSD 通过
+单个能力强大的智能体在一个上下文中工作会更快完成。MSD 通过
 将并行化作为默认方式来缓解这一问题（在依赖关系允许的情况下）——
 `plan-phase` 中的四个研究员同时运行，而非顺序运行。
 
@@ -184,7 +184,7 @@ GSD 工作流能够在上下文重置（`/clear`）、标签页切换和
 
 **上下文拼接成本。** 为每个智能体打包正确的工件
 需要编排器花费 token 来组装和传输上下文负载。
-这是隔离的代价。`gsd-tools.cjs init` 处理器
+这是隔离的代价。`msd-tools.cjs init` 处理器
 生成一个在完整性与 token 预算之间取得平衡的 JSON 负载，
 采用缓存友好的排序，使负载中稳定的部分（项目定义、配置）
 在重复调用时命中缓存。

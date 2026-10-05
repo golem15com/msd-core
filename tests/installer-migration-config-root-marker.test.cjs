@@ -5,18 +5,18 @@
  * Installer migration coverage for
  * 2026-07-28-retire-config-root-commonjs-marker (#2544).
  *
- * #2544 moved GSD's `{"type":"commonjs"}` marker out of the runtime config root
- * and into the directories GSD actually fills. Without this migration an
+ * #2544 moved MSD's `{"type":"commonjs"}` marker out of the runtime config root
+ * and into the directories MSD actually fills. Without this migration an
  * UPGRADED install keeps both markers, so the config root stays pinned to
- * CommonJS and the fix's own claim — that GSD no longer writes the shared
+ * CommonJS and the fix's own claim — that MSD no longer writes the shared
  * config root — is false for every install made before it.
  *
  * The migration is unusual in one respect, and that is what most of this file
- * pins: the config-root marker was never recorded in `gsd-file-manifest.json`,
+ * pins: the config-root marker was never recorded in `msd-file-manifest.json`,
  * so `classifyArtifact` answers `unknown` for it and the planner's own guard
  * downgrades a `remove-managed` on an `unknown` classification to
  * `preserve-user`. The migration therefore supplies the "purpose-built detector
- * for an old GSD-owned shape" that docs/installer-migrations.md#remove-managed
+ * for an old MSD-owned shape" that docs/installer-migrations.md#remove-managed
  * sanctions, and DECLARES the resulting classification on the action. If that
  * declaration ever stops being honoured the migration silently does nothing, so
  * the end-to-end planner test below is a negative control, not a formality.
@@ -35,14 +35,14 @@ const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
 
-const migration = require('../gsd-core/bin/lib/installer-migrations/007-retire-config-root-commonjs-marker.cjs');
+const migration = require('../msd-core/bin/lib/installer-migrations/007-retire-config-root-commonjs-marker.cjs');
 
 const {
   classifyArtifact: realClassifyArtifact,
   readInstallManifest,
   planInstallerMigrations,
   applyInstallerMigrationPlan,
-} = require('../gsd-core/bin/lib/installer-migrations.cjs');
+} = require('../msd-core/bin/lib/installer-migrations.cjs');
 
 // The shared teardown helper, not a local rmSync: it chdir's out of the target
 // first (Windows cannot remove a directory that is the CWD) and retries
@@ -65,7 +65,7 @@ const USER_PACKAGE_JSON = JSON.stringify(
 ) + '\n';
 
 function createTempDir() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-migration-007-test-'));
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'msd-migration-007-test-'));
 }
 
 function writeFile(root, relPath, content) {
@@ -76,7 +76,7 @@ function writeFile(root, relPath, content) {
 
 function writeManifest(root, files) {
   fs.writeFileSync(
-    path.join(root, 'gsd-file-manifest.json'),
+    path.join(root, 'msd-file-manifest.json'),
     JSON.stringify(
       { version: '1.8.0', timestamp: '2026-07-28T00:00:00.000Z', mode: 'full', files },
       null,
@@ -196,7 +196,7 @@ describe('migration 007 plan()', () => {
     t.after(() => cleanup(dir));
     // Semantically "the marker plus something the user added". The exact-content
     // predicate rejects it, and there is deliberately no modified-file branch:
-    // this is somebody else's file, not a patched GSD artifact.
+    // this is somebody else's file, not a patched MSD artifact.
     writeFile(dir, ROOT_REL, `${JSON.stringify({ type: 'commonjs', name: 'mine' })}\n`);
     writeManifest(dir, {});
 
@@ -214,7 +214,7 @@ describe('migration 007 plan()', () => {
     assert.deepEqual(
       migration.plan(makePlanCtx(dir)),
       [],
-      'a symlink is not something GSD wrote — never ours to remove',
+      'a symlink is not something MSD wrote — never ours to remove',
     );
     assert.ok(fs.existsSync(outside), 'the link target must survive');
   });

@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Property-based robustness tests for the gsd-read-injection-scanner PostToolUse hook (#1577).
+ * Property-based robustness tests for the msd-read-injection-scanner PostToolUse hook (#1577).
  *
  * The hook is a pattern pre-filter over untrusted Read/WebFetch/WebSearch output.
  * It must NEVER crash the tool pipeline: whatever the fetched content is —
@@ -30,7 +30,7 @@ const path = require('node:path');
 const fc = require('./helpers/fast-check-setup.cjs');
 const { runHook: runHookSeam } = require('./helpers/process-seam.cjs');
 
-const HOOK_PATH = path.join(__dirname, '..', 'hooks', 'gsd-read-injection-scanner.js');
+const HOOK_PATH = path.join(__dirname, '..', 'hooks', 'msd-read-injection-scanner.js');
 
 /**
  * Safety-net ceiling for a single hook invocation — 6x the hook's own
@@ -91,7 +91,7 @@ const contentArb = fc.oneof(
   fc.constantFrom('', '\x00', String.fromCodePoint(0xFFFF), '\n'.repeat(2000)),               // degenerate edges
 );
 
-describe('gsd-read-injection-scanner — robustness properties (#1577)', () => {
+describe('msd-read-injection-scanner — robustness properties (#1577)', () => {
   test('never crashes and only ever emits well-formed JSON', () => {
     fc.assert(
       fc.property(

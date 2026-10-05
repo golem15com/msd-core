@@ -12,7 +12,7 @@
  *
  * Authored as strict TypeScript (`src/probe-core.cts`) and compiled by
  * `tsc -p tsconfig.build.json` to the gitignored runtime artifact
- * `gsd-core/bin/lib/probe-core.cjs`. Do NOT hand-write the `.cjs`; it is emitted.
+ * `msd-core/bin/lib/probe-core.cjs`. Do NOT hand-write the `.cjs`; it is emitted.
  *
  * Two orthogonal axes (the re-cut):
  *   - status: resolved | dismissed | unresolved   — the resolution LIFECYCLE (shared)
@@ -345,7 +345,7 @@ export interface Prohibition {
   check_violation_fixture?: string;
   // Optional 5th flat scalar (#1346): the path to a KNOWN-CLEAN control subject the prover ALSO runs
   // the check against, requiring it to stay GREEN — proving the violation RED is caused by the
-  // subject's CONTENT, not merely by GSD_PROHIB_SUBJECT being set. Projected only alongside a
+  // subject's CONTENT, not merely by MSD_PROHIB_SUBJECT being set. Projected only alongside a
   // well-formed descriptor; absent -> no control (documented residual). Mirrors `CheckDescriptor.cleanFixture`.
   check_clean_fixture?: string;
 }
@@ -508,7 +508,7 @@ export function dispositionForProhibition(
   }
 
   // D4 GUARD: a judgment-tier (or unknown-tier) prohibition is NEVER a silent green from this
-  // deterministic helper — it always routes to human/LLM judgment review (ADR-550 D4; gsd-verifier.md + references/verifier-phase-gates.md).
+  // deterministic helper — it always routes to human/LLM judgment review (ADR-550 D4; msd-verifier.md + references/verifier-phase-gates.md).
   // Only a test-tier item with wired enforcement evidence may go green; the producer that supplies
   // that evidence (`prohibition-enforcement`, #1259) runs the wired check and requires a genuine pass.
   if (tier === 'test') {

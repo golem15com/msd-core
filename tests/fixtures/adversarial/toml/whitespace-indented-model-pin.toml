@@ -1,4 +1,4 @@
-name = "gsd-tester"
+name = "msd-tester"
 description = "Runs the project test suite and reports failures"
   model   =  "sonnet"
 developer_instructions = '''

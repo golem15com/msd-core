@@ -13,15 +13,15 @@ const { describe, test, before } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { splitTableRow } = require('../gsd-core/bin/lib/markdown-table.cjs');
+const { splitTableRow } = require('../msd-core/bin/lib/markdown-table.cjs');
 
-const REFERENCE_PATH = path.join(__dirname, '..', 'gsd-core', 'references', 'planning-config.md');
-const CORE_PATH = path.join(__dirname, '..', 'gsd-core', 'bin', 'lib', 'config-loader.cjs');
+const REFERENCE_PATH = path.join(__dirname, '..', 'msd-core', 'references', 'planning-config.md');
+const CORE_PATH = path.join(__dirname, '..', 'msd-core', 'bin', 'lib', 'config-loader.cjs');
 const DOCS_CONFIG_PATH = path.join(__dirname, '..', 'docs', 'CONFIGURATION.md');
 const CONFIG_SCHEMA_MANIFEST_PATH = path.join(
   __dirname,
   '..',
-  'gsd-core',
+  'msd-core',
   'bin',
   'shared',
   'config-schema.manifest.json',
@@ -170,7 +170,7 @@ describe('config-field-docs', () => {
     const publicDocs = fs.readFileSync(DOCS_CONFIG_PATH, 'utf-8');
     const references = [
       ['docs/CONFIGURATION.md', publicDocs],
-      ['gsd-core/references/planning-config.md', content],
+      ['msd-core/references/planning-config.md', content],
     ];
     const example = /"protected_branches"\s*:\s*\[\s*"develop"\s*,\s*"staging"\s*\]/;
 
@@ -221,7 +221,7 @@ describe('config-field-docs', () => {
       'agent_tools must be accepted by the central config schema');
     const selectorPattern = manifest.dynamicKeyPatterns.find((entry) => entry.topLevel === 'agent_tools');
     assert.ok(selectorPattern, 'agent_tools must register a dynamic selector pattern');
-    assert.ok(new RegExp(selectorPattern.source).test('agent_tools.gsd-executor'));
+    assert.ok(new RegExp(selectorPattern.source).test('agent_tools.msd-executor'));
     assert.ok(new RegExp(selectorPattern.source).test('agent_tools.*'));
     const publicDocs = fs.readFileSync(DOCS_CONFIG_PATH, 'utf-8');
     assert.ok(tableRowForKey(publicDocs, 'agent_tools.<selector>'),
@@ -396,7 +396,7 @@ describe('CONFIGURATION.md parity (#1216)', () => {
   const SETTINGS_ADVANCED_PATH = path.join(
     __dirname,
     '..',
-    'gsd-core',
+    'msd-core',
     'workflows',
     'settings-advanced.md',
   );
@@ -537,10 +537,10 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 
-const { createTempProject, cleanup, runGsdTools } = require('./helpers.cjs');
+const { createTempProject, cleanup, runMsdTools } = require('./helpers.cjs');
 
-const CONFIG_SCHEMA_PATH = path.join(__dirname, '..', 'gsd-core', 'bin', 'lib', 'config-schema.cjs');
-const PLANNING_CONFIG_PATH = path.join(__dirname, '..', 'gsd-core', 'references', 'planning-config.md');
+const CONFIG_SCHEMA_PATH = path.join(__dirname, '..', 'msd-core', 'bin', 'lib', 'config-schema.cjs');
+const PLANNING_CONFIG_PATH = path.join(__dirname, '..', 'msd-core', 'references', 'planning-config.md');
 
 describe('VALID_CONFIG_KEYS parity — #1494 orphan-undocumented keys', () => {
   const { VALID_CONFIG_KEYS } = require(CONFIG_SCHEMA_PATH);
@@ -587,7 +587,7 @@ describe('config-set accepts workflow.mvp_mode (#1494)', () => {
 
   test('config-set workflow.mvp_mode true succeeds and stores the value', () => {
     tmpDir = createTempProject();
-    const result = runGsdTools(['config-set', 'workflow.mvp_mode', 'true'], tmpDir);
+    const result = runMsdTools(['config-set', 'workflow.mvp_mode', 'true'], tmpDir);
     assert.ok(
       result.success,
       `config-set workflow.mvp_mode must succeed; got:\nstdout: ${result.output}\nstderr: ${result.error}`
@@ -599,7 +599,7 @@ describe('config-set accepts workflow.mvp_mode (#1494)', () => {
 
   test('config-set workflow.mvp_mode false succeeds', () => {
     tmpDir = createTempProject();
-    const result = runGsdTools(['config-set', 'workflow.mvp_mode', 'false'], tmpDir);
+    const result = runMsdTools(['config-set', 'workflow.mvp_mode', 'false'], tmpDir);
     assert.ok(
       result.success,
       `config-set workflow.mvp_mode false must succeed; got:\nstdout: ${result.output}\nstderr: ${result.error}`

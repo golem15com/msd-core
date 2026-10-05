@@ -13,7 +13,7 @@
  * disk access inside the function. Pass process.env explicitly at call sites.
  *
  * cmdTeamsStatus is the I/O handler. It reads process.env, resolves the
- * runtime via resolveRuntime(cwd) from runtime-slash.cjs (GSD_RUNTIME →
+ * runtime via resolveRuntime(cwd) from runtime-slash.cjs (MSD_RUNTIME →
  * config.runtime → 'claude' precedence), then:
  *   - default: prints JSON.stringify(status) to stdout via io.output, exits 0.
  *   - --active: prints nothing, exits 0 if status.active, exit 1 otherwise.
@@ -76,7 +76,7 @@ export function resolveTeamsStatus(opts: { runtime: string; env: NodeJS.ProcessE
  */
 export function cmdTeamsStatus(cwd: string, opts: { active?: boolean }): void {
   // Resolve runtime via the canonical precedence:
-  //   GSD_RUNTIME → config.runtime → 'claude'
+  //   MSD_RUNTIME → config.runtime → 'claude'
   // Reuses resolveRuntime from runtime-slash.cjs — no reimplementation.
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const runtimeSlash = require('./runtime-slash.cjs') as {

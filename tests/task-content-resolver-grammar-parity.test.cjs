@@ -19,8 +19,8 @@
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { validateTaskContentResolver } = require('../gsd-core/bin/lib/capability-validator.cjs');
-const { findResolver } = require('../gsd-core/bin/lib/task-content-resolution.cjs');
+const { validateTaskContentResolver } = require('../msd-core/bin/lib/capability-validator.cjs');
+const { findResolver } = require('../msd-core/bin/lib/task-content-resolution.cjs');
 const { TASK_RESOLVER_INVOKE_TIMEOUT_MS } = require('./helpers/timeouts.cjs');
 
 function validInvoke() {

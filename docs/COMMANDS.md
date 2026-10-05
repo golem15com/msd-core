@@ -1,21 +1,21 @@
-# GSD Core Command Reference
+# MSD Core Command Reference
 
-> Command reference for GSD Core — syntax, flags, options, and examples for every stable command. For feature details see [Feature Reference](FEATURES.md); for workflow walkthroughs see [User Guide](USER-GUIDE.md); for the docs index see [README](README.md).
+> Command reference for MSD Core — syntax, flags, options, and examples for every stable command. For feature details see [Feature Reference](FEATURES.md); for workflow walkthroughs see [User Guide](USER-GUIDE.md); for the docs index see [README](README.md).
 
 ---
 
 ## Command Syntax
 
-- **Claude Code / Copilot / OpenCode / Kilo:** `/gsd-command-name [args]` (hyphen form)
-- **Codex:** `$gsd-command-name [args]`
+- **Claude Code / Copilot / OpenCode / Kilo:** `/msd-command-name [args]` (hyphen form)
+- **Codex:** `$msd-command-name [args]`
 
 Whichever runtime you're on, the installer writes the correct form into your runtime's command directory.
 
 ### Skill Runtime Behavior (Claude Code)
 
-Heavy workflow skills (`/gsd-plan-phase`, `/gsd-execute-phase`, `/gsd-autonomous`) declare `effort: max`, signalling maximum token budget to the runtime. These skills are spawning orchestrators — they must run at top level so they retain the `Agent` tool needed to spawn subagents. They do **not** carry `context: fork` (see #921).
+Heavy workflow skills (`/msd-plan-phase`, `/msd-execute-phase`, `/msd-autonomous`) declare `effort: max`, signalling maximum token budget to the runtime. These skills are spawning orchestrators — they must run at top level so they retain the `Agent` tool needed to spawn subagents. They do **not** carry `context: fork` (see #921).
 
-Quick-status skills (`/gsd-progress`, `/gsd-stats`) declare `effort: low`, directing the runtime to use a minimal token budget for fast reads.
+Quick-status skills (`/msd-progress`, `/msd-stats`) declare `effort: low`, directing the runtime to use a minimal token budget for fast reads.
 
 These fields are Claude Code–specific frontmatter. On runtimes that do not recognise them (Antigravity, Codex, Cursor, etc.) the fields are silently ignored — existing behaviour is unchanged.
 
@@ -27,20 +27,20 @@ Six namespace routers ship as the first-stage entry points in v1.40. They keep t
 
 | Command | Routes to |
 |---------|-----------|
-| `/gsd-workflow` | Phase pipeline — discuss / plan / execute / verify / phase / progress / next |
-| `/gsd-project` | Project lifecycle — milestones, audits, summary |
-| `/gsd-quality` | Quality gates — code review, debug, audit, security, eval, ui |
-| `/gsd-context` | Codebase intelligence — map, graphify, docs, learnings |
-| `/gsd-manage` | Management — config, workspace, workstreams, thread, update, ship, inbox |
-| `/gsd-ideate` | Exploration & capture — explore, sketch, spike, spec, capture |
+| `/msd-workflow` | Phase pipeline — discuss / plan / execute / verify / phase / progress / next |
+| `/msd-project` | Project lifecycle — milestones, audits, summary |
+| `/msd-quality` | Quality gates — code review, debug, audit, security, eval, ui |
+| `/msd-context` | Codebase intelligence — map, graphify, docs, learnings |
+| `/msd-manage` | Management — config, workspace, workstreams, thread, update, ship, inbox |
+| `/msd-ideate` | Exploration & capture — explore, sketch, spike, spec, capture |
 
-The namespace skills are **additive** — every existing concrete command (e.g. `/gsd-plan-phase`, `/gsd-code-review --fix`) is still invocable directly.
+The namespace skills are **additive** — every existing concrete command (e.g. `/msd-plan-phase`, `/msd-code-review --fix`) is still invocable directly.
 
 ---
 
 ## Core Workflow Commands
 
-### `/gsd-new-project`
+### `/msd-new-project`
 
 Initialize a new project with deep context gathering.
 
@@ -52,63 +52,63 @@ Initialize a new project with deep context gathering.
 **Produces:** `PROJECT.md`, `REQUIREMENTS.md`, `ROADMAP.md`, `STATE.md`, `config.json`, `research/`, `CLAUDE.md`
 
 ```bash
-/gsd-new-project                    # Interactive mode
-/gsd-new-project --auto @prd.md     # Auto-extract from PRD
+/msd-new-project                    # Interactive mode
+/msd-new-project --auto @prd.md     # Auto-extract from PRD
 ```
 
 ---
 
-### `/gsd-onboard`
+### `/msd-onboard`
 
-Guide an existing codebase through first-time GSD onboarding. The command checks repo state, routes you through codebase mapping, optional docs ingest, project initialization, and creates an onboarding summary once planning exists.
+Guide an existing codebase through first-time MSD onboarding. The command checks repo state, routes you through codebase mapping, optional docs ingest, project initialization, and creates an onboarding summary once planning exists.
 
 | Flag | Description |
 |------|-------------|
-| `--fast` | Prefer the lightweight `/gsd-map-codebase --fast` mapping handoff; a complete map is still required before `/gsd-new-project` |
+| `--fast` | Prefer the lightweight `/msd-map-codebase --fast` mapping handoff; a complete map is still required before `/msd-new-project` |
 | `--text` | Use numbered plain-text gates instead of TUI menus |
 
-**Prerequisites:** Existing repo or planning docs. For empty greenfield projects, use `/gsd-new-project`.
+**Prerequisites:** Existing repo or planning docs. For empty greenfield projects, use `/msd-new-project`.
 **Produces:** `.planning/codebase/` via map-codebase, `.planning/` via new-project or ingest-docs, and `.planning/onboarding/SUMMARY.md` after project setup.
 
 ```bash
-/gsd-onboard           # Guided brownfield onboarding
-/gsd-onboard --fast    # Use lightweight codebase mapping first, then complete the map before project setup
+/msd-onboard           # Guided brownfield onboarding
+/msd-onboard --fast    # Use lightweight codebase mapping first, then complete the map before project setup
 ```
 
 ---
 
-### `/gsd-workspace`
+### `/msd-workspace`
 
-Manage GSD workspaces — create, list, or remove isolated workspace environments with repo copies and independent `.planning/` directories.
+Manage MSD workspaces — create, list, or remove isolated workspace environments with repo copies and independent `.planning/` directories.
 
 | Flag | Description |
 |------|-------------|
 | `--new` | Create a new workspace (use with `--name`, `--repos`, etc.) |
-| `--list` | List active GSD workspaces and their status |
+| `--list` | List active MSD workspaces and their status |
 | `--remove <name>` | Remove a workspace and clean up git worktrees |
 | `--name <name>` | Workspace name (used with `--new`) |
 | `--repos repo1,repo2` | Comma-separated repo paths or names (used with `--new`) |
-| `--path /target` | Target directory (default: `~/gsd-workspaces/<name>`) |
+| `--path /target` | Target directory (default: `~/msd-workspaces/<name>`) |
 | `--strategy worktree\|clone` | Copy strategy (default: `worktree`) |
 | `--branch <name>` | Branch to checkout (default: `workspace/<name>`) |
 | `--auto` | Skip interactive questions |
 
 **Use cases:**
-- Multi-repo: work on a subset of repos with isolated GSD state
+- Multi-repo: work on a subset of repos with isolated MSD state
 - Feature isolation: `--repos .` creates a worktree of the current repo
 
 **Produces:** `WORKSPACE.md`, `.planning/`, repo copies (worktrees or clones)
 
 ```bash
-/gsd-workspace --new --name feature-b --repos hr-ui,ZeymoAPI
-/gsd-workspace --new --name feature-b --repos . --strategy worktree  # Same-repo isolation
-/gsd-workspace --list
-/gsd-workspace --remove feature-b
+/msd-workspace --new --name feature-b --repos hr-ui,ZeymoAPI
+/msd-workspace --new --name feature-b --repos . --strategy worktree  # Same-repo isolation
+/msd-workspace --list
+/msd-workspace --remove feature-b
 ```
 
 ---
 
-### `/gsd-spec-phase`
+### `/msd-spec-phase`
 
 Clarify WHAT a phase delivers through Socratic questioning with quantitative ambiguity scoring, then probe for omitted edges. Produces `SPEC.md` before discuss-phase.
 
@@ -125,20 +125,20 @@ Clarify WHAT a phase delivers through Socratic questioning with quantitative amb
 
 **Edge Coverage (Step 5.5):** After the ambiguity gate passes, spec-phase runs an edge-completeness probe over each requirement. It raises only applicable categories from a closed 8-category taxonomy (boundary, adjacency, empty, encoding, ordering, precision, idempotency, concurrency), proposes one concrete candidate edge per category, and records each as `covered` / `dismissed` (reason required) / `backstop` / `unresolved` in a `## Edge Coverage` SPEC section. Unresolved applicable edges soft-gate the spec (Resolve / Write-anyway-flagged / Keep-probing); `covered` and `backstop` edges are later lifted into plan-phase `must_haves`. Under `--auto` the probe **never auto-dismisses** — it auto-covers where a defensible acceptance criterion exists, otherwise auto-backstops.
 
-**Prohibition Coverage (Step 5.6):** After the edge probe, spec-phase runs a prohibition-completeness probe — a two-stage prose pass (adversarial recall → precision classifier) that surfaces the unwritten *must-NOT* constraints (values/safety/ethics) the spec never forbids. Each is resolved to `resolved` (a NEGATIVE acceptance criterion, carrying a `test` or `judgment` verification tier) / `dismissed` (reason required) / `unresolved`, recorded in a `## Prohibitions (must-NOT)` SPEC section. Resolved prohibitions are lifted into plan-phase `must_haves.prohibitions`; judgment-tier items soft-gate at verify time (never silent, never hard-halt) and unwired test-tier items fail closed. Under `--auto` the probe **never auto-dismisses**; canon-bound concerns (OWASP / GDPR / fairness) are referred to `/gsd-secure-phase`.
+**Prohibition Coverage (Step 5.6):** After the edge probe, spec-phase runs a prohibition-completeness probe — a two-stage prose pass (adversarial recall → precision classifier) that surfaces the unwritten *must-NOT* constraints (values/safety/ethics) the spec never forbids. Each is resolved to `resolved` (a NEGATIVE acceptance criterion, carrying a `test` or `judgment` verification tier) / `dismissed` (reason required) / `unresolved`, recorded in a `## Prohibitions (must-NOT)` SPEC section. Resolved prohibitions are lifted into plan-phase `must_haves.prohibitions`; judgment-tier items soft-gate at verify time (never silent, never hard-halt) and unwired test-tier items fail closed. Under `--auto` the probe **never auto-dismisses**; canon-bound concerns (OWASP / GDPR / fairness) are referred to `/msd-secure-phase`.
 
 **Prerequisites:** `.planning/ROADMAP.md` exists
 **Produces:** `{phase}-SPEC.md` (with a `## Edge Coverage` section)
 
 ```bash
-/gsd-spec-phase 1                  # Interactive spec + edge probe for phase 1
-/gsd-spec-phase 3 --auto           # Auto-select defaults; never auto-dismisses an edge
-/gsd-spec-phase 2 --text           # Plain-text menus for remote sessions
+/msd-spec-phase 1                  # Interactive spec + edge probe for phase 1
+/msd-spec-phase 3 --auto           # Auto-select defaults; never auto-dismisses an edge
+/msd-spec-phase 2 --text           # Plain-text menus for remote sessions
 ```
 
 ---
 
-### `/gsd-discuss-phase`
+### `/msd-discuss-phase`
 
 Gather phase context through adaptive questioning before planning.
 
@@ -159,18 +159,18 @@ Gather phase context through adaptive questioning before planning.
 **Produces:** `{phase}-CONTEXT.md`, `{phase}-DISCUSSION-LOG.md` (audit trail)
 
 ```bash
-/gsd-discuss-phase 1                # Interactive discussion for phase 1
-/gsd-discuss-phase 1 --all          # Discuss all gray areas without selection step
-/gsd-discuss-phase 3 --auto         # Auto-select defaults for phase 3
-/gsd-discuss-phase --batch          # Batch mode for current phase
-/gsd-discuss-phase 2 --analyze      # Discussion with trade-off analysis
-/gsd-discuss-phase 1 --power        # Bulk answers from file
-/gsd-discuss-phase 3 --assumptions  # Surface Claude's assumptions before planning
+/msd-discuss-phase 1                # Interactive discussion for phase 1
+/msd-discuss-phase 1 --all          # Discuss all gray areas without selection step
+/msd-discuss-phase 3 --auto         # Auto-select defaults for phase 3
+/msd-discuss-phase --batch          # Batch mode for current phase
+/msd-discuss-phase 2 --analyze      # Discussion with trade-off analysis
+/msd-discuss-phase 1 --power        # Bulk answers from file
+/msd-discuss-phase 3 --assumptions  # Surface Claude's assumptions before planning
 ```
 
 ---
 
-### `/gsd-ui-phase`
+### `/msd-ui-phase`
 
 Generate UI design contract for frontend phases.
 
@@ -187,19 +187,19 @@ Generate UI design contract for frontend phases.
 **Produces:** `{phase}-UI-SPEC.md`
 
 ```bash
-/gsd-ui-phase 2                     # Design contract for phase 2
-/gsd-ui-phase 2 --auto              # Non-interactive; reuses an existing UI-SPEC
+/msd-ui-phase 2                     # Design contract for phase 2
+/msd-ui-phase 2 --auto              # Non-interactive; reuses an existing UI-SPEC
 ```
 
 ---
 
-### `/gsd-plan-phase`
+### `/msd-plan-phase`
 
 Research, plan, and verify a phase.
 
 | Argument | Required | Description |
 |----------|----------|-------------|
-| `N` | No | Phase number (if omitted, the orchestrating workflow reads ROADMAP.md and targets the next unplanned phase — not a `gsd-tools.cjs` CLI feature) |
+| `N` | No | Phase number (if omitted, the orchestrating workflow reads ROADMAP.md and targets the next unplanned phase — not a `msd-tools.cjs` CLI feature) |
 
 | Flag | Description |
 |------|-------------|
@@ -222,7 +222,7 @@ Research, plan, and verify a phase.
 | `--tdd` | TDD mode — planner applies `type: tdd` to eligible behavior-adding tasks so each begins with a failing test. Composable with `--mvp`: `--mvp --tdd` produces vertical slices where every behavior-adding task starts red-green. The leading `tracer` task also starts red under `--tdd`. |
 | `--granularity <coarse\|standard\|fine>` | Override the planning granularity for this invocation, ignoring config. Valid values: `coarse`, `standard`, `fine`. Takes precedence over `granularities.planning`, top-level `granularity`, and `planning.granularity` config. |
 
-**Smart-zone estimate report (#2631).** Every generated PLAN.md carries an optional `estimate` block (`{tokens, tasks, confidence}`). During the plan-check pass, `gsd-plan-checker` runs each plan's `estimate.tokens` through `estimate-check` against the configurable `workflow.smart_zone_tokens` budget (default `100000`) and reports the result; a plan above budget gets a concrete split recommendation. The report is **advisory and never blocks planning**, and it is skipped with `--skip-verify` since it runs inside the verification pass. `confidence` is derived from how many completed phases carry recorded actuals — `low` means fewer than three, so the figure is not yet calibrated for your project. See [ADR-2629](adr/2629-phase-effort-estimation-calibration.md).
+**Smart-zone estimate report (#2631).** Every generated PLAN.md carries an optional `estimate` block (`{tokens, tasks, confidence}`). During the plan-check pass, `msd-plan-checker` runs each plan's `estimate.tokens` through `estimate-check` against the configurable `workflow.smart_zone_tokens` budget (default `100000`) and reports the result; a plan above budget gets a concrete split recommendation. The report is **advisory and never blocks planning**, and it is skipped with `--skip-verify` since it runs inside the verification pass. `confidence` is derived from how many completed phases carry recorded actuals — `low` means fewer than three, so the figure is not yet calibrated for your project. See [ADR-2629](adr/2629-phase-effort-estimation-calibration.md).
 
 **Prerequisites:** `.planning/ROADMAP.md` exists
 **Produces:** `{phase}-RESEARCH.md`, `{phase}-{N}-PLAN.md`, `{phase}-VALIDATION.md`; `{phase}/SKELETON.md` when Walking Skeleton mode fires
@@ -233,7 +233,7 @@ Research, plan, and verify a phase.
 - With `--view`: print existing RESEARCH.md to stdout, no spawn. Errors if RESEARCH.md missing.
 
 **Package Legitimacy Gate (v1.42.1):**
-When the researcher recommends external packages, it runs `gsd-tools query package-legitimacy check --ecosystem <npm|pypi|crates> <pkg>` on each one and writes a `## Package Legitimacy Audit` table to RESEARCH.md recording Registry, Age, Downloads, Source Repo, and legitimacy verdict. Verdicts are computed from live registry APIs (npm, PyPI, crates.io):
+When the researcher recommends external packages, it runs `msd-tools query package-legitimacy check --ecosystem <npm|pypi|crates> <pkg>` on each one and writes a `## Package Legitimacy Audit` table to RESEARCH.md recording Registry, Age, Downloads, Source Repo, and legitimacy verdict. Verdicts are computed from live registry APIs (npm, PyPI, crates.io):
 
 - `[SLOP]` — package removed from RESEARCH.md entirely; never reaches the planner
 - `[SUS]` — package flagged; planner inserts `checkpoint:human-verify` before the install task
@@ -250,24 +250,24 @@ For any in-repo *discrete value* the researcher reports — an enum, a schema or
 A compatibility claim the researcher reports — "this library does not support that runtime version" — earns a `[VERIFIED: …]` tag only from *positive* evidence. Metadata that is simply **missing** (no `python_requires`, no `engines` field, no per-version classifier, no changelog entry, no matching row in a support matrix) does not qualify, however authoritative the registry or documentation consulted: an absence says nothing about the version you are ruling out *and* nothing about the version you are standardizing on, so the same evidence would "prove" both. The rule keys on the evidence rather than the wording, so rephrasing the claim positively ("supports only up to 3.13") changes nothing, and an absence is equally not evidence that the version *is* supported. A **present** constraint is the opposite case and still earns the tag — `requires-python = ">=3.9,<3.12"` is a declared exclusion — as does documentation stating the incompatibility affirmatively, which is `[CITED: …]`. What separates the two is whether the declaration bounds every value or only the ones it names: an explicit range or upper bound speaks about all versions, while an enumerated allow-list that stops short of the target (classifiers running `:: 3.9` through `:: 3.13` with no `:: 3.14`) stays silent about the target and remains a governed absence unless the project says the list is exhaustive. See [How-to: verify a dependency-compatibility claim](how-to/verify-a-dependency-compatibility-claim.md). The one route from an absence to `[VERIFIED]` is a positive falsification attempt: run it against the real target and paste the failing output. Everything short of that stays `[ASSUMED]`, which routes the claim through the usual confirmation checkpoint before it can lock a decision in CONTEXT.md — so a probe you cannot run in this environment costs a checkpoint, not a blocked plan.
 
 ```bash
-/gsd-plan-phase 1                              # Research + plan + verify phase 1
-/gsd-plan-phase 3 --skip-research              # Plan without research (familiar domain)
-/gsd-plan-phase --auto                         # Non-interactive planning
-/gsd-plan-phase 1 --bounce                     # Plan + external bounce validation
-/gsd-plan-phase 2 --ingest docs/adr/0010.md   # ADR express path for context synthesis
-/gsd-plan-phase 2 --ingest 'docs/adr/00*.md' --ingest-format auto
-/gsd-plan-phase --research-phase 4             # Research only on phase 4 (auto-uses existing RESEARCH.md, no prompt)
-/gsd-plan-phase --research-phase 4 --view      # Print existing RESEARCH.md, no spawn
-/gsd-plan-phase --research-phase 4 --research  # Force-refresh research, no prompt
-/gsd-plan-phase 1 --mvp                        # Vertical-slice plan for phase 1
-/gsd-plan-phase 1 --mvp --tdd                  # Vertical slices + failing test per behavior-adding task
+/msd-plan-phase 1                              # Research + plan + verify phase 1
+/msd-plan-phase 3 --skip-research              # Plan without research (familiar domain)
+/msd-plan-phase --auto                         # Non-interactive planning
+/msd-plan-phase 1 --bounce                     # Plan + external bounce validation
+/msd-plan-phase 2 --ingest docs/adr/0010.md   # ADR express path for context synthesis
+/msd-plan-phase 2 --ingest 'docs/adr/00*.md' --ingest-format auto
+/msd-plan-phase --research-phase 4             # Research only on phase 4 (auto-uses existing RESEARCH.md, no prompt)
+/msd-plan-phase --research-phase 4 --view      # Print existing RESEARCH.md, no spawn
+/msd-plan-phase --research-phase 4 --research  # Force-refresh research, no prompt
+/msd-plan-phase 1 --mvp                        # Vertical-slice plan for phase 1
+/msd-plan-phase 1 --mvp --tdd                  # Vertical slices + failing test per behavior-adding task
 ```
 
 ---
 
-### `/gsd-plan-review-convergence`
+### `/msd-plan-review-convergence`
 
-Cross-AI plan convergence loop — replan with review feedback until no HIGH concerns remain and no actionable MEDIUM/LOW findings remain outside `PLAN.md`. Runs `plan-phase → review → replan → re-review` cycles (max 3 cycles by default). Plan-phase runs inline (bare Skill at depth 0 so it can spawn gsd-planner/gsd-plan-checker at depth 1); only gsd-review runs in an isolated Agent. Orchestrator handles loop control, unresolved review counting (HIGH + actionable non-HIGH), stall detection, and escalation.
+Cross-AI plan convergence loop — replan with review feedback until no HIGH concerns remain and no actionable MEDIUM/LOW findings remain outside `PLAN.md`. Runs `plan-phase → review → replan → re-review` cycles (max 3 cycles by default). Plan-phase runs inline (bare Skill at depth 0 so it can spawn msd-planner/msd-plan-checker at depth 1); only msd-review runs in an isolated Agent. Orchestrator handles loop control, unresolved review counting (HIGH + actionable non-HIGH), stall detection, and escalation.
 
 | Argument / Flag | Required | Description |
 |-----------------|----------|-------------|
@@ -287,35 +287,35 @@ Cross-AI plan convergence loop — replan with review feedback until no HIGH con
 
 Judgment-class findings are deliberately exempt from corroboration: reviewers catch materially different classes of issue, so requiring two of them to independently raise the same architectural concern would suppress exactly what a multi-reviewer setup exists to surface. A suppressed HIGH is still reported, tagged `(single-reviewer, unconfirmed)` — never dropped. If **every** reviewer in a cycle carries a discount marker the gate disengages entirely, so a cycle in which nothing was verified can never be counted as converged. `current_actionable` is unaffected.
 
-With a single reviewer configured — the common case — behavior is unchanged. See [reviewer instances](../gsd-core/references/reviewer-instances.md) for how this interacts with `review.reviewer_instances`.
+With a single reviewer configured — the common case — behavior is unchanged. See [reviewer instances](../msd-core/references/reviewer-instances.md) for how this interacts with `review.reviewer_instances`.
 
 **What this gate does not do.** It weighs *evidence*, not correctness. A reviewer that cites source evidence anywhere in its review is never discount-marked, so a **judgment-class finding it invents still counts on its own** — the marker catches "cited nothing" and "had no repo access", not "drew the wrong conclusion from a real citation". That is the deliberate side of the trade: the alternative is requiring corroboration for design findings, which suppresses the genuine architectural concern only one reviewer noticed, and would make adding reviewers *weaken* the gate. Existence-class claims are the ones tightened here.
 
 ```bash
-/gsd-plan-review-convergence 3                    # Default reviewers, 3 cycles
-/gsd-plan-review-convergence 3 --codex            # Codex-only review
-/gsd-plan-review-convergence 3 --all --max-cycles 5
+/msd-plan-review-convergence 3                    # Default reviewers, 3 cycles
+/msd-plan-review-convergence 3 --codex            # Codex-only review
+/msd-plan-review-convergence 3 --all --max-cycles 5
 ```
 
 ---
 
-### `/gsd-ultraplan-phase`
+### `/msd-ultraplan-phase`
 
-**[BETA]** Offload plan phase to Claude Code's ultraplan cloud; review in browser and import back. The plan drafts remotely so the terminal stays free; review inline comments in a browser, then import the finalized plan back into `.planning/` via `/gsd-import`.
+**[BETA]** Offload plan phase to Claude Code's ultraplan cloud; review in browser and import back. The plan drafts remotely so the terminal stays free; review inline comments in a browser, then import the finalized plan back into `.planning/` via `/msd-import`.
 
 | Flag | Required | Description |
 |------|----------|-------------|
 | `N` | **Yes** | Phase number to plan remotely |
 
-**Isolation:** Intentionally separate from `/gsd-plan-phase` so upstream ultraplan changes cannot affect the core planning pipeline.
+**Isolation:** Intentionally separate from `/msd-plan-phase` so upstream ultraplan changes cannot affect the core planning pipeline.
 
 ```bash
-/gsd-ultraplan-phase 4                  # Offload planning for phase 4
+/msd-ultraplan-phase 4                  # Offload planning for phase 4
 ```
 
 ---
 
-### `/gsd-execute-phase`
+### `/msd-execute-phase`
 
 Execute all plans in a phase with wave-based parallelization, or run a specific wave.
 
@@ -332,14 +332,14 @@ Execute all plans in a phase with wave-based parallelization, or run a specific 
 **Package install failures (v1.42.1):** If a plan's install step fails, the executor surfaces a `checkpoint:human-verify` and stops. It does not auto-install a similarly-named alternative. This is intentional — silently substituting package names is how slopsquatting spreads. Respond to the checkpoint after verifying the package on its registry page.
 
 ```bash
-/gsd-execute-phase 1                # Execute phase 1
-/gsd-execute-phase 1 --wave 2       # Execute only Wave 2
-/gsd-execute-phase 2 --cross-ai     # Delegate phase 2 to external AI CLI
+/msd-execute-phase 1                # Execute phase 1
+/msd-execute-phase 1 --wave 2       # Execute only Wave 2
+/msd-execute-phase 2 --cross-ai     # Delegate phase 2 to external AI CLI
 ```
 
 ---
 
-### `/gsd-verify-work`
+### `/msd-verify-work`
 
 User acceptance testing with auto-diagnosis.
 
@@ -350,15 +350,15 @@ User acceptance testing with auto-diagnosis.
 **Prerequisites:** Phase has been executed
 **Produces:** `{phase}-UAT.md`, fix plans if issues found
 
-For browser-backed UAT, use a configured browser MCP server. The current Open GSD companion is `gsd-browser` (`gsd-browser mcp`), which provides deterministic navigation, versioned refs, assertions, screenshots, visual diffs, recordings, and human takeover. Legacy Playwright MCP servers remain usable when already configured.
+For browser-backed UAT, use a configured browser MCP server. The current Open GSD companion is `msd-browser` (`msd-browser mcp`), which provides deterministic navigation, versioned refs, assertions, screenshots, visual diffs, recordings, and human takeover. Legacy Playwright MCP servers remain usable when already configured.
 
 ```bash
-/gsd-verify-work 1                  # UAT for phase 1
+/msd-verify-work 1                  # UAT for phase 1
 ```
 
 **Coverage-aware UAT routing (#1602).** When a SUMMARY.md carries a `coverage:` frontmatter block, `verify-work` classifies each deliverable deterministically instead of prompting for every prose bullet: deliverables proven by passing tests are auto-passed (recorded with `source: automated`, no prompt) and only judgment-dependent deliverables are presented for human sign-off. SUMMARYs without a `coverage:` block fall back to the previous prose-based extraction unchanged. See the [`coverage:` block reference](#summary-coverage-block) below.
 
-**Honest verifier — `insufficient_spec` abstention (#1154).** A `must_haves.truths` item carrying the `verification: backstop` marker (a *non-inferable* check the edge-probe surfaced at spec time) is graded specially: if the verifier cannot confirm it with **explicit evidence** (a passing wired held-out/property-based test, or a directly-observed behavior), it **abstains** — the item is reported `unverified — held-out test recommended` and the phase verdict becomes `human_needed` (with reason `insufficient_spec`, distinct from ordinary manual-UAT `human_needed`), **never a silent `passed`**. Autonomous runs complete with "N unverified non-inferable checks" rather than hard-halting; interactive runs route the item to the end-of-phase human checkpoint. Abstention is exogenous (driven by the `backstop` tag, never a self-judged "abstain if unsure") and an inferable truth is never abstained. Reliable on capable verifier tiers (`sonnet`+); the budget `haiku` tier degrades toward current behavior. See [Honest Verifier](../gsd-core/references/honest-verifier.md).
+**Honest verifier — `insufficient_spec` abstention (#1154).** A `must_haves.truths` item carrying the `verification: backstop` marker (a *non-inferable* check the edge-probe surfaced at spec time) is graded specially: if the verifier cannot confirm it with **explicit evidence** (a passing wired held-out/property-based test, or a directly-observed behavior), it **abstains** — the item is reported `unverified — held-out test recommended` and the phase verdict becomes `human_needed` (with reason `insufficient_spec`, distinct from ordinary manual-UAT `human_needed`), **never a silent `passed`**. Autonomous runs complete with "N unverified non-inferable checks" rather than hard-halting; interactive runs route the item to the end-of-phase human checkpoint. Abstention is exogenous (driven by the `backstop` tag, never a self-judged "abstain if unsure") and an inferable truth is never abstained. Reliable on capable verifier tiers (`sonnet`+); the budget `haiku` tier degrades toward current behavior. See [Honest Verifier](../msd-core/references/honest-verifier.md).
 
 #### SUMMARY `coverage:` block
 
@@ -378,14 +378,14 @@ A SUMMARY.md may carry an optional `coverage:` frontmatter block — a list of p
 A deliverable is auto-passed **only** when `human_judgment: false`, its `verification` list is non-empty, and every entry's `status` is `pass`. Anything else — `human_judgment: true`, an empty `verification`, a non-`pass` status, or a schema error — is presented to a human (fail-safe). Inspect the classification directly with:
 
 ```bash
-node gsd-tools.cjs uat classify-coverage --summary .planning/phases/01-foundation/01-01-SUMMARY.md
+node msd-tools.cjs uat classify-coverage --summary .planning/phases/01-foundation/01-01-SUMMARY.md
 ```
 
 ---
 
 ---
 
-### `/gsd-ship`
+### `/msd-ship`
 
 Create PR from completed phase work with auto-generated body.
 
@@ -394,12 +394,12 @@ Create PR from completed phase work with auto-generated body.
 | `N` | No | Phase number or milestone version (e.g., `4` or `v1.0`) |
 | `--draft` | No | Create as draft PR |
 
-**Prerequisites:** Phase verified (`/gsd-verify-work` passed), `gh` CLI installed and authenticated
+**Prerequisites:** Phase verified (`/msd-verify-work` passed), `gh` CLI installed and authenticated
 **Produces:** GitHub PR with rich body from planning artifacts, STATE.md updated
 
 ```bash
-/gsd-ship 4                         # Ship phase 4
-/gsd-ship 4 --draft                 # Ship as draft PR
+/msd-ship 4                         # Ship phase 4
+/msd-ship 4 --draft                 # Ship as draft PR
 ```
 
 **PR body includes:**
@@ -410,16 +410,16 @@ Create PR from completed phase work with auto-generated body.
 - Key decisions
 - Optional configured PRD-style sections from `ship.pr_body_sections`
 
-**Ship gates (capability-driven):** `/gsd-ship` runs every active `ship:pre` gate from the capability registry. Two are on by default:
+**Ship gates (capability-driven):** `/msd-ship` runs every active `ship:pre` gate from the capability registry. Two are on by default:
 
-- **Security** (`security` capability): blocks while `SECURITY.md` reports `threats_open > 0`. Resolve via `/gsd-secure-phase {n}`.
-- **Broken-windows ledger** (`broken-windows` capability, issue #1950): when `workflow.windows_enforce=true` is set, blocks while `.planning/WINDOWS.md` reports any `open` entry. The ledger accumulates stubs, TODOs, skipped tests, unrun verifies, and unmet truths across phases. Resolve an entry with `gsd-tools windows fixed <id>` (defect resolved) or `gsd-tools windows waive <id> "<reason>"` (justified deferral — reason is required and recorded). Inspect via `gsd-tools windows status`. Enforcement is **opt-in** (default `workflow.windows_enforce=false`): enable with `gsd config-set workflow.windows_enforce true`; tracking continues regardless.
+- **Security** (`security` capability): blocks while `SECURITY.md` reports `threats_open > 0`. Resolve via `/msd-secure-phase {n}`.
+- **Broken-windows ledger** (`broken-windows` capability, issue #1950): when `workflow.windows_enforce=true` is set, blocks while `.planning/WINDOWS.md` reports any `open` entry. The ledger accumulates stubs, TODOs, skipped tests, unrun verifies, and unmet truths across phases. Resolve an entry with `msd-tools windows fixed <id>` (defect resolved) or `msd-tools windows waive <id> "<reason>"` (justified deferral — reason is required and recorded). Inspect via `msd-tools windows status`. Enforcement is **opt-in** (default `workflow.windows_enforce=false`): enable with `msd config-set workflow.windows_enforce true`; tracking continues regardless.
 
 See [Custom PR Body Sections](ship-pr-body-sections.md) for onboarding, examples, and validation rules.
 
 ---
 
-### `/gsd-ui-review`
+### `/msd-ui-review`
 
 Retroactive 6-pillar visual audit of implemented frontend.
 
@@ -427,24 +427,24 @@ Retroactive 6-pillar visual audit of implemented frontend.
 |----------|----------|-------------|
 | `N` | No | Phase number (defaults to last executed phase) |
 
-**Prerequisites:** Project has frontend code (works standalone, no GSD project needed)
+**Prerequisites:** Project has frontend code (works standalone, no MSD project needed)
 **Produces:** `{phase}-UI-REVIEW.md`, screenshots in `.planning/ui-reviews/`
 
-For richer visual evidence, pair this with `gsd-browser` or another browser MCP server so the audit can capture screenshots, state, console/network context, and reproducible interaction steps.
+For richer visual evidence, pair this with `msd-browser` or another browser MCP server so the audit can capture screenshots, state, console/network context, and reproducible interaction steps.
 
 | Flag | Description |
 |------|-------------|
 | `--auto` | Skip interactive questions. An existing UI-REVIEW.md is **reused as-is**, never re-audited |
 
 ```bash
-/gsd-ui-review                      # Audit current phase
-/gsd-ui-review 3                    # Audit phase 3
-/gsd-ui-review 3 --auto             # Non-interactive; reuses an existing UI-REVIEW
+/msd-ui-review                      # Audit current phase
+/msd-ui-review 3                    # Audit phase 3
+/msd-ui-review 3 --auto             # Non-interactive; reuses an existing UI-REVIEW
 ```
 
 ---
 
-### `/gsd-audit-uat`
+### `/msd-audit-uat`
 
 Cross-phase audit of all outstanding UAT and verification items.
 
@@ -452,12 +452,12 @@ Cross-phase audit of all outstanding UAT and verification items.
 **Produces:** Categorized audit report with human test plan
 
 ```bash
-/gsd-audit-uat
+/msd-audit-uat
 ```
 
 ---
 
-### `/gsd-audit-milestone`
+### `/msd-audit-milestone`
 
 Verify milestone met its definition of done.
 
@@ -465,12 +465,12 @@ Verify milestone met its definition of done.
 **Produces:** Audit report with gap analysis
 
 ```bash
-/gsd-audit-milestone
+/msd-audit-milestone
 ```
 
 ---
 
-### `/gsd-complete-milestone`
+### `/msd-complete-milestone`
 
 Archive milestone, tag release.
 
@@ -478,10 +478,10 @@ Archive milestone, tag release.
 **Produces:** `MILESTONES.md` entry, git tag
 
 ```bash
-/gsd-complete-milestone
+/msd-complete-milestone
 ```
 
-**Pre-close artifact audit.** Before archiving, the workflow runs `gsd-tools audit-open` and reports every unresolved item across nine categories:
+**Pre-close artifact audit.** Before archiving, the workflow runs `msd-tools audit-open` and reports every unresolved item across nine categories:
 
 | Category | Source | Open when |
 |----------|--------|-----------|
@@ -497,12 +497,12 @@ Archive milestone, tag release.
 
 The four phase-scoped categories above (UAT gaps, Verification gaps, CONTEXT questions, Deferred items) read phase directories from **both** the active `.planning/phases/` root and every archived `.planning/milestones/vX.Y-phases/` root (#3458) — an item still unresolved when its milestone closed and its phase directory archived stays visible in every later audit instead of silently disappearing. In `--json` output, an item sourced from an archived milestone carries an `archived_milestone` field (e.g. `"v1.0"`); active items omit the field entirely. The human-readable report labels an archived item's line with `(archived vX.Y)` so a phase number that repeats across milestones (numbering restarts at `01` after each archive) is not misread as one duplicate line.
 
-If any category is non-empty you are prompted with `[R] Resolve` / `[A] Acknowledge all` / `[C] Cancel`. `[A]` calls `gsd-tools audit-open acknowledge` once per open item — the CLI writer that actually suppresses each item starting at the next `audit-open` scan — then records the same items to `STATE.md` under its own `## Deferred Items` heading (a disclosure record, not the suppression mechanism) and closes as `override_closeout`; an all-clear closes as `verified_closeout`.
+If any category is non-empty you are prompted with `[R] Resolve` / `[A] Acknowledge all` / `[C] Cancel`. `[A]` calls `msd-tools audit-open acknowledge` once per open item — the CLI writer that actually suppresses each item starting at the next `audit-open` scan — then records the same items to `STATE.md` under its own `## Deferred Items` heading (a disclosure record, not the suppression mechanism) and closes as `override_closeout`; an all-clear closes as `verified_closeout`.
 
 **`audit-open acknowledge` (#3458 follow-up).** Suppresses one open item by writing (or refreshing) a verdict-preserving `audit_acknowledged` marker in the artifact's own frontmatter:
 
 ```bash
-gsd-tools audit-open acknowledge --category <category> --milestone <version> [--at <YYYY-MM-DD>] <identifier flags…>
+msd-tools audit-open acknowledge --category <category> --milestone <version> [--at <YYYY-MM-DD>] <identifier flags…>
 ```
 
 `--category` and `--milestone` are always required; `--at` defaults to today. The identifier flags depend on `--category`:
@@ -521,17 +521,17 @@ The marker never overwrites the artifact's own `status:` field for the eight fro
 
 > **Note:** the `deferred-items.md` category is the per-phase SCOPE BOUNDARY log a phase agent writes when it finds a defect it should not fix. It is a different artifact from the `## Deferred Items` section `[A]` writes into `STATE.md`, which records what you acknowledged at close.
 
-> **Truncated-window guard.** Archiving also refuses when the milestone's ROADMAP window is truncated — `Cannot mark milestone complete: the ROADMAP window for "<version>" is truncated`. This is the case where the milestone's heading is found but its section closes before reaching the roadmap's `### Phase N:` region (typically a closed-milestone heading sitting in between), which previously degraded to an over-inclusive filter and archived *every* phase directory in the project rather than the milestone's own. An unreadable ROADMAP.md or a version with no matching section at all are pre-existing, legitimately-handled states and are not refused here. Same override as below: `gsd-tools milestone complete <version> --force --confirm` (#3726: `--confirm` is required for any mutating run; `--force` alone does not imply it). A window that is genuinely empty — a freshly-declared milestone with no phases yet — is *not* affected and still completes normally.
+> **Truncated-window guard.** Archiving also refuses when the milestone's ROADMAP window is truncated — `Cannot mark milestone complete: the ROADMAP window for "<version>" is truncated`. This is the case where the milestone's heading is found but its section closes before reaching the roadmap's `### Phase N:` region (typically a closed-milestone heading sitting in between), which previously degraded to an over-inclusive filter and archived *every* phase directory in the project rather than the milestone's own. An unreadable ROADMAP.md or a version with no matching section at all are pre-existing, legitimately-handled states and are not refused here. Same override as below: `msd-tools milestone complete <version> --force --confirm` (#3726: `--confirm` is required for any mutating run; `--force` alone does not imply it). A window that is genuinely empty — a freshly-declared milestone with no phases yet — is *not* affected and still completes normally.
 
-> **Unstarted-phase guard.** Archiving refuses if the milestone's ROADMAP still lists a phase with no phase directory on disk — `Cannot mark milestone complete: ROADMAP lists N unstarted phase(s)`. If a phase was intentionally deferred or merged without a directory, run `gsd-tools milestone complete <version> --force --confirm` (the `/gsd-complete-milestone` workflow runs the underlying command without `--force`, so use the CLI directly to override; `--confirm` is required for any mutating run — #3726). A `STATE.md` `milestone:` value that does not match `<version>` prints a WARNING and still runs the guard (#2946).
+> **Unstarted-phase guard.** Archiving refuses if the milestone's ROADMAP still lists a phase with no phase directory on disk — `Cannot mark milestone complete: ROADMAP lists N unstarted phase(s)`. If a phase was intentionally deferred or merged without a directory, run `msd-tools milestone complete <version> --force --confirm` (the `/msd-complete-milestone` workflow runs the underlying command without `--force`, so use the CLI directly to override; `--confirm` is required for any mutating run — #3726). A `STATE.md` `milestone:` value that does not match `<version>` prints a WARNING and still runs the guard (#2946).
 
 > **Sentinel directories stay put.** Moving phase directories into the archive (the default, unless `--no-archive-phases` is passed) now excludes `999.*` (backlog) and `0-*` (pre-milestone) directories via the same sentinel predicate the unstarted-phase guard already uses. Previously the archive move was scoped only by the milestone window, so a sentinel directory sitting inside that window could be archived along with the milestone's own phases.
 
-> **Quick-task archival (opt-in, default OFF, #2142).** Unlike phase archival above, quick-task archival does not run unless you say yes — doing nothing leaves `.planning/quick/` untouched. If `.planning/quick/` contains at least one directory, the workflow asks: `Archive completed quick tasks into this milestone too?` with options `Yes — archive quick tasks into v[X.Y]` / `Skip`. Choosing "Yes" passes `--archive-quick` to the underlying `gsd-tools milestone complete` call, which moves every directory under `.planning/quick/` into `.planning/milestones/v[X.Y]-quick/`, (re)writes that directory's `README.md` index (built by scanning the archive directory, not STATE.md), and clears the data rows of STATE.md's `### Quick Tasks Completed` table while preserving its header and column variant. **Known limit:** there is no on-disk record of which milestone a quick task belongs to, so archival buckets **all** remaining `.planning/quick/*` into the one milestone being completed — a task predating an earlier, unarchived milestone lands in the current bucket regardless. See [Archiving quick tasks](how-to/handle-quick-and-fast-tasks.md#archiving-quick-tasks) for the full walkthrough, including the retroactive path.
+> **Quick-task archival (opt-in, default OFF, #2142).** Unlike phase archival above, quick-task archival does not run unless you say yes — doing nothing leaves `.planning/quick/` untouched. If `.planning/quick/` contains at least one directory, the workflow asks: `Archive completed quick tasks into this milestone too?` with options `Yes — archive quick tasks into v[X.Y]` / `Skip`. Choosing "Yes" passes `--archive-quick` to the underlying `msd-tools milestone complete` call, which moves every directory under `.planning/quick/` into `.planning/milestones/v[X.Y]-quick/`, (re)writes that directory's `README.md` index (built by scanning the archive directory, not STATE.md), and clears the data rows of STATE.md's `### Quick Tasks Completed` table while preserving its header and column variant. **Known limit:** there is no on-disk record of which milestone a quick task belongs to, so archival buckets **all** remaining `.planning/quick/*` into the one milestone being completed — a task predating an earlier, unarchived milestone lands in the current bucket regardless. See [Archiving quick tasks](how-to/handle-quick-and-fast-tasks.md#archiving-quick-tasks) for the full walkthrough, including the retroactive path.
 
 ---
 
-### `/gsd-milestone-summary`
+### `/msd-milestone-summary`
 
 Generate comprehensive project summary from milestone artifacts for team onboarding and review.
 
@@ -551,13 +551,13 @@ Generate comprehensive project summary from milestone artifacts for team onboard
 - Interactive Q&A offered after generation
 
 ```bash
-/gsd-milestone-summary                # Summarize current milestone
-/gsd-milestone-summary v1.0           # Summarize specific milestone
+/msd-milestone-summary                # Summarize current milestone
+/msd-milestone-summary v1.0           # Summarize specific milestone
 ```
 
 ---
 
-### `/gsd-new-milestone`
+### `/msd-new-milestone`
 
 Start next version cycle.
 
@@ -571,17 +571,17 @@ Start next version cycle.
 **Produces:** Updated `PROJECT.md`, new `REQUIREMENTS.md`, new `ROADMAP.md`
 
 ```bash
-/gsd-new-milestone                  # Interactive
-/gsd-new-milestone "v2.0 Mobile"    # Named milestone
-/gsd-new-milestone --reset-phase-numbers "v2.0 Mobile"  # Restart milestone numbering at 1
-/gsd-new-milestone --ws search "v2.0 Search"  # Scope to a workstream
+/msd-new-milestone                  # Interactive
+/msd-new-milestone "v2.0 Mobile"    # Named milestone
+/msd-new-milestone --reset-phase-numbers "v2.0 Mobile"  # Restart milestone numbering at 1
+/msd-new-milestone --ws search "v2.0 Search"  # Scope to a workstream
 ```
 
 ---
 
 ## Phase Management Commands
 
-### `/gsd-phase`
+### `/msd-phase`
 
 CRUD for phases in ROADMAP.md — add, insert, remove, or edit phases with a single consolidated command.
 
@@ -597,18 +597,18 @@ CRUD for phases in ROADMAP.md — add, insert, remove, or edit phases with a sin
 **Produces:** Updated ROADMAP.md
 
 ```bash
-/gsd-phase "Add authentication system"          # Append new phase with description
-/gsd-phase --insert 3 "Fix auth race condition" # Insert between phase 3 and 4 → creates 3.1
-/gsd-phase --remove 7               # Remove phase 7, renumber 8→7, 9→8, etc.
-/gsd-phase --edit 5                 # Edit any field of phase 5
-/gsd-phase --edit 5 --force         # Edit phase 5 even if in-progress or completed
+/msd-phase "Add authentication system"          # Append new phase with description
+/msd-phase --insert 3 "Fix auth race condition" # Insert between phase 3 and 4 → creates 3.1
+/msd-phase --remove 7               # Remove phase 7, renumber 8→7, 9→8, etc.
+/msd-phase --edit 5                 # Edit any field of phase 5
+/msd-phase --edit 5 --force         # Edit phase 5 even if in-progress or completed
 ```
 
 ---
 
-### `/gsd-mvp-phase`
+### `/msd-mvp-phase`
 
-Guided MVP planning for a phase — prompts for a user story, runs SPIDR splitting check, writes `**Mode:** mvp` to ROADMAP.md, then delegates to `/gsd-plan-phase` (which auto-detects MVP mode via the roadmap field).
+Guided MVP planning for a phase — prompts for a user story, runs SPIDR splitting check, writes `**Mode:** mvp` to ROADMAP.md, then delegates to `/msd-plan-phase` (which auto-detects MVP mode via the roadmap field).
 
 | Argument | Required | Description |
 |----------|----------|-------------|
@@ -618,23 +618,23 @@ Guided MVP planning for a phase — prompts for a user story, runs SPIDR splitti
 |------|-------------|
 | `--force` | Allow converting an `in_progress` or `completed` phase |
 
-**Prerequisites:** Phase must already exist in ROADMAP.md (created via `/gsd-new-project`, `/gsd-phase`, or `/gsd-phase --insert`). The command does not create new phases — it converts an existing phase.
+**Prerequisites:** Phase must already exist in ROADMAP.md (created via `/msd-new-project`, `/msd-phase`, or `/msd-phase --insert`). The command does not create new phases — it converts an existing phase.
 
-**Behaviour:** Collects a structured user story, validates format, runs a SPIDR splitting check, writes `**Goal:**` and `**Mode:** mvp` to the phase's ROADMAP.md section, then delegates to `/gsd-plan-phase <N>`. See [How to plan an MVP phase](USER-GUIDE.md#mvp-phase-planning) for a walkthrough.
+**Behaviour:** Collects a structured user story, validates format, runs a SPIDR splitting check, writes `**Goal:**` and `**Mode:** mvp` to the phase's ROADMAP.md section, then delegates to `/msd-plan-phase <N>`. See [How to plan an MVP phase](USER-GUIDE.md#mvp-phase-planning) for a walkthrough.
 
 **Walking Skeleton:** Auto-triggered when `--mvp` (or `mode: mvp`) is used on Phase 1 of a new project with no prior phase summaries. The planner produces `SKELETON.md` alongside `PLAN.md`.
 
-**Produces:** Updated ROADMAP.md, then all artifacts from `/gsd-plan-phase`; `SKELETON.md` when Walking Skeleton mode fires.
+**Produces:** Updated ROADMAP.md, then all artifacts from `/msd-plan-phase`; `SKELETON.md` when Walking Skeleton mode fires.
 
 ```bash
-/gsd-mvp-phase 1                    # MVP planning for phase 1
-/gsd-mvp-phase 2.1                  # MVP planning for a decimal phase
-/gsd-mvp-phase 3 --force            # Convert phase 3 even if in-progress
+/msd-mvp-phase 1                    # MVP planning for phase 1
+/msd-mvp-phase 2.1                  # MVP planning for a decimal phase
+/msd-mvp-phase 3 --force            # Convert phase 3 even if in-progress
 ```
 
 ---
 
-### `/gsd-validate-phase`
+### `/msd-validate-phase`
 
 Retroactively audit and fill Nyquist validation gaps.
 
@@ -643,7 +643,7 @@ Retroactively audit and fill Nyquist validation gaps.
 | `N` | No | Phase number |
 
 ```bash
-/gsd-validate-phase 2               # Audit test coverage for phase 2
+/msd-validate-phase 2               # Audit test coverage for phase 2
 ```
 
 ---
@@ -669,12 +669,12 @@ Runtime-neutral predicate that evaluates HUMAN-UAT results for a phase and repor
 | `no_uat_artifacts` | `boolean` | `true` when no real UAT test items were parsed (no `*-UAT.md` files, unreadable dir, or files with no test blocks); when `true`, `passed` is always `false` |
 | `policy.require_verification` | `boolean` | Whether `--require-verification` was active |
 
-**Programmatic access:** `node gsd-tools.cjs phase uat-passed <N> [--require-verification] [--raw]` — see [CLI Tools Reference](CLI-TOOLS.md)
+**Programmatic access:** `node msd-tools.cjs phase uat-passed <N> [--require-verification] [--raw]` — see [CLI Tools Reference](CLI-TOOLS.md)
 
 ```bash
-node gsd-tools.cjs phase uat-passed 3                        # Evaluate UAT for phase 3
-node gsd-tools.cjs phase uat-passed 3 --require-verification # Also require VERIFICATION.md
-node gsd-tools.cjs phase uat-passed 3 --raw                  # Machine-readable JSON output
+node msd-tools.cjs phase uat-passed 3                        # Evaluate UAT for phase 3
+node msd-tools.cjs phase uat-passed 3 --require-verification # Also require VERIFICATION.md
+node msd-tools.cjs phase uat-passed 3 --raw                  # Machine-readable JSON output
 ```
 
 ---
@@ -687,14 +687,14 @@ acceptance and UAT evidence (kept separate), requirement rows with mapped-phase
 traceability, plan and task rows with planned/changed file provenance, and
 independent `accepted_phases` / `completed_plans` fractions.
 
-For downstream tools that need planning state without re-parsing GSD's Markdown.
+For downstream tools that need planning state without re-parsing MSD's Markdown.
 Mutates nothing. Takes no arguments — a stray positional or unknown flag is a
 fail-loud usage error rather than a silently-ignored one.
 
 ```bash
-node gsd-tools.cjs query planning inspect       # schema-v1 snapshot
-node gsd-tools.cjs query planning.inspect       # dotted canonical form, identical
-node gsd-tools.cjs query planning inspect --cwd /path/to/project
+node msd-tools.cjs query planning inspect       # schema-v1 snapshot
+node msd-tools.cjs query planning.inspect       # dotted canonical form, identical
+node msd-tools.cjs query planning inspect --cwd /path/to/project
 ```
 
 Check `schema_version` before reading any other field, and branch on each value's
@@ -715,7 +715,7 @@ task's read_first gate. See [ADR-3646](adr/3646-per-task-content-resolution-seam
 | Argument | Required | Description |
 |----------|----------|-------------|
 | `--plan` | **Yes** | Path to the `PLAN.md` the task belongs to |
-| `--task-id` | **Yes** | The task's `tracker-id` attribute value, e.g. `beads:GSD-42` |
+| `--task-id` | **Yes** | The task's `tracker-id` attribute value, e.g. `beads:MSD-42` |
 | `--raw` | No | Machine-readable JSON output |
 
 **Exit codes:**
@@ -734,7 +734,7 @@ task's read_first gate. See [ADR-3646](adr/3646-per-task-content-resolution-seam
 | `content` | `object` | Present when `resolved` is `true`. Supersedes this task's inline `<action>`/`<verify>`/`<acceptance_criteria>`/`<read_first>`/`<done>` for every downstream gate in the execute step |
 
 ```bash
-node gsd-tools.cjs task resolve-content --plan .planning/phases/03-name/03-1-PLAN.md --task-id beads:GSD-42 --raw
+node msd-tools.cjs task resolve-content --plan .planning/phases/03-name/03-1-PLAN.md --task-id beads:MSD-42 --raw
 ```
 
 `execute-plan.md` only invokes this command when the task carries a `tracker-id` attribute; a task with no `tracker-id` is unaffected.
@@ -743,34 +743,34 @@ node gsd-tools.cjs task resolve-content --plan .planning/phases/03-name/03-1-PLA
 
 ## Navigation Commands
 
-### `/gsd-next`
+### `/msd-next`
 
-Open the state-aware smart-entry launcher. It reads `.planning/STATE.md`, `ROADMAP.md`, verification artifacts, and git status, classifies the current situation, shows a short menu, then dispatches exactly one existing GSD command.
+Open the state-aware smart-entry launcher. It reads `.planning/STATE.md`, `ROADMAP.md`, verification artifacts, and git status, classifies the current situation, shows a short menu, then dispatches exactly one existing MSD command.
 
-This is a launcher/router only — it never performs project work directly. Detection is handled by `gsd-tools smart-entry --json`; the markdown workflow presents the menu with `AskUserQuestion` or a numbered `--text` fallback.
+This is a launcher/router only — it never performs project work directly. Detection is handled by `msd-tools smart-entry --json`; the markdown workflow presents the menu with `AskUserQuestion` or a numbered `--text` fallback.
 
 **Situations detected:** no project, paused work, blockers, failed verification, first-phase setup, planning, executing, pending verification, idle stranded work, complete milestone, or unknown state.
 
 ```bash
-/gsd-next                          # Detect state and route to the best next action
+/msd-next                          # Detect state and route to the best next action
 ```
 
-### `/gsd-progress`
+### `/msd-progress`
 
-Show status, next steps, and automatically advance to the next logical workflow step. Reads project state and determines the appropriate action. Use `/gsd-next` when you want an interactive smart-entry menu before dispatch; use `/gsd-progress --next` when you want GSD to advance directly.
+Show status, next steps, and automatically advance to the next logical workflow step. Reads project state and determines the appropriate action. Use `/msd-next` when you want an interactive smart-entry menu before dispatch; use `/msd-progress --next` when you want MSD to advance directly.
 
 | Flag | Description |
 |------|-------------|
 | `--next` | Automatically advance to the next logical workflow step without manual route selection |
 | `--next --auto` | Like `--next`, but chains steps automatically until milestone completion or a blocking decision |
-| `--next --converge` | When the next action is planning, route it through `/gsd-plan-review-convergence`; requires `workflow.plan_review_convergence=true` |
+| `--next --converge` | When the next action is planning, route it through `/msd-plan-review-convergence`; requires `workflow.plan_review_convergence=true` |
 | `--cross-ai` | Alias for `--converge` |
 | Reviewer flags | With `--converge`, pass through every reviewer lane flag: `--claude`, `--codex`, `--coderabbit`, `--opencode`, `--qwen`, `--cursor`, `--agy` / `--antigravity`, `--ollama`, `--lm-studio`, `--llama-cpp`, `--kimi-code`, `--all`, and `--max-cycles N` |
-| `--do "task description"` | Analyze freeform intent and dispatch to the most appropriate GSD command |
+| `--do "task description"` | Analyze freeform intent and dispatch to the most appropriate MSD command |
 | `--forensic` | Append a 6-check integrity audit after the standard report (STATE consistency, orphaned handoffs, deferred scope drift, memory-flagged pending work, blocking todos, uncommitted code) |
 
 > **Milestone name and version.** The milestone this report shows comes from one
-> implementation shared with `/gsd-stats`, `/gsd-manager` and `roadmap analyze`.
+> implementation shared with `/msd-stats`, `/msd-manager` and `roadmap analyze`.
 > A name is no longer cut short at a parenthesis (`v3.3 — Portability (Windows)`
 > keeps its full name), a `### Phase N:` heading that mentions a version is never
 > mistaken for the milestone heading, and a milestone that cannot be identified is
@@ -778,35 +778,35 @@ Show status, next steps, and automatically advance to the next logical workflow 
 > [CLI-TOOLS.md → Milestone identity](CLI-TOOLS.md#milestone-identity-which-milestone-and-what-it-is-called).
 
 **Auto-routing behavior (`--next`):**
-- No project → suggests `/gsd-new-project`
-- Phase needs discussion → runs `/gsd-discuss-phase`
-- Phase needs planning → runs `/gsd-plan-phase` (or `/gsd-plan-review-convergence` when `--converge` is set)
-- Phase needs execution → runs `/gsd-execute-phase`
-- Phase needs verification → runs `/gsd-verify-work`
-- All phases complete → suggests `/gsd-complete-milestone`
+- No project → suggests `/msd-new-project`
+- Phase needs discussion → runs `/msd-discuss-phase`
+- Phase needs planning → runs `/msd-plan-phase` (or `/msd-plan-review-convergence` when `--converge` is set)
+- Phase needs execution → runs `/msd-execute-phase`
+- Phase needs verification → runs `/msd-verify-work`
+- All phases complete → suggests `/msd-complete-milestone`
 
 Status reporting is scoped to the current milestone's `ROADMAP.md` window and sentinel-filtered: `999.*` backlog directories and `0-*` pre-milestone directories are not counted as current-milestone phases, so the reported progress percentage no longer holds at `100` while phases in the active window are still outstanding.
 
 > **Nullable percentage.** The reported completion percentage is `null` — never a fabricated `0`, `100`, or stale value — when the current milestone's phase set is not fully readable/scoped. See [CLI-TOOLS.md → A non-COMPLETE scope withholds the percentage entirely](CLI-TOOLS.md#a-non-complete-scope-withholds-the-percentage-entirely-3217).
 
 ```bash
-/gsd-progress                       # "Where am I? What's next?" with auto-routing
-/gsd-progress --next                # Advance to next step automatically
-/gsd-progress --next --auto         # Chain steps automatically until completion
-/gsd-progress --next --auto --converge  # Hands-free run with plan-review convergence
-/gsd-progress --do "fix the auth bug"  # Dispatch freeform intent to best GSD command
-/gsd-progress --forensic            # Standard report + integrity audit
+/msd-progress                       # "Where am I? What's next?" with auto-routing
+/msd-progress --next                # Advance to next step automatically
+/msd-progress --next --auto         # Chain steps automatically until completion
+/msd-progress --next --auto --converge  # Hands-free run with plan-review convergence
+/msd-progress --do "fix the auth bug"  # Dispatch freeform intent to best MSD command
+/msd-progress --forensic            # Standard report + integrity audit
 ```
 
-### `/gsd-resume-work`
+### `/msd-resume-work`
 
 Restore full context from last session.
 
 ```bash
-/gsd-resume-work                    # After context reset or new session
+/msd-resume-work                    # After context reset or new session
 ```
 
-### `/gsd-pause-work`
+### `/msd-pause-work`
 
 Save context handoff when stopping mid-phase.
 
@@ -815,11 +815,11 @@ Save context handoff when stopping mid-phase.
 | `--report` | Generate a post-session summary in `.planning/reports/` capturing commits, file changes, and phase progress |
 
 ```bash
-/gsd-pause-work                     # Creates continue-here.md
-/gsd-pause-work --report            # Creates continue-here.md + session report
+/msd-pause-work                     # Creates continue-here.md
+/msd-pause-work --report            # Creates continue-here.md + session report
 ```
 
-### `/gsd-manager`
+### `/msd-manager`
 
 Interactive command center for managing multiple phases from one terminal.
 
@@ -832,8 +832,8 @@ Interactive command center for managing multiple phases from one terminal.
 - Supports per-step passthrough flags via `manager.flags` config (see [Configuration](CONFIGURATION.md#manager-passthrough-flags))
 
 ```bash
-/gsd-manager                        # Open command center dashboard
-/gsd-manager --analyze-deps         # Scan ROADMAP phases for dependency relationships before parallel execution
+/msd-manager                        # Open command center dashboard
+/msd-manager --analyze-deps         # Scan ROADMAP phases for dependency relationships before parallel execution
 ```
 
 **Phase completion is disk-strict (ADR-3180 §7.4, issue #3186).** A phase's status here — and in `roadmap analyze`, `roadmap update-plan-progress`, and `phase complete` — is decided by one rule: a passing `*-VERIFICATION.md` on disk, checked unconditionally (plan count is never a precondition, so a zero-plan phase with a passing verification reports complete). A ticked `- [x]` checkbox in `ROADMAP.md` is a human annotation only; it carries no machine authority and is never consulted for these commands' completion verdicts. `roadmap update-plan-progress` additionally withholds writing the checkbox/completion date while any plan in the phase has no matching `*-SUMMARY.md`, mirroring `phase complete`'s own coverage gate.
@@ -884,84 +884,84 @@ Configure per-step flags in `.planning/config.json` under `manager.flags`. These
 
 ---
 
-### `/gsd-help`
+### `/msd-help`
 
-Show GSD commands at the tier you ask for. Default fits one screen; `--full` is the complete reference; `<topic>` jumps directly to one section.
+Show MSD commands at the tier you ask for. Default fits one screen; `--full` is the complete reference; `<topic>` jumps directly to one section.
 
 ```bash
-/gsd-help                           # One-page tour (default)
-/gsd-help --brief                   # ~10-line one-liner refresher of top commands
-/gsd-help --full                    # Complete reference (every command, every flag)
-/gsd-help <topic>                   # One section only (e.g. /gsd-help debug)
-/gsd-help --brief <topic>           # Compact scoped lookup — signature + one-line summary
+/msd-help                           # One-page tour (default)
+/msd-help --brief                   # ~10-line one-liner refresher of top commands
+/msd-help --full                    # Complete reference (every command, every flag)
+/msd-help <topic>                   # One section only (e.g. /msd-help debug)
+/msd-help --brief <topic>           # Compact scoped lookup — signature + one-line summary
 ```
 
-See `gsd-core/workflows/help/modes/topic.md` for the full alias table. Unknown topics print the recognized list.
+See `msd-core/workflows/help/modes/topic.md` for the full alias table. Unknown topics print the recognized list.
 
 ---
 
 ## Utility Commands
 
-### `/gsd-explore`
+### `/msd-explore`
 
-Socratic ideation session — guide an idea through probing questions, optionally spawn research, then route output to the right GSD artifact (notes, todos, seeds, research questions, requirements, or a new phase).
+Socratic ideation session — guide an idea through probing questions, optionally spawn research, then route output to the right MSD artifact (notes, todos, seeds, research questions, requirements, or a new phase).
 
 | Argument | Required | Description |
 |----------|----------|-------------|
-| `topic` | No | Topic to explore (e.g., `/gsd-explore authentication strategy`) |
+| `topic` | No | Topic to explore (e.g., `/msd-explore authentication strategy`) |
 
 ```bash
-/gsd-explore                        # Open-ended ideation session
-/gsd-explore authentication strategy  # Explore a specific topic
+/msd-explore                        # Open-ended ideation session
+/msd-explore authentication strategy  # Explore a specific topic
 ```
 
 When the optional research pass runs, each surfaced claim is dispositioned three ways — **admit** (survives a prompted-to-refute pass and is grounded in a source, shown with the source), **refute** (a source *authoritative for that claim* contradicts it, dropped or corrected), or **abstain** (unverifiable, non-authoritative disagreement, or a source-vs-prior conflict). Abstained claims are listed in a separate **Unresolved** ledger rather than smoothed into the narrative. (Claims-side analogue of the honest verifier, #1154.)
 
 ---
 
-### `/gsd-undo`
+### `/msd-undo`
 
-Safe git revert — roll back GSD phase or plan commits using the phase manifest with dependency checks and a confirmation gate.
+Safe git revert — roll back MSD phase or plan commits using the phase manifest with dependency checks and a confirmation gate.
 
 | Flag | Required | Description |
 |------|----------|-------------|
-| `--last N` | (one of three required) | Show recent GSD commits for interactive selection |
+| `--last N` | (one of three required) | Show recent MSD commits for interactive selection |
 | `--phase NN` | (one of three required) | Revert all commits for a phase |
 | `--plan NN-MM` | (one of three required) | Revert all commits for a specific plan |
 
 **Safety:** Checks dependent phases/plans before reverting; always shows a confirmation gate.
 
 ```bash
-/gsd-undo --last 5                  # Pick from the 5 most recent GSD commits
-/gsd-undo --phase 03                # Revert all commits for phase 3
-/gsd-undo --plan 03-02              # Revert commits for plan 02 of phase 3
+/msd-undo --last 5                  # Pick from the 5 most recent MSD commits
+/msd-undo --phase 03                # Revert all commits for phase 3
+/msd-undo --plan 03-02              # Revert commits for plan 02 of phase 3
 ```
 
 ---
 
-### `/gsd-import`
+### `/msd-import`
 
-Ingest an external plan file into the GSD planning system with conflict detection against `PROJECT.md` decisions before writing anything.
+Ingest an external plan file into the MSD planning system with conflict detection against `PROJECT.md` decisions before writing anything.
 
 | Flag | Required | Description |
 |------|----------|--------------|
 | `--from <filepath>` | Yes (or `--from-gsd2`) | Path to the external plan file to import |
-| `--from-gsd2` | Yes (or `--from`) | Reverse-migrate a GSD-2 (`.gsd/`) project back to GSD v1 (`.planning/`) format |
+| `--from-gsd2` | Yes (or `--from`) | Reverse-migrate a GSD-2 (`.gsd/`) project back to MSD v1 (`.planning/`) format |
 | `--path <dir>` | No | With `--from-gsd2`: path to the GSD-2 project directory (defaults to current directory) |
 
-**Process:** Detects conflicts → prompts for resolution → writes as GSD PLAN.md → validates via `gsd-plan-checker`
+**Process:** Detects conflicts → prompts for resolution → writes as MSD PLAN.md → validates via `msd-plan-checker`
 
 ```bash
-/gsd-import --from /tmp/team-plan.md    # Import and validate an external plan
-/gsd-import --from-gsd2                # Migrate from GSD-2 back to v1 (current dir)
-/gsd-import --from-gsd2 --path ~/old-project  # Migrate from a different path
+/msd-import --from /tmp/team-plan.md    # Import and validate an external plan
+/msd-import --from-gsd2                # Migrate from GSD-2 back to v1 (current dir)
+/msd-import --from-gsd2 --path ~/old-project  # Migrate from a different path
 ```
 
 ---
 
-### `/gsd-ingest-docs`
+### `/msd-ingest-docs`
 
-Bootstrap or merge a .planning/ setup from existing ADRs, PRDs, SPECs, and docs in a repo. Runs parallel classification (`gsd-doc-classifier`) plus synthesis with precedence rules and cycle detection (`gsd-doc-synthesizer`). Produces a three-bucket conflicts report (`INGEST-CONFLICTS.md`: auto-resolved, competing-variants, unresolved-blockers) and hard-blocks on LOCKED-vs-LOCKED ADR contradictions.
+Bootstrap or merge a .planning/ setup from existing ADRs, PRDs, SPECs, and docs in a repo. Runs parallel classification (`msd-doc-classifier`) plus synthesis with precedence rules and cycle detection (`msd-doc-synthesizer`). Produces a three-bucket conflicts report (`INGEST-CONFLICTS.md`: auto-resolved, competing-variants, unresolved-blockers) and hard-blocks on LOCKED-vs-LOCKED ADR contradictions.
 
 | Argument / Flag | Required | Description |
 |-----------------|----------|-------------|
@@ -970,19 +970,19 @@ Bootstrap or merge a .planning/ setup from existing ADRs, PRDs, SPECs, and docs 
 | `--manifest <file>` | No | YAML file listing `{path, type, precedence?}` per doc; overrides heuristic classification |
 | `--resolve auto` | No | Conflict resolution mode (v1: only `auto`; `interactive` is reserved) |
 
-**Limits:** v1 caps at 50 docs per invocation. Extracts the shared conflict-detection contract into `references/doc-conflict-engine.md`, which `/gsd-import` also consumes.
+**Limits:** v1 caps at 50 docs per invocation. Extracts the shared conflict-detection contract into `references/doc-conflict-engine.md`, which `/msd-import` also consumes.
 
 ```bash
-/gsd-ingest-docs                            # Scan repo root, auto-detect mode
-/gsd-ingest-docs docs/                      # Only ingest under docs/
-/gsd-ingest-docs --manifest ingest.yaml     # Explicit precedence manifest
+/msd-ingest-docs                            # Scan repo root, auto-detect mode
+/msd-ingest-docs docs/                      # Only ingest under docs/
+/msd-ingest-docs --manifest ingest.yaml     # Explicit precedence manifest
 ```
 
 ---
 
-### `/gsd-quick`
+### `/msd-quick`
 
-Execute ad-hoc task with GSD guarantees.
+Execute ad-hoc task with MSD guarantees.
 
 | Flag | Description |
 |------|-------------|
@@ -1000,18 +1000,18 @@ Granular flags are composable: `--discuss --research --validate` is equivalent t
 | `resume <slug>` | Resume a specific quick task by slug |
 
 ```bash
-/gsd-quick                          # Basic quick task
-/gsd-quick --discuss --research     # Discussion + research + planning
-/gsd-quick --validate               # Plan-checking + verification only
-/gsd-quick --full                   # Complete quality pipeline
-/gsd-quick list                     # List all quick tasks
-/gsd-quick status my-task-slug      # Show status of a quick task
-/gsd-quick resume my-task-slug      # Resume a quick task
+/msd-quick                          # Basic quick task
+/msd-quick --discuss --research     # Discussion + research + planning
+/msd-quick --validate               # Plan-checking + verification only
+/msd-quick --full                   # Complete quality pipeline
+/msd-quick list                     # List all quick tasks
+/msd-quick status my-task-slug      # Show status of a quick task
+/msd-quick resume my-task-slug      # Resume a quick task
 ```
 
-### `/gsd-quick-batch`
+### `/msd-quick-batch`
 
-Batch several `/gsd-quick`-shaped tasks together — one coordinator plans, dispatches, and merges them as one run (#3676, epic #3344, ADR-1239 "Quick-batch binding"). See [Batch quick tasks](how-to/batch-quick-tasks.md) for a walkthrough.
+Batch several `/msd-quick`-shaped tasks together — one coordinator plans, dispatches, and merges them as one run (#3676, epic #3344, ADR-1239 "Quick-batch binding"). See [Batch quick tasks](how-to/batch-quick-tasks.md) for a walkthrough.
 
 | Argument | Description |
 |----------|-------------|
@@ -1025,16 +1025,16 @@ Batch several `/gsd-quick`-shaped tasks together — one coordinator plans, disp
 | `--research` | Per-item researcher dispatched before planning |
 | `--resume <batch-id>` | Skip task-list parsing and batch creation; dispatch only the batch's still-eligible items |
 
-**Not supported in v1:** `--discuss` and `--full` are rejected with a usage error before any dispatch — run `/gsd-quick --discuss`/`--full` per item instead.
+**Not supported in v1:** `--discuss` and `--full` are rejected with a usage error before any dispatch — run `/msd-quick --discuss`/`--full` per item instead.
 
 ```bash
-/gsd-quick-batch "- fix the login timeout\n- add the retry banner"   # inline list
-/gsd-quick-batch --file .planning/my-tasks.md                          # from a file
-/gsd-quick-batch --jobs 3 --validate "- item one\n- item two\n- item three"
-/gsd-quick-batch --resume 260101-abc                                    # resume an interrupted batch
+/msd-quick-batch "- fix the login timeout\n- add the retry banner"   # inline list
+/msd-quick-batch --file .planning/my-tasks.md                          # from a file
+/msd-quick-batch --jobs 3 --validate "- item one\n- item two\n- item three"
+/msd-quick-batch --resume 260101-abc                                    # resume an interrupted batch
 ```
 
-### `/gsd-autonomous`
+### `/msd-autonomous`
 
 Run all remaining phases autonomously.
 
@@ -1044,23 +1044,23 @@ Run all remaining phases autonomously.
 | `--to N` | Stop after completing a specific phase number |
 | `--only N` | Restrict execution to phase N; lifecycle step is skipped |
 | `--interactive` | Lean context with user input |
-| `--converge` | Route each planning step through `/gsd-plan-review-convergence`; the explicit flag overrides the gate — works even when `workflow.plan_review_convergence` is `false` (the gate `workflow.plan_review_convergence=true` governs standalone `/gsd-plan-review-convergence`); without it, planning runs `gsd-plan-phase` |
+| `--converge` | Route each planning step through `/msd-plan-review-convergence`; the explicit flag overrides the gate — works even when `workflow.plan_review_convergence` is `false` (the gate `workflow.plan_review_convergence=true` governs standalone `/msd-plan-review-convergence`); without it, planning runs `msd-plan-phase` |
 | `--cross-ai` | Alias for `--converge` |
 | Reviewer flags | With `--converge`, pass through every reviewer lane flag: `--claude`, `--codex`, `--coderabbit`, `--opencode`, `--qwen`, `--cursor`, `--agy` / `--antigravity`, `--ollama`, `--lm-studio`, `--llama-cpp`, `--kimi-code`, `--all`, and `--max-cycles N` |
 | `--text` | Replace `AskUserQuestion` prompts with plain numbered lists |
 
 ```bash
-/gsd-autonomous                     # Run all remaining phases
-/gsd-autonomous --from 3            # Start from phase 3
-/gsd-autonomous --to 5              # Run up to and including phase 5
-/gsd-autonomous --from 3 --to 5     # Run phases 3 through 5
-/gsd-autonomous --only 4            # Run only phase 4
-/gsd-autonomous --only 4 --converge # Run one phase with plan convergence
-/gsd-autonomous --converge --all --max-cycles 5
-/gsd-autonomous --text              # Run with text-mode prompts
+/msd-autonomous                     # Run all remaining phases
+/msd-autonomous --from 3            # Start from phase 3
+/msd-autonomous --to 5              # Run up to and including phase 5
+/msd-autonomous --from 3 --to 5     # Run phases 3 through 5
+/msd-autonomous --only 4            # Run only phase 4
+/msd-autonomous --only 4 --converge # Run one phase with plan convergence
+/msd-autonomous --converge --all --max-cycles 5
+/msd-autonomous --text              # Run with text-mode prompts
 ```
 
-### `/gsd-debug`
+### `/msd-debug`
 
 Systematic debugging with persistent state.
 
@@ -1073,22 +1073,22 @@ Systematic debugging with persistent state.
 | `--diagnose` | Diagnosis-only mode — investigate without attempting fixes |
 
 **Subcommands:**
-- `/gsd-debug list` — List all active debug sessions with status, hypothesis, and next action
-- `/gsd-debug status <slug>` — Print full summary of a session (Evidence count, Eliminated count, Resolution, TDD checkpoint) without spawning an agent
-- `/gsd-debug continue <slug>` — Resume a specific session by slug (surfaces Current Focus then spawns continuation agent)
-- `/gsd-debug [--diagnose] <description>` — Start new debug session (existing behavior; `--diagnose` stops at root cause without applying fix)
+- `/msd-debug list` — List all active debug sessions with status, hypothesis, and next action
+- `/msd-debug status <slug>` — Print full summary of a session (Evidence count, Eliminated count, Resolution, TDD checkpoint) without spawning an agent
+- `/msd-debug continue <slug>` — Resume a specific session by slug (surfaces Current Focus then spawns continuation agent)
+- `/msd-debug [--diagnose] <description>` — Start new debug session (existing behavior; `--diagnose` stops at root cause without applying fix)
 
 **TDD mode:** When `tdd_mode: true` in `.planning/config.json`, debug sessions require a failing test to be written and verified before any fix is applied (red → green → done).
 
 ```bash
-/gsd-debug "Login button not responding on mobile Safari"
-/gsd-debug --diagnose "Intermittent 500 errors on /api/users"
-/gsd-debug list
-/gsd-debug status auth-token-null
-/gsd-debug continue form-submit-500
+/msd-debug "Login button not responding on mobile Safari"
+/msd-debug --diagnose "Intermittent 500 errors on /api/users"
+/msd-debug list
+/msd-debug status auth-token-null
+/msd-debug continue form-submit-500
 ```
 
-### `/gsd-add-tests`
+### `/msd-add-tests`
 
 Generate tests for a completed phase.
 
@@ -1097,22 +1097,22 @@ Generate tests for a completed phase.
 | `N` | No | Phase number |
 
 ```bash
-/gsd-add-tests 2                    # Generate tests for phase 2
+/msd-add-tests 2                    # Generate tests for phase 2
 ```
 
-### `/gsd-stats`
+### `/msd-stats`
 
 Display project statistics.
 
 ```bash
-/gsd-stats                          # Project metrics dashboard
+/msd-stats                          # Project metrics dashboard
 ```
 
 Scoped to the current milestone's `ROADMAP.md` window and sentinel-filtered: `999.*` backlog directories and `0-*` pre-milestone directories are not counted as current-milestone phases.
 
 > **Nullable percentage.** The reported completion percentage is `null` — never a fabricated `0`, `100`, or stale value — when the current milestone's phase set is not fully readable/scoped (e.g. a truncated or unresolvable milestone window, or an unreadable `.planning/phases` directory). See [CLI-TOOLS.md → A non-COMPLETE scope withholds the percentage entirely](CLI-TOOLS.md#a-non-complete-scope-withholds-the-percentage-entirely-3217).
 
-### `/gsd-profile-user`
+### `/msd-profile-user`
 
 Generate a developer behavioral profile from Claude Code session analysis across 8 dimensions (communication style, decision patterns, debugging approach, UX preferences, vendor choices, frustration triggers, learning style, explanation depth). Produces artifacts that personalize Claude's responses.
 
@@ -1126,12 +1126,12 @@ Generate a developer behavioral profile from Claude Code session analysis across
 - `CLAUDE.md` profile section — Auto-discovered by Claude Code
 
 ```bash
-/gsd-profile-user                   # Analyze sessions and build profile
-/gsd-profile-user --questionnaire   # Interactive questionnaire fallback
-/gsd-profile-user --refresh         # Re-generate from fresh analysis
+/msd-profile-user                   # Analyze sessions and build profile
+/msd-profile-user --questionnaire   # Interactive questionnaire fallback
+/msd-profile-user --refresh         # Re-generate from fresh analysis
 ```
 
-### `/gsd-health`
+### `/msd-health`
 
 Validate `.planning/` directory integrity. With `--context`, probes the
 context-window utilization guard against the 60 % / 70 % thresholds (added
@@ -1144,10 +1144,10 @@ v1.40.0, [#2792](https://github.com/open-gsd/gsd-core/issues/2792)).
 | `--context` | Probe context-window utilization; warns at 60 %, critical at 70 % |
 
 ```bash
-/gsd-health                         # Check integrity
-/gsd-health --repair                # Check and fix
-/gsd-health --backfill              # Backfill missing MILESTONES.md entries
-/gsd-health --context               # Context-utilization triage
+/msd-health                         # Check integrity
+/msd-health --repair                # Check and fix
+/msd-health --backfill              # Backfill missing MILESTONES.md entries
+/msd-health --context               # Context-utilization triage
 ```
 
 **STATE.md freshness (`W024`).** STATE.md records the commit it was last written
@@ -1162,7 +1162,7 @@ rather than that its contents are correct. The advisory never changes health's
 pass/fail status, and stays silent when the stamp is absent or the project isn't
 a git repo — "unknown" is reported as unknown, not as fresh.
 
-**Cross-scope install shadowing (`W028`).** When a runtime is installed at both `global` and `local` scope and the host's trigger-resolution rules make one scope's `/gsd-*` surface unreachable — the Claude Code case: personal skill always beats project command — health adds a WARNING-severity advisory naming the shadowed triggers, the winning scope, and the losing scope. It never changes health's pass/fail status and is never auto-fixable (there is no single correct scope to remove), so `--repair` never touches it. Identical to the same advisory GSD Core prints at install time. See [Interpret install-shadow warnings](how-to/interpret-install-shadow-warnings.md).
+**Cross-scope install shadowing (`W028`).** When a runtime is installed at both `global` and `local` scope and the host's trigger-resolution rules make one scope's `/msd-*` surface unreachable — the Claude Code case: personal skill always beats project command — health adds a WARNING-severity advisory naming the shadowed triggers, the winning scope, and the losing scope. It never changes health's pass/fail status and is never auto-fixable (there is no single correct scope to remove), so `--repair` never touches it. Identical to the same advisory MSD Core prints at install time. See [Interpret install-shadow warnings](how-to/interpret-install-shadow-warnings.md).
 
 **`--repair` does not apply destructive fixes.** Resetting config.json
 (`resetConfig`) and regenerating STATE.md (`regenerateState`) are destructive
@@ -1176,23 +1176,23 @@ mismatch it used to also report moving to the new `W026`; likewise `W017` now
 covers only orphan worktrees, with the stale-worktree case moving to the new
 `W027`.
 
-### `/gsd-cleanup`
+### `/msd-cleanup`
 
 Archive accumulated phase directories from completed milestones, prune local branches whose upstream has been deleted, and — when applicable — retroactively archive quick tasks (#2142).
 
 **Behaviour:** Presents a dry-run summary of phase directories to archive (moved from `.planning/phases/` into `.planning/milestones/v{X.Y}-phases/`) and local branches whose upstream is gone (pruned via `git fetch --prune`). Requires confirmation before writing any changes. The currently checked-out branch is never pruned.
 
-**Retroactive quick-task archival (opt-in, #2142).** When `.planning/quick/` contains at least one directory, `/gsd-cleanup` additionally offers to sweep it: `Archive ALL {N} quick-task directories into v{X.Y} — {Milestone Name}? This buckets every remaining quick task into this ONE milestone; there is no way to split them per-milestone.` with options `Yes — archive quick tasks into v{X.Y}` / `Skip`. The target is the single most recent completed milestone (from `MILESTONES.md`) that does not yet have a `v{X.Y}-quick` archive directory. If `.planning/quick/` is empty, this step is not offered at all. Confirming calls the narrower `gsd-tools milestone archive-quick <version>` command — the same move/README-index/table-reset logic `/gsd-complete-milestone`'s `--archive-quick` uses, but without touching `ROADMAP.md`, `REQUIREMENTS.md`, `MILESTONES.md`, or milestone-completion guards, since `/gsd-cleanup` typically targets a milestone that is already closed. See [Archiving quick tasks](how-to/handle-quick-and-fast-tasks.md#archiving-quick-tasks) for the full walkthrough and the silent/failure cases.
+**Retroactive quick-task archival (opt-in, #2142).** When `.planning/quick/` contains at least one directory, `/msd-cleanup` additionally offers to sweep it: `Archive ALL {N} quick-task directories into v{X.Y} — {Milestone Name}? This buckets every remaining quick task into this ONE milestone; there is no way to split them per-milestone.` with options `Yes — archive quick tasks into v{X.Y}` / `Skip`. The target is the single most recent completed milestone (from `MILESTONES.md`) that does not yet have a `v{X.Y}-quick` archive directory. If `.planning/quick/` is empty, this step is not offered at all. Confirming calls the narrower `msd-tools milestone archive-quick <version>` command — the same move/README-index/table-reset logic `/msd-complete-milestone`'s `--archive-quick` uses, but without touching `ROADMAP.md`, `REQUIREMENTS.md`, `MILESTONES.md`, or milestone-completion guards, since `/msd-cleanup` typically targets a milestone that is already closed. See [Archiving quick tasks](how-to/handle-quick-and-fast-tasks.md#archiving-quick-tasks) for the full walkthrough and the silent/failure cases.
 
 ```bash
-/gsd-cleanup
+/msd-cleanup
 ```
 
 ---
 
 ## Spiking & Sketching Commands
 
-### `/gsd-spike`
+### `/msd-spike`
 
 Run 2–5 focused feasibility experiments before committing to an implementation approach. Each experiment uses Given/When/Then framing, produces executable code, and returns a VALIDATED / INVALIDATED / PARTIAL verdict.
 
@@ -1206,15 +1206,15 @@ Run 2–5 focused feasibility experiments before committing to an implementation
 **`--wrap-up` produces:** `.claude/skills/spike-findings-[project]/` skill file
 
 ```bash
-/gsd-spike                              # Interactive intake
-/gsd-spike "can we stream LLM tokens through SSE"
-/gsd-spike --quick websocket-vs-polling
-/gsd-spike --wrap-up                    # Package findings into a reusable skill
+/msd-spike                              # Interactive intake
+/msd-spike "can we stream LLM tokens through SSE"
+/msd-spike --quick websocket-vs-polling
+/msd-spike --wrap-up                    # Package findings into a reusable skill
 ```
 
 ---
 
-### `/gsd-sketch`
+### `/msd-sketch`
 
 Explore design directions through throwaway HTML mockups before committing to implementation. Produces 2–3 variants per design question for direct browser comparison.
 
@@ -1229,20 +1229,20 @@ Explore design directions through throwaway HTML mockups before committing to im
 **`--wrap-up` produces:** `.claude/skills/sketch-findings-[project]/` skill file
 
 ```bash
-/gsd-sketch                             # Interactive mood intake
-/gsd-sketch "dashboard layout"
-/gsd-sketch --quick "sidebar navigation"
-/gsd-sketch --text "onboarding flow"    # Non-Claude runtime
-/gsd-sketch --wrap-up                   # Package winning sketch into a skill
+/msd-sketch                             # Interactive mood intake
+/msd-sketch "dashboard layout"
+/msd-sketch --quick "sidebar navigation"
+/msd-sketch --text "onboarding flow"    # Non-Claude runtime
+/msd-sketch --wrap-up                   # Package winning sketch into a skill
 ```
 
 ---
 
 ## Diagnostics Commands
 
-### `/gsd-forensics`
+### `/msd-forensics`
 
-Post-mortem investigation for failed GSD workflows — diagnoses what went wrong.
+Post-mortem investigation for failed MSD workflows — diagnoses what went wrong.
 
 | Argument | Required | Description |
 |----------|----------|-------------|
@@ -1260,13 +1260,13 @@ Post-mortem investigation for failed GSD workflows — diagnoses what went wrong
 - GitHub issue creation offered if actionable findings exist
 
 ```bash
-/gsd-forensics                              # Interactive — prompted for problem
-/gsd-forensics "Phase 3 execution stalled"  # With problem description
+/msd-forensics                              # Interactive — prompted for problem
+/msd-forensics "Phase 3 execution stalled"  # With problem description
 ```
 
 ---
 
-### `/gsd-extract-learnings`
+### `/msd-extract-learnings`
 
 Extract reusable patterns, anti-patterns, and architectural decisions from completed phase work.
 
@@ -1290,16 +1290,16 @@ Extract reusable patterns, anti-patterns, and architectural decisions from compl
 - Performance and testing observations
 
 ```bash
-/gsd-extract-learnings 3                    # Extract learnings from phase 3
-/gsd-extract-learnings --all                # Extract from all completed phases
+/msd-extract-learnings 3                    # Extract learnings from phase 3
+/msd-extract-learnings --all                # Extract from all completed phases
 ```
 
 ---
 
-### `gsd-tools check verify-command-paths`
+### `msd-tools check verify-command-paths`
 
 Deterministic resolvability probe over a phase's `<automated>` verify commands (#2401). Run
-automatically by `/gsd-plan-phase` before the plan-check pass and handed to `gsd-plan-checker`;
+automatically by `/msd-plan-phase` before the plan-check pass and handed to `msd-plan-checker`;
 runnable by hand to see what the checker saw.
 
 | Argument | Required | Description |
@@ -1347,15 +1347,15 @@ the replacement to the planner.
 A non-empty `readError` means the probe **could not look** — distinct from finding nothing.
 
 ```bash
-gsd-tools check verify-command-paths 3 --raw    # probe phase 3's verify commands
+msd-tools check verify-command-paths 3 --raw    # probe phase 3's verify commands
 ```
 
 See [Resolve verify-command path findings](how-to/resolve-verify-command-path-findings.md).
 
-### `gsd-tools check verify-failure-directions`
+### `msd-tools check verify-failure-directions`
 
 Deterministic presence probe over a phase's stated failing directions (#3172). Run automatically
-by `/gsd-plan-phase` before the plan-check pass and handed to `gsd-plan-checker`; runnable by
+by `/msd-plan-phase` before the plan-check pass and handed to `msd-plan-checker`; runnable by
 hand to see what the checker saw.
 
 Every runnable `<automated>` command must carry a `<fails_when>` sibling naming what output
@@ -1396,7 +1396,7 @@ could not look, and `ok` otherwise. A non-empty `readError` means the probe **co
 distinct from finding nothing.
 
 ```bash
-gsd-tools check verify-failure-directions 3 --raw    # probe phase 3's failing directions
+msd-tools check verify-failure-directions 3 --raw    # probe phase 3's failing directions
 ```
 
 See [State a failing direction](how-to/state-a-failing-direction.md).
@@ -1405,7 +1405,7 @@ See [State a failing direction](how-to/state-a-failing-direction.md).
 
 ## Workstream Management
 
-### `/gsd-workstreams`
+### `/msd-workstreams`
 
 Manage parallel workstreams for concurrent work on different milestone areas.
 
@@ -1421,24 +1421,24 @@ Manage parallel workstreams for concurrent work on different milestone areas.
 | `complete <name>` | Archive a completed workstream |
 | `resume <name>` | Resume work in a workstream |
 
-**Prerequisites:** Active GSD project
+**Prerequisites:** Active MSD project
 **Produces:** Workstream directories under `.planning/`, state tracking per workstream
 
 ```bash
-/gsd-workstreams                    # List all workstreams
-/gsd-workstreams create backend-api # Create new workstream
-/gsd-workstreams switch backend-api # Set active workstream
-/gsd-workstreams status backend-api # Detailed status
-/gsd-workstreams progress           # Cross-workstream progress overview
-/gsd-workstreams complete backend-api  # Archive completed workstream
-/gsd-workstreams resume backend-api    # Resume work in workstream
+/msd-workstreams                    # List all workstreams
+/msd-workstreams create backend-api # Create new workstream
+/msd-workstreams switch backend-api # Set active workstream
+/msd-workstreams status backend-api # Detailed status
+/msd-workstreams progress           # Cross-workstream progress overview
+/msd-workstreams complete backend-api  # Archive completed workstream
+/msd-workstreams resume backend-api    # Resume work in workstream
 ```
 
 ---
 
 ## Configuration Commands
 
-### `/gsd-settings`
+### `/msd-settings`
 
 Interactive configuration of workflow toggles and model profile. Questions are grouped into six visual sections:
 
@@ -1449,15 +1449,15 @@ Interactive configuration of workflow toggles and model profile. Questions are g
 - **Model & Pipeline** — Model Profile, Auto-Advance, Branching
 - **Misc** — Context Warnings, Research Qs
 
-All answers are merged via `gsd-tools query config-set` into the resolved project config path (`.planning/config.json` for a standard install, or `.planning/workstreams/<active>/config.json` when a workstream is active), preserving unrelated keys. After confirmation, the user may save the full settings object to `~/.gsd/defaults.json` so future `/gsd-new-project` runs start from the same baseline.
+All answers are merged via `msd-tools query config-set` into the resolved project config path (`.planning/config.json` for a standard install, or `.planning/workstreams/<active>/config.json` when a workstream is active), preserving unrelated keys. After confirmation, the user may save the full settings object to `~/.msd/defaults.json` so future `/msd-new-project` runs start from the same baseline.
 
 ```bash
-/gsd-settings                       # Interactive config
+/msd-settings                       # Interactive config
 ```
 
-### `/gsd-config`
+### `/msd-config`
 
-Configure GSD settings interactively — workflow toggles, advanced knobs, integrations, and model profile — with a single consolidated command.
+Configure MSD settings interactively — workflow toggles, advanced knobs, integrations, and model profile — with a single consolidated command.
 
 | Flag | Description |
 |------|-------------|
@@ -1477,19 +1477,19 @@ Configure GSD settings interactively — workflow toggles, advanced knobs, integ
 | Git Customization | `git.base_branch`, `git.phase_branch_template`, `git.milestone_branch_template` |
 | Runtime / Output | `response_language`, `context_window`, `search_gitignored`, `graphify.build_timeout` |
 
-All answers merge via `gsd-tools query config-set`, preserving unrelated keys. API keys are masked (`****<last-4>`) in all output.
+All answers merge via `msd-tools query config-set`, preserving unrelated keys. API keys are masked (`****<last-4>`) in all output.
 
 ```bash
-/gsd-config                         # Common-case interactive config
-/gsd-config --advanced              # Power-user knobs (six-section prompt)
-/gsd-config --integrations          # API keys, review CLI routing, agent skills
-/gsd-config --profile budget        # Switch to budget profile
-/gsd-config --profile quality       # Switch to quality profile
+/msd-config                         # Common-case interactive config
+/msd-config --advanced              # Power-user knobs (six-section prompt)
+/msd-config --integrations          # API keys, review CLI routing, agent skills
+/msd-config --profile budget        # Switch to budget profile
+/msd-config --profile quality       # Switch to quality profile
 ```
 
 See [CONFIGURATION.md](CONFIGURATION.md) for the full schema and defaults.
 
-### `/gsd-surface`
+### `/msd-surface`
 
 Toggle which skills are surfaced — apply a profile, list, or disable a cluster without reinstall.
 
@@ -1503,15 +1503,15 @@ Toggle which skills are surfaced — apply a profile, list, or disable a cluster
 | `reset` | Delete surface delta; return to install-time profile |
 
 ```bash
-/gsd-surface list                   # Show current surface
-/gsd-surface profile standard       # Switch to standard profile
-/gsd-surface disable utility        # Disable the utility cluster
-/gsd-surface reset                  # Restore install-time profile
+/msd-surface list                   # Show current surface
+/msd-surface profile standard       # Switch to standard profile
+/msd-surface disable utility        # Disable the utility cluster
+/msd-surface reset                  # Restore install-time profile
 ```
 
-### `gsd capability`
+### `msd capability`
 
-Manage GSD capabilities — first-party (shipped) and third-party overlays. CLI form `gsd capability <subcommand>`. See the [`gsd capability` command reference](reference/gsd-capability-command.md) for the full contract, source-spec forms, and install layout.
+Manage MSD capabilities — first-party (shipped) and third-party overlays. CLI form `msd capability <subcommand>`. See the [`msd capability` command reference](reference/msd-capability-command.md) for the full contract, source-spec forms, and install layout.
 
 | Subcommand | Description |
 |------------|-------------|
@@ -1524,24 +1524,24 @@ Manage GSD capabilities — first-party (shipped) and third-party overlays. CLI 
 | `state` / `set <id> …` | Inspect resolved capability state / set activation + per-hook gates |
 
 ```bash
-gsd capability list --json                           # All capabilities as JSON
-gsd capability install ./my-cap --scope project      # Install a local capability into the project
-gsd capability install npm:@org/gsd-cap-x@^1 --yes   # Install from npm, granting executable-surface consent
-gsd capability update my-cap                          # Upgrade from its recorded source
-gsd capability outdated --json                         # Which installed overlays have a newer version?
-gsd capability disable ui                             # Turn a FIRST-PARTY capability off (disable/enable/set are first-party only)
-gsd capability remove my-cap --scope project          # Turn the installed overlay off — remove it from the scope it was installed in
+msd capability list --json                           # All capabilities as JSON
+msd capability install ./my-cap --scope project      # Install a local capability into the project
+msd capability install npm:@org/msd-cap-x@^1 --yes   # Install from npm, granting executable-surface consent
+msd capability update my-cap                          # Upgrade from its recorded source
+msd capability outdated --json                         # Which installed overlays have a newer version?
+msd capability disable ui                             # Turn a FIRST-PARTY capability off (disable/enable/set are first-party only)
+msd capability remove my-cap --scope project          # Turn the installed overlay off — remove it from the scope it was installed in
 ```
 
-**Programmatic access:** `node gsd-tools.cjs capability <subcommand>` — see [CLI Tools Reference](CLI-TOOLS.md).
+**Programmatic access:** `node msd-tools.cjs capability <subcommand>` — see [CLI Tools Reference](CLI-TOOLS.md).
 
 ---
 
 ## Brownfield Commands
 
-### `/gsd-map-codebase`
+### `/msd-map-codebase`
 
-Analyze existing codebase with parallel mapper agents. Use `--fast` for a quick single-agent scan, or `--query` to search existing intel. First-time brownfield setup should usually start with `/gsd-onboard`, which hands off to this command when a map is missing.
+Analyze existing codebase with parallel mapper agents. Use `--fast` for a quick single-agent scan, or `--query` to search existing intel. First-time brownfield setup should usually start with `/msd-onboard`, which hands off to this command when a map is missing.
 
 | Argument | Required | Description |
 |----------|----------|-------------|
@@ -1556,14 +1556,14 @@ Analyze existing codebase with parallel mapper agents. Use `--fast` for a quick 
 **Produces:** `.planning/codebase/` analysis documents (full mode); targeted document(s) in `.planning/codebase/` (`--fast`); intel query results (`--query`)
 
 ```bash
-/gsd-map-codebase                   # Full codebase analysis (4 parallel agents)
-/gsd-map-codebase auth              # Focus on auth area
-/gsd-map-codebase --fast            # Quick tech + arch overview (1 agent)
-/gsd-map-codebase --fast --focus quality  # Quality and code health only
-/gsd-map-codebase --query authentication  # Search intel for a term
+/msd-map-codebase                   # Full codebase analysis (4 parallel agents)
+/msd-map-codebase auth              # Focus on auth area
+/msd-map-codebase --fast            # Quick tech + arch overview (1 agent)
+/msd-map-codebase --fast --focus quality  # Quality and code health only
+/msd-map-codebase --query authentication  # Search intel for a term
 ```
 
-### `/gsd-graphify`
+### `/msd-graphify`
 
 Build, query, and inspect the project knowledge graph stored in `.planning/graphs/`. Opt-in via `graphify.enabled: true` in `config.json` (see [Configuration Reference](CONFIGURATION.md#graphify-settings)); when disabled, the command prints an activation hint and stops.
 
@@ -1577,15 +1577,15 @@ Build, query, and inspect the project knowledge graph stored in `.planning/graph
 **Produces:** `.planning/graphs/` graph artifacts (nodes, edges, snapshots)
 
 ```bash
-/gsd-graphify build                 # Build or rebuild the knowledge graph
-/gsd-graphify query authentication  # Search the graph for a term
-/gsd-graphify status                # Show freshness and statistics
-/gsd-graphify diff                  # Show changes since last build
+/msd-graphify build                 # Build or rebuild the knowledge graph
+/msd-graphify query authentication  # Search the graph for a term
+/msd-graphify status                # Show freshness and statistics
+/msd-graphify diff                  # Show changes since last build
 ```
 
-**Programmatic access:** `node gsd-tools.cjs graphify <build|query|status|diff|snapshot>` — see [CLI Tools Reference](CLI-TOOLS.md).
+**Programmatic access:** `node msd-tools.cjs graphify <build|query|status|diff|snapshot>` — see [CLI Tools Reference](CLI-TOOLS.md).
 
-### `/gsd-mempalace-recall`
+### `/msd-mempalace-recall`
 
 Recall prior decisions, patterns, and surprises from MemPalace into `MEMORY-RECALL.md` before planning. Reads `CONTEXT.md` to derive a search query, runs `mempalace wake-up` + `mempalace_search` + `mempalace_kg_query`/timeline, and writes a deduped recall document. When MemPalace is unavailable the skill writes a stub and continues. Opt-in via `mempalace.enabled: true` and `mempalace.recall_on_plan: true` (see [Configuration Reference](CONFIGURATION.md#mempalace-settings)).
 
@@ -1596,13 +1596,13 @@ Recall prior decisions, patterns, and surprises from MemPalace into `MEMORY-RECA
 **Produces:** `MEMORY-RECALL.md` in the active phase directory (or an "unavailable" stub when MemPalace is unreachable)
 
 ```bash
-/gsd-mempalace-recall          # Recall for the current phase
-/gsd-mempalace-recall 03-auth  # Recall scoped to a specific phase slug
+/msd-mempalace-recall          # Recall for the current phase
+/msd-mempalace-recall 03-auth  # Recall scoped to a specific phase slug
 ```
 
 ---
 
-### `/gsd-mempalace-capture`
+### `/msd-mempalace-capture`
 
 File a phase artifact (`CONTEXT.md`, `PLAN.md`, or `SUMMARY.md`) verbatim into MemPalace and mirror decision facts into its temporal knowledge graph. Uses `mempalace_check_duplicate` before filing, so re-running the same phase is idempotent. Opt-in via `mempalace.enabled: true` and `mempalace.capture_artifacts: true` (see [Configuration Reference](CONFIGURATION.md#mempalace-settings)).
 
@@ -1613,28 +1613,28 @@ File a phase artifact (`CONTEXT.md`, `PLAN.md`, or `SUMMARY.md`) verbatim into M
 **Produces:** A drawer in the appropriate MemPalace room (`decisions`, `planning`, or `milestones`) plus KG facts when `mempalace.mirror_kg: true`
 
 ```bash
-/gsd-mempalace-capture CONTEXT.md   # File CONTEXT.md → decisions room
-/gsd-mempalace-capture PLAN.md      # File PLAN.md → planning room
-/gsd-mempalace-capture SUMMARY.md   # File SUMMARY.md → milestones room
+/msd-mempalace-capture CONTEXT.md   # File CONTEXT.md → decisions room
+/msd-mempalace-capture PLAN.md      # File PLAN.md → planning room
+/msd-mempalace-capture SUMMARY.md   # File SUMMARY.md → milestones room
 ```
 
 ---
 
-### `gsd-tools intel api-surface`
+### `msd-tools intel api-surface`
 
-Render the `.planning/intel/api-map.json` index (built by `/gsd-map-codebase`) into a human-readable `API-SURFACE.md` in `.planning/intel/`. Gated on `intel.enabled: true` in `config.json`; when Intel is disabled the command prints an activation hint and exits. The output path is always `.planning/intel/API-SURFACE.md` — there is no `--out` or `--format` flag. When `api-map.json` is absent or empty the command still writes the file with an explicit "incomplete" banner so consumers never mistake silence for "nothing exists".
+Render the `.planning/intel/api-map.json` index (built by `/msd-map-codebase`) into a human-readable `API-SURFACE.md` in `.planning/intel/`. Gated on `intel.enabled: true` in `config.json`; when Intel is disabled the command prints an activation hint and exits. The output path is always `.planning/intel/API-SURFACE.md` — there is no `--out` or `--format` flag. When `api-map.json` is absent or empty the command still writes the file with an explicit "incomplete" banner so consumers never mistake silence for "nothing exists".
 
 **Produces:** `.planning/intel/API-SURFACE.md`
 
 ```bash
-node gsd-tools.cjs intel api-surface              # Render api-map.json → API-SURFACE.md
+node msd-tools.cjs intel api-surface              # Render api-map.json → API-SURFACE.md
 ```
 
 The `API-SURFACE.md` output lists exported symbols (functions, classes, decorators, constants) grouped by source file with their signatures and detected visibility. When `plan_review.source_grounding_authority` is set to `intel`, the plan drift guard reads `api-map.json` directly rather than invoking the `api-surface` renderer.
 
 ---
 
-### `gsd-tools refactor`
+### `msd-tools refactor`
 
 Evaluate the complexity of the files a phase touched and surface a scoped refactor proposal when a function's score crosses `refactor.complexity_threshold` or jumps past its recorded anchor by more than `refactor.complexity_jump_delta`. Gated on `refactor.trigger_enabled: true` in `config.json` (see [Configuration Reference](CONFIGURATION.md#refactor-trigger-settings)); when disabled, every subcommand prints an activation hint and stops — it is inert otherwise.
 
@@ -1648,12 +1648,12 @@ Evaluate the complexity of the files a phase touched and surface a scoped refact
 **Produces:** `.planning/phases/<N>/<NN>-REFACTOR.md` (from `evaluate`, only when a candidate triggers)
 
 ```bash
-node gsd-tools.cjs refactor evaluate --phase 3                       # Evaluate phase 3's touched files
-node gsd-tools.cjs refactor evaluate --phase 3 --since abc123        # Evaluate against a specific ref
-node gsd-tools.cjs refactor status                                   # List all recorded proposals
-node gsd-tools.cjs refactor status --phase 3                         # Show phase 3's proposal
-node gsd-tools.cjs refactor accept --phase 3                         # Accept phase 3's proposal
-node gsd-tools.cjs refactor decline --phase 3 --reason "flat dispatch table, not a real hotspot"  # Decline with a reason
+node msd-tools.cjs refactor evaluate --phase 3                       # Evaluate phase 3's touched files
+node msd-tools.cjs refactor evaluate --phase 3 --since abc123        # Evaluate against a specific ref
+node msd-tools.cjs refactor status                                   # List all recorded proposals
+node msd-tools.cjs refactor status --phase 3                         # Show phase 3's proposal
+node msd-tools.cjs refactor accept --phase 3                         # Accept phase 3's proposal
+node msd-tools.cjs refactor decline --phase 3 --reason "flat dispatch table, not a real hotspot"  # Decline with a reason
 ```
 
 Trigger semantics match ESLint's `complexity: {max: N}` — strictly greater, so a score exactly equal to `refactor.complexity_threshold` does not trigger. The jump check compares against the function's anchor (the score recorded the last time it was accepted or declined), not the single-phase change, so it accumulates across phases until dispositioned. `refactor accept`/`refactor decline` are the only actions that clear a tracked proposal — the score improving on its own does not. See [ADR-1953](adr/1953-complexity-triggered-refactor.md).
@@ -1662,7 +1662,7 @@ Trigger semantics match ESLint's `complexity: {max: N}` — strictly greater, so
 
 ## AI Integration Commands
 
-### `/gsd-ai-integration-phase`
+### `/msd-ai-integration-phase`
 
 Generate an AI-SPEC.md design contract for phases that involve building AI systems. Presents an interactive decision matrix, surfaces domain-specific failure modes and eval criteria, and produces `AI-SPEC.md` with a framework recommendation, implementation guidance, and evaluation strategy.
 
@@ -1675,16 +1675,16 @@ Generate an AI-SPEC.md design contract for phases that involve building AI syste
 | `--auto` | Skip interactive questions. An existing AI-SPEC.md is **reused as-is**, never regenerated |
 
 ```bash
-/gsd-ai-integration-phase              # Wizard for the current phase
-/gsd-ai-integration-phase 3           # Wizard for a specific phase
-/gsd-ai-integration-phase 3 --auto    # Non-interactive; reuses an existing AI-SPEC
+/msd-ai-integration-phase              # Wizard for the current phase
+/msd-ai-integration-phase 3           # Wizard for a specific phase
+/msd-ai-integration-phase 3 --auto    # Non-interactive; reuses an existing AI-SPEC
 ```
 
 ---
 
-### `/gsd-eval-review`
+### `/msd-eval-review`
 
-Audit an executed AI phase's evaluation coverage and produce an EVAL-REVIEW.md remediation plan. Checks implementation against the `AI-SPEC.md` evaluation plan produced by `/gsd-ai-integration-phase`. Scores each eval dimension as COVERED/PARTIAL/MISSING.
+Audit an executed AI phase's evaluation coverage and produce an EVAL-REVIEW.md remediation plan. Checks implementation against the `AI-SPEC.md` evaluation plan produced by `/msd-ai-integration-phase`. Scores each eval dimension as COVERED/PARTIAL/MISSING.
 
 **Prerequisites:** Phase has been executed and has an `AI-SPEC.md`
 **Produces:** `{phase}-EVAL-REVIEW.md` with findings, gaps, and remediation guidance
@@ -1694,30 +1694,30 @@ Audit an executed AI phase's evaluation coverage and produce an EVAL-REVIEW.md r
 | `--auto` | Skip interactive questions. An existing EVAL-REVIEW.md is **reused as-is**, never re-audited |
 
 ```bash
-/gsd-eval-review                       # Audit current phase
-/gsd-eval-review 3                     # Audit a specific phase
-/gsd-eval-review 3 --auto              # Non-interactive; reuses an existing EVAL-REVIEW
+/msd-eval-review                       # Audit current phase
+/msd-eval-review 3                     # Audit a specific phase
+/msd-eval-review 3 --auto              # Non-interactive; reuses an existing EVAL-REVIEW
 ```
 
 ---
 
 ## Update Commands
 
-### `/gsd-update`
+### `/msd-update`
 
-Update GSD with changelog preview, and optionally sync skills or reapply local patches.
+Update MSD with changelog preview, and optionally sync skills or reapply local patches.
 
 | Flag | Description |
 |------|-------------|
-| `--sync` | Sync skills from the GSD registry after updating |
+| `--sync` | Sync skills from the MSD registry after updating |
 | `--reapply` | Restore local modifications (patches) after updating |
 | `--next` / `--rc` | Target the `@next` RC dist-tag instead of `@latest` (installs or refreshes a release candidate, e.g. `1.4.0-rc.1`; see ADR #660) |
 
 ```bash
-/gsd-update                         # Check for updates and install
-/gsd-update --sync                  # Update and sync skills
-/gsd-update --reapply               # Update and reapply local patches
-/gsd-update --next                  # Install from the @next RC dist-tag
+/msd-update                         # Check for updates and install
+/msd-update --sync                  # Update and sync skills
+/msd-update --reapply               # Update and reapply local patches
+/msd-update --next                  # Install from the @next RC dist-tag
 ```
 
 **Recovering your own files.** The update protects two different buckets, and
@@ -1725,20 +1725,20 @@ they recover differently:
 
 | Bucket | What it holds | How it comes back |
 |---|---|---|
-| `gsd-local-patches/` | GSD-shipped files **you modified** | `/gsd-update --reapply` (three-way merge) |
-| `gsd-user-files-backup/` | Files **you added** inside GSD-managed directories | The update offers a restore before it finishes |
+| `msd-local-patches/` | MSD-shipped files **you modified** | `/msd-update --reapply` (three-way merge) |
+| `msd-user-files-backup/` | Files **you added** inside MSD-managed directories | The update offers a restore before it finishes |
 
 When the backup is non-empty, the update lists what it saved, flags anything
 that may no longer be compatible with the release just installed, and asks
 whether to restore. Declining leaves the backup untouched — it is never
 deleted — so you can restore later with
-`gsd-tools restore-custom-files --config-dir <config-dir> --apply`.
+`msd-tools restore-custom-files --config-dir <config-dir> --apply`.
 
 ---
 
 ## Code Quality Commands
 
-### `/gsd-code-review`
+### `/msd-code-review`
 
 Review source files changed during a phase for bugs, security vulnerabilities, and code quality problems. Use `--fix` to auto-fix findings after review.
 
@@ -1750,29 +1750,29 @@ Review source files changed during a phase for bugs, security vulnerabilities, a
 | `--fix` | No | Auto-fix issues after review — reads REVIEW.md, spawns fixer agent, commits each fix atomically |
 | `--fix --all` | No | Include Info findings in fix scope (default: Critical + Warning only) |
 | `--fix --auto` | No | Fix + re-review iteration loop, capped at 3 iterations |
-| *(reviewer-lane flag)* | No | Any flag `gsd_run review-lane flags` reports for the installed roster (e.g. `--codex`, `--agy`) — see below |
+| *(reviewer-lane flag)* | No | Any flag `msd_run review-lane flags` reports for the installed roster (e.g. `--codex`, `--agy`) — see below |
 
 **Prerequisites:** Phase has been executed and has SUMMARY.md or git history
 **Produces:** `{phase}-REVIEW.md` with severity-classified findings; `{phase}-REVIEW-FIX.md` when `--fix` is used
-**Spawns:** `gsd-code-reviewer` agent; `gsd-code-fixer` agent (with `--fix`); requested external reviewer lane(s) (#4209 — see below)
+**Spawns:** `msd-code-reviewer` agent; `msd-code-fixer` agent (with `--fix`); requested external reviewer lane(s) (#4209 — see below)
 
-**Optional external reviewer lanes (#4209):** Pass one or more reviewer-lane flags — any flag the roster declares (run `gsd_run review-lane flags` to list them for your installation, e.g. `--codex`, `--agy`) — to have that lane independently review the same already-resolved file scope alongside the internal `gsd-code-reviewer` agent. The prompt sent to each lane carries only the repository root, canonical file paths, review depth, and base SHA — never source file contents — under four fixed prohibitions: no source mutation, no test execution, no background processes, no polling. An external lane's findings are corroborating evidence only: `gsd-code-reviewer` independently re-verifies every claim against the actual source before writing it to `REVIEW.md`, so there is exactly one `REVIEW.md` schema regardless of how many lanes ran. An explicitly requested lane that is unavailable or fails is reported as a warning — it never falls back to a raw provider CLI call. Omitting every reviewer-lane flag (the default) reviews with only the internal agent, unchanged from before #4209. This is distinct from `/gsd-review`, which reviews `PLAN.md` files before execution — see [Set up cross-AI review](how-to/set-up-cross-ai-review.md).
+**Optional external reviewer lanes (#4209):** Pass one or more reviewer-lane flags — any flag the roster declares (run `msd_run review-lane flags` to list them for your installation, e.g. `--codex`, `--agy`) — to have that lane independently review the same already-resolved file scope alongside the internal `msd-code-reviewer` agent. The prompt sent to each lane carries only the repository root, canonical file paths, review depth, and base SHA — never source file contents — under four fixed prohibitions: no source mutation, no test execution, no background processes, no polling. An external lane's findings are corroborating evidence only: `msd-code-reviewer` independently re-verifies every claim against the actual source before writing it to `REVIEW.md`, so there is exactly one `REVIEW.md` schema regardless of how many lanes ran. An explicitly requested lane that is unavailable or fails is reported as a warning — it never falls back to a raw provider CLI call. Omitting every reviewer-lane flag (the default) reviews with only the internal agent, unchanged from before #4209. This is distinct from `/msd-review`, which reviews `PLAN.md` files before execution — see [Set up cross-AI review](how-to/set-up-cross-ai-review.md).
 
-**Optional structural pre-pass:** Set `code_quality.fallow.enabled` to `true` to run fallow before the agent review. GSD writes `{phase}/FALLOW.json` and embeds a `Structural Findings (fallow)` section in `REVIEW.md`. Configure scope and profile with `code_quality.fallow.scope` and `code_quality.fallow.profile`.
+**Optional structural pre-pass:** Set `code_quality.fallow.enabled` to `true` to run fallow before the agent review. MSD writes `{phase}/FALLOW.json` and embeds a `Structural Findings (fallow)` section in `REVIEW.md`. Configure scope and profile with `code_quality.fallow.scope` and `code_quality.fallow.profile`.
 
 ```bash
-/gsd-code-review 3                          # Standard review for phase 3
-/gsd-code-review 2 --depth=deep             # Deep cross-file review
-/gsd-code-review 4 --files src/auth.ts,src/token.ts  # Explicit file list
-/gsd-code-review 3 --fix                    # Review then fix Critical + Warning findings
-/gsd-code-review 3 --fix --all             # Review then fix all findings including Info
-/gsd-code-review 3 --fix --auto            # Review, fix, and re-review until clean (max 3 iterations)
-/gsd-code-review 3 --codex                 # Corroborate the internal review with the codex reviewer lane
+/msd-code-review 3                          # Standard review for phase 3
+/msd-code-review 2 --depth=deep             # Deep cross-file review
+/msd-code-review 4 --files src/auth.ts,src/token.ts  # Explicit file list
+/msd-code-review 3 --fix                    # Review then fix Critical + Warning findings
+/msd-code-review 3 --fix --all             # Review then fix all findings including Info
+/msd-code-review 3 --fix --auto            # Review, fix, and re-review until clean (max 3 iterations)
+/msd-code-review 3 --codex                 # Corroborate the internal review with the codex reviewer lane
 ```
 
 ---
 
-### `/gsd-audit-fix`
+### `/msd-audit-fix`
 
 Autonomous audit-to-fix pipeline — runs an audit, classifies findings, fixes auto-fixable issues with test verification, and commits each fix atomically.
 
@@ -1787,17 +1787,17 @@ Autonomous audit-to-fix pipeline — runs an audit, classifies findings, fixes a
 **Produces:** Fix commits with test verification; classification report
 
 ```bash
-/gsd-audit-fix                              # Run audit-uat, fix medium+ issues (max 5)
-/gsd-audit-fix --severity high             # Only fix high-severity issues
-/gsd-audit-fix --dry-run                   # Preview classification without fixing
-/gsd-audit-fix --max 10 --severity all     # Fix up to 10 issues of any severity
+/msd-audit-fix                              # Run audit-uat, fix medium+ issues (max 5)
+/msd-audit-fix --severity high             # Only fix high-severity issues
+/msd-audit-fix --dry-run                   # Preview classification without fixing
+/msd-audit-fix --max 10 --severity all     # Fix up to 10 issues of any severity
 ```
 
 ---
 
 ## Fast & Inline Commands
 
-### `/gsd-fast`
+### `/msd-fast`
 
 Execute a trivial task inline — no subagents, no planning overhead. For typo fixes, config changes, small refactors, forgotten commits.
 
@@ -1805,22 +1805,22 @@ Execute a trivial task inline — no subagents, no planning overhead. For typo f
 |----------|----------|-------------|
 | `task description` | No | What to do (prompted if omitted) |
 
-**Not a replacement for `/gsd-quick`** — use `/gsd-quick` for anything needing research, multi-step planning, or verification.
+**Not a replacement for `/msd-quick`** — use `/msd-quick` for anything needing research, multi-step planning, or verification.
 
 ```bash
-/gsd-fast "fix typo in README"
-/gsd-fast "add .env to gitignore"
+/msd-fast "fix typo in README"
+/msd-fast "add .env to gitignore"
 ```
 
 ---
 
-### `/gsd-review`
+### `/msd-review`
 
 Cross-AI peer review of phase plans from external AI CLIs.
 
 Reviewers are prompted to verify the plan's claims against the actual repository source — opening the referenced files and citing `file:line` evidence with the mechanism — rather than reviewing the plan text in isolation. A reviewer that has no file access flags what it cannot verify instead of asserting it, and `file:line`-grounded findings are weighted more heavily during consensus synthesis.
 
-**The prompt-fed CLI reviewers all start from the same assembled prompt.** It is built before any reviewer runs and carries the PROJECT.md excerpt, the roadmap section, every PLAN file, CONTEXT.md, RESEARCH.md and REQUIREMENTS.md — reviewers then open repository files from there, as described above. To keep the Claude reviewer on the same starting footing as the others, its lane declares `CLAUDE_CODE_DISABLE_CLAUDE_MDS=1 CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`, so it does **not** additionally inherit your global `CLAUDE.md`, the project `CLAUDE.md`, or Claude Code auto-memory (the two are independently-toggled mechanisms, so each gets its own variable). The pair is merged into that one spawn's environment — it does not affect the session you ran `/gsd-review` from or any other reviewer in the same run, and it suppresses those memory mechanisms only, not hooks, skills, or MCP configuration. (Inside Claude Code the Claude reviewer is skipped entirely for independence, so this applies when reviewing from another runtime.)
+**The prompt-fed CLI reviewers all start from the same assembled prompt.** It is built before any reviewer runs and carries the PROJECT.md excerpt, the roadmap section, every PLAN file, CONTEXT.md, RESEARCH.md and REQUIREMENTS.md — reviewers then open repository files from there, as described above. To keep the Claude reviewer on the same starting footing as the others, its lane declares `CLAUDE_CODE_DISABLE_CLAUDE_MDS=1 CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`, so it does **not** additionally inherit your global `CLAUDE.md`, the project `CLAUDE.md`, or Claude Code auto-memory (the two are independently-toggled mechanisms, so each gets its own variable). The pair is merged into that one spawn's environment — it does not affect the session you ran `/msd-review` from or any other reviewer in the same run, and it suppresses those memory mechanisms only, not hooks, skills, or MCP configuration. (Inside Claude Code the Claude reviewer is skipped entirely for independence, so this applies when reviewing from another runtime.)
 
 | Argument | Required | Description |
 |----------|----------|-------------|
@@ -1841,40 +1841,40 @@ Reviewers are prompted to verify the plan's claims against the actual repository
 | `--llama-cpp` | Include llama.cpp server review |
 | `--all` | Include all available reviewers (CLI + local model servers) |
 
-**No `jq`, `curl`, or `timeout` prerequisite.** Reviewer lanes used to shell out to these for JSON parsing, HTTP calls, and wall-clock bounding, which made five lanes unavailable on a stock Windows/Git-Bash host (no `jq`) and left one lane unbounded on stock macOS (no `timeout` or `gtimeout`). GSD now does all three itself, so every lane runs with nothing on your `PATH` but the reviewer's own CLI. A lane that declares an external tool it genuinely needs still reports itself unavailable with an install hint rather than running into an empty review.
+**No `jq`, `curl`, or `timeout` prerequisite.** Reviewer lanes used to shell out to these for JSON parsing, HTTP calls, and wall-clock bounding, which made five lanes unavailable on a stock Windows/Git-Bash host (no `jq`) and left one lane unbounded on stock macOS (no `timeout` or `gtimeout`). MSD now does all three itself, so every lane runs with nothing on your `PATH` but the reviewer's own CLI. A lane that declares an external tool it genuinely needs still reports itself unavailable with an install hint rather than running into an empty review.
 
-**Unavailable reviewers:** an explicit reviewer flag is an assertion. If you name a reviewer that cannot run on this host — its CLI is not installed, a required external tool is missing, its local server is unreachable, or its egress destination changed (see below) — `/gsd-review` reports an **error** for that reviewer and does not proceed with a reduced set. This holds even when other named reviewers are available: `--codex --qwen` on a host without `qwen` fails rather than silently becoming a Codex-only review.
+**Unavailable reviewers:** an explicit reviewer flag is an assertion. If you name a reviewer that cannot run on this host — its CLI is not installed, a required external tool is missing, its local server is unreachable, or its egress destination changed (see below) — `/msd-review` reports an **error** for that reviewer and does not proceed with a reduced set. This holds even when other named reviewers are available: `--codex --qwen` on a host without `qwen` fails rather than silently becoming a Codex-only review.
 
 Reviewers reached through `--all` or `review.default_reviewers` behave differently: an undetected reviewer there is reported as an info note and skipped. Use `--all` for "whatever is available on this host", and `review.default_reviewers` for a preferred subset that may vary by host.
 
-**Changed egress destination:** a reviewer lane is sent your plan text, requirements, research findings, and `CONTEXT.md` decisions. For the local-server lanes (`--ollama`, `--lm-studio`, `--llama-cpp`) the destination comes from a config key such as `review.ollama_host`, which is an ordinary editable value — including by a pull request. If you installed such a lane as a capability and its host has changed since you consented to it, GSD **blocks that lane and tells you both destinations** rather than sending your plans somewhere you did not approve. Re-consent to allow the new host. First-party lanes shipped with GSD are unaffected, and a lane you never consented to is not blocked — there is nothing to compare it against.
+**Changed egress destination:** a reviewer lane is sent your plan text, requirements, research findings, and `CONTEXT.md` decisions. For the local-server lanes (`--ollama`, `--lm-studio`, `--llama-cpp`) the destination comes from a config key such as `review.ollama_host`, which is an ordinary editable value — including by a pull request. If you installed such a lane as a capability and its host has changed since you consented to it, MSD **blocks that lane and tells you both destinations** rather than sending your plans somewhere you did not approve. Re-consent to allow the new host. First-party lanes shipped with MSD are unaffected, and a lane you never consented to is not blocked — there is nothing to compare it against.
 
 **Default reviewer behavior (no flags):**
-- If `review.default_reviewers` is **unset**, `/gsd-review` runs all detected reviewers (current default behavior).
-- If `review.default_reviewers` is **set**, `/gsd-review` runs only that subset (for example `["codex","claude"]`).
+- If `review.default_reviewers` is **unset**, `/msd-review` runs all detected reviewers (current default behavior).
+- If `review.default_reviewers` is **set**, `/msd-review` runs only that subset (for example `["codex","claude"]`).
 - `review.default_reviewers` may include names from `review.reviewer_instances`; each instance runs as its own reviewer identity using its configured adapter/model. Instance names are not CLI flags.
 - `--all` always overrides config and runs the full detected set.
 - Explicit flags (for example `--cursor`) override both `--all` and config defaults for that run.
 
-**Produces:** `{phase}-REVIEWS.md` — consumable by `/gsd-plan-phase --reviews`
+**Produces:** `{phase}-REVIEWS.md` — consumable by `/msd-plan-phase --reviews`
 
-Its frontmatter records the model each reviewer resolved to, as `models:` (the model id, or `unknown`, with a `(reasoning=<level>)` suffix when GSD applied a reasoning effort to that lane) and `model_sources:` (how each value was determined — `pinned`, `served`, `requested`, `banner`, `transcript`, or `unknown`). See [Resolved model recording](CONFIGURATION.md#resolved-model-recording-2295).
+Its frontmatter records the model each reviewer resolved to, as `models:` (the model id, or `unknown`, with a `(reasoning=<level>)` suffix when MSD applied a reasoning effort to that lane) and `model_sources:` (how each value was determined — `pinned`, `served`, `requested`, `banner`, `transcript`, or `unknown`). See [Resolved model recording](CONFIGURATION.md#resolved-model-recording-2295).
 
 **Plan coverage manifest (#3301):** the assembled prompt tells every prompt-fed reviewer exactly which plan ids exist in this review and the total count, and asks for one heading-verbatim section per id before any cross-plan or overall-risk content — so a review that silently stops partway through a multi-plan phase is no longer indistinguishable from one that covered every plan. A mechanical check grades each reviewer's output against that same id list and records an optional `plan_coverage:` frontmatter block, present only when a reviewer's output does not mention every id (diagnostic only — it never blocks the run). CodeRabbit is not graded — it is a diff-only reviewer that never receives the prompt carrying the manifest.
 
 ```bash
-# set project default reviewers for no-flag /gsd-review runs
-gsd config-set review.default_reviewers '["codex","claude"]'
+# set project default reviewers for no-flag /msd-review runs
+msd config-set review.default_reviewers '["codex","claude"]'
 
-/gsd-review --phase 2             # runs codex+claude from config
-/gsd-review --phase 3 --all
-/gsd-review --phase 2 --codex
-/gsd-review --phase 2 --cursor    # one-off override
+/msd-review --phase 2             # runs codex+claude from config
+/msd-review --phase 3 --all
+/msd-review --phase 2 --codex
+/msd-review --phase 2 --cursor    # one-off override
 ```
 
 ---
 
-### `/gsd-pr-branch`
+### `/msd-pr-branch`
 
 Create a clean PR branch by filtering out `.planning/` commits.
 
@@ -1882,20 +1882,20 @@ Create a clean PR branch by filtering out `.planning/` commits.
 |----------|----------|-------------|
 | `target branch` | No | Base branch (default: `main`) |
 
-**Purpose:** Reviewers see only code changes, not GSD planning artifacts.
+**Purpose:** Reviewers see only code changes, not MSD planning artifacts.
 
 **Prerequisites:** Clean working tree — uncommitted changes are rejected before the PR branch is created.
 
 **Filter mode:** Set by [`planning.pr_strict`](CONFIGURATION.md#planning-settings). Default (`false`) keeps structural planning state — `STATE.md`, `ROADMAP.md`, `MILESTONES.md`, `PROJECT.md`, `REQUIREMENTS.md`, `milestones/**` — and drops the transient subdirectories. Strict (`true`) drops every `.planning/` path. The active mode is printed in the run header and in the verification summary.
 
 ```bash
-/gsd-pr-branch                     # Filter against main
-/gsd-pr-branch develop             # Filter against develop
+/msd-pr-branch                     # Filter against main
+/msd-pr-branch develop             # Filter against develop
 ```
 
 ---
 
-### `/gsd-secure-phase`
+### `/msd-secure-phase`
 
 Retroactively verify threat mitigations for a completed phase.
 
@@ -1905,7 +1905,7 @@ Retroactively verify threat mitigations for a completed phase.
 
 **Prerequisites:** Phase must have been executed. Works with or without existing SECURITY.md.
 **Produces:** `{phase}-SECURITY.md` with threat verification results
-**Spawns:** `gsd-security-auditor` agent
+**Spawns:** `msd-security-auditor` agent
 
 Three operating modes:
 1. SECURITY.md exists — audit and verify existing mitigations
@@ -1913,13 +1913,13 @@ Three operating modes:
 3. Phase not executed — exits with guidance
 
 ```bash
-/gsd-secure-phase                   # Audit last completed phase
-/gsd-secure-phase 5                 # Audit specific phase
+/msd-secure-phase                   # Audit last completed phase
+/msd-secure-phase 5                 # Audit specific phase
 ```
 
 ---
 
-### `/gsd-docs-update`
+### `/msd-docs-update`
 
 Generate or update project documentation verified against the codebase.
 
@@ -1929,21 +1929,21 @@ Generate or update project documentation verified against the codebase.
 | `--verify-only` | No | Check existing docs for accuracy, no generation |
 
 **Produces:** Up to 9 documentation files (README, architecture, API, getting started, development, testing, configuration, deployment, contributing)
-**Spawns:** `gsd-doc-writer` agents (one per doc type), then `gsd-doc-verifier` agents for factual verification
+**Spawns:** `msd-doc-writer` agents (one per doc type), then `msd-doc-verifier` agents for factual verification
 
 Each doc writer explores the codebase directly — no hallucinated paths or stale signatures. Doc verifier checks claims against the live filesystem.
 
 ```bash
-/gsd-docs-update                    # Generate/update docs interactively
-/gsd-docs-update --force            # Regenerate all docs
-/gsd-docs-update --verify-only      # Verify existing docs only
+/msd-docs-update                    # Generate/update docs interactively
+/msd-docs-update --force            # Regenerate all docs
+/msd-docs-update --verify-only      # Verify existing docs only
 ```
 
 ---
 
 ## Task Capture & Backlog Commands
 
-### `/gsd-capture`
+### `/msd-capture`
 
 Capture ideas, tasks, notes, and seeds to their appropriate destination. Default mode adds a structured todo; flags route to specialized capture workflows.
 
@@ -1957,40 +1957,40 @@ Capture ideas, tasks, notes, and seeds to their appropriate destination. Default
 | `--list-seeds [status]` | List/audit captured seeds, optionally filtered by status (read-only) |
 | `--global` | Use global scope (for note operations) |
 
-**Backlog:** 999.x numbering keeps items outside the active phase sequence; phase directories are created immediately so `/gsd-discuss-phase` and `/gsd-plan-phase` work on them.
-**Seeds:** Preserve full WHY, WHEN to surface, and breadcrumbs — consumed by `/gsd-new-milestone`. Audit parked seeds anytime with `--list-seeds` (optionally `--list-seeds dormant`).
+**Backlog:** 999.x numbering keeps items outside the active phase sequence; phase directories are created immediately so `/msd-discuss-phase` and `/msd-plan-phase` work on them.
+**Seeds:** Preserve full WHY, WHEN to surface, and breadcrumbs — consumed by `/msd-new-milestone`. Audit parked seeds anytime with `--list-seeds` (optionally `--list-seeds dormant`).
 
 **Produces:** `.planning/todos/` (default), note files (--note), ROADMAP.md backlog section (--backlog), `.planning/seeds/SEED-YYMMDD-xxx-slug.md` (--seed)
 
 **STATE.md rendering:** each capture (or `--list` action that changes the pending count) refreshes STATE.md's "### Pending Todos" section to one bullet per pending todo, each capped at 240 characters — `- [date] [area] title — [todo file](path) — Needs ...`. The todo-file link is repo-relative (`.planning/todos/pending/...`), so the cap is independent of where the repo is checked out — a long absolute path never consumes the budget or drops the "Needs ..." clause. A todo with no clear next step omits the "Needs ..." clause rather than the bullet. Refresh is fail-safe: a failed or malformed lookup leaves the existing section untouched rather than clearing it.
 
 ```bash
-/gsd-capture "Consider adding dark mode support"   # Add todo
-/gsd-capture --note "Caching strategy idea"        # Quick note
-/gsd-capture --note list                           # List all notes
-/gsd-capture --note promote 3                      # Promote note 3 to todo
-/gsd-capture --backlog "GraphQL API layer"         # Add to backlog
-/gsd-capture --seed "Add real-time collaboration when WebSocket infra is in place"
-/gsd-capture --list                                # Browse and act on todos
-/gsd-capture --list-seeds                          # Audit all captured seeds
-/gsd-capture --list-seeds dormant                  # Filter seeds by status
+/msd-capture "Consider adding dark mode support"   # Add todo
+/msd-capture --note "Caching strategy idea"        # Quick note
+/msd-capture --note list                           # List all notes
+/msd-capture --note promote 3                      # Promote note 3 to todo
+/msd-capture --backlog "GraphQL API layer"         # Add to backlog
+/msd-capture --seed "Add real-time collaboration when WebSocket infra is in place"
+/msd-capture --list                                # Browse and act on todos
+/msd-capture --list-seeds                          # Audit all captured seeds
+/msd-capture --list-seeds dormant                  # Filter seeds by status
 ```
 
 ---
 
-### `/gsd-review-backlog`
+### `/msd-review-backlog`
 
 Review and promote backlog items to active milestone.
 
 **Actions per item:** Promote (move to active sequence), Keep (leave in backlog), Remove (delete).
 
 ```bash
-/gsd-review-backlog
+/msd-review-backlog
 ```
 
 ---
 
-### `/gsd-thread`
+### `/msd-thread`
 
 Manage persistent context threads for cross-session work.
 
@@ -2004,16 +2004,16 @@ Manage persistent context threads for cross-session work.
 | `name` | — | Resume existing thread by name |
 | `description` | — | Create new thread |
 
-Threads are lightweight cross-session knowledge stores for work that spans multiple sessions but doesn't belong to any specific phase. Lighter weight than `/gsd-pause-work`.
+Threads are lightweight cross-session knowledge stores for work that spans multiple sessions but doesn't belong to any specific phase. Lighter weight than `/msd-pause-work`.
 
 ```bash
-/gsd-thread                         # List all threads
-/gsd-thread list --open             # List only open/in-progress threads
-/gsd-thread list --resolved         # List only resolved threads
-/gsd-thread status fix-deploy-key   # Show thread status
-/gsd-thread close fix-deploy-key    # Mark thread as resolved
-/gsd-thread fix-deploy-key-auth     # Resume thread
-/gsd-thread "Investigate TCP timeout in pasta service"  # Create new
+/msd-thread                         # List all threads
+/msd-thread list --open             # List only open/in-progress threads
+/msd-thread list --resolved         # List only resolved threads
+/msd-thread status fix-deploy-key   # Show thread status
+/msd-thread close fix-deploy-key    # Mark thread as resolved
+/msd-thread fix-deploy-key-auth     # Resume thread
+/msd-thread "Investigate TCP timeout in pasta service"  # Create new
 ```
 
 ---
@@ -2028,7 +2028,7 @@ Validate ROADMAP.md for structural integrity, including milestone-prefix consist
 **Produces:** Validation report; exits non-zero on any error or warning
 
 ```bash
-node gsd-tools.cjs roadmap validate
+node msd-tools.cjs roadmap validate
 ```
 
 ---
@@ -2046,8 +2046,8 @@ Migrate legacy `Phase N` IDs to the milestone-prefixed `Phase M-NN` convention.
 **Produces:** Dry-run diff (default) or in-place ROADMAP.md rewrite (`--apply`)
 
 ```bash
-node gsd-tools.cjs roadmap upgrade --convention milestone-prefixed         # dry-run
-node gsd-tools.cjs roadmap upgrade --convention milestone-prefixed --apply  # apply
+node msd-tools.cjs roadmap upgrade --convention milestone-prefixed         # dry-run
+node msd-tools.cjs roadmap upgrade --convention milestone-prefixed --apply  # apply
 ```
 
 ---
@@ -2058,12 +2058,12 @@ node gsd-tools.cjs roadmap upgrade --convention milestone-prefixed --apply  # ap
 
 Re-align installed agent files with your current effort and model configuration, without a full reinstall.
 
-**Prerequisites:** GSD installed for a runtime
+**Prerequisites:** MSD installed for a runtime
 **Produces:** A structured change report; writes only with `--apply`
 
 ```bash
-node gsd-tools.cjs effort sync            # dry run — reports, writes nothing
-node gsd-tools.cjs effort sync --apply    # write the changes
+node msd-tools.cjs effort sync            # dry run — reports, writes nothing
+node msd-tools.cjs effort sync --apply    # write the changes
 ```
 
 | Flag | Description |
@@ -2073,7 +2073,7 @@ node gsd-tools.cjs effort sync --apply    # write the changes
 | `--runtime <name>` | Override the runtime instead of reading it from config |
 | `--config-dir <path>` | Point at a specific runtime config directory |
 
-**On `claude`** it re-syncs the `effort:` frontmatter of installed `gsd-*.md` agents.
+**On `claude`** it re-syncs the `effort:` frontmatter of installed `msd-*.md` agents.
 
 **On `codex`** it repairs `.toml` files that drift from the passive model posture ([ADR-2313](adr/2313-codex-passive-model-posture.md)) — the counterpart to the detection that [`validate agents`](#validate-agents) performs:
 
@@ -2085,27 +2085,27 @@ node gsd-tools.cjs effort sync --apply    # write the changes
 | the file cannot be parsed | **refused and reported** — never partially rewritten |
 | the file is a symlink | skipped, as on the Claude path |
 
-Only the targeted lines are removed. Line endings, BOM, key order, comments, blank lines, and any keys GSD does not itself emit are preserved byte-for-byte, so a repair shows up as a two-line diff rather than a reformatted file. Writes are atomic — the file is either its old contents or its new ones, never a partial write.
+Only the targeted lines are removed. Line endings, BOM, key order, comments, blank lines, and any keys MSD does not itself emit are preserved byte-for-byte, so a repair shows up as a two-line diff rather than a reformatted file. Writes are atomic — the file is either its old contents or its new ones, never a partial write.
 
 ---
 
 ### `validate agents`
 
-Check that the GSD agents are installed for the active runtime — and, on Codex, that the installed `.toml` files satisfy the passive model posture and the derived sandbox posture.
+Check that the MSD agents are installed for the active runtime — and, on Codex, that the installed `.toml` files satisfy the passive model posture and the derived sandbox posture.
 
-**Prerequisites:** GSD installed for a runtime
+**Prerequisites:** MSD installed for a runtime
 **Produces:** Installed / missing / incomplete agent lists, plus `codex_posture` and `sandbox_posture` reports
 
 ```bash
-node gsd-tools.cjs validate agents
+node msd-tools.cjs validate agents
 ```
 
 `codex_posture` is populated only when the active runtime is `codex`; on every other runtime it reports `not_codex` and reads nothing from disk. It is **read-only** — it reports violations and never edits your files.
 
 | Violation reason | Meaning |
 |---|---|
-| `anthropic_flavored_model` | The `.toml` pins a GSD tier alias (`opus`, `sonnet`, `haiku`, `fable`) or a `claude-*` id. Codex rejects these — the agent fails to spawn with a 400 |
-| `orphaned_reasoning_effort` | A `model_reasoning_effort` with no `model`, leaving the model following your Codex session while the effort follows GSD ([#838](https://github.com/open-gsd/gsd-core/issues/838)) |
+| `anthropic_flavored_model` | The `.toml` pins a MSD tier alias (`opus`, `sonnet`, `haiku`, `fable`) or a `claude-*` id. Codex rejects these — the agent fails to spawn with a 400 |
+| `orphaned_reasoning_effort` | A `model_reasoning_effort` with no `model`, leaving the model following your Codex session while the effort follows MSD ([#838](https://github.com/open-gsd/gsd-core/issues/838)) |
 | `unreadable` | The file could not be read. Other agents are still checked |
 
 Presence and posture are separate verdicts: a missing agent is reported in `missing`, not as a posture violation. See [ADR-2313](adr/2313-codex-passive-model-posture.md) for the posture itself, and [How to recover and troubleshoot](how-to/recover-and-troubleshoot.md#if-codex-agents-fail-to-spawn-with-a-400-about-an-unsupported-model) for the symptom-led walkthrough.
@@ -2131,7 +2131,7 @@ Update a single STATE.md field.
 **Produces:** `{updated: true, preserved: [...]}`, or `{updated: false, reason, preserved: [...]}`
 
 ```bash
-node gsd-tools.cjs state update "Stopped at" "finished the migration"
+node msd-tools.cjs state update "Stopped at" "finished the migration"
 ```
 
 #### Frontmatter keys are projections — write the body field
@@ -2163,7 +2163,7 @@ This is distinct from a field that genuinely is not there, which still reports
 
 Keys not in this table have no body source at all — `milestone` and `milestone_name` come from
 ROADMAP.md, `progress.*` from a scan of `.planning/phases/`, and `last_updated` / `state_head` /
-`gsd_state_version` are recomputed on every write. The refusal names which of those applies.
+`msd_state_version` are recomputed on every write. The refusal names which of those applies.
 
 #### Repairing a document whose body source is missing
 
@@ -2189,7 +2189,7 @@ Detect drift between STATE.md and the actual filesystem.
 **Produces:** Validation report showing any drift between STATE.md fields and filesystem reality, as coded diagnostics
 
 ```bash
-node gsd-tools.cjs state validate
+node msd-tools.cjs state validate
 ```
 
 | Flag | Description |
@@ -2201,7 +2201,7 @@ Without `--strict` the command always exits `0`, including when it reports
 state is correct. `--strict` makes the verdict gateable directly:
 
 ```bash
-node gsd-tools.cjs state validate --strict || echo "STATE.md needs attention"
+node msd-tools.cjs state validate --strict || echo "STATE.md needs attention"
 ```
 
 The default is deliberately unchanged: the exit status is observable behavior that
@@ -2249,8 +2249,8 @@ Reconstruct STATE.md from actual project state on disk.
 **Produces:** Updated `STATE.md` reflecting filesystem reality
 
 ```bash
-node gsd-tools.cjs state sync             # Reconstruct STATE.md from disk
-node gsd-tools.cjs state sync --verify    # Dry-run: show changes without writing
+node msd-tools.cjs state sync             # Reconstruct STATE.md from disk
+node msd-tools.cjs state sync --verify    # Dry-run: show changes without writing
 ```
 
 ---
@@ -2270,9 +2270,9 @@ Heavier and manual counterpart to the lightweight, auto-triggered `state sync`. 
 **Produces:** Reconciled `STATE.md` with a `## Rebuild Log` audit entry (only when drift was reconciled)
 
 ```bash
-node gsd-tools.cjs state rebuild             # Reconcile body structure
-node gsd-tools.cjs state rebuild --dry-run   # Preview the diff without writing
-node gsd-tools.cjs state rebuild --verbose   # Emit audit-log entries to stderr
+node msd-tools.cjs state rebuild             # Reconcile body structure
+node msd-tools.cjs state rebuild --dry-run   # Preview the diff without writing
+node msd-tools.cjs state rebuild --verbose   # Emit audit-log entries to stderr
 ```
 
 ---
@@ -2290,7 +2290,7 @@ Record state transition after plan-phase completes (Planned/Ready to execute).
 **Produces:** Updated `STATE.md` with post-planning state
 
 ```bash
-node gsd-tools.cjs state planned-phase --phase 3 --plans 2
+node msd-tools.cjs state planned-phase --phase 3 --plans 2
 ```
 
 ---
@@ -2305,35 +2305,35 @@ Mark the current phase as COMPLETE in STATE.md — updates the body `Status`, `L
 **Produces:** Updated `STATE.md` marking the resolved phase complete, or a no-op when the guard determines the phase was already superseded
 
 ```bash
-node gsd-tools.cjs state complete-phase --phase 3
+node msd-tools.cjs state complete-phase --phase 3
 ```
 
 ---
 
 ### `runtime-identity`
 
-Report the package coordinates of the `gsd-tools` that is executing. Used by the runtime
+Report the package coordinates of the `msd-tools` that is executing. Used by the runtime
 launcher preamble to confirm a shipped workflow reached this package's tool rather than a
-different package that also provides a `gsd-tools` binary.
+different package that also provides a `msd-tools` binary.
 
 **Prerequisites:** none — it reads no project state and needs no resolvable project root
 **Produces:** a JSON identity payload on stdout
 
 ```bash
-node gsd-tools.cjs runtime-identity
+node msd-tools.cjs runtime-identity
 ```
 
 ```json
 {
-  "packageName": "@opengsd/gsd-core",
+  "packageName": "@golem15/msd-core",
   "version": "1.12.0"
 }
 ```
 
 | Field | Type | Value |
 |---|---|---|
-| `packageName` | string | Always `@opengsd/gsd-core`. Baked at build time from `package.json`, so it survives an installed tree that carries no real `package.json`. |
-| `version` | string | The installed host version. Falls back to `0.0.0` when neither `gsd-core/VERSION` nor a runtime-root `package.json` is readable. |
+| `packageName` | string | Always `@golem15/msd-core`. Baked at build time from `package.json`, so it survives an installed tree that carries no real `package.json`. |
+| `version` | string | The installed host version. Falls back to `0.0.0` when neither `msd-core/VERSION` nor a runtime-root `package.json` is readable. |
 
 `--raw` emits the same payload on a single line.
 
@@ -2344,16 +2344,16 @@ the check passes, so a `0.0.0` development tree still verifies.
 The launcher preamble runs this verb once, immediately after it resolves a tool and before
 any workflow verb executes. It matches the `--raw` output **anchored to the start** of the
 payload — a substring search would accept `{"packageName":"get-shit-done-cc","note":
-"@opengsd/gsd-core"}` — and exports the outcome as `GSD_IDENTITY_STATUS`:
+"@golem15/msd-core"}` — and exports the outcome as `MSD_IDENTITY_STATUS`:
 
-| `GSD_IDENTITY_STATUS` | Meaning |
+| `MSD_IDENTITY_STATUS` | Meaning |
 |---|---|
-| `ok` | The resolved tool proved it is `@opengsd/gsd-core`. |
-| `unverified` | It did not. Either a different package, or an `@opengsd/gsd-core` older than this verb. The preamble prints one line to stderr and continues — the rollout is warn-then-fail. |
+| `ok` | The resolved tool proved it is `@golem15/msd-core`. |
+| `unverified` | It did not. Either a different package, or an `@golem15/msd-core` older than this verb. The preamble prints one line to stderr and continues — the rollout is warn-then-fail. |
 
 The same verb is still useful by hand for answering "which tool am I actually running?".
 
-See [Diagnose which gsd-tools is running](how-to/diagnose-a-foreign-gsd-tools.md) for using it,
+See [Diagnose which msd-tools is running](how-to/diagnose-a-foreign-msd-tools.md) for using it,
 and [Runtime identity](FEATURES.md#168-runtime-identity) for the rationale.
 
 ---
@@ -2366,16 +2366,16 @@ Optional git and session hooks gated behind `hooks.community: true` in `.plannin
 
 | Hook | Purpose |
 |------|---------|
-| `gsd-validate-commit.sh` | Enforce Conventional Commits format on git commit messages |
-| `gsd-session-state.sh` | Track session state transitions |
-| `gsd-phase-boundary.sh` | Enforce phase boundary checks |
+| `msd-validate-commit.sh` | Enforce Conventional Commits format on git commit messages |
+| `msd-session-state.sh` | Track session state transitions |
+| `msd-phase-boundary.sh` | Enforce phase boundary checks |
 
 Enable with:
 ```json
 { "hooks": { "community": true } }
 ```
 
-`gsd-validate-commit.sh` accepts the 10 Conventional Commits types (`feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`) by default. Extend the list with `hooks.commit_types` — an array of extra type names, added to (never replacing) the built-in ten:
+`msd-validate-commit.sh` accepts the 10 Conventional Commits types (`feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`) by default. Extend the list with `hooks.commit_types` — an array of extra type names, added to (never replacing) the built-in ten:
 
 ```json
 { "hooks": { "community": true, "commit_types": ["enhance", "enh", "revert"] } }
@@ -2387,13 +2387,13 @@ Each entry must match `^[a-z][a-z0-9-]*$` (lowercase letters, digits, hyphens); 
 
 ### Community Invite
 
-To join the GSD Discord community, visit the link in the GSD README or run `/gsd-help` and follow the Discord link shown there.
+To join the MSD Discord community, visit the link in the MSD README or run `/msd-help` and follow the Discord link shown there.
 
 ---
 
 ## Contributing: Skill Description Standards
 
-Skill descriptions (the `description:` field in each `commands/gsd/*.md` frontmatter) are
+Skill descriptions (the `description:` field in each `commands/msd/*.md` frontmatter) are
 injected into every session's system prompt. To keep per-session overhead low, descriptions
 must be ≤ 100 chars and must not duplicate flag documentation already in `argument-hint:`.
 
@@ -2409,11 +2409,11 @@ The check is also run as part of `npm test` via `tests/skill-frontmatter-contrac
 
 ## Capability commands (third-party)
 
-A capability can ship its own command family by declaring `commands: [{ family, module, router }]` in its `capability.json` (ADR-1244 D7). Once the capability is **active**, running `gsd-tools <family> …` (equivalently the `gsd <family>` wrapper) dispatches to the capability's router. The first-party families `graphify`, `intel`, and `audit-uat`/`audit-open` use exactly this registry-driven seam.
+A capability can ship its own command family by declaring `commands: [{ family, module, router }]` in its `capability.json` (ADR-1244 D7). Once the capability is **active**, running `msd-tools <family> …` (equivalently the `msd <family>` wrapper) dispatches to the capability's router. The first-party families `graphify`, `intel`, and `audit-uat`/`audit-open` use exactly this registry-driven seam.
 
-For a **project-scoped** third-party capability, "active" is decided by the **user-owned consent store** (`${GSD_HOME:-~}/.gsd/consent.json`), not by the in-repo ledger. Since #1459, the authoritative project-scope activation gate is a consent record on **this machine**, bound to the project root and the exact bundle content; a forged or cloned in-repo `.gsd-capabilities.json` ledger that *looks* committed activates nothing on its own — see [The capability trust model](explanation/capability-trust-model.md#the-project-scope-trust-boundary). A **global** capability (under your own home) is trusted without a per-project record.
+For a **project-scoped** third-party capability, "active" is decided by the **user-owned consent store** (`${MSD_HOME:-~}/.msd/consent.json`), not by the in-repo ledger. Since #1459, the authoritative project-scope activation gate is a consent record on **this machine**, bound to the project root and the exact bundle content; a forged or cloned in-repo `.msd-capabilities.json` ledger that *looks* committed activates nothing on its own — see [The capability trust model](explanation/capability-trust-model.md#the-project-scope-trust-boundary). A **global** capability (under your own home) is trusted without a per-project record.
 
-Command dispatch is then gated **twice**. Beyond that primary activation gate, the router module is loaded **only from the capability's own install root** (a bare `.cjs` basename, traversal- and symlink-confined), and dispatch additionally requires a **committed** (non-`_pending`) entry in the per-runtime `.gsd-capabilities.json` ledger — a *secondary* signal that the install actually completed. A capability that is merely present on disk without a committed ledger entry is not command-dispatchable; a project-scoped one is not even *active* without the consent record. (A project ledger lives in the repo tree and is only as trustworthy as the repository — which is precisely why the consent store, not the ledger, is the project-scope activation gate.)
+Command dispatch is then gated **twice**. Beyond that primary activation gate, the router module is loaded **only from the capability's own install root** (a bare `.cjs` basename, traversal- and symlink-confined), and dispatch additionally requires a **committed** (non-`_pending`) entry in the per-runtime `.msd-capabilities.json` ledger — a *secondary* signal that the install actually completed. A capability that is merely present on disk without a committed ledger entry is not command-dispatchable; a project-scoped one is not even *active* without the consent record. (A project ledger lives in the repo tree and is only as trustworthy as the repository — which is precisely why the consent store, not the ledger, is the project-scope activation gate.)
 
 ---
 

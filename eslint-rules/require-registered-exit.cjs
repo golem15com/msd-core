@@ -38,7 +38,7 @@ const path = require('node:path');
  *    allowlist, widening the rule's trust boundary to a name that can be
  *    typo'd or copy-pasted into an unrelated module.
  *
- * 2. gsd-core/bin/gsd-tools.cjs's `ensureRuntimeBuild` bootstrap-failure path
+ * 2. msd-core/bin/msd-tools.cjs's `ensureRuntimeBuild` bootstrap-failure path
  *    (see its own inline `// eslint-disable-next-line local/require-registered-exit`
  *    comment). That call runs BEFORE `./lib/cli-exit.cjs` is even required —
  *    the registered-exit seam does not exist yet at that point in the

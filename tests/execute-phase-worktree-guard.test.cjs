@@ -16,8 +16,8 @@ const { gitOrThrow } = require('./helpers/git-fixture.cjs');
 const { HOOK_FANOUT_TIMEOUT_MS } = require('./helpers/timeouts.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
-const WORKFLOW = path.join(ROOT, 'gsd-core', 'workflows', 'execute-phase.md');
-const GUARD_MARKER = 'gsd:guard=orchestrator-cwd-drift';
+const WORKFLOW = path.join(ROOT, 'msd-core', 'workflows', 'execute-phase.md');
+const GUARD_MARKER = 'msd:guard=orchestrator-cwd-drift';
 
 // 30s: git plumbing (init/config/add/commit/checkout/rev-parse) against a
 // small mkdtemp fixture repo — already the file's calibrated bound
@@ -45,7 +45,7 @@ const git = (cwd, ...args) => gitOrThrow(args, { cwd, timeoutMs: GIT_TIMEOUT_MS 
 
 /** A real repo with a base branch and one commit. */
 function makeRepo() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-1856-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-1856-'));
   git(dir, 'init', '--quiet', '--initial-branch', 'next');
   git(dir, 'config', 'user.email', 'test@example.com');
   git(dir, 'config', 'user.name', 'Test');
@@ -209,7 +209,7 @@ test('#1856: does not fire on a legitimate feature worktree', () => {
 test('#1856: reporting degrades to the plain refusal when no base ref resolves', () => {
   // No origin, no main/next to compare against — the guard must still refuse
   // cleanly rather than crash or hang before printing.
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-1856-nobase-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-1856-nobase-'));
   try {
     git(dir, 'init', '--quiet', '--initial-branch', 'agent-orphan');
     git(dir, 'config', 'user.email', 'test@example.com');

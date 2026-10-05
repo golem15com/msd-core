@@ -1,7 +1,7 @@
 /**
  * Thin adapter — sources schema data from the manifest via the generated
  * Configuration Module. All inline literals have been removed; the manifest
- * at gsd-core/bin/shared/config-schema.manifest.json is the single source of truth.
+ * at msd-core/bin/shared/config-schema.manifest.json is the single source of truth.
  *
  * Imported by:
  *   - config.cjs (isValidConfigKey validator)
@@ -39,7 +39,7 @@ function _capabilityConfigSchema(cwd?: string): Record<string, unknown> {
       const loaderMod: { loadRegistry: (o?: Record<string, unknown>) => { configSchema?: Record<string, unknown> } } = require('./capability-loader.cjs');
       // #1459 IC-04: thread the consent home explicitly so a consented project cap's config key
       // federates at the SAME user-owned home that gated its activation.
-      const schema = loaderMod.loadRegistry({ includeInstalled: true, cwd, gsdHome: process.env['GSD_HOME'] }).configSchema;
+      const schema = loaderMod.loadRegistry({ includeInstalled: true, cwd, msdHome: process.env['MSD_HOME'] }).configSchema;
       if (schema && typeof schema === 'object') return schema;
     } catch { /* fall back to first-party */ }
   }

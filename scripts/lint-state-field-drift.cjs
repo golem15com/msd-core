@@ -20,7 +20,7 @@
  * WHOLE `src/` TREE, not by consulting an allowlist of known files. Per
  * Decision 4(d) that surface is widened further still: `src/` alone is
  * itself the forbidden allowlist, one directory wide, so this guard ALSO
- * scans the prompt-layer markdown (`gsd-core/workflows`, `commands`,
+ * scans the prompt-layer markdown (`msd-core/workflows`, `commands`,
  * `agents`, `skills`) for a PROSE re-derivation of the same chain — see the
  * "PROMPT-LAYER PROSE DETECTION" section below `findStateFieldDrift`.
  *
@@ -300,14 +300,14 @@ const ARROW_CONST_RE = /\bconst\s+([A-Za-z_$][\w$]*)\s*=\s*\([^)]*\)\s*(?::\s*[^
 // wide. This derivation is expressed in TWO languages: TypeScript under
 // `src/` (the ladder + `stateExtractField(` shape PASS 1/2 above detect), and
 // PROSE in the workflow/command/agent/skill markdown that ships to every
-// runtime — `gsd-core/workflows/smart-entry.md`'s "Extract: `status`
+// runtime — `msd-core/workflows/smart-entry.md`'s "Extract: `status`
 // (frontmatter `status:` or body `**Status:**`)" is exactly this chain,
 // hand-described rather than called. `SCAN_DIRS` therefore covers both;
 // `findPromptFieldDrift` (below `findStateFieldDrift`) is the markdown-side
 // detector, dispatched by extension in `scanRepo`'s `onFile`. Mirrors
 // `lint-planning-prompt-drift.cjs`'s own prompt-layer surface exactly
-// (`gsd-core/workflows`, `commands`, `agents`, `skills`).
-const SCAN_DIRS = ['src', 'gsd-core/workflows', 'commands', 'agents', 'skills'];
+// (`msd-core/workflows`, `commands`, `agents`, `skills`).
+const SCAN_DIRS = ['src', 'msd-core/workflows', 'commands', 'agents', 'skills'];
 const SCAN_EXT = new Set(['.cts', '.ts', '.mts', '.md']);
 
 // The designated owner (issue #3187 Phase 5, ADR-3180 §7.7).
@@ -656,8 +656,8 @@ const BODY_BOLD_TOKEN_RE = /`\*\*[^*`]{1,80}\*\*`/;
 const FRONTMATTER_WORD_RE = /\bfrontmatter\b/i;
 const BODY_WORD_RE = /\bbody\b/i;
 
-// Per ADR-3180 Decision 4(d)/(e): `gsd-core/workflows/smart-entry.md`'s
-// Fallback step 1 ("`gsd-tools` itself is broken") is a PERMANENT, by-
+// Per ADR-3180 Decision 4(d)/(e): `msd-core/workflows/smart-entry.md`'s
+// Fallback step 1 ("`msd-tools` itself is broken") is a PERMANENT, by-
 // construction exemption — NOT debt with an owner, and therefore NOT
 // modelled as `lint-planning-prompt-drift.cjs`'s shrink-only ratchet
 // baseline (which exists specifically to acknowledge sites with a removal
@@ -678,11 +678,11 @@ const BODY_WORD_RE = /\bbody\b/i;
 // consistency within the one file).
 const PROMPT_LAYER_EXEMPTIONS = new Map([
   [
-    path.join('gsd-core', 'workflows', 'smart-entry.md'),
+    path.join('msd-core', 'workflows', 'smart-entry.md'),
     new Map([
       [
         "- Read `.planning/STATE.md` (frontmatter + body) with the Read tool. Extract: `status` (frontmatter `status:` or body `**Status:**`), `Phase:` from the body, `total_phases`/`percent` from a nested `progress:` frontmatter object if present, and any `## Blockers` items.",
-        'gsd-tools-down fallback (smart-entry.md Fallback step 1): runs only when gsd-tools itself cannot run, so it cannot call the canonical owner it substitutes for — permanent by construction, not removable debt.',
+        'msd-tools-down fallback (smart-entry.md Fallback step 1): runs only when msd-tools itself cannot run, so it cannot call the canonical owner it substitutes for — permanent by construction, not removable debt.',
       ],
     ]),
   ],

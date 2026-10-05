@@ -5,7 +5,7 @@
  * #3309, ADR-3180 §8.2/§8.3/§8.5) — group "Root existence + PROJECT.md":
  * E002, E003, E004, W001.
  *
- * Design: .gsd/phase/refactor-3309-health-diagnostic-rule-table/40-design.md
+ * Design: .msd/phase/refactor-3309-health-diagnostic-rule-table/40-design.md
  *
  * Fixture provenance (§8.5 + CONTRIBUTING "Fixture provenance (#2371)"): all
  * four rules here are STRUCTURAL ABSENCE conditions (a file, or a section
@@ -18,7 +18,7 @@
  *
  * TDD RED: `src/health-diagnostic-rules/root-existence.cts` does not exist
  * yet at the start of this batch — this file's
- * `require('../../gsd-core/bin/lib/health-diagnostic-rules/root-existence.cjs')`
+ * `require('../../msd-core/bin/lib/health-diagnostic-rules/root-existence.cjs')`
  * throws MODULE_NOT_FOUND until this batch's implementation lands.
  */
 
@@ -29,11 +29,11 @@ const path = require('node:path');
 
 const { createTempDir, cleanup } = require('../helpers.cjs');
 
-const rootExistence = require('../../gsd-core/bin/lib/health-diagnostic-rules/root-existence.cjs');
+const rootExistence = require('../../msd-core/bin/lib/health-diagnostic-rules/root-existence.cjs');
 const { RULES } = rootExistence;
 
-const { buildPlanningSnapshot } = require('../../gsd-core/bin/lib/planning-snapshot.cjs');
-const { SEVERITY, REMEDY_ACTION, REMEDY_RISK } = require('../../gsd-core/bin/lib/health-diagnostic.cjs');
+const { buildPlanningSnapshot } = require('../../msd-core/bin/lib/planning-snapshot.cjs');
+const { SEVERITY, REMEDY_ACTION, REMEDY_RISK } = require('../../msd-core/bin/lib/health-diagnostic.cjs');
 
 function planningDirOf(cwd) {
   return path.join(cwd, '.planning');
@@ -90,7 +90,7 @@ describe('RULES (root-existence group)', () => {
 
 describe('E002 — PROJECT.md not found', () => {
   test('fires when PROJECT.md is absent', (t) => {
-    const cwd = createTempDir('gsd-3309-e002-1-');
+    const cwd = createTempDir('msd-3309-e002-1-');
     t.after(() => cleanup(cwd));
     fs.mkdirSync(planningDirOf(cwd), { recursive: true });
 
@@ -105,13 +105,13 @@ describe('E002 — PROJECT.md not found', () => {
       remedy: {
         action: REMEDY_ACTION.ADVISE,
         risk: REMEDY_RISK.NONE,
-        args: { command: '/gsd-new-project' },
+        args: { command: '/msd-new-project' },
       },
     });
   });
 
   test('does not fire when PROJECT.md exists', (t) => {
-    const cwd = createTempDir('gsd-3309-e002-2-');
+    const cwd = createTempDir('msd-3309-e002-2-');
     t.after(() => cleanup(cwd));
     writeProject(cwd, '# My Project\n\n## What This Is\n\ntext\n');
 
@@ -124,7 +124,7 @@ describe('E002 — PROJECT.md not found', () => {
 
 describe('E003 — ROADMAP.md not found', () => {
   test('fires when ROADMAP.md is absent (milestone.scope === UNREADABLE)', (t) => {
-    const cwd = createTempDir('gsd-3309-e003-1-');
+    const cwd = createTempDir('msd-3309-e003-1-');
     t.after(() => cleanup(cwd));
     fs.mkdirSync(planningDirOf(cwd), { recursive: true });
 
@@ -139,13 +139,13 @@ describe('E003 — ROADMAP.md not found', () => {
       remedy: {
         action: REMEDY_ACTION.ADVISE,
         risk: REMEDY_RISK.NONE,
-        args: { command: '/gsd-new-milestone' },
+        args: { command: '/msd-new-milestone' },
       },
     });
   });
 
   test('does not fire when ROADMAP.md exists and is readable', (t) => {
-    const cwd = createTempDir('gsd-3309-e003-2-');
+    const cwd = createTempDir('msd-3309-e003-2-');
     t.after(() => cleanup(cwd));
     writeState(cwd, '---\nmilestone: v1.0\n---\n');
     writeRoadmap(cwd, '## v1.0 Current 🚧\n\n### Phase 1: Foo\n');
@@ -160,7 +160,7 @@ describe('E003 — ROADMAP.md not found', () => {
   // absence-shaped message) on a present-but-corrupt ROADMAP.md. Asserted
   // explicitly here rather than left undocumented, per §8.5 fixture-proof.
   test('KNOWN AMBIGUITY: also fires (message says "not found") when ROADMAP.md exists but is unreadable', (t) => {
-    const cwd = createTempDir('gsd-3309-e003-3-');
+    const cwd = createTempDir('msd-3309-e003-3-');
     t.after(() => cleanup(cwd));
     fs.mkdirSync(planningDirOf(cwd), { recursive: true });
     makeFileUnreadableAsDir(path.join(planningDirOf(cwd), 'ROADMAP.md'));
@@ -176,7 +176,7 @@ describe('E003 — ROADMAP.md not found', () => {
 
 describe('E004 — STATE.md not found', () => {
   test('fires when STATE.md is absent (currentPhaseLabel.scope === UNREADABLE)', (t) => {
-    const cwd = createTempDir('gsd-3309-e004-1-');
+    const cwd = createTempDir('msd-3309-e004-1-');
     t.after(() => cleanup(cwd));
     fs.mkdirSync(planningDirOf(cwd), { recursive: true });
 
@@ -197,7 +197,7 @@ describe('E004 — STATE.md not found', () => {
   });
 
   test('does not fire when STATE.md exists and is readable', (t) => {
-    const cwd = createTempDir('gsd-3309-e004-2-');
+    const cwd = createTempDir('msd-3309-e004-2-');
     t.after(() => cleanup(cwd));
     writeState(cwd, '---\nmilestone: v1.0\n---\n\n## Current Position\n\nPhase: 1 of 2\n');
 
@@ -211,7 +211,7 @@ describe('E004 — STATE.md not found', () => {
   // "STATE.md present but unreadable/corrupt" at all, so this rule fires
   // identically for both. Asserted explicitly here, per §8.5 fixture-proof.
   test('KNOWN GAP: also fires (message says "not found") when STATE.md exists but is unreadable', (t) => {
-    const cwd = createTempDir('gsd-3309-e004-3-');
+    const cwd = createTempDir('msd-3309-e004-3-');
     t.after(() => cleanup(cwd));
     fs.mkdirSync(planningDirOf(cwd), { recursive: true });
     makeFileUnreadableAsDir(path.join(planningDirOf(cwd), 'STATE.md'));
@@ -227,7 +227,7 @@ describe('E004 — STATE.md not found', () => {
 
 describe('W001 — PROJECT.md missing section', () => {
   test('fires once per missing required section (all 3 missing)', (t) => {
-    const cwd = createTempDir('gsd-3309-w001-1-');
+    const cwd = createTempDir('msd-3309-w001-1-');
     t.after(() => cleanup(cwd));
     writeProject(cwd, '# My Project\n\nno sections at all\n');
 
@@ -255,7 +255,7 @@ describe('W001 — PROJECT.md missing section', () => {
   });
 
   test('fires only for the sections actually missing (boundary: 1 of 3 missing)', (t) => {
-    const cwd = createTempDir('gsd-3309-w001-2-');
+    const cwd = createTempDir('msd-3309-w001-2-');
     t.after(() => cleanup(cwd));
     writeProject(
       cwd,
@@ -270,7 +270,7 @@ describe('W001 — PROJECT.md missing section', () => {
   });
 
   test('does not fire when all 3 required sections are present', (t) => {
-    const cwd = createTempDir('gsd-3309-w001-3-');
+    const cwd = createTempDir('msd-3309-w001-3-');
     t.after(() => cleanup(cwd));
     writeProject(
       cwd,
@@ -291,7 +291,7 @@ describe('W001 — PROJECT.md missing section', () => {
   });
 
   test('does not fire when PROJECT.md is absent — that is E002s job, not W001s', (t) => {
-    const cwd = createTempDir('gsd-3309-w001-4-');
+    const cwd = createTempDir('msd-3309-w001-4-');
     t.after(() => cleanup(cwd));
     fs.mkdirSync(planningDirOf(cwd), { recursive: true });
 

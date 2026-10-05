@@ -13,10 +13,10 @@ group: v1.42.1 Features
 | `standard` | Core plus common phase-management commands |
 | `full` | Complete surface; default |
 
-**Runtime control:** `/gsd-surface` lists profile state and enables, disables, or resets skill clusters without reinstalling.
+**Runtime control:** `/msd-surface` lists profile state and enables, disables, or resets skill clusters without reinstalling.
 
 **Requirements:**
-- REQ-SURFACE-01: Installer MUST resolve `--profile=<name>` and persist the active profile in `.gsd-profile`.
+- REQ-SURFACE-01: Installer MUST resolve `--profile=<name>` and persist the active profile in `.msd-profile`.
 - REQ-SURFACE-02: `--minimal` and `--core-only` MUST remain aliases for `--profile=core`.
 - REQ-SURFACE-03: Runtime surface state MUST persist outside the install profile marker.
 

@@ -2,15 +2,15 @@
 // runtime loads — testing text content tests the deployed contract.
 
 /**
- * GSD Tools Tests - Claude Skills Migration (#1504)
+ * MSD Tools Tests - Claude Skills Migration (#1504)
  *
- * Tests for migrating Claude Code from commands/gsd/ to skills/gsd-xxx/SKILL.md
+ * Tests for migrating Claude Code from commands/msd/ to skills/msd-xxx/SKILL.md
  * format for compatibility with Claude Code 2.1.88+.
  *
  * Uses node:test and node:assert (NOT Jest).
  */
 
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 const { test, describe, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
@@ -29,12 +29,12 @@ const {
 const {
   installRuntimeArtifacts,
   uninstallRuntimeArtifacts,
-} = require(path.join(ROOT, 'gsd-core', 'bin', 'lib', 'install-engine.cjs'));
+} = require(path.join(ROOT, 'msd-core', 'bin', 'lib', 'install-engine.cjs'));
 
 const {
   loadSkillsManifest,
   resolveProfile,
-} = require(path.join(ROOT, 'gsd-core', 'bin', 'lib', 'install-profiles.cjs'));
+} = require(path.join(ROOT, 'msd-core', 'bin', 'lib', 'install-profiles.cjs'));
 
 // Shared resolved profile (full — installs all skills from srcDir)
 const _manifest = loadSkillsManifest();
@@ -53,11 +53,11 @@ function installFromFixture(configDir) {
 }
 
 /**
- * Set up a configDir backed by a custom srcDir via .gsd-source marker.
+ * Set up a configDir backed by a custom srcDir via .msd-source marker.
  * Returns { configDir, srcDir } both under tmpDir.
  */
 function setupConfigDir(tmpDir, commandFiles) {
-  const srcDir = path.join(tmpDir, 'commands', 'gsd');
+  const srcDir = path.join(tmpDir, 'commands', 'msd');
   fs.mkdirSync(srcDir, { recursive: true });
   for (const [name, content] of Object.entries(commandFiles)) {
     fs.writeFileSync(path.join(srcDir, name), content);
@@ -67,11 +67,11 @@ function setupConfigDir(tmpDir, commandFiles) {
   // command bytes instead of correctly falling back to the package corpus.
   const agentsDir = path.join(tmpDir, 'agents');
   fs.mkdirSync(agentsDir, { recursive: true });
-  fs.writeFileSync(path.join(agentsDir, 'gsd-fixture-agent.md'), '---\nname: gsd-fixture-agent\n---\n');
+  fs.writeFileSync(path.join(agentsDir, 'msd-fixture-agent.md'), '---\nname: msd-fixture-agent\n---\n');
   const configDir = path.join(tmpDir, 'config');
   fs.mkdirSync(configDir, { recursive: true });
-  // .gsd-source marker tells findInstallSourceRoot to use our custom srcDir
-  fs.writeFileSync(path.join(configDir, '.gsd-source'), srcDir + '\n');
+  // .msd-source marker tells findInstallSourceRoot to use our custom srcDir
+  fs.writeFileSync(path.join(configDir, '.msd-source'), srcDir + '\n');
   return { configDir, srcDir };
 }
 
@@ -81,7 +81,7 @@ describe('convertClaudeCommandToClaudeSkill', () => {
   test('preserves allowed-tools multiline YAML list', () => {
     const input = [
       '---',
-      'name: gsd:next',
+      'name: msd:next',
       'description: Advance to the next step',
       'allowed-tools:',
       '  - Read',
@@ -92,7 +92,7 @@ describe('convertClaudeCommandToClaudeSkill', () => {
       'Body content here.',
     ].join('\n');
 
-    const result = convertClaudeCommandToClaudeSkill(input, 'gsd-next');
+    const result = convertClaudeCommandToClaudeSkill(input, 'msd-next');
     assert.ok(result.includes('allowed-tools:'), 'allowed-tools field is present');
     assert.ok(result.includes('Read'), 'Read tool preserved');
     assert.ok(result.includes('Bash'), 'Bash tool preserved');
@@ -102,7 +102,7 @@ describe('convertClaudeCommandToClaudeSkill', () => {
   test('preserves argument-hint', () => {
     const input = [
       '---',
-      'name: gsd:debug',
+      'name: msd:debug',
       'description: Debug issues',
       'argument-hint: "[issue description]"',
       'allowed-tools:',
@@ -113,7 +113,7 @@ describe('convertClaudeCommandToClaudeSkill', () => {
       'Debug body.',
     ].join('\n');
 
-    const result = convertClaudeCommandToClaudeSkill(input, 'gsd-debug');
+    const result = convertClaudeCommandToClaudeSkill(input, 'msd-debug');
     assert.ok(result.includes('argument-hint:'), 'argument-hint field is present');
     // The value should be preserved (possibly yaml-quoted)
     assert.ok(
@@ -122,52 +122,52 @@ describe('convertClaudeCommandToClaudeSkill', () => {
     );
   });
 
-  test('emits hyphen-form name (gsd-<cmd>) from hyphen-form dir (#2808)', () => {
+  test('emits hyphen-form name (msd-<cmd>) from hyphen-form dir (#2808)', () => {
     const input = [
       '---',
-      'name: gsd:next',
+      'name: msd:next',
       'description: Advance workflow',
       '---',
       '',
       'Body.',
     ].join('\n');
 
-    // Directory name is gsd-next (hyphen, Windows-safe), frontmatter name is
-    // gsd-next (hyphen, #2808) so Claude Code autocomplete shows canonical form.
-    const result = convertClaudeCommandToClaudeSkill(input, 'gsd-next');
-    assert.ok(result.includes('name: gsd-next'), 'frontmatter name uses hyphen form (#2808)');
+    // Directory name is msd-next (hyphen, Windows-safe), frontmatter name is
+    // msd-next (hyphen, #2808) so Claude Code autocomplete shows canonical form.
+    const result = convertClaudeCommandToClaudeSkill(input, 'msd-next');
+    assert.ok(result.includes('name: msd-next'), 'frontmatter name uses hyphen form (#2808)');
   });
 
-  test('preserves body content while normalizing gsd: command references (#3583)', () => {
-    // The body transformer now rewrites gsd: references (colon → hyphen) but must
+  test('preserves body content while normalizing msd: command references (#3583)', () => {
+    // The body transformer now rewrites msd: references (colon → hyphen) but must
     // leave all other custom prose, tags, and structure intact.
-    const body = '\n<objective>\nSee /gsd:plan-phase and gsd:review for details.\n</objective>\n\n<process>\nStep 1.\nStep 2.\n</process>\n';
+    const body = '\n<objective>\nSee /msd:plan-phase and msd:review for details.\n</objective>\n\n<process>\nStep 1.\nStep 2.\n</process>\n';
     const input = [
       '---',
-      'name: gsd:test',
+      'name: msd:test',
       'description: Test command',
       '---',
       body,
     ].join('');
 
-    const result = convertClaudeCommandToClaudeSkill(input, 'gsd-test');
+    const result = convertClaudeCommandToClaudeSkill(input, 'msd-test');
     // Custom structure preserved
     assert.ok(result.includes('<objective>'), 'objective tag preserved');
-    assert.ok(result.includes('See /gsd-plan-phase'), 'rewritten command reference visible');
+    assert.ok(result.includes('See /msd-plan-phase'), 'rewritten command reference visible');
     assert.ok(result.includes('<process>'), 'process tag preserved');
     assert.ok(result.includes('Step 1.'), 'step text preserved');
 
-    // #3583: gsd: references in body are normalized to hyphen form
-    assert.ok(result.includes('/gsd-plan-phase'), 'colon command ref rewritten to hyphen');
-    assert.ok(result.includes('gsd-review'), 'bare colon ref rewritten to hyphen');
-    assert.ok(!result.includes('gsd:plan-phase'), 'no colon form should survive in body');
-    assert.ok(!result.includes('gsd:review'), 'no colon form should survive in body');
+    // #3583: msd: references in body are normalized to hyphen form
+    assert.ok(result.includes('/msd-plan-phase'), 'colon command ref rewritten to hyphen');
+    assert.ok(result.includes('msd-review'), 'bare colon ref rewritten to hyphen');
+    assert.ok(!result.includes('msd:plan-phase'), 'no colon form should survive in body');
+    assert.ok(!result.includes('msd:review'), 'no colon form should survive in body');
   });
 
   test('preserves agent field', () => {
     const input = [
       '---',
-      'name: gsd:plan-phase',
+      'name: msd:plan-phase',
       'description: Plan a phase',
       'agent: true',
       'allowed-tools:',
@@ -177,20 +177,20 @@ describe('convertClaudeCommandToClaudeSkill', () => {
       'Plan body.',
     ].join('\n');
 
-    const result = convertClaudeCommandToClaudeSkill(input, 'gsd-plan-phase');
+    const result = convertClaudeCommandToClaudeSkill(input, 'msd-plan-phase');
     assert.ok(result.includes('agent:'), 'agent field is present');
   });
 
   test('handles content with no frontmatter', () => {
     const input = 'Just some plain markdown content.';
-    const result = convertClaudeCommandToClaudeSkill(input, 'gsd-plain');
+    const result = convertClaudeCommandToClaudeSkill(input, 'msd-plain');
     assert.strictEqual(result, input, 'content returned unchanged');
   });
 
   test('preserves allowed-tools as multiline YAML list (not flattened)', () => {
     const input = [
       '---',
-      'name: gsd:debug',
+      'name: msd:debug',
       'description: Debug',
       'allowed-tools:',
       '  - Read',
@@ -202,7 +202,7 @@ describe('convertClaudeCommandToClaudeSkill', () => {
       'Body.',
     ].join('\n');
 
-    const result = convertClaudeCommandToClaudeSkill(input, 'gsd-debug');
+    const result = convertClaudeCommandToClaudeSkill(input, 'msd-debug');
     // Claude Code native format keeps YAML multiline list
     assert.ok(result.includes('  - Read'), 'Read in multiline list');
     assert.ok(result.includes('  - Bash'), 'Bash in multiline list');
@@ -217,44 +217,44 @@ describe('installRuntimeArtifacts (claude global) — skill layout', () => {
   let tmpDir;
 
   beforeEach(() => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-claude-skills-test-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-claude-skills-test-'));
   });
 
   afterEach(() => {
     cleanup(tmpDir);
   });
 
-  test('creates correct directory structure skills/gsd-xxx/SKILL.md', () => {
+  test('creates correct directory structure skills/msd-xxx/SKILL.md', () => {
     const { configDir } = setupConfigDir(tmpDir, {
-      'next.md': '---\nname: gsd:next\ndescription: Advance\nallowed-tools:\n  - Read\n---\n\nBody.',
-      'health.md': '---\nname: gsd:health\ndescription: Check health\n---\n\nHealth body.',
+      'next.md': '---\nname: msd:next\ndescription: Advance\nallowed-tools:\n  - Read\n---\n\nBody.',
+      'health.md': '---\nname: msd:health\ndescription: Check health\n---\n\nHealth body.',
     });
 
     installFromFixture(configDir);
 
     const skillsDir = path.join(configDir, 'skills');
     assert.ok(
-      fs.existsSync(path.join(skillsDir, 'gsd-next', 'SKILL.md')),
-      'skills/gsd-next/SKILL.md exists'
+      fs.existsSync(path.join(skillsDir, 'msd-next', 'SKILL.md')),
+      'skills/msd-next/SKILL.md exists'
     );
     assert.ok(
-      fs.existsSync(path.join(skillsDir, 'gsd-health', 'SKILL.md')),
-      'skills/gsd-health/SKILL.md exists'
+      fs.existsSync(path.join(skillsDir, 'msd-health', 'SKILL.md')),
+      'skills/msd-health/SKILL.md exists'
     );
   });
 
   test('cleans up old skills before installing new ones (uninstall+install cycle)', () => {
     const { configDir } = setupConfigDir(tmpDir, {
-      'next.md': '---\nname: gsd:next\ndescription: Advance\n---\n\nBody.',
+      'next.md': '---\nname: msd:next\ndescription: Advance\n---\n\nBody.',
     });
 
     const skillsDir = path.join(configDir, 'skills');
     // Create a stale skill that should be removed by the uninstall step
-    const staleDir = path.join(skillsDir, 'gsd-old-command');
+    const staleDir = path.join(skillsDir, 'msd-old-command');
     fs.mkdirSync(staleDir, { recursive: true });
     fs.writeFileSync(path.join(staleDir, 'SKILL.md'), 'stale content');
 
-    // Production sequence: uninstall wipes gsd-* entries, install writes fresh ones
+    // Production sequence: uninstall wipes msd-* entries, install writes fresh ones
     uninstallRuntimeArtifacts('claude', configDir, 'global');
     installFromFixture(configDir);
 
@@ -265,66 +265,66 @@ describe('installRuntimeArtifacts (claude global) — skill layout', () => {
     );
     // New skill created by install
     assert.ok(
-      fs.existsSync(path.join(skillsDir, 'gsd-next', 'SKILL.md')),
+      fs.existsSync(path.join(skillsDir, 'msd-next', 'SKILL.md')),
       'new skill created'
     );
   });
 
-  test('does not remove non-GSD skills', () => {
+  test('does not remove non-MSD skills', () => {
     const { configDir } = setupConfigDir(tmpDir, {
-      'next.md': '---\nname: gsd:next\ndescription: Advance\n---\n\nBody.',
+      'next.md': '---\nname: msd:next\ndescription: Advance\n---\n\nBody.',
     });
 
     const skillsDir = path.join(configDir, 'skills');
-    // Create a non-GSD skill before install
+    // Create a non-MSD skill before install
     const otherDir = path.join(skillsDir, 'my-custom-skill');
     fs.mkdirSync(otherDir, { recursive: true });
     fs.writeFileSync(path.join(otherDir, 'SKILL.md'), 'custom content');
 
-    // Install (no pre-uninstall: uninstall only removes gsd-* prefixed entries)
+    // Install (no pre-uninstall: uninstall only removes msd-* prefixed entries)
     installFromFixture(configDir);
 
-    // Non-GSD skill preserved
+    // Non-MSD skill preserved
     assert.ok(
       fs.existsSync(otherDir),
-      'non-GSD skill preserved after install'
+      'non-MSD skill preserved after install'
     );
 
-    // Also survives uninstall (uninstall only removes gsd-* prefixed entries)
+    // Also survives uninstall (uninstall only removes msd-* prefixed entries)
     uninstallRuntimeArtifacts('claude', configDir, 'global');
     assert.ok(
       fs.existsSync(otherDir),
-      'non-GSD skill preserved after uninstall'
+      'non-MSD skill preserved after uninstall'
     );
   });
 
   // NOTE: Recursive subdirectory support was removed when the shim was replaced.
   // stageSkillsForRuntimeAsSkills only processes top-level .md files.
-  // No subdirectories exist under commands/gsd/ in production.
+  // No subdirectories exist under commands/msd/ in production.
   // The subdir-recursion test has been deleted (option a per #3664 brief).
 
   test('no-ops on install when source directory has no .md files', () => {
-    // Create an empty (but existing) commands/gsd dir with no .md files.
+    // Create an empty (but existing) commands/msd dir with no .md files.
     // stageSkillsForRuntimeAsSkills loops over entries, finds none, and stages
     // an empty dir — _copyStaged then copies nothing into skills/.
-    const emptySrc = path.join(tmpDir, 'empty-commands', 'gsd');
+    const emptySrc = path.join(tmpDir, 'empty-commands', 'msd');
     fs.mkdirSync(emptySrc, { recursive: true });
     fs.writeFileSync(path.join(emptySrc, 'README.txt'), 'fixture only\n');
     const agentsDir = path.join(tmpDir, 'agents');
     fs.mkdirSync(agentsDir, { recursive: true });
-    fs.writeFileSync(path.join(agentsDir, 'gsd-fixture-agent.md'), '---\nname: gsd-fixture-agent\n---\n');
+    fs.writeFileSync(path.join(agentsDir, 'msd-fixture-agent.md'), '---\nname: msd-fixture-agent\n---\n');
 
     const configDir = path.join(tmpDir, 'config-empty');
     fs.mkdirSync(configDir, { recursive: true });
-    fs.writeFileSync(path.join(configDir, '.gsd-source'), emptySrc + '\n');
+    fs.writeFileSync(path.join(configDir, '.msd-source'), emptySrc + '\n');
 
     // Use the existing installer fs seam to supply this fixture corpus and
     // skip production provisioning, which would intentionally replace it.
     installFromFixture(configDir);
     const skillsDir = path.join(configDir, 'skills');
     if (fs.existsSync(skillsDir)) {
-      const gsdEntries = fs.readdirSync(skillsDir).filter(n => n.startsWith('gsd-'));
-      assert.strictEqual(gsdEntries.length, 0, 'no gsd-* skills created when src has no .md files');
+      const msdEntries = fs.readdirSync(skillsDir).filter(n => n.startsWith('msd-'));
+      assert.strictEqual(msdEntries.length, 0, 'no msd-* skills created when src has no .md files');
     }
   });
 });
@@ -335,7 +335,7 @@ describe('installRuntimeArtifacts path replacement in Claude global skills (#165
   let tmpDir;
 
   beforeEach(() => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-claude-path-test-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-claude-path-test-'));
   });
 
   afterEach(() => {
@@ -350,13 +350,13 @@ describe('installRuntimeArtifacts path replacement in Claude global skills (#165
     const { configDir } = setupConfigDir(tmpDir, {
       'manager.md': [
         '---',
-        'name: gsd:manager',
+        'name: msd:manager',
         'description: Manager command',
         '---',
         '',
         '<execution_context>',
-        '@~/.claude/gsd-core/workflows/manager.md',
-        '@$HOME/.claude/gsd-core/references/ui-brand.md',
+        '@~/.claude/msd-core/workflows/manager.md',
+        '@$HOME/.claude/msd-core/references/ui-brand.md',
         '</execution_context>',
       ].join('\n'),
     });
@@ -364,36 +364,36 @@ describe('installRuntimeArtifacts path replacement in Claude global skills (#165
     installFromFixture(configDir);
 
     const content = fs.readFileSync(
-      path.join(configDir, 'skills', 'gsd-manager', 'SKILL.md'), 'utf8'
+      path.join(configDir, 'skills', 'msd-manager', 'SKILL.md'), 'utf8'
     );
     assert.ok(!content.includes('~/.claude/'), 'no hardcoded ~/.claude/ paths remain');
     assert.ok(!content.includes('$HOME/.claude/'), 'no $HOME/.claude/ paths remain');
     // Paths are rewritten to the absolute configDir prefix
     const expectedPrefix = path.resolve(configDir).replace(/\\/g, '/') + '/';
     assert.ok(
-      content.includes(expectedPrefix + 'gsd-core/workflows/manager.md'),
+      content.includes(expectedPrefix + 'msd-core/workflows/manager.md'),
       'tilde path rewritten to absolute configDir prefix'
     );
     assert.ok(
-      content.includes(expectedPrefix + 'gsd-core/references/ui-brand.md'),
+      content.includes(expectedPrefix + 'msd-core/references/ui-brand.md'),
       'HOME path rewritten to absolute configDir prefix'
     );
   });
 
   test('replaces $HOME/.claude/ paths with absolute configDir prefix on global install', () => {
     const { configDir } = setupConfigDir(tmpDir, {
-      'debug.md': '---\nname: gsd:debug\ndescription: Debug\n---\n\n@$HOME/.claude/gsd-core/workflows/debug.md',
+      'debug.md': '---\nname: msd:debug\ndescription: Debug\n---\n\n@$HOME/.claude/msd-core/workflows/debug.md',
     });
 
     installFromFixture(configDir);
 
     const content = fs.readFileSync(
-      path.join(configDir, 'skills', 'gsd-debug', 'SKILL.md'), 'utf8'
+      path.join(configDir, 'skills', 'msd-debug', 'SKILL.md'), 'utf8'
     );
     assert.ok(!content.includes('$HOME/.claude/'), 'no $HOME/.claude/ paths remain');
     const expectedPrefix = path.resolve(configDir).replace(/\\/g, '/') + '/';
     assert.ok(
-      content.includes(expectedPrefix + 'gsd-core/workflows/debug.md'),
+      content.includes(expectedPrefix + 'msd-core/workflows/debug.md'),
       'path rewritten to absolute configDir prefix'
     );
   });
@@ -402,17 +402,17 @@ describe('installRuntimeArtifacts path replacement in Claude global skills (#165
     // For global installs, computePathPrefix returns the absolute configDir path.
     // Both ~/.claude/ and $HOME/.claude/ are normalized to the same absolute prefix.
     const { configDir } = setupConfigDir(tmpDir, {
-      'next.md': '---\nname: gsd:next\ndescription: Next\n---\n\n@~/.claude/gsd-core/workflows/next.md',
+      'next.md': '---\nname: msd:next\ndescription: Next\n---\n\n@~/.claude/msd-core/workflows/next.md',
     });
 
     installFromFixture(configDir);
 
     const content = fs.readFileSync(
-      path.join(configDir, 'skills', 'gsd-next', 'SKILL.md'), 'utf8'
+      path.join(configDir, 'skills', 'msd-next', 'SKILL.md'), 'utf8'
     );
     const expectedPrefix = path.resolve(configDir).replace(/\\/g, '/') + '/';
     assert.ok(
-      content.includes(expectedPrefix + 'gsd-core/workflows/next.md'),
+      content.includes(expectedPrefix + 'msd-core/workflows/next.md'),
       'global tilde path rewritten to absolute configDir prefix'
     );
     assert.ok(!content.includes('~/.claude/'), 'tilde form is replaced');
@@ -421,34 +421,34 @@ describe('installRuntimeArtifacts path replacement in Claude global skills (#165
 
 // ─── Legacy cleanup during install ──────────────────────────────────────────
 
-describe('Legacy commands/gsd/ cleanup', () => {
+describe('Legacy commands/msd/ cleanup', () => {
   let tmpDir;
 
   beforeEach(() => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-legacy-test-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-legacy-test-'));
   });
 
   afterEach(() => {
     cleanup(tmpDir);
   });
 
-  test('install removes legacy commands/gsd/ directory when present', () => {
+  test('install removes legacy commands/msd/ directory when present', () => {
     const { configDir } = setupConfigDir(tmpDir, {
-      'next.md': '---\nname: gsd:next\ndescription: Advance\n---\n\nBody.',
+      'next.md': '---\nname: msd:next\ndescription: Advance\n---\n\nBody.',
     });
 
-    // Create a mock legacy commands/gsd/ directory inside configDir
-    const legacyDir = path.join(configDir, 'commands', 'gsd');
+    // Create a mock legacy commands/msd/ directory inside configDir
+    const legacyDir = path.join(configDir, 'commands', 'msd');
     fs.mkdirSync(legacyDir, { recursive: true });
     fs.writeFileSync(path.join(legacyDir, 'next.md'), 'legacy content');
 
     // installRuntimeArtifacts calls _runLegacyInstallMigrations which removes
-    // commands/gsd/ for claude runtime (it's the legacy location for global).
+    // commands/msd/ for claude runtime (it's the legacy location for global).
     installFromFixture(configDir);
 
-    assert.ok(!fs.existsSync(legacyDir), 'legacy commands/gsd/ removed');
+    assert.ok(!fs.existsSync(legacyDir), 'legacy commands/msd/ removed');
     assert.ok(
-      fs.existsSync(path.join(configDir, 'skills', 'gsd-next', 'SKILL.md')),
+      fs.existsSync(path.join(configDir, 'skills', 'msd-next', 'SKILL.md')),
       'new skill installed'
     );
   });
@@ -460,29 +460,29 @@ describe('writeManifest tracks skills/ for Claude', () => {
   let tmpDir;
 
   beforeEach(() => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-manifest-test-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-manifest-test-'));
   });
 
   afterEach(() => {
     cleanup(tmpDir);
   });
 
-  test('manifest includes skills/gsd-xxx/SKILL.md entries for Claude runtime', () => {
+  test('manifest includes skills/msd-xxx/SKILL.md entries for Claude runtime', () => {
     // Create skills directory structure (as install would)
     const skillsDir = path.join(tmpDir, 'skills');
-    const skillDir = path.join(skillsDir, 'gsd-next');
+    const skillDir = path.join(skillsDir, 'msd-next');
     fs.mkdirSync(skillDir, { recursive: true });
     fs.writeFileSync(path.join(skillDir, 'SKILL.md'), 'skill content');
 
-    // Create gsd-core directory (required by writeManifest)
-    const gsdDir = path.join(tmpDir, 'gsd-core');
-    fs.mkdirSync(gsdDir, { recursive: true });
-    fs.writeFileSync(path.join(gsdDir, 'test.md'), 'test');
+    // Create msd-core directory (required by writeManifest)
+    const msdDir = path.join(tmpDir, 'msd-core');
+    fs.mkdirSync(msdDir, { recursive: true });
+    fs.writeFileSync(path.join(msdDir, 'test.md'), 'test');
 
     writeManifest(tmpDir, 'claude');
 
     const manifest = JSON.parse(
-      fs.readFileSync(path.join(tmpDir, 'gsd-file-manifest.json'), 'utf8')
+      fs.readFileSync(path.join(tmpDir, 'msd-file-manifest.json'), 'utf8')
     );
 
     // Should have skills/ entries
@@ -491,15 +491,15 @@ describe('writeManifest tracks skills/ for Claude', () => {
     );
     assert.ok(skillEntries.length > 0, 'manifest has skills/ entries');
     assert.ok(
-      skillEntries.some(k => k === 'skills/gsd-next/SKILL.md'),
-      'manifest has skills/gsd-next/SKILL.md'
+      skillEntries.some(k => k === 'skills/msd-next/SKILL.md'),
+      'manifest has skills/msd-next/SKILL.md'
     );
 
-    // Should NOT have commands/gsd/ entries
+    // Should NOT have commands/msd/ entries
     const cmdEntries = Object.keys(manifest.files).filter(k =>
-      k.startsWith('commands/gsd/')
+      k.startsWith('commands/msd/')
     );
-    assert.strictEqual(cmdEntries.length, 0, 'manifest has no commands/gsd/ entries');
+    assert.strictEqual(cmdEntries.length, 0, 'manifest has no commands/msd/ entries');
   });
 });
 

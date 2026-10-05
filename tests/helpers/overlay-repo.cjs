@@ -9,7 +9,7 @@
  * ── The overlay technique ────────────────────────────────────────────────
  *
  * A test that needs a spawned `bin/install.js` to read a DIFFERENT
- * `gsd-core/workflows/execute-phase.md` (or any other repo file) than this
+ * `msd-core/workflows/execute-phase.md` (or any other repo file) than this
  * checkout's real one, without paying to copy the ~400 MB repository (mostly
  * node_modules) for every run, calls `buildOverlayRepo` with a map of
  * POSIX-relative-path -> replacement content. `buildOverlayRepo` mirrors the
@@ -216,7 +216,7 @@ function buildOverlayRepo(fileOverrides, opts = {}) {
   // synthetic root instead of walking the whole repo; every existing caller
   // uses the default REPO_ROOT and is unaffected.
   const root = opts.root || REPO_ROOT;
-  const tmpRepo = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-2930-overlay-'));
+  const tmpRepo = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-2930-overlay-'));
   const entries = Object.entries(fileOverrides).map(([relPath, content]) => ({
     parts: relPath.split('/'),
     content,

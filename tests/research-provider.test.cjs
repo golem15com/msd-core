@@ -15,7 +15,7 @@ const {
   classifyConfidence,
   providerAvailability,
   planResearch,
-} = require('../gsd-core/bin/lib/research-provider.cjs');
+} = require('../msd-core/bin/lib/research-provider.cjs');
 
 // ---------------------------------------------------------------------------
 // Shared fake-store helpers

@@ -17,8 +17,8 @@
  * Coverage:
  *   1. only manifested, unmodified skills/ + agents/       -> both trees gone
  *   2. a manifested skill locally modified                  -> backed up, not silently deleted
- *   3. an unmanifested user agent (non-gsd AND gsd-prefixed) -> file AND parent directory preserved
- *   4. a non-gsd-prefixed entry under skills/               -> untouched, skills/ preserved
+ *   3. an unmanifested user agent (non-msd AND msd-prefixed) -> file AND parent directory preserved
+ *   4. a non-msd-prefixed entry under skills/               -> untouched, skills/ preserved
  *   5. claude install with a populated skills/              -> completely untouched (independence)
  *   6. local scope                                           -> no actions at all
  *   7. running the migration twice on case 1                 -> second run is a clean no-op
@@ -31,14 +31,14 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 
-const migration = require('../gsd-core/bin/lib/installer-migrations/010-antigravity-retire-confighome-artifacts.cjs');
+const migration = require('../msd-core/bin/lib/installer-migrations/010-antigravity-retire-confighome-artifacts.cjs');
 
 const {
   classifyArtifact: realClassifyArtifact,
   readInstallManifest,
   planInstallerMigrations,
   applyInstallerMigrationPlan,
-} = require('../gsd-core/bin/lib/installer-migrations.cjs');
+} = require('../msd-core/bin/lib/installer-migrations.cjs');
 const { cleanup, createTempDir } = require('./helpers.cjs');
 
 function writeFile(root, relPath, content) {
@@ -49,7 +49,7 @@ function writeFile(root, relPath, content) {
 
 function writeManifest(root, files) {
   fs.writeFileSync(
-    path.join(root, 'gsd-file-manifest.json'),
+    path.join(root, 'msd-file-manifest.json'),
     JSON.stringify(
       {
         version: '1.11.0',
@@ -116,33 +116,33 @@ describe('migration 010 metadata', () => {
 
 describe('migration 010: fully managed configHome skills/ + agents/', () => {
   test('removes manifested unmodified files and then the emptied directories', (t) => {
-    const dir = createTempDir('gsd-migration-010-');
+    const dir = createTempDir('msd-migration-010-');
     t.after(() => cleanup(dir));
 
-    writeFile(dir, 'skills/gsd-help/SKILL.md', '# help\n');
-    writeFile(dir, 'skills/gsd-plan/refs/a.md', '# a\n');
-    writeFile(dir, 'agents/gsd-executor.md', '# executor\n');
+    writeFile(dir, 'skills/msd-help/SKILL.md', '# help\n');
+    writeFile(dir, 'skills/msd-plan/refs/a.md', '# a\n');
+    writeFile(dir, 'agents/msd-executor.md', '# executor\n');
     writeManifest(dir, {
-      'skills/gsd-help/SKILL.md': hashOf(dir, 'skills/gsd-help/SKILL.md'),
-      'skills/gsd-plan/refs/a.md': hashOf(dir, 'skills/gsd-plan/refs/a.md'),
-      'agents/gsd-executor.md': hashOf(dir, 'agents/gsd-executor.md'),
+      'skills/msd-help/SKILL.md': hashOf(dir, 'skills/msd-help/SKILL.md'),
+      'skills/msd-plan/refs/a.md': hashOf(dir, 'skills/msd-plan/refs/a.md'),
+      'agents/msd-executor.md': hashOf(dir, 'agents/msd-executor.md'),
     });
 
     const plan = runFullMigration(dir);
 
-    assert.ok(plan.actions.some(a => a.type === 'remove-managed' && a.relPath === 'skills/gsd-help/SKILL.md'));
-    assert.ok(plan.actions.some(a => a.type === 'remove-managed' && a.relPath === 'agents/gsd-executor.md'));
+    assert.ok(plan.actions.some(a => a.type === 'remove-managed' && a.relPath === 'skills/msd-help/SKILL.md'));
+    assert.ok(plan.actions.some(a => a.type === 'remove-managed' && a.relPath === 'agents/msd-executor.md'));
     assert.ok(!fs.existsSync(path.join(dir, 'skills')), 'emptied skills/ directory must be removed');
     assert.ok(!fs.existsSync(path.join(dir, 'agents')), 'emptied agents/ directory must be removed');
   });
 
   test('second run on the converged install is a clean no-op', (t) => {
-    const dir = createTempDir('gsd-migration-010-idempotent-');
+    const dir = createTempDir('msd-migration-010-idempotent-');
     t.after(() => cleanup(dir));
 
-    writeFile(dir, 'skills/gsd-help/SKILL.md', '# help\n');
+    writeFile(dir, 'skills/msd-help/SKILL.md', '# help\n');
     writeManifest(dir, {
-      'skills/gsd-help/SKILL.md': hashOf(dir, 'skills/gsd-help/SKILL.md'),
+      'skills/msd-help/SKILL.md': hashOf(dir, 'skills/msd-help/SKILL.md'),
     });
     runFullMigration(dir);
 
@@ -157,23 +157,23 @@ describe('migration 010: fully managed configHome skills/ + agents/', () => {
 
 describe('migration 010: locally modified manifested skill', () => {
   test('backs up the modified file before removing it', (t) => {
-    const dir = createTempDir('gsd-migration-010-modified-');
+    const dir = createTempDir('msd-migration-010-modified-');
     t.after(() => cleanup(dir));
 
-    writeFile(dir, 'skills/gsd-help/SKILL.md', '# user-patched managed skill\n');
+    writeFile(dir, 'skills/msd-help/SKILL.md', '# user-patched managed skill\n');
     // Manifest records a DIFFERENT hash -> managed-modified.
-    writeManifest(dir, { 'skills/gsd-help/SKILL.md': 'a'.repeat(64) });
+    writeManifest(dir, { 'skills/msd-help/SKILL.md': 'a'.repeat(64) });
 
     const plan = planInstallerMigrations({ configDir: dir, runtime: 'antigravity', scope: 'global', migrations: [migration] });
-    const fileAction = plan.actions.find((a) => a.relPath === 'skills/gsd-help/SKILL.md');
+    const fileAction = plan.actions.find((a) => a.relPath === 'skills/msd-help/SKILL.md');
     assert.ok(fileAction, 'expected an action for the modified file');
     assert.equal(fileAction.type, 'backup-and-remove');
 
     const result = applyInstallerMigrationPlan({ configDir: dir, plan });
-    assert.equal(fs.existsSync(path.join(dir, 'skills/gsd-help/SKILL.md')), false, 'the live modified copy is removed');
+    assert.equal(fs.existsSync(path.join(dir, 'skills/msd-help/SKILL.md')), false, 'the live modified copy is removed');
 
     const journal = JSON.parse(fs.readFileSync(path.join(dir, result.journalRelPath), 'utf8'));
-    const journaledFileAction = journal.actions.find((a) => a.relPath === 'skills/gsd-help/SKILL.md');
+    const journaledFileAction = journal.actions.find((a) => a.relPath === 'skills/msd-help/SKILL.md');
     assert.ok(journaledFileAction, 'expected the file action in the journal');
     assert.ok(journaledFileAction.backupRelPath, 'expected a recorded backup path');
     assert.equal(
@@ -193,28 +193,28 @@ describe('migration 010: locally modified manifested skill', () => {
 // ---------------------------------------------------------------------------
 
 describe('migration 010: unmanifested files under retired surfaces', () => {
-  test('preserves an unmanifested gsd-prefixed user agent and the agents/ dir', (t) => {
-    const dir = createTempDir('gsd-migration-010-unknown-');
+  test('preserves an unmanifested msd-prefixed user agent and the agents/ dir', (t) => {
+    const dir = createTempDir('msd-migration-010-unknown-');
     t.after(() => cleanup(dir));
 
-    writeFile(dir, 'agents/gsd-my-own.md', '# user-written\n');
+    writeFile(dir, 'agents/msd-my-own.md', '# user-written\n');
     writeManifest(dir, {});
 
     const plan = runFullMigration(dir);
 
-    assert.ok(fs.existsSync(path.join(dir, 'agents/gsd-my-own.md')), 'unmanifested file preserved');
+    assert.ok(fs.existsSync(path.join(dir, 'agents/msd-my-own.md')), 'unmanifested file preserved');
     assert.ok(fs.existsSync(path.join(dir, 'agents')), 'parent dir preserved while it holds a user file');
-    assert.ok(!plan.actions.some(a => a.relPath === 'agents/gsd-my-own.md'), 'no action planned against an unknown file');
+    assert.ok(!plan.actions.some(a => a.relPath === 'agents/msd-my-own.md'), 'no action planned against an unknown file');
   });
 });
 
 // ---------------------------------------------------------------------------
-// 4. Non-gsd entries untouched
+// 4. Non-msd entries untouched
 // ---------------------------------------------------------------------------
 
-describe('migration 010: non-gsd entries under skills/', () => {
-  test('never walks or removes non-gsd-prefixed entries', (t) => {
-    const dir = createTempDir('gsd-migration-010-nongsd-');
+describe('migration 010: non-msd entries under skills/', () => {
+  test('never walks or removes non-msd-prefixed entries', (t) => {
+    const dir = createTempDir('msd-migration-010-nonmsd-');
     t.after(() => cleanup(dir));
 
     writeFile(dir, 'skills/user-skill/SKILL.md', '# user skill\n');
@@ -224,8 +224,8 @@ describe('migration 010: non-gsd entries under skills/', () => {
 
     runFullMigration(dir);
 
-    assert.ok(fs.existsSync(path.join(dir, 'skills/user-skill/SKILL.md')), 'non-gsd entry untouched even when manifested');
-    assert.ok(fs.existsSync(path.join(dir, 'skills')), 'skills/ preserved while it holds a non-gsd entry');
+    assert.ok(fs.existsSync(path.join(dir, 'skills/user-skill/SKILL.md')), 'non-msd entry untouched even when manifested');
+    assert.ok(fs.existsSync(path.join(dir, 'skills')), 'skills/ preserved while it holds a non-msd entry');
   });
 });
 
@@ -235,21 +235,21 @@ describe('migration 010: non-gsd entries under skills/', () => {
 
 describe('migration 010: runtime independence', () => {
   test('a claude configDir with a populated skills/ tree is completely untouched', (t) => {
-    const dir = createTempDir('gsd-migration-010-claude-');
+    const dir = createTempDir('msd-migration-010-claude-');
     t.after(() => cleanup(dir));
 
-    writeFile(dir, 'skills/gsd-help/SKILL.md', '# help\n');
-    writeFile(dir, 'agents/gsd-executor.md', '# executor\n');
+    writeFile(dir, 'skills/msd-help/SKILL.md', '# help\n');
+    writeFile(dir, 'agents/msd-executor.md', '# executor\n');
     writeManifest(dir, {
-      'skills/gsd-help/SKILL.md': hashOf(dir, 'skills/gsd-help/SKILL.md'),
-      'agents/gsd-executor.md': hashOf(dir, 'agents/gsd-executor.md'),
+      'skills/msd-help/SKILL.md': hashOf(dir, 'skills/msd-help/SKILL.md'),
+      'agents/msd-executor.md': hashOf(dir, 'agents/msd-executor.md'),
     });
 
     const plan = runFullMigration(dir, 'claude');
 
     assert.deepEqual(plan.actions, [], 'claude never produces retirement actions');
-    assert.ok(fs.existsSync(path.join(dir, 'skills/gsd-help/SKILL.md')));
-    assert.ok(fs.existsSync(path.join(dir, 'agents/gsd-executor.md')));
+    assert.ok(fs.existsSync(path.join(dir, 'skills/msd-help/SKILL.md')));
+    assert.ok(fs.existsSync(path.join(dir, 'agents/msd-executor.md')));
   });
 });
 
@@ -258,13 +258,13 @@ describe('migration 010: runtime independence', () => {
 // ---------------------------------------------------------------------------
 
 describe('migration 010: local scope is out of scope', () => {
-  test('plans no actions for a local-scope install even with gsd artifacts present', (t) => {
-    const dir = createTempDir('gsd-migration-010-local-');
+  test('plans no actions for a local-scope install even with msd artifacts present', (t) => {
+    const dir = createTempDir('msd-migration-010-local-');
     t.after(() => cleanup(dir));
 
-    writeFile(dir, 'skills/gsd-help/SKILL.md', '# help\n');
+    writeFile(dir, 'skills/msd-help/SKILL.md', '# help\n');
     writeManifest(dir, {
-      'skills/gsd-help/SKILL.md': hashOf(dir, 'skills/gsd-help/SKILL.md'),
+      'skills/msd-help/SKILL.md': hashOf(dir, 'skills/msd-help/SKILL.md'),
     });
 
     const ctx = makePlanCtx(dir, 'antigravity', 'local');
@@ -277,20 +277,20 @@ describe('migration 010: local scope is out of scope', () => {
 // ---------------------------------------------------------------------------
 
 describe('migration 010: symlinked entries are not followed', () => {
-  test('a symlinked gsd- dir under skills/ pointing outside configDir is not traversed', (t) => {
-    const outside = createTempDir('gsd-migration-010-outside-');
+  test('a symlinked msd- dir under skills/ pointing outside configDir is not traversed', (t) => {
+    const outside = createTempDir('msd-migration-010-outside-');
     t.after(() => cleanup(outside));
-    const dir = createTempDir('gsd-migration-010-symlink-');
+    const dir = createTempDir('msd-migration-010-symlink-');
     t.after(() => cleanup(dir));
 
     writeFile(outside, 'SKILL.md', '# outside\n');
     fs.mkdirSync(path.join(dir, 'skills'), { recursive: true });
-    fs.symlinkSync(outside, path.join(dir, 'skills/gsd-link'));
+    fs.symlinkSync(outside, path.join(dir, 'skills/msd-link'));
 
     const ctx = makePlanCtx(dir);
     const actions = migration.plan(ctx);
 
-    assert.ok(!actions.some(a => a.relPath.includes('gsd-link')), 'no action planned through the symlink');
+    assert.ok(!actions.some(a => a.relPath.includes('msd-link')), 'no action planned through the symlink');
     assert.ok(fs.existsSync(outside), 'the symlink target is untouched');
   });
 });

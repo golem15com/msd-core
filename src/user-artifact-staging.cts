@@ -2,7 +2,7 @@
 
 /**
  * User Artifact Staging Module — #2875 (epic #2866 Phase 6), governed by
- * ADR-3574 and `.gsd/phase/feat-2875-materialization-primitives/40-design.md`
+ * ADR-3574 and `.msd/phase/feat-2875-materialization-primitives/40-design.md`
  * Part 1.
  *
  * Durable, on-disk staging for user-owned artifacts (`USER_OWNED_ARTIFACTS`,
@@ -20,7 +20,7 @@
  * every fs call in this module routes through `installFs()`.
  *
  * Staging layout, all under a caller-supplied `stagingRoot` (by convention
- * `<configDir>/.gsd-staging/user-artifacts/` — a sibling of every wipe
+ * `<configDir>/.msd-staging/user-artifacts/` — a sibling of every wipe
  * target this phase's call sites wipe, so staging survives all of them,
  * while still resolving inside `configDir`):
  *
@@ -244,7 +244,7 @@ interface StageOptions {
 }
 
 /** Maps a staged file name to a DIFFERENT destination file name on restore —
- *  e.g. `dev-preferences.md` (staged) -> `gsd-dev-preferences.md` (restored),
+ *  e.g. `dev-preferences.md` (staged) -> `msd-dev-preferences.md` (restored),
  *  the legacy-to-flat-layout migration bin/install.js's Claude commands-install
  *  path performs. A name absent from `rename` restores under its own staged
  *  name (the common case — every other call site). */
@@ -525,7 +525,7 @@ function stageUserArtifacts(destDir: string, fileNames: string[], stagingRoot: s
  *
  * `opts.rename` restores a staged name under a DIFFERENT destination file
  * name (e.g. a legacy `dev-preferences.md` restored as
- * `gsd-dev-preferences.md`) — see `RestoreOptions`'s own doc comment. A name
+ * `msd-dev-preferences.md`) — see `RestoreOptions`'s own doc comment. A name
  * absent from the map restores under its own staged name, unchanged.
  *
  * A name skips (never restores) if it is not a flat name (module doc
@@ -688,12 +688,12 @@ function recoverOrphanedUserArtifacts(stagingRoot: string, configDir: string, op
       // never dereferenced).
       //
       // `allowOptInFollow` is hardcoded `false` here, NOT
-      // `symlinkGuard.isSymlinkedDestOptIn()` — `GSD_ALLOW_SYMLINKED_DEST` is
+      // `symlinkGuard.isSymlinkedDestOptIn()` — `MSD_ALLOW_SYMLINKED_DEST` is
       // documented (install-engine.cts `isSymlinkedDestOptIn`) as relaxing
       // only the destination-side "pre-existing symlink that points outside
       // configHome" refusal (the user asserting they own/trust a symlinked
       // WRITE destination, e.g. nix-darwin's `~/.claude` symlink). This is a
-      // SOURCE read path — `entryDir`/`filesDir` is GSD-owned internal
+      // SOURCE read path — `entryDir`/`filesDir` is MSD-owned internal
       // staging state this module itself creates, never a user-authored
       // layout, so there is no legitimate opt-in case here. Honoring the
       // dest opt-in on this read would re-open exactly the escape this

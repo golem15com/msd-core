@@ -2,11 +2,11 @@
 
 /**
  * Unit tests for src/context-predicates.cts (compiled to
- * gsd-core/bin/lib/context-predicates.cjs) — the CONTEXT.md predicate
+ * msd-core/bin/lib/context-predicates.cjs) — the CONTEXT.md predicate
  * fact-store parser/validator/selector (ADR-1671, #2928 Phase 1).
  *
  * FAILING-FIRST: this file targets the REQUIRED production behavior from
- * .gsd/phase/chore-2928-context-predicate-store/40-design.md's behavior
+ * .msd/phase/chore-2928-context-predicate-store/40-design.md's behavior
  * table, not today's prototype-carried-forward behavior. Eight row-groups
  * are measured, provable defects in the current implementation and MUST be
  * RED until a later commit fixes them: A4, A5, A6, A7 (indented-bare / `*` /
@@ -29,9 +29,9 @@ const {
   parsePredicates,
   selectPredicates,
   buildIndex,
-} = require('../gsd-core/bin/lib/context-predicates.cjs');
+} = require('../msd-core/bin/lib/context-predicates.cjs');
 
-const { scanFencedBlocks } = require('../gsd-core/bin/lib/markdown-sectionizer.cjs');
+const { scanFencedBlocks } = require('../msd-core/bin/lib/markdown-sectionizer.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 const CRLF = '\r\n';
@@ -596,7 +596,7 @@ describe('parsePredicates: independence + real-corpus regression (I)', () => {
   test('realContributingMdYieldsNoPredicates', () => {
     // Fixture provenance (#2371): CONTRIBUTING.md contains
     // `GITHUB_BASE_REF=next …` (inside a blockquote) and
-    // `export GSD_BLOCKED_AUTHOR_REGEX='@example-corp\.com$'` (inside a
+    // `export MSD_BLOCKED_AUTHOR_REGEX='@example-corp\.com$'` (inside a
     // fenced bash block) — uppercase, `=`-bearing, backtick-adjacent text
     // authored by someone who never heard of this grammar.
     const md = fs.readFileSync(path.join(ROOT, 'CONTRIBUTING.md'), 'utf8');

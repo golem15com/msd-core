@@ -192,7 +192,7 @@ function realHttpsGet(url: string, timeoutMs: number): Promise<HttpResponse> {
   return new Promise((resolve, reject) => {
     const req = https.get(
       url,
-      { headers: { 'User-Agent': 'gsd-core-package-legitimacy/1.0' } },
+      { headers: { 'User-Agent': 'msd-core-package-legitimacy/1.0' } },
       (res) => {
         const chunks: Buffer[] = [];
         res.on('data', (c: Buffer) => chunks.push(c));

@@ -15,8 +15,8 @@ const {
   isRetiredRuntimeId,
   getRuntimeLabel,
   getGlobalConfigHomeFragment,
-} = require(path.join(ROOT, 'gsd-core', 'bin', 'lib', 'runtime-name-policy.cjs'));
-const { getGlobalConfigDir } = require(path.join(ROOT, 'gsd-core', 'bin', 'lib', 'runtime-homes.cjs'));
+} = require(path.join(ROOT, 'msd-core', 'bin', 'lib', 'runtime-name-policy.cjs'));
+const { getGlobalConfigDir } = require(path.join(ROOT, 'msd-core', 'bin', 'lib', 'runtime-homes.cjs'));
 
 describe('runtime-name-policy canonical runtime ids', () => {
   test('canonicalizes Kimi without adding extra aliases', () => {
@@ -36,7 +36,7 @@ describe('runtime-name-policy canonical runtime ids', () => {
 describe('runtime-name-policy windsurf alias parity — manifest vs FALLBACK_ALIASES (#792)', () => {
   // DEFECT.GENERATIVE-FIX: manifest and FALLBACK_ALIASES are manually mirrored;
   // this test fails if they diverge for the windsurf key.
-  const manifestPath = path.join(ROOT, 'gsd-core', 'bin', 'shared', 'runtime-aliases.manifest.json');
+  const manifestPath = path.join(ROOT, 'msd-core', 'bin', 'shared', 'runtime-aliases.manifest.json');
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
 
   test('manifest windsurf array includes devin-desktop', () => {
@@ -172,7 +172,7 @@ const ROOT = path.join(__dirname, '..');
 const {
   getGlobalConfigDir,
   getGlobalSkillsBase,
-} = require(path.join(ROOT, 'gsd-core', 'bin', 'lib', 'runtime-homes.cjs'));
+} = require(path.join(ROOT, 'msd-core', 'bin', 'lib', 'runtime-homes.cjs'));
 
 // Helper: temporarily override env vars for a test, restoring them afterwards.
 function withEnv(overrides, fn) {
@@ -327,7 +327,7 @@ describe('#4709 AC#1 — the throw must be actionable', () => {
       name = err && err.name;
     }
     assert.ok(
-      code === 'GSD_RETIRED_RUNTIME' || name === 'RetiredRuntimeError',
+      code === 'MSD_RETIRED_RUNTIME' || name === 'RetiredRuntimeError',
       `expected a machine-checkable discriminator, got code=${String(code)} name=${String(name)}`,
     );
   });
@@ -346,7 +346,7 @@ describe('#4709 AC#1 — case and alias spellings all throw', () => {
       for (const { label, call } of ACCESSORS) {
         assert.throws(
           () => call(spelling),
-          (err) => err instanceof Error && err.code === 'GSD_RETIRED_RUNTIME',
+          (err) => err instanceof Error && err.code === 'MSD_RETIRED_RUNTIME',
           `${label} should throw RetiredRuntimeError for ${JSON.stringify(spelling)}`,
         );
       }

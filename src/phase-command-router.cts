@@ -1,6 +1,6 @@
 /**
  * Manifest-backed phase subcommand router.
- * Keeps gsd-tools.cjs thin while preserving existing command semantics.
+ * Keeps msd-tools.cjs thin while preserving existing command semantics.
  *
  * Unsupported in this router:
  * - scaffold: routed through top-level scaffold command.

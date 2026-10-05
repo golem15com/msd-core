@@ -43,7 +43,7 @@
  *
  *     Shape (b) — per-expression: quasis[i+1].raw starts with a forward slash
  *       and contains `.md` or `.json` at the end of a path component.  This
- *       catches `${computePathPrefix(t)}/commands/gsd/x.md` and
+ *       catches `${computePathPrefix(t)}/commands/msd/x.md` and
  *       `@${getGlobalConfigDir()}/agents/foo.md` without requiring config-dir
  *       markers in CONTENT_MARKERS.
  *
@@ -152,13 +152,13 @@ function isContentPathReturningCall(node) {
 //     immediately following expression `i` starts with `/...path.md` or
 //     `/...path.json`, indicating the expression is a path prefix for a
 //     content file reference.  This catches `${computePathPrefix(t)}/commands/
-//     gsd/x.md` and `@${getGlobalConfigDir('claude')}/commands/gsd/help.md`
+//     msd/x.md` and `@${getGlobalConfigDir('claude')}/commands/msd/help.md`
 //     without requiring config-dir markers in CONTENT_MARKERS.
 //
 // Deliberately excluded from CONTENT_MARKERS (were Tier 2 / Tier 3):
 //   Config-dir substrings (`/.claude`, `/.cursor`, `/.gemini`, `/.config`,
 //   etc.) and artifact-path segments (`/commands`, `/agents`, `/skills`,
-//   `/workflows`, `/rules`, `/gsd`) — these are too broad as standalone
+//   `/workflows`, `/rules`, `/msd`) — these are too broad as standalone
 //   markers and generate false positives when interpolated into log/error/
 //   diagnostic strings that mention config-dir paths.  Shape (b) above covers
 //   the genuine content-emit cases without the FP risk.
@@ -181,7 +181,7 @@ const CONTENT_MARKERS = [
 //
 // Applied per-expression in TemplateLiteral: quasis[i+1].raw must start with
 // a forward slash and contain `.md` or `.json` before the next whitespace or
-// end of the quasi string.  This matches `/commands/gsd/x.md`,
+// end of the quasi string.  This matches `/commands/msd/x.md`,
 // `/skills/foo/SKILL.md`, `/help.json`, etc. without requiring a config-dir
 // marker in CONTENT_MARKERS.
 //
@@ -377,8 +377,8 @@ const rule = {
         // quasis[i+1].raw starts with a forward slash followed by a path that
         // terminates in .md or .json — the expression is a path prefix being
         // interpolated directly before a content file reference.  This catches
-        // `${computePathPrefix(t)}/commands/gsd/x.md` and
-        // `@${getGlobalConfigDir('claude')}/commands/gsd/help.md` without
+        // `${computePathPrefix(t)}/commands/msd/x.md` and
+        // `@${getGlobalConfigDir('claude')}/commands/msd/help.md` without
         // requiring config-dir markers in CONTENT_MARKERS.
         for (let i = 0; i < exprs.length; i++) {
           const nextQuasi = quasis[i + 1];

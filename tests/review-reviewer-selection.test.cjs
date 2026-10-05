@@ -12,7 +12,7 @@ const {
   KNOWN_REVIEWER_SLUGS,
   normalizeConfiguredDefaultReviewers,
   resolveReviewerSelection,
-} = require('../gsd-core/bin/lib/review-reviewer-selection.cjs');
+} = require('../msd-core/bin/lib/review-reviewer-selection.cjs');
 
 describe('KNOWN_REVIEWER_SLUGS', () => {
   test('known slug appears in selected with no warning; unknown slug produces a warning and is dropped', () => {

@@ -1,6 +1,6 @@
 # Declare a hook's crash policy
 
-A GSD enforcement hook (`hooks/*.js`, `hooks/*.sh`) ends every run by terminating
+A MSD enforcement hook (`hooks/*.js`, `hooks/*.sh`) ends every run by terminating
 the process — but "terminate" is not one decision, it is at least three: pass
 the tool call, block it, or explain what happens when the hook's *own* code
 breaks. Before ADR-3889 Phase 7 (#3911), each hook answered the third question
@@ -58,7 +58,7 @@ block it?**
 - **`ALLOW`** — the hook is advisory, or its enforcement is not the last line
   of defense. A crash here should not stop legitimate work. This is every
   migrated hook's policy today (19 of 19) — including the two hard-blocking
-  guards (`gsd-write-guard.js`, `gsd-worktree-path-guard.js`): their threat
+  guards (`msd-write-guard.js`, `msd-worktree-path-guard.js`): their threat
   model is a confused agent overwriting a file it can already reach by other
   means, not a determined adversary, so a hook bug is not treated as worse
   than the thing it protects against.
@@ -88,7 +88,7 @@ Write the trade-off, not the translation.
 ## A deny needing a distinct stderr payload
 
 Most callers never pass `stderrPayload` — fd 2 gets the same bytes as fd 1,
-unchanged from before this migration. One shape needs it: `gsd-write-guard.js`
+unchanged from before this migration. One shape needs it: `msd-write-guard.js`
 guards a curated `.planning/` artifact, but Kimi's native hook bus reads
 **stderr verbatim back to the model** on exit 2. A full JSON object on stderr
 would show the model a data structure instead of a sentence, so this call
@@ -113,13 +113,13 @@ plain text on stderr — most hooks have no such reader and should leave
 decision. Two shipped hooks have a different contract, where the decision
 lives in the **JSON response body** and the process still exits 0:
 
-- **`gsd-read-injection-scanner.js`** (PostToolUse) — Claude Code's
+- **`msd-read-injection-scanner.js`** (PostToolUse) — Claude Code's
   PostToolUse protocol reads `{ decision: "block", ... }` from stdout, not
   from the exit code; the tool call already completed by the time this hook
   runs, so there is no exit-code channel to block it through. It calls
   `process.stdout.write(JSON.stringify(output))` directly for its verdict,
   and uses `allow()`/`crash()` only for its true no-op and crash paths.
-- **`gsd-cursor-subagent-start.js`** (Cursor `subagentStart`) — Cursor's own
+- **`msd-cursor-subagent-start.js`** (Cursor `subagentStart`) — Cursor's own
   hook protocol reads `{ permission: "deny", user_message, ... }` from the
   JSON body at exit 0; `"ask"` is not even a supported value, and there is no
   exit-2 convention here at all. Same split: `process.stdout.write(...)` for
@@ -135,7 +135,7 @@ block into an unexplained crash.
 `crash()` covers your hook's own bugs. It does not cover the more common
 defect: a check inside a *working* hook that silently reads "could not run"
 as if it were "ran, found nothing" — passing every case it should have
-inspected. #3838 is the worked example: `gsd-validate-commit.sh` had three
+inspected. #3838 is the worked example: `msd-validate-commit.sh` had three
 swallow-and-pass sites (the opt-in config read, JSON command extraction, and
 its `isGitSubcommand` classifier) where a failure and a genuine negative both
 fell through to the same `exit 0`, silently disabling commit validation on
@@ -148,7 +148,7 @@ CONFIG_STATUS=${CONFIG_STATUS:-0}
 if [ "$CONFIG_STATUS" != "0" ]; then
   # Could not determine the opt-in flag at all — distinct from
   # ".planning/config.json exists and legitimately disables the hook".
-  echo "gsd-validate-commit.sh: could not read .planning/config.json (opt-in check) — validator disabled for this call. $(cat "$ENABLED_ERR")" >&2
+  echo "msd-validate-commit.sh: could not read .planning/config.json (opt-in check) — validator disabled for this call. $(cat "$ENABLED_ERR")" >&2
   rm -f "$ENABLED_ERR"
   exit 0
 fi

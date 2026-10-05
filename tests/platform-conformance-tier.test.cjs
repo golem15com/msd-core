@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Test matrix: .gsd/phase/chore-4591-conformance-tier-linux-primary/50-test-matrix.md
+ * Test matrix: .msd/phase/chore-4591-conformance-tier-linux-primary/50-test-matrix.md
  *
  * Rows 1-15 exercise the pure, exported `classifyContent(content)` classifier
  * directly on short string fixtures. Rows 16-18 exercise the
@@ -625,7 +625,7 @@ describe('conformance tier narrowing (#4641)', () => {
   });
 
   test('seam-helper calls are not a platform signal (#4641)', () => {
-    for (const call of ['runNode(', 'runGit(', 'runHook(', 'runGsdTools(', 'gitOrThrow(']) {
+    for (const call of ['runNode(', 'runGit(', 'runHook(', 'runMsdTools(', 'gitOrThrow(']) {
       const fixture = `${call}args);\nassert.equal(result.exitCode, 0);\n`;
       const { needsRealOs, signals } = classifyContent(fixture);
       assert.equal(needsRealOs, false, call);

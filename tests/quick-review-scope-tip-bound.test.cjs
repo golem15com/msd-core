@@ -27,7 +27,7 @@ const { gitOrThrow } = require('./helpers/git-fixture.cjs');
 const { GIT_FIXTURE_TIMEOUT_MS } = require('./helpers/timeouts.cjs');
 const { createTempDir, cleanup } = require('./helpers.cjs');
 
-const WORKFLOW_PATH = path.join(__dirname, '..', 'gsd-core', 'workflows', 'quick.md');
+const WORKFLOW_PATH = path.join(__dirname, '..', 'msd-core', 'workflows', 'quick.md');
 
 function extractFirstBashBlockAfter(content, startAnchor, stopAnchor) {
   const start = content.indexOf(startAnchor);
@@ -114,7 +114,7 @@ describe('#4466: quick.md review scoping bounds the tip at the quick task\'s own
   });
 
   test('real execution: a later unrelated commit on the shared tree is excluded from scope (issue #4466 repro)', () => {
-    const tmpDir = fs.realpathSync.native(createTempDir('gsd-4466-'));
+    const tmpDir = fs.realpathSync.native(createTempDir('msd-4466-'));
     try {
       buildFixture(tmpDir);
       const { files, diagnostics } = runScopingFence(tmpDir);

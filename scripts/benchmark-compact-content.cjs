@@ -9,7 +9,7 @@
  * what `workflow.compact_content=false` pays today, since an opted-out project's
  * spine reads every detail part back in) against the "on" token count (spine
  * alone — what `workflow.compact_content=true` pays, since the detail `Read`
- * never fires). See `.gsd/phase/enhance-4404-token-benchmark/40-design.md` for
+ * never fires). See `.msd/phase/enhance-4404-token-benchmark/40-design.md` for
  * the full design rationale.
  *
  * PROXY-TOKENIZER CAVEAT: Anthropic publishes no tokenizer for Claude 3+, so
@@ -63,7 +63,7 @@ const { countTokens } = require('gpt-tokenizer');
 const { runMain } = require('./lib/cli-exit.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
-const WORKFLOWS_DIR = path.join(ROOT, 'gsd-core', 'workflows');
+const WORKFLOWS_DIR = path.join(ROOT, 'msd-core', 'workflows');
 const BASELINE_PATH = path.join(ROOT, 'tests', 'fixtures', 'compact-content-benchmark-baseline.json');
 
 // The tokenizer's own package.json is read live (`require.resolve` + a plain

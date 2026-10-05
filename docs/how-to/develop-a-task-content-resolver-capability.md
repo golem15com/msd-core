@@ -5,8 +5,8 @@ a task's `<action>`/`<verify>`/`<acceptance_criteria>`/`<read_first>`/`<done>` c
 external issue tracker instead of reading it inline from `PLAN.md`.
 
 **Prerequisites:** You already have a capability (`capability.json`), or you are creating one —
-see [Develop a Capability for GSD 1.5+](develop-a-capability.md) first if this is your first one.
-GSD 1.28 or later ([ADR-3646](../adr/3646-per-task-content-resolution-seam.md)).
+see [Develop a Capability for MSD 1.5+](develop-a-capability.md) first if this is your first one.
+MSD 1.28 or later ([ADR-3646](../adr/3646-per-task-content-resolution-seam.md)).
 
 ---
 
@@ -58,10 +58,10 @@ Add a `taskContentResolver` block to your capability's manifest body (`role: "fe
 Two fields decide whether the seam works at all:
 
 - **`trackerPrefix`** must match the prefix of a task's `tracker-id` attribute — everything
-  before the **first** `:`. Given `<task tracker-id="beads:GSD-42">`, the prefix is `beads` and
-  the id passed to your resolver is `GSD-42`. If a tracker's own ids contain colons, that is fine:
-  only the first colon splits prefix from id, so `beads:team:GSD-42` resolves to id `team:GSD-42`.
-- **`invoke.args`** must contain the `{{id}}` placeholder at least once — GSD substitutes it with
+  before the **first** `:`. Given `<task tracker-id="beads:MSD-42">`, the prefix is `beads` and
+  the id passed to your resolver is `MSD-42`. If a tracker's own ids contain colons, that is fine:
+  only the first colon splits prefix from id, so `beads:team:MSD-42` resolves to id `team:MSD-42`.
+- **`invoke.args`** must contain the `{{id}}` placeholder at least once — MSD substitutes it with
   the task's id before spawning your binary. A declaration whose `args` never carries the
   placeholder fails validation at install time, because the id could never reach your resolver.
 
@@ -105,23 +105,23 @@ JSON parse outcome decide success.
 ## What happens on failure
 
 A resolver that is declared, invoked, and fails — non-zero exit, timeout, or malformed JSON —
-makes `gsd_run task resolve-content` itself exit non-zero. `execute-plan.md` treats that as a
+makes `msd_run task resolve-content` itself exit non-zero. `execute-plan.md` treats that as a
 **hard halt**: it stops before doing any work on the task, surfaces the tracker-id, the tracker
 prefix, and your resolver's stderr, and never proceeds to read the task's inline `PLAN.md` content
 as a substitute. See [ADR-3646](../adr/3646-per-task-content-resolution-seam.md) for why this is
 the load-bearing safety property of the whole feature, and
-[`loop-hook-dispatch.md`](../../gsd-core/references/loop-hook-dispatch.md#the-executetask-point-a-different-shape)
+[`loop-hook-dispatch.md`](../../msd-core/references/loop-hook-dispatch.md#the-executetask-point-a-different-shape)
 for how this call site differs from the twelve prose-dispatched loop extension points.
 
 ---
 
 ## Worked example: a `bd`/beads-shaped resolver
 
-Suppose `bd show GSD-42 --json` already returns:
+Suppose `bd show MSD-42 --json` already returns:
 
 ```json
 {
-  "id": "GSD-42",
+  "id": "MSD-42",
   "title": "Add rate-limit check to login",
   "status": "open",
   "description": "Add a rate-limit check to processLogin using the existing RateLimiter.",
@@ -155,7 +155,7 @@ node -e '
 
 Declare it as the `invoke.binary`/`invoke.args` pair (or point `invoke.binary` at `bd` directly if
 its own `--json` output already matches the expected field names — no adapter needed in that
-case). Either way, `invoke.args` must carry `{{id}}` so GSD can substitute the task's tracker id
+case). Either way, `invoke.args` must carry `{{id}}` so MSD can substitute the task's tracker id
 before spawning it.
 
 ---
@@ -166,7 +166,7 @@ before spawning it.
   alternatives
 - [Capability manifest → `taskContentResolver`](../reference/capability-manifest.md#taskcontentresolver) —
   the full field table
-- [`loop-hook-dispatch.md`](../../gsd-core/references/loop-hook-dispatch.md#the-executetask-point-a-different-shape) —
+- [`loop-hook-dispatch.md`](../../msd-core/references/loop-hook-dispatch.md#the-executetask-point-a-different-shape) —
   how `execute:task` differs from the twelve loop extension points
-- [Develop a Capability for GSD 1.5+](develop-a-capability.md) — manifests, registry generation,
+- [Develop a Capability for MSD 1.5+](develop-a-capability.md) — manifests, registry generation,
   and federated config

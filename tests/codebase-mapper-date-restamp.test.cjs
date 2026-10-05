@@ -1,4 +1,4 @@
-// The gsd-codebase-mapper agent and map-codebase workflow .md files ARE the
+// The msd-codebase-mapper agent and map-codebase workflow .md files ARE the
 // contract the model loads at runtime. Regression lock for #2279: on an Update
 // run the agent must restamp the codebase-doc dates unconditionally, not merely
 // substitute the [YYYY-MM-DD] placeholder (absent once a doc holds a real date).
@@ -9,8 +9,8 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
-const MAPPER = fs.readFileSync(path.join(ROOT, 'agents', 'gsd-codebase-mapper.md'), 'utf-8');
-const WORKFLOW = fs.readFileSync(path.join(ROOT, 'gsd-core', 'workflows', 'map-codebase.md'), 'utf-8');
+const MAPPER = fs.readFileSync(path.join(ROOT, 'agents', 'msd-codebase-mapper.md'), 'utf-8');
+const WORKFLOW = fs.readFileSync(path.join(ROOT, 'msd-core', 'workflows', 'map-codebase.md'), 'utf-8');
 
 // The pre-fix framing: substitute-the-placeholder-only, which never fires on an
 // Update run because the placeholder was already replaced by a concrete date.
@@ -36,7 +36,7 @@ describe('map-codebase date restamp (#2279)', () => {
     assert.match(
       MAPPER,
       OVERWRITE_INSTRUCTION,
-      'gsd-codebase-mapper.md must tell the agent to overwrite a prior concrete date, not only fill [YYYY-MM-DD]',
+      'msd-codebase-mapper.md must tell the agent to overwrite a prior concrete date, not only fill [YYYY-MM-DD]',
     );
   });
 
@@ -56,7 +56,7 @@ describe('map-codebase date restamp (#2279)', () => {
     assert.doesNotMatch(
       MAPPER,
       MAPPER_STALE_PLACEHOLDER_ONLY,
-      'gsd-codebase-mapper.md still contains a placeholder-only date instruction',
+      'msd-codebase-mapper.md still contains a placeholder-only date instruction',
     );
     assert.doesNotMatch(
       WORKFLOW,

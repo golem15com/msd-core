@@ -288,7 +288,7 @@ describe('#4573: pinOperatorPrefix / fixRow — mechanical --fix for Dependabot-
   });
 
   test('fixRow resolves mechanical .cjs drift: mutated vendored js-yaml.cjs is byte-restored to match node_modules', (t) => {
-    // Operates on an ISOLATED TEMP COPY, never the real gsd-core/bin/lib/vendor/js-yaml.cjs.
+    // Operates on an ISOLATED TEMP COPY, never the real msd-core/bin/lib/vendor/js-yaml.cjs.
     // node --test runs files concurrently; the real file is `require()`-able by other test
     // files at any moment, and fs.copyFileSync's write is not atomic against a concurrent
     // reader on every filesystem. A prior version of this test wrote directly to the real
@@ -319,7 +319,7 @@ describe('#4573: pinOperatorPrefix / fixRow — mechanical --fix for Dependabot-
     // fixRow's first line unconditionally copies onto row.vendoredCjs regardless of what this
     // test is exercising -- redirect it to a private temp path too, same reasoning as the
     // preceding test (avoid ANY write to the real, shared, concurrently-`require()`-able
-    // gsd-core/bin/lib/vendor/js-yaml.cjs). srcTwin (a .d.cts type-only file, never require()'d
+    // msd-core/bin/lib/vendor/js-yaml.cjs). srcTwin (a .d.cts type-only file, never require()'d
     // at runtime) is mutated in place as before -- this test's actual subject.
     const row = jsYamlRow();
     const srcTwinAbs = path.join(REPO_ROOT, row.srcTwin);

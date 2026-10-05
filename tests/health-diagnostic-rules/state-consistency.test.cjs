@@ -5,7 +5,7 @@
  * #3309, ADR-3180 §8.2/§8.3/§8.5) — group "STATE.md consistency": W024,
  * W002, W011, W021, W026.
  *
- * Design: .gsd/phase/refactor-3309-health-diagnostic-rule-table/40-design.md
+ * Design: .msd/phase/refactor-3309-health-diagnostic-rule-table/40-design.md
  *
  * Fixture provenance (§8.5 + CONTRIBUTING "Fixture provenance (#2371)"):
  * every fixture below is a MECHANICAL MUTATION of a realistic multi-phase
@@ -33,11 +33,11 @@ const path = require('node:path');
 
 const { createTempDir, cleanup } = require('../helpers.cjs');
 
-const stateConsistency = require('../../gsd-core/bin/lib/health-diagnostic-rules/state-consistency.cjs');
+const stateConsistency = require('../../msd-core/bin/lib/health-diagnostic-rules/state-consistency.cjs');
 const { RULES } = stateConsistency;
 
-const { buildPlanningSnapshot } = require('../../gsd-core/bin/lib/planning-snapshot.cjs');
-const { SEVERITY, REMEDY_ACTION, REMEDY_RISK } = require('../../gsd-core/bin/lib/health-diagnostic.cjs');
+const { buildPlanningSnapshot } = require('../../msd-core/bin/lib/planning-snapshot.cjs');
+const { SEVERITY, REMEDY_ACTION, REMEDY_RISK } = require('../../msd-core/bin/lib/health-diagnostic.cjs');
 
 function planningDirOf(cwd) {
   return path.join(cwd, '.planning');
@@ -97,7 +97,7 @@ describe('RULES (state-consistency group)', () => {
 
 describe('W024 — deliberately inert (no snapshot field backs git-log freshness)', () => {
   test('always returns [] on an empty snapshot', (t) => {
-    const cwd = createTempDir('gsd-3309-w024-1-');
+    const cwd = createTempDir('msd-3309-w024-1-');
     t.after(() => cleanup(cwd));
     fs.mkdirSync(planningDirOf(cwd), { recursive: true });
 
@@ -106,7 +106,7 @@ describe('W024 — deliberately inert (no snapshot field backs git-log freshness
   });
 
   test('always returns [] even with a state_head-carrying STATE.md and full roadmap/config', (t) => {
-    const cwd = createTempDir('gsd-3309-w024-2-');
+    const cwd = createTempDir('msd-3309-w024-2-');
     t.after(() => cleanup(cwd));
     writeState(
       cwd,
@@ -123,7 +123,7 @@ describe('W024 — deliberately inert (no snapshot field backs git-log freshness
 
 describe('W002 — STATE.md references a phase not declared on disk or ROADMAP', () => {
   test('fires when STATE.md mentions a phase not on disk and not in ROADMAP', (t) => {
-    const cwd = createTempDir('gsd-3309-w002-1-');
+    const cwd = createTempDir('msd-3309-w002-1-');
     t.after(() => cleanup(cwd));
     writeRoadmap(cwd, '## v1.0 Current 🚧\n\n### Phase 1: Foo\n\n### Phase 2: Bar\n');
     makePhaseDir(cwd, '01-foo');
@@ -160,13 +160,13 @@ describe('W002 — STATE.md references a phase not declared on disk or ROADMAP',
       risk: REMEDY_RISK.NONE,
       args: {
         command:
-          'Review STATE.md manually before changing it; /gsd-health --repair will not overwrite an existing STATE.md for phase mismatches',
+          'Review STATE.md manually before changing it; /msd-health --repair will not overwrite an existing STATE.md for phase mismatches',
       },
     });
   });
 
   test('does not fire when every STATE.md phase reference is declared (disk or ROADMAP)', (t) => {
-    const cwd = createTempDir('gsd-3309-w002-2-');
+    const cwd = createTempDir('msd-3309-w002-2-');
     t.after(() => cleanup(cwd));
     writeRoadmap(cwd, '## v1.0 Current 🚧\n\n### Phase 1: Foo\n\n### Phase 2: Bar\n');
     makePhaseDir(cwd, '01-foo');
@@ -197,7 +197,7 @@ describe('W002 — STATE.md references a phase not declared on disk or ROADMAP',
   // `if (normalizedValid.size > 0)` exactly, so a project with no declared
   // phases at all never reports every STATE.md phase mention as invalid.
   test('does not fire when the valid-phase set is empty (no ROADMAP, no disk phases)', (t) => {
-    const cwd = createTempDir('gsd-3309-w002-3-');
+    const cwd = createTempDir('msd-3309-w002-3-');
     t.after(() => cleanup(cwd));
     writeState(
       cwd,
@@ -215,7 +215,7 @@ describe('W002 — STATE.md references a phase not declared on disk or ROADMAP',
   // reference to a phase whose only home is an archived milestone is
   // correctly treated as declared and does NOT fire.
   test('does not fire on a phase reference whose only home is an archived milestone', (t) => {
-    const cwd = createTempDir('gsd-3309-w002-4-');
+    const cwd = createTempDir('msd-3309-w002-4-');
     t.after(() => cleanup(cwd));
     writeRoadmap(cwd, '## v2.0 Current 🚧\n\n### Phase 3: Baz\n');
     makePhaseDir(cwd, '03-baz');
@@ -248,17 +248,17 @@ describe('W002 — STATE.md references a phase not declared on disk or ROADMAP',
   //
   // Fixture shape: the issue's own repro — active workstream `alpha` declares
   // phases 1-2, sibling `beta` declares phase 5, and alpha's STATE.md carries
-  // a Queue/Ledger row mentioning the phase via a GSD command name or a quoted
-  // roadmap line. GSD_WORKSTREAM is set directly (save/restore per
+  // a Queue/Ledger row mentioning the phase via a MSD command name or a quoted
+  // roadmap line. MSD_WORKSTREAM is set directly (save/restore per
   // tests/health-diagnostic.test.cjs:598-602) — the same discriminator
   // planningDir applies and the CLI bootstrap folds the stored pointer into.
   function withWorkstreamEnv(t, name) {
-    const prev = process.env['GSD_WORKSTREAM'];
-    if (name === null) delete process.env['GSD_WORKSTREAM'];
-    else process.env['GSD_WORKSTREAM'] = name;
+    const prev = process.env['MSD_WORKSTREAM'];
+    if (name === null) delete process.env['MSD_WORKSTREAM'];
+    else process.env['MSD_WORKSTREAM'] = name;
     t.after(() => {
-      if (prev === undefined) delete process.env['GSD_WORKSTREAM'];
-      else process.env['GSD_WORKSTREAM'] = prev;
+      if (prev === undefined) delete process.env['MSD_WORKSTREAM'];
+      else process.env['MSD_WORKSTREAM'] = prev;
     });
   }
 
@@ -295,10 +295,10 @@ describe('W002 — STATE.md references a phase not declared on disk or ROADMAP',
     );
   }
 
-  test('#4257 row 1 (regression): `/gsd-execute-phase 5` in a Queue row is a command mention, not a phase reference — no W002 even though 5 is only declared in a sibling workstream', (t) => {
-    const cwd = createTempDir('gsd-4257-w002-1-');
+  test('#4257 row 1 (regression): `/msd-execute-phase 5` in a Queue row is a command mention, not a phase reference — no W002 even though 5 is only declared in a sibling workstream', (t) => {
+    const cwd = createTempDir('msd-4257-w002-1-');
     t.after(() => cleanup(cwd));
-    makeTwoWorkstreamFixture(cwd, '`/gsd-execute-phase 5`');
+    makeTwoWorkstreamFixture(cwd, '`/msd-execute-phase 5`');
     withWorkstreamEnv(t, 'alpha');
 
     const snapshot = buildPlanningSnapshot(cwd);
@@ -306,7 +306,7 @@ describe('W002 — STATE.md references a phase not declared on disk or ROADMAP',
   });
 
   test('#4257: a quoted roadmap line `- [ ] **Phase 40:**` in a code span is a quoted literal, not a reference — no W002', (t) => {
-    const cwd = createTempDir('gsd-4257-w002-2-');
+    const cwd = createTempDir('msd-4257-w002-2-');
     t.after(() => cleanup(cwd));
     writeFile(cwd, '.planning/config.json', '{}');
     writeFile(
@@ -344,7 +344,7 @@ describe('W002 — STATE.md references a phase not declared on disk or ROADMAP',
   });
 
   test('#4257: a GENUINE undeclared prose reference still warns under a workstream, and the warning names its scope', (t) => {
-    const cwd = createTempDir('gsd-4257-w002-3-');
+    const cwd = createTempDir('msd-4257-w002-3-');
     t.after(() => cleanup(cwd));
     makeTwoWorkstreamFixture(cwd, 'Phase 5 wrap-up blocked on beta');
     withWorkstreamEnv(t, 'alpha');
@@ -355,7 +355,7 @@ describe('W002 — STATE.md references a phase not declared on disk or ROADMAP',
     assert.equal(diagnostics.length, 1);
     assert.equal(diagnostics[0].code, 'W002');
     // The valid set is workstream-scoped BY DESIGN (planningPaths under
-    // GSD_WORKSTREAM); the message must say so — phase 5 IS declared, in
+    // MSD_WORKSTREAM); the message must say so — phase 5 IS declared, in
     // sibling `beta`, and the unqualified form read as a false project-wide
     // claim (#4257 sub-defect 2).
     assert.equal(
@@ -365,9 +365,9 @@ describe('W002 — STATE.md references a phase not declared on disk or ROADMAP',
   });
 
   test('#4257: a command mention naming a DECLARED phase stays silent (no false negative introduced either)', (t) => {
-    const cwd = createTempDir('gsd-4257-w002-4-');
+    const cwd = createTempDir('msd-4257-w002-4-');
     t.after(() => cleanup(cwd));
-    makeTwoWorkstreamFixture(cwd, '`/gsd-execute-phase 2`');
+    makeTwoWorkstreamFixture(cwd, '`/msd-execute-phase 2`');
     withWorkstreamEnv(t, 'alpha');
 
     const snapshot = buildPlanningSnapshot(cwd);
@@ -379,7 +379,7 @@ describe('W002 — STATE.md references a phase not declared on disk or ROADMAP',
 
 describe('W011 — STATE current-phase status disagrees with ROADMAP [x] checkbox', () => {
   test('fires when ROADMAP checkbox says the current phase is [x] complete but STATE status is not complete/done', (t) => {
-    const cwd = createTempDir('gsd-3309-w011-1-');
+    const cwd = createTempDir('msd-3309-w011-1-');
     t.after(() => cleanup(cwd));
     writeRoadmap(
       cwd,
@@ -404,13 +404,13 @@ describe('W011 — STATE current-phase status disagrees with ROADMAP [x] checkbo
       remedy: {
         action: REMEDY_ACTION.ADVISE,
         risk: REMEDY_RISK.NONE,
-        args: { command: 'Run /gsd-progress to re-derive current position, or manually update STATE.md' },
+        args: { command: 'Run /msd-progress to re-derive current position, or manually update STATE.md' },
       },
     });
   });
 
   test('does not fire when STATE status is already "complete"', (t) => {
-    const cwd = createTempDir('gsd-3309-w011-2-');
+    const cwd = createTempDir('msd-3309-w011-2-');
     t.after(() => cleanup(cwd));
     writeRoadmap(cwd, ['## v1.0 Current 🚧', '', '- [x] Phase 3: Auth', ''].join('\n'));
     writeState(
@@ -423,7 +423,7 @@ describe('W011 — STATE current-phase status disagrees with ROADMAP [x] checkbo
   });
 
   test('does not fire when the ROADMAP checkbox for the current phase is [ ] (not checked)', (t) => {
-    const cwd = createTempDir('gsd-3309-w011-3-');
+    const cwd = createTempDir('msd-3309-w011-3-');
     t.after(() => cleanup(cwd));
     writeRoadmap(cwd, ['## v1.0 Current 🚧', '', '- [ ] Phase 3: Auth', ''].join('\n'));
     writeState(
@@ -437,7 +437,7 @@ describe('W011 — STATE current-phase status disagrees with ROADMAP [x] checkbo
     assert.deepEqual(ruleFor('W011').check(snapshot), []);
   });
 
-  // ─── #3280 — the machine-readable frontmatter format gsd-tools itself
+  // ─── #3280 — the machine-readable frontmatter format msd-tools itself
   // writes (`state update` / `state begin-phase` persist `current_phase` +
   // `status` via syncStateFrontmatter). W011's phase extraction previously
   // never consulted frontmatter, so the exact staleness class it exists to
@@ -445,8 +445,8 @@ describe('W011 — STATE current-phase status disagrees with ROADMAP [x] checkbo
   // alongside the legacy-prose cases above (not by retrofitting them), so the
   // legacy path real user repos still carry keeps its coverage.
 
-  test('#3280 AC1: fires when the current phase is recorded in frontmatter (the format gsd-tools writes), even when a body Phase field would shadow it', (t) => {
-    const cwd = createTempDir('gsd-3280-w011-fm-1-');
+  test('#3280 AC1: fires when the current phase is recorded in frontmatter (the format msd-tools writes), even when a body Phase field would shadow it', (t) => {
+    const cwd = createTempDir('msd-3280-w011-fm-1-');
     t.after(() => cleanup(cwd));
     writeRoadmap(cwd, ['## v1.0 Current 🚧', '', '- [x] Phase 2: Auth', '- [ ] Phase 3: Billing', ''].join('\n'));
     // The shape `state.cts`'s syncStateFrontmatter persists: frontmatter owns
@@ -456,7 +456,7 @@ describe('W011 — STATE current-phase status disagrees with ROADMAP [x] checkbo
       cwd,
       [
         '---',
-        'gsd_state_version: \'1.0\'',
+        'msd_state_version: \'1.0\'',
         'milestone: v1.0',
         'current_phase: 2',
         'status: executing',
@@ -480,7 +480,7 @@ describe('W011 — STATE current-phase status disagrees with ROADMAP [x] checkbo
   });
 
   test('#3280 AC1: fires when frontmatter carries current_phase and the body has no Phase field at all', (t) => {
-    const cwd = createTempDir('gsd-3280-w011-fm-2-');
+    const cwd = createTempDir('msd-3280-w011-fm-2-');
     t.after(() => cleanup(cwd));
     writeRoadmap(cwd, ['## v1.0 Current 🚧', '', '- [x] Phase 2: Auth', ''].join('\n'));
     writeState(
@@ -496,7 +496,7 @@ describe('W011 — STATE current-phase status disagrees with ROADMAP [x] checkbo
   });
 
   test('#3280 AC3: does not fire when frontmatter status reports completion in the state writer\'s own vocabulary (status: completed)', (t) => {
-    const cwd = createTempDir('gsd-3280-w011-fm-3-');
+    const cwd = createTempDir('msd-3280-w011-fm-3-');
     t.after(() => cleanup(cwd));
     writeRoadmap(cwd, ['## v1.0 Current 🚧', '', '- [x] Phase 2: Auth', ''].join('\n'));
     // `normalizeStateStatus` — the vocabulary `syncStateFrontmatter` persists —
@@ -514,7 +514,7 @@ describe('W011 — STATE current-phase status disagrees with ROADMAP [x] checkbo
   });
 
   test('#3280 AC3: does not fire when frontmatter status is "done" either', (t) => {
-    const cwd = createTempDir('gsd-3280-w011-fm-4-');
+    const cwd = createTempDir('msd-3280-w011-fm-4-');
     t.after(() => cleanup(cwd));
     writeRoadmap(cwd, ['## v1.0 Current 🚧', '', '- [x] Phase 2: Auth', ''].join('\n'));
     writeState(cwd, ['---', 'current_phase: 2', 'status: done', '---', ''].join('\n'));
@@ -524,7 +524,7 @@ describe('W011 — STATE current-phase status disagrees with ROADMAP [x] checkbo
   });
 
   test('#3280 AC2 (locked): fires when the current phase is recorded in a pipe table under ## Current Position', (t) => {
-    const cwd = createTempDir('gsd-3280-w011-pipe-1-');
+    const cwd = createTempDir('msd-3280-w011-pipe-1-');
     t.after(() => cleanup(cwd));
     writeRoadmap(cwd, ['## v1.0 Current 🚧', '', '- [x] Phase 2: Auth', ''].join('\n'));
     writeState(
@@ -555,7 +555,7 @@ describe('W011 — STATE current-phase status disagrees with ROADMAP [x] checkbo
 
 describe('W021 — milestone-prefixed phase integer-prefix implies a different milestone', () => {
   test('fires when a milestone-prefixed phase heading is listed under the wrong version section', (t) => {
-    const cwd = createTempDir('gsd-3309-w021-1-');
+    const cwd = createTempDir('msd-3309-w021-1-');
     t.after(() => cleanup(cwd));
     writeConfig(cwd, { phase_id_convention: 'milestone-prefixed' });
     writeRoadmap(cwd, ['## v2.0 Current 🚧', '', '### Phase 1-1: Misplaced', ''].join('\n'));
@@ -571,13 +571,13 @@ describe('W021 — milestone-prefixed phase integer-prefix implies a different m
       remedy: {
         action: REMEDY_ACTION.ADVISE,
         risk: REMEDY_RISK.NONE,
-        args: { command: 'gsd-tools roadmap upgrade --convention milestone-prefixed' },
+        args: { command: 'msd-tools roadmap upgrade --convention milestone-prefixed' },
       },
     });
   });
 
   test('does not fire when the milestone-prefixed phase is listed under its implied version', (t) => {
-    const cwd = createTempDir('gsd-3309-w021-2-');
+    const cwd = createTempDir('msd-3309-w021-2-');
     t.after(() => cleanup(cwd));
     writeConfig(cwd, { phase_id_convention: 'milestone-prefixed' });
     writeRoadmap(cwd, ['## v1.0 Current 🚧', '', '### Phase 1-1: Correctly Placed', ''].join('\n'));
@@ -587,7 +587,7 @@ describe('W021 — milestone-prefixed phase integer-prefix implies a different m
   });
 
   test('does not fire when phase_id_convention is not "milestone-prefixed"', (t) => {
-    const cwd = createTempDir('gsd-3309-w021-3-');
+    const cwd = createTempDir('msd-3309-w021-3-');
     t.after(() => cleanup(cwd));
     writeConfig(cwd, { phase_id_convention: 'flat' });
     writeRoadmap(cwd, ['## v2.0 Current 🚧', '', '### Phase 1-1: Misplaced', ''].join('\n'));
@@ -601,7 +601,7 @@ describe('W021 — milestone-prefixed phase integer-prefix implies a different m
 
 describe('W026 — STATE milestone-complete/archived but ROADMAP lists a phase with no disk directory', () => {
   test('fires when STATE says "milestone complete" and the current milestone still lists an unstarted phase', (t) => {
-    const cwd = createTempDir('gsd-3309-w026-1-');
+    const cwd = createTempDir('msd-3309-w026-1-');
     t.after(() => cleanup(cwd));
     writeRoadmap(cwd, ['## v1.0 Current 🚧', '', '### Phase 1: Foo', '', '### Phase 2: Bar', ''].join('\n'));
     makePhaseDir(cwd, '01-foo');
@@ -627,7 +627,7 @@ describe('W026 — STATE milestone-complete/archived but ROADMAP lists a phase w
   });
 
   test('does not fire when every phase in the current milestone has a disk directory', (t) => {
-    const cwd = createTempDir('gsd-3309-w026-2-');
+    const cwd = createTempDir('msd-3309-w026-2-');
     t.after(() => cleanup(cwd));
     writeRoadmap(cwd, ['## v1.0 Current 🚧', '', '### Phase 1: Foo', '', '### Phase 2: Bar', ''].join('\n'));
     makePhaseDir(cwd, '01-foo');
@@ -639,7 +639,7 @@ describe('W026 — STATE milestone-complete/archived but ROADMAP lists a phase w
   });
 
   test('does not fire when STATE status is not "milestone complete"/"archived"', (t) => {
-    const cwd = createTempDir('gsd-3309-w026-3-');
+    const cwd = createTempDir('msd-3309-w026-3-');
     t.after(() => cleanup(cwd));
     writeRoadmap(cwd, ['## v1.0 Current 🚧', '', '### Phase 1: Foo', '', '### Phase 2: Bar', ''].join('\n'));
     makePhaseDir(cwd, '01-foo');
@@ -650,7 +650,7 @@ describe('W026 — STATE milestone-complete/archived but ROADMAP lists a phase w
   });
 
   test('fires when STATE status is "archived" (the other trigger token)', (t) => {
-    const cwd = createTempDir('gsd-3309-w026-4-');
+    const cwd = createTempDir('msd-3309-w026-4-');
     t.after(() => cleanup(cwd));
     writeRoadmap(cwd, ['## v1.0 Current 🚧', '', '### Phase 1: Foo', '', '### Phase 2: Bar', ''].join('\n'));
     makePhaseDir(cwd, '01-foo');

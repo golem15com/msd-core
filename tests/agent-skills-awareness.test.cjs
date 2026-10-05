@@ -16,15 +16,15 @@ function readAgent(name) {
 
 describe('project skills awareness', () => {
   const agentsRequiringSkills = [
-    'gsd-debugger',
-    'gsd-integration-checker',
-    'gsd-security-auditor',
-    'gsd-nyquist-auditor',
-    'gsd-codebase-mapper',
-    'gsd-roadmapper',
-    'gsd-eval-auditor',
-    'gsd-intel-updater',
-    'gsd-doc-writer',
+    'msd-debugger',
+    'msd-integration-checker',
+    'msd-security-auditor',
+    'msd-nyquist-auditor',
+    'msd-codebase-mapper',
+    'msd-roadmapper',
+    'msd-eval-auditor',
+    'msd-intel-updater',
+    'msd-doc-writer',
   ];
 
   for (const agentName of agentsRequiringSkills) {
@@ -42,11 +42,11 @@ describe('project skills awareness', () => {
     });
   }
 
-  test('gsd-doc-writer has security note about doc_assignment user data', () => {
-    const content = readAgent('gsd-doc-writer');
+  test('msd-doc-writer has security note about doc_assignment user data', () => {
+    const content = readAgent('msd-doc-writer');
     assert.ok(
       content.includes('doc_assignment') && content.includes('SECURITY'),
-      'gsd-doc-writer missing security note for doc_assignment block'
+      'msd-doc-writer missing security note for doc_assignment block'
     );
   });
 });

@@ -13,7 +13,7 @@ For what counts as a reference and why the check is shaped this way, see [ADR-00
 ```
 ERROR lint-command-contract: 1 unreachable workflow file(s)
 
-  gsd-core/workflows/scan.md
+  msd-core/workflows/scan.md
     ships to every runtime install tree, but no command, agent, or skill references it
 ```
 
@@ -21,8 +21,8 @@ The check walks the transitive closure from every `commands/**`, `agents/**`, an
 
 | Shape | Example | When it is used |
 |---|---|---|
-| Eager include | `@~/.claude/gsd-core/workflows/x.md` | Inlined on every invocation. Reserve for workflows the command always needs. |
-| Lazy path | `` `~/.claude/gsd-core/workflows/x.md` `` | Read on demand at the point of use. The default for flag-gated or conditional workflows. |
+| Eager include | `@~/.claude/msd-core/workflows/x.md` | Inlined on every invocation. Reserve for workflows the command always needs. |
+| Lazy path | `` `~/.claude/msd-core/workflows/x.md` `` | Read on demand at the point of use. The default for flag-gated or conditional workflows. |
 | Parent-relative | `execute-phase/steps/x.md` | A sub-file under an existing workflow directory. |
 
 A finding means **none** of those reaches the file. There are exactly two correct resolutions.
@@ -37,18 +37,18 @@ Add a reference in the loader that dispatches to it. Prefer a **lazy path** unle
 
 ```markdown
 - If it is `--fast`: strip the flag, then read and execute
-  `~/.claude/gsd-core/workflows/scan.md` (passing remaining args).
+  `~/.claude/msd-core/workflows/scan.md` (passing remaining args).
 ```
 
 An eager `@`-include is inlined into context on *every* invocation of that command, including the paths that never use the workflow. The progressive-disclosure split ([#717](https://github.com/open-gsd/gsd-core/issues/717)) exists specifically to keep that cost off the common path, so reach for the lazy form first.
 
-If the loader is a `commands/gsd/*.md` file, regenerate the skill surface afterward:
+If the loader is a `commands/msd/*.md` file, regenerate the skill surface afterward:
 
 ```bash
 npm run gen:plugin-skills
 ```
 
-**This was the right answer for `scan.md`** — `/gsd-map-codebase --fast` was a shipped, documented flag whose routing line named no resolvable path. Deleting the file would have removed the only implementation of a live feature ([#3561](https://github.com/open-gsd/gsd-core/issues/3561)).
+**This was the right answer for `scan.md`** — `/msd-map-codebase --fast` was a shipped, documented flag whose routing line named no resolvable path. Deleting the file would have removed the only implementation of a live feature ([#3561](https://github.com/open-gsd/gsd-core/issues/3561)).
 
 ---
 
@@ -56,12 +56,12 @@ npm run gen:plugin-skills
 
 **Choose this when nothing is supposed to reach it** — typically because its command was removed and the workflow was left behind.
 
-Before deleting, confirm the fence is not load-bearing: check the file's own header for a claimed caller and verify that caller exists. The `discovery-phase` workflow's header claimed it was "called from plan-phase.md's mandatory_discovery step"; that step did not exist. `docs/INVENTORY.md` claimed it was an alternate `/gsd-new-project` entry; `new-project.md` never referenced it. **A claimed caller is not a caller.** (The `discovery-phase` workflow was deleted in #3560.)
+Before deleting, confirm the fence is not load-bearing: check the file's own header for a claimed caller and verify that caller exists. The `discovery-phase` workflow's header claimed it was "called from plan-phase.md's mandatory_discovery step"; that step did not exist. `docs/INVENTORY.md` claimed it was an alternate `/msd-new-project` entry; `new-project.md` never referenced it. **A claimed caller is not a caller.** (The `discovery-phase` workflow was deleted in #3560.)
 
 Deletion is a five-step sweep, and skipping any step leaves the tree inconsistent:
 
 ```bash
-git rm gsd-core/workflows/<name>.md
+git rm msd-core/workflows/<name>.md
 ```
 
 1. **Remove its `docs/INVENTORY.md` row — in all five locales.** `docs/INVENTORY.md` plus `docs/ja-JP/`, `docs/ko-KR/`, `docs/zh-CN/`, `docs/pt-BR/`. Check the explanatory note near the bottom of each file too; a workflow is sometimes named there as well as in the table.
@@ -77,7 +77,7 @@ git rm gsd-core/workflows/<name>.md
    - An **allowlist keyed on the bare basename** will not match a full-path search. `tests/planner-language-regression.test.cjs` carried a stale entry for the `discovery-phase` workflow that a path-based sweep missed.
    - A test that **asserts the file's existence or content** pins it. `tests/phase.test.cjs` required the `plan-milestone-gaps` workflow to exist and checked its `mkdir` patterns; deleting the file turned that into four red tests on the remote runner. Cut the coupling in the same change — but keep any sibling assertions that guard *other* files, since these blocks are often shared across several workflows.
 
-   Note that `scripts/lint-removed-but-needed.cjs` will **not** catch either: it scans `.github/workflows/`, `gsd-core/`, `docs/`, and `package.json` — not `tests/`. Search `tests/` yourself.
+   Note that `scripts/lint-removed-but-needed.cjs` will **not** catch either: it scans `.github/workflows/`, `msd-core/`, `docs/`, and `package.json` — not `tests/`. Search `tests/` yourself.
 5. **Add a `Removed` changeset fragment**, and remember that a `Removed` type requires a `docs/` change — which step 1 already satisfies.
 
 Then confirm the tree is consistent:
@@ -90,7 +90,7 @@ npm run lint:ci
 
 ## What does *not* count as a reference
 
-The check deliberately scans only `commands/`, `agents/`, `skills/`, and `gsd-core/**`. A mention anywhere else confers no reachability:
+The check deliberately scans only `commands/`, `agents/`, `skills/`, and `msd-core/**`. A mention anywhere else confers no reachability:
 
 | Location | Counts? | Why |
 |---|---|---|

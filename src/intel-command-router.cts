@@ -1,10 +1,10 @@
 'use strict';
 /**
- * Intel command router — CLI subcommand dispatcher for `gsd-tools intel`.
+ * Intel command router — CLI subcommand dispatcher for `msd-tools intel`.
  *
  * ADR-959 (phase 4d-impl-4): intel command family cutover — last first-party
  * command cutover in the initial capability rollout.
- * Extracted from the hardcoded `case 'intel':` arm in gsd-tools.cjs.
+ * Extracted from the hardcoded `case 'intel':` arm in msd-tools.cjs.
  * Behaviour is preserved byte-for-behaviour from the prior inline case;
  * the dispatch path now flows: default → dispatchCapabilityCommand →
  * require(intel-command-router.cjs) → routeIntelCommand.
@@ -111,7 +111,7 @@ function routeIntelCommand({ args, cwd, raw, error, _intel, _core }: RouteIntelC
       query: () => {
         const term = args[2];
         if (!term) {
-          return makeInvalidArgs('term', 'Usage: gsd-tools intel query <term>', ERROR_REASON.USAGE);
+          return makeInvalidArgs('term', 'Usage: msd-tools intel query <term>', ERROR_REASON.USAGE);
         }
         const planningDir = path.join(cwd, '.planning');
         c.output(intel.intelQuery(term, planningDir), raw);
@@ -139,7 +139,7 @@ function routeIntelCommand({ args, cwd, raw, error, _intel, _core }: RouteIntelC
       'patch-meta': () => {
         const filePath = args[2];
         if (!filePath) {
-          return makeInvalidArgs('file-path', 'Usage: gsd-tools intel patch-meta <file-path>', ERROR_REASON.USAGE);
+          return makeInvalidArgs('file-path', 'Usage: msd-tools intel patch-meta <file-path>', ERROR_REASON.USAGE);
         }
         c.output(intel.intelPatchMeta(path.resolve(cwd, filePath)), raw);
       },
@@ -150,7 +150,7 @@ function routeIntelCommand({ args, cwd, raw, error, _intel, _core }: RouteIntelC
       'extract-exports': () => {
         const filePath = args[2];
         if (!filePath) {
-          return makeInvalidArgs('file-path', 'Usage: gsd-tools intel extract-exports <file-path>', ERROR_REASON.USAGE);
+          return makeInvalidArgs('file-path', 'Usage: msd-tools intel extract-exports <file-path>', ERROR_REASON.USAGE);
         }
         c.output(intel.intelExtractExports(path.resolve(cwd, filePath)), raw);
       },

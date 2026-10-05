@@ -1,6 +1,6 @@
 # Adversarial Codex-agent TOML Fixtures (#3242)
 
-Reusable hostile inputs for `gsd-core/bin/lib/agent-install-check.cjs`
+Reusable hostile inputs for `msd-core/bin/lib/agent-install-check.cjs`
 `checkCodexModelPosture()`.
 
 Per CONTRIBUTING's fixture-provenance rule (#2371), these files are

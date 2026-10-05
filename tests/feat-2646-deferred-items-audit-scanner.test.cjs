@@ -2,12 +2,12 @@
  * #2646 (c) — `deferred-items.md` has no reader at MILESTONE close.
  *
  * `auditOpenArtifacts` (src/audit.cts) is the pre-close gate behind
- * `/gsd-complete-milestone`. It scanned eight categories — debug sessions,
+ * `/msd-complete-milestone`. It scanned eight categories — debug sessions,
  * quick tasks, threads, todos, seeds, UAT gaps, verification gaps, context
  * questions — and `deferred-items.md` was not among them.
  *
  * #2287 made that file readable at the PHASE boundary (`audit-uat`,
- * `/gsd-progress` check 7). One boundary up it was still invisible, and phase
+ * `/msd-progress` check 7). One boundary up it was still invisible, and phase
  * directories archive to `milestones/vX.Y-phases/` by default (#1871) — so an
  * out-of-scope discovery a phase agent correctly recorded rather than fixed
  * left the live tree at milestone close without ever reaching the existing
@@ -26,7 +26,7 @@ const { test, describe, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { runGsdTools, createTempProject, cleanup } = require('./helpers.cjs');
+const { runMsdTools, createTempProject, cleanup } = require('./helpers.cjs');
 
 /** Write a phase-directory deferred-items.md and return its phase dir. */
 function writeDeferred(tmpDir, phaseDirName, lines) {
@@ -37,7 +37,7 @@ function writeDeferred(tmpDir, phaseDirName, lines) {
 }
 
 function auditJson(tmpDir) {
-  const result = runGsdTools('audit-open --json', tmpDir);
+  const result = runMsdTools('audit-open --json', tmpDir);
   assert.ok(result.success, `Command failed: ${result.error}`);
   return JSON.parse(result.output);
 }
@@ -168,7 +168,7 @@ describe('#2646 formatAuditReport: deferred items render in the report', () => {
       '- getUserById() has a pre-existing N+1 in the members join.',
     ]);
 
-    const result = runGsdTools('audit-open', tmpDir);
+    const result = runMsdTools('audit-open', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     assert.match(result.output, /Deferred Items \(1 unresolved\)/);
@@ -177,7 +177,7 @@ describe('#2646 formatAuditReport: deferred items render in the report', () => {
   });
 
   test('a clean tree still reports all-clear (no empty section emitted)', () => {
-    const result = runGsdTools('audit-open', tmpDir);
+    const result = runMsdTools('audit-open', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     assert.doesNotMatch(result.output, /Deferred Items/);

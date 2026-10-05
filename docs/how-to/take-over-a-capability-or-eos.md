@@ -2,16 +2,16 @@
 
 A **takeover** changes who maintains something that already exists and is already listed — a third-party Feature Capability, a reviewer lane, or an Embeddable Orchestration System (EoS) host integration.
 
-There is no `gsd capability transfer` command and no rename tooling. A takeover is a governance process executed entirely through registry pull requests and the entry's GitHub Discussion thread. Everything below is manual and auditable by design.
+There is no `msd capability transfer` command and no rename tooling. A takeover is a governance process executed entirely through registry pull requests and the entry's GitHub Discussion thread. Everything below is manual and auditable by design.
 
 ## Decide what you are taking over
 
 | Surface | Manifest | Registry source | Ships in |
 |---|---|---|---|
-| First-party capability | `capabilities/<id>/capability.json` | none — generated registry only | the `gsd-core` release |
+| First-party capability | `capabilities/<id>/capability.json` | none — generated registry only | the `msd-core` release |
 | Third-party Feature Capability | `capability.json`, `role: "feature"` | `docs/registries/capabilities.json` | the author's own repo |
 | Third-party reviewer lane | `capability.json`, `role: "reviewer"` | `docs/registries/reviewers.json` | the author's own repo |
-| Third-party EoS host integration | ADR-1239 host plugin (no `capability.json` in `gsd-core`) | `docs/registries/eos.json` | the author's own repo |
+| Third-party EoS host integration | ADR-1239 host plugin (no `capability.json` in `msd-core`) | `docs/registries/eos.json` | the author's own repo |
 
 A first-party capability has no registry entry and no external owner — changing who works on it is ordinary contribution, not a takeover. Use this guide only when an external `repo` and `author` are recorded somewhere under `docs/registries/`.
 
@@ -21,7 +21,7 @@ A first-party capability has no registry entry and no external owner — changin
 |---|---|---|
 | **T1 — Consensual handoff** | The current author agrees, in public, to hand the project off | Same `id`, same entry, new `repo` and `author` |
 | **T2 — Adoption fork** | The author is unreachable but the linked repo still works | **New** `id`, new entry, new Discussion; the original entry stays |
-| **T3 — First-party absorption** | GSD absorbs the surface into `capabilities/<id>/` | In-repo capability; the registry entry is annotated, not deleted |
+| **T3 — First-party absorption** | MSD absorbs the surface into `capabilities/<id>/` | In-repo capability; the registry entry is annotated, not deleted |
 | **T4 — Retirement** | Illegal content, malware, spam, or a dead link | Entry removed |
 
 > **The narrow removal policy constrains every mode.** A merged entry is removed only for illegal content, malware, spam, or a repo that is dead or completely non-functional. It is **never** removed for staleness, quality, abandonment, or a maintainer's disagreement with its design. An abandoned-but-working entry therefore cannot be reclaimed — T2 is always additive, and the original `id` stays taken forever.
@@ -32,7 +32,7 @@ Collect all of this before opening anything. Every later step reads from it.
 
 - The current registry object, copied verbatim from `capabilities.json`, `reviewers.json`, or `eos.json`.
 - The upstream `capability.json` (or, for EoS, the host plugin's own manifest), copied verbatim.
-- `id`, `author`, `repo`, `license`, `enginesGsd`, and — for EoS — `protocolVersion`.
+- `id`, `author`, `repo`, `license`, `enginesMsd`, and — for EoS — `protocolVersion`.
 - The entry's `discussion` URL and its full comment history.
 - A liveness probe of `repo`: is the default branch reachable and non-empty? If the link is dead, the correct mode is **T4**, not T2.
 - The upstream release history — the shields badge and the update channel both read from `repo`, so a repo with no releases has no update channel at all.
@@ -41,7 +41,7 @@ Collect all of this before opening anything. Every later step reads from it.
 
 **License gate.** T2 and T3 both require a fork or a derivative. If `license` is `UNLICENSED` or `Proprietary`, stop — neither mode is available without written permission from the rights holder.
 
-**Reserved-prefix gate.** The `gsd-`, `gsd-core-`, and `anthropic-` prefixes are reserved for first-party, and a third-party id claiming one is rejected at the conformance gate. You may only move into a reserved prefix as part of **T3**.
+**Reserved-prefix gate.** The `msd-`, `msd-core-`, and `anthropic-` prefixes are reserved for first-party, and a third-party id claiming one is rejected at the conformance gate. You may only move into a reserved prefix as part of **T3**.
 
 **Consent gate (T1 only).** The handoff must be a public comment in the entry's Discussion thread, posted from the GitHub account that owns `repo`. A DM, an email, or a comment from any other account is not sufficient. The reason is structural: the registry-entry PR template's ownership statement is self-attested and no automated gate checks who is changing `repo` or `author`, so the Discussion permalink is the only auditable record that the handoff happened.
 
@@ -53,7 +53,7 @@ These fields are the user-visible contract. A takeover **preserves** them. If yo
 
 **Feature Capability** — `interactions.loopExtensionPoints` (which of the 12 Loop Extension Points it registers on), `hookKinds`, `configKeys`, `requires`, `runtimeCompat`, `produces`, `consumes`; plus the manifest's `skills` and `agents` stems, which must stay unique across the merged first-party and overlay set.
 
-**Reviewer lane** — `interactions.slug`, `flags`, `transport`, `evidenceClass`, `reviewsSection`, `requiresBinaries`, `configKeys`. The `slug`, `flags`, and `reviewsSection` must remain unique across the merged first-party and overlay set; a collision breaks `/gsd-review` for anyone running both lanes.
+**Reviewer lane** — `interactions.slug`, `flags`, `transport`, `evidenceClass`, `reviewsSection`, `requiresBinaries`, `configKeys`. The `slug`, `flags`, and `reviewsSection` must remain unique across the merged first-party and overlay set; a collision breaks `/msd-review` for anyone running both lanes.
 
 **EoS host integration** — `protocolVersion`, `interactions.interfacePoints` (the subset of `command`, `dispatch`, `model`, `hooks`, `state`, `artifact` it binds), `interactions.profile`, and all eight required axes: `embeddingMode`, `commandSurface`, `dispatch`, `modelMode`, `hookBus`, `stateIO`, `transport`, `runtime` — plus `effortSurface` if the entry already carries it.
 
@@ -61,11 +61,11 @@ These fields are the user-visible contract. A takeover **preserves** them. If yo
 
 Each item below breaks an existing install if you get it wrong.
 
-- **Keep the `id`.** Consent is stored per `(realpath(projectRoot), capability id)`. Changing the `id` re-prompts consent in every project that has the capability installed, and orphans the old `gsd capability update <id>` path.
+- **Keep the `id`.** Consent is stored per `(realpath(projectRoot), capability id)`. Changing the `id` re-prompts consent in every project that has the capability installed, and orphans the old `msd capability update <id>` path.
 - **Re-state `integrity`.** The `sha512-<base64>` hash is computed over the published artifact. A rebuild under new ownership produces a new hash, and anyone who pinned with `--integrity` will fail verification until you publish and communicate the new value.
 - **Re-state `provenance`.** `sourceRepo` and `commit` must point at the new repository and the exact commit you published.
 - **Re-consent on executable-surface change.** If the set of hooks, MCP servers, or command modules changes, installers are re-prompted. Keep it identical through the takeover so the handoff itself is not a consent event.
-- **Do not narrow `engines.gsd`.** If you raise the floor, add the corresponding `compatVersions` row so older GSD versions can still resolve a working version.
+- **Do not narrow `engines.msd`.** If you raise the floor, add the corresponding `compatVersions` row so older MSD versions can still resolve a working version.
 - **Make `install` and `uninstall` copy-pasteable against the new repo.** They are exact commands, not descriptions, for capability and reviewer entries.
 - **Do not drop `protocolVersion`** on an EoS entry. It must stay an integer of 1 or greater and must still name the ADR-1239 protocol the integration actually implements.
 
@@ -99,7 +99,7 @@ Absorption is a feature-scale change, so the contribution rules apply before any
 3. Regenerate the capability registry with `scripts/gen-capability-registry.cjs --write`.
 4. Update `CONTEXT.md` domain terms, `docs/README.md`, and the surface docs the capability touches.
 5. **Do not delete the registry entry.** Absorption is not one of the four removal grounds. Note the supersession in `description` through a separate `Changed` PR.
-6. **Publish a migration note telling existing users to run `gsd capability remove <old-id>` first.** Config keys are exclusive to one capability and skill/agent stems must be unique; a first-party capability that collides with an installed overlay wins silently, leaving the user running code they did not think they were running.
+6. **Publish a migration note telling existing users to run `msd capability remove <old-id>` first.** Config keys are exclusive to one capability and skill/agent stems must be unique; a first-party capability that collides with an installed overlay wins silently, leaving the user running code they did not think they were running.
 
 ### T4 — Retirement
 
@@ -112,7 +112,7 @@ Staleness, low quality, an unmaintained-but-working project, or a design you wou
 ## Step 6 — Post-takeover obligations
 
 - **Cut a GitHub Release under the new repo.** There is no re-registration on new versions: the shields badge and the `releases/latest` permalink render live from `repo`, so releases are the update channel forever. A takeover with no release leaves consumers with a badge that never moves.
-- **Bump `version`** in the manifest, and add a `compatVersions` row if you raised the `engines.gsd` floor.
+- **Bump `version`** in the manifest, and add a `compatVersions` row if you raised the `engines.msd` floor.
 - **Publish the new `integrity` hash and `provenance` object.**
 - **Keep the Discussion thread.** It is the continuity record across maintainers, and it carries the community's upvotes and experience reports.
 
@@ -122,7 +122,7 @@ Staleness, low quality, an unmaintained-but-working project, or a design you wou
 - Repoint `repo` at a fork while the original is alive and maintained. That is an entry hijack, not a takeover.
 - Reclaim an `id` that is still listed.
 - Remove a working entry in order to make room for a replacement.
-- Rename into `gsd-`, `gsd-core-`, or `anthropic-` outside of T3.
+- Rename into `msd-`, `msd-core-`, or `anthropic-` outside of T3.
 - Bundle the change with any other registry entry, code change, or unrelated docs edit.
 
 ## Known gaps in the enforcement path
@@ -134,8 +134,8 @@ Two parts of this process rest on human judgment rather than an automated gate. 
 
 ## Related
 
-- [Develop a Capability for GSD 1.5+](develop-a-capability.md)
+- [Develop a Capability for MSD 1.5+](develop-a-capability.md)
 - [How to publish a capability so others can install it](publish-a-capability.md)
 - [Version a capability](version-a-capability.md)
 - [Remove a capability](remove-a-capability.md)
-- [GSD Registries: schema and submission process](../registries/README.md)
+- [MSD Registries: schema and submission process](../registries/README.md)

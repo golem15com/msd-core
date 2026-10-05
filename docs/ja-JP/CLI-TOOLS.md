@@ -1,25 +1,25 @@
-# GSD CLI ツールリファレンス
+# MSD CLI ツールリファレンス
 
-> `gsd-tools` CLI（`gsd-core/bin/gsd-tools.cjs`）のリファレンスです。スラッシュコマンドとユーザーフローについては [コマンドリファレンス](COMMANDS.md) を参照してください。[docs インデックス](README.md) に戻る。
+> `msd-tools` CLI（`msd-core/bin/msd-tools.cjs`）のリファレンスです。スラッシュコマンドとユーザーフローについては [コマンドリファレンス](COMMANDS.md) を参照してください。[docs インデックス](README.md) に戻る。
 
 ---
 
 ## 概要
 
-`gsd-tools.cjs` は、設定の解析、モデル解決、フェーズ検索、git コミット、サマリー検証、状態管理、テンプレート操作を GSD コマンド・ワークフロー・エージェント全体で一元化します。
+`msd-tools.cjs` は、設定の解析、モデル解決、フェーズ検索、git コミット、サマリー検証、状態管理、テンプレート操作を MSD コマンド・ワークフロー・エージェント全体で一元化します。
 
 
 |                    |                                                                                                                                                                                                        |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **配置パス**       | `gsd-core/bin/gsd-tools.cjs`                                                                                                                                                                      |
-| **実装**           | `gsd-core/bin/lib/` 配下の 20 個のドメインモジュール（ディレクトリが正式）                                                                                                                        |
+| **配置パス**       | `msd-core/bin/msd-tools.cjs`                                                                                                                                                                      |
+| **実装**           | `msd-core/bin/lib/` 配下の 20 個のドメインモジュール（ディレクトリが正式）                                                                                                                        |
 | **ステータス**     | オーケストレーション・ワークフロー・自動化処理のための主要ランタイムコマンドサーフェス。 |
 
 
 **使い方（CJS）:**
 
 ```bash
-node gsd-tools.cjs <command> [args] [--raw] [--cwd <path>]
+node msd-tools.cjs <command> [args] [--raw] [--cwd <path>]
 ```
 
 **グローバルフラグ（CJS）:**
@@ -40,47 +40,47 @@ node gsd-tools.cjs <command> [args] [--raw] [--cwd <path>]
 
 ```bash
 # プロジェクトの全設定 + 状態を JSON として読み込む
-node gsd-tools.cjs state load
+node msd-tools.cjs state load
 
 # STATE.md のフロントマターを JSON として出力
-node gsd-tools.cjs state json
+node msd-tools.cjs state json
 
 # 単一フィールドを更新
-node gsd-tools.cjs state update <field> <value>
+node msd-tools.cjs state update <field> <value>
 
 # STATE.md の内容または特定セクションを取得
-node gsd-tools.cjs state get [section]
+node msd-tools.cjs state get [section]
 
 # 複数フィールドの一括更新
-node gsd-tools.cjs state patch --field1 val1 --field2 val2
+node msd-tools.cjs state patch --field1 val1 --field2 val2
 
 # プランカウンターをインクリメント
-node gsd-tools.cjs state advance-plan
+node msd-tools.cjs state advance-plan
 
 # 実行メトリクスを記録
-node gsd-tools.cjs state record-metric --phase N --plan M --duration Xmin [--tasks N] [--files N]
+node msd-tools.cjs state record-metric --phase N --plan M --duration Xmin [--tasks N] [--files N]
 
 # プログレスバーを再計算
-node gsd-tools.cjs state update-progress
+node msd-tools.cjs state update-progress
 
 # 決定事項を追加
-node gsd-tools.cjs state add-decision --summary "..." [--phase N] [--rationale "..."]
+node msd-tools.cjs state add-decision --summary "..." [--phase N] [--rationale "..."]
 # ファイルから追加する場合:
-node gsd-tools.cjs state add-decision --summary-file path [--rationale-file path]
+node msd-tools.cjs state add-decision --summary-file path [--rationale-file path]
 
 # ブロッカーの追加・解決
-node gsd-tools.cjs state add-blocker --text "..."
-node gsd-tools.cjs state resolve-blocker --text "..."
+node msd-tools.cjs state add-blocker --text "..."
+node msd-tools.cjs state resolve-blocker --text "..."
 
 # セッション継続性を記録
-node gsd-tools.cjs state record-session --stopped-at "..." [--resume-file path]
+node msd-tools.cjs state record-session --stopped-at "..." [--resume-file path]
 
 # フェーズ開始 — 新しいフェーズの STATE.md Status/Last activity を更新
-node gsd-tools.cjs state begin-phase --phase N --name SLUG --plans COUNT
+node msd-tools.cjs state begin-phase --phase N --name SLUG --plans COUNT
 
 # エージェント検出可能なブロッカーシグナル送信（discuss-phase / UI フローで使用）
-node gsd-tools.cjs state signal-waiting --type TYPE --question "..." --options "A|B" --phase P
-node gsd-tools.cjs state signal-resume
+node msd-tools.cjs state signal-waiting --type TYPE --question "..." --options "A|B" --phase P
+node msd-tools.cjs state signal-resume
 ```
 
 ### State スナップショット
@@ -88,7 +88,7 @@ node gsd-tools.cjs state signal-resume
 STATE.md 全体の構造化パース:
 
 ```bash
-node gsd-tools.cjs state-snapshot
+node msd-tools.cjs state-snapshot
 ```
 
 現在位置、フェーズ、プラン、ステータス、決定事項、ブロッカー、メトリクス、最終アクティビティを含む JSON を返します。
@@ -101,28 +101,28 @@ node gsd-tools.cjs state-snapshot
 
 ```bash
 # 番号でフェーズディレクトリを検索
-node gsd-tools.cjs find-phase <phase>
+node msd-tools.cjs find-phase <phase>
 
 # 挿入用の次の小数フェーズ番号を計算
-node gsd-tools.cjs phase next-decimal <phase>
+node msd-tools.cjs phase next-decimal <phase>
 
 # ロードマップに新しいフェーズを追加 + ディレクトリを作成
-node gsd-tools.cjs phase add <description>
+node msd-tools.cjs phase add <description>
 
 # 既存フェーズの後に小数フェーズを挿入
-node gsd-tools.cjs phase insert <after> <description>
+node msd-tools.cjs phase insert <after> <description>
 
 # フェーズを削除し、後続を振り直し
-node gsd-tools.cjs phase remove <phase> [--force]
+node msd-tools.cjs phase remove <phase> [--force]
 
 # フェーズを完了としてマークし、状態 + ロードマップを更新
-node gsd-tools.cjs phase complete <phase>
+node msd-tools.cjs phase complete <phase>
 
 # ウェーブとステータス付きでプランをインデックス化
-node gsd-tools.cjs phase-plan-index <phase>
+node msd-tools.cjs phase-plan-index <phase>
 
 # フィルタリング付きでフェーズを一覧表示
-node gsd-tools.cjs phases list [--type planned|executed|all] [--phase N] [--include-archived]
+node msd-tools.cjs phases list [--type planned|executed|all] [--phase N] [--include-archived]
 ```
 
 ---
@@ -133,13 +133,13 @@ node gsd-tools.cjs phases list [--type planned|executed|all] [--phase N] [--incl
 
 ```bash
 # ROADMAP.md からフェーズセクションを抽出
-node gsd-tools.cjs roadmap get-phase <phase>
+node msd-tools.cjs roadmap get-phase <phase>
 
 # ディスク状態を含む完全なロードマップ解析
-node gsd-tools.cjs roadmap analyze
+node msd-tools.cjs roadmap analyze
 
 # ディスクからプログレステーブル行を更新
-node gsd-tools.cjs roadmap update-plan-progress <N>
+node msd-tools.cjs roadmap update-plan-progress <N>
 ```
 
 ---
@@ -150,16 +150,16 @@ node gsd-tools.cjs roadmap update-plan-progress <N>
 
 ```bash
 # デフォルト値で config.json を初期化
-node gsd-tools.cjs config-ensure-section
+node msd-tools.cjs config-ensure-section
 
 # 設定値をセット（ドット記法）
-node gsd-tools.cjs config-set <key> <value>
+node msd-tools.cjs config-set <key> <value>
 
 # 設定値を取得
-node gsd-tools.cjs config-get <key>
+node msd-tools.cjs config-get <key>
 
 # モデルプロファイルを設定
-node gsd-tools.cjs config-set-model-profile <profile>
+node msd-tools.cjs config-set-model-profile <profile>
 ```
 
 ---
@@ -168,13 +168,13 @@ node gsd-tools.cjs config-set-model-profile <profile>
 
 ```bash
 # 現在のプロファイルに基づいてエージェント用モデルを取得
-node gsd-tools.cjs resolve-model <agent-name>
+node msd-tools.cjs resolve-model <agent-name>
 # --raw 出力では選択されたモデル ID/ティアを返します。
 # JSON 出力ではプロファイルも含み、アクティブなランタイムがサポートしている場合は
 # reasoning_effort も含まれます。
 ```
 
-エージェント名: `gsd-planner`, `gsd-executor`, `gsd-phase-researcher`, `gsd-project-researcher`, `gsd-research-synthesizer`, `gsd-verifier`, `gsd-plan-checker`, `gsd-integration-checker`, `gsd-roadmapper`, `gsd-debugger`, `gsd-codebase-mapper`, `gsd-nyquist-auditor`
+エージェント名: `msd-planner`, `msd-executor`, `msd-phase-researcher`, `msd-project-researcher`, `msd-research-synthesizer`, `msd-verifier`, `msd-plan-checker`, `msd-integration-checker`, `msd-roadmapper`, `msd-debugger`, `msd-codebase-mapper`, `msd-nyquist-auditor`
 
 ---
 
@@ -184,25 +184,25 @@ node gsd-tools.cjs resolve-model <agent-name>
 
 ```bash
 # SUMMARY.md ファイルを検証
-node gsd-tools.cjs verify-summary <path> [--check-count N]
+node msd-tools.cjs verify-summary <path> [--check-count N]
 
 # PLAN.md の構造 + タスクをチェック
-node gsd-tools.cjs verify plan-structure <file>
+node msd-tools.cjs verify plan-structure <file>
 
 # 全プランにサマリーがあるか確認
-node gsd-tools.cjs verify phase-completeness <phase>
+node msd-tools.cjs verify phase-completeness <phase>
 
 # @参照 + パスが解決可能か確認
-node gsd-tools.cjs verify references <file>
+node msd-tools.cjs verify references <file>
 
 # コミットハッシュの一括検証
-node gsd-tools.cjs verify commits <hash1> [hash2] ...
+node msd-tools.cjs verify commits <hash1> [hash2] ...
 
 # must_haves.artifacts をチェック
-node gsd-tools.cjs verify artifacts <plan-file>
+node msd-tools.cjs verify artifacts <plan-file>
 
 # must_haves.key_links をチェック
-node gsd-tools.cjs verify key-links <plan-file>
+node msd-tools.cjs verify key-links <plan-file>
 ```
 
 ---
@@ -213,19 +213,19 @@ node gsd-tools.cjs verify key-links <plan-file>
 
 ```bash
 # フェーズ番号、ディスク/ロードマップの同期を確認
-node gsd-tools.cjs validate consistency
+node msd-tools.cjs validate consistency
 
 # .planning/ の整合性チェック、任意で修復
-node gsd-tools.cjs validate health [--repair]
+node msd-tools.cjs validate health [--repair]
 
 # ステータスライン / フック呼び出し元向けのコンテキストウィンドウ使用率をプローブ（v1.40.0）
-node gsd-tools.cjs validate context
+node msd-tools.cjs validate context
 
 # 型付き JSON サーフェスとしてのコンテキスト使用率（#455）
-node gsd-tools.cjs validate context --json
+node msd-tools.cjs validate context --json
 ```
 
-`validate context` は `utilization`、`status`（60% / 70% の閾値で `ok` / `warn` / `critical`）、および `suggestion` 文字列を含む構造化エンベロープを出力します。同じデータが `/gsd-health --context` を支えます。
+`validate context` は `utilization`、`status`（60% / 70% の閾値で `ok` / `warn` / `critical`）、および `suggestion` 文字列を含む構造化エンベロープを出力します。同じデータが `/msd-health --context` を支えます。
 型付き IR を直接受け取るには `--json` を渡してください（スクリプトやテストアサーションで有用）。
 
 ---
@@ -236,10 +236,10 @@ node gsd-tools.cjs validate context --json
 
 ```bash
 # 粒度に基づいてサマリーテンプレートを選択
-node gsd-tools.cjs template select <type>
+node msd-tools.cjs template select <type>
 
 # 変数でテンプレートを穴埋め
-node gsd-tools.cjs template fill <type> --phase N [--plan M] [--name "..."] [--type execute|tdd] [--wave N] [--fields '{json}']
+node msd-tools.cjs template fill <type> --phase N [--plan M] [--name "..."] [--type execute|tdd] [--wave N] [--fields '{json}']
 ```
 
 `fill` のテンプレートタイプ: `summary`, `plan`, `verification`
@@ -252,16 +252,16 @@ node gsd-tools.cjs template fill <type> --phase N [--plan M] [--name "..."] [--t
 
 ```bash
 # フロントマターを JSON として抽出
-node gsd-tools.cjs frontmatter get <file> [--field key]
+node msd-tools.cjs frontmatter get <file> [--field key]
 
 # 単一フィールドを更新
-node gsd-tools.cjs frontmatter set <file> --field key --value jsonVal
+node msd-tools.cjs frontmatter set <file> --field key --value jsonVal
 
 # JSON をフロントマターにマージ
-node gsd-tools.cjs frontmatter merge <file> --data '{json}'
+node msd-tools.cjs frontmatter merge <file> --data '{json}'
 
 # 必須フィールドを検証
-node gsd-tools.cjs frontmatter validate <file> --schema plan|summary|verification
+node msd-tools.cjs frontmatter validate <file> --schema plan|summary|verification
 ```
 
 ---
@@ -272,48 +272,48 @@ node gsd-tools.cjs frontmatter validate <file> --schema plan|summary|verificatio
 
 ```bash
 # CONTEXT.md テンプレートを作成
-node gsd-tools.cjs scaffold context --phase N
+node msd-tools.cjs scaffold context --phase N
 
 # UAT.md テンプレートを作成
-node gsd-tools.cjs scaffold uat --phase N
+node msd-tools.cjs scaffold uat --phase N
 
 # VERIFICATION.md テンプレートを作成
-node gsd-tools.cjs scaffold verification --phase N
+node msd-tools.cjs scaffold verification --phase N
 
 # フェーズディレクトリを作成
-node gsd-tools.cjs scaffold phase-dir --phase N --name "phase name"
+node msd-tools.cjs scaffold phase-dir --phase N --name "phase name"
 ```
 
 ---
 
 ## Init コマンド（複合コンテキスト読み込み）
 
-特定のワークフローに必要なすべてのコンテキストを一度に読み込みます。プロジェクト情報、設定、状態、ワークフロー固有のデータを含む JSON を返します。`init onboard [--fast] [--text]` は `/gsd-onboard` 用に、brownfield シグナル、計画ドキュメント候補、コードベースマップの完全性、fast マップの準備状況、テキストモードルーティング、部分的な planning 状態、オンボーディングサマリー状態を返します。
+特定のワークフローに必要なすべてのコンテキストを一度に読み込みます。プロジェクト情報、設定、状態、ワークフロー固有のデータを含む JSON を返します。`init onboard [--fast] [--text]` は `/msd-onboard` 用に、brownfield シグナル、計画ドキュメント候補、コードベースマップの完全性、fast マップの準備状況、テキストモードルーティング、部分的な planning 状態、オンボーディングサマリー状態を返します。
 
 ```bash
-node gsd-tools.cjs init execute-phase <phase>
-node gsd-tools.cjs init plan-phase <phase>
-node gsd-tools.cjs init new-project
-node gsd-tools.cjs init new-milestone
-node gsd-tools.cjs init onboard [--fast] [--text]
-node gsd-tools.cjs init quick <description>
-node gsd-tools.cjs init resume
-node gsd-tools.cjs init verify-work <phase>
-node gsd-tools.cjs init phase-op <phase>
-node gsd-tools.cjs init todos [area]
-node gsd-tools.cjs init milestone-op
-node gsd-tools.cjs init map-codebase
-node gsd-tools.cjs init progress
+node msd-tools.cjs init execute-phase <phase>
+node msd-tools.cjs init plan-phase <phase>
+node msd-tools.cjs init new-project
+node msd-tools.cjs init new-milestone
+node msd-tools.cjs init onboard [--fast] [--text]
+node msd-tools.cjs init quick <description>
+node msd-tools.cjs init resume
+node msd-tools.cjs init verify-work <phase>
+node msd-tools.cjs init phase-op <phase>
+node msd-tools.cjs init todos [area]
+node msd-tools.cjs init milestone-op
+node msd-tools.cjs init map-codebase
+node msd-tools.cjs init progress
 
 # ワークストリームスコープ付き init（`--ws` フラグ）
-node gsd-tools.cjs init execute-phase <phase> --ws <name>
-node gsd-tools.cjs init plan-phase <phase> --ws <name>
+node msd-tools.cjs init execute-phase <phase> --ws <name>
+node msd-tools.cjs init plan-phase <phase> --ws <name>
 ```
 
-**大容量ペイロードの処理:** 出力が約 50KB を超える場合、CLI は一時ファイルに書き出し、`@file:/tmp/gsd-init-XXXXX.json` を返します。ワークフローは `@file:` プレフィックスを確認し、ディスクから読み込みます:
+**大容量ペイロードの処理:** 出力が約 50KB を超える場合、CLI は一時ファイルに書き出し、`@file:/tmp/msd-init-XXXXX.json` を返します。ワークフローは `@file:` プレフィックスを確認し、ディスクから読み込みます:
 
 ```bash
-INIT=$(node gsd-tools.cjs init execute-phase "1")
+INIT=$(node msd-tools.cjs init execute-phase "1")
 if [[ "$INIT" == @file:* ]]; then INIT=$(cat "${INIT#@file:}"); fi
 ```
 
@@ -323,10 +323,10 @@ if [[ "$INIT" == @file:* ]]; then INIT=$(cat "${INIT#@file:}"); fi
 
 ```bash
 # マイルストーンをアーカイブ
-node gsd-tools.cjs milestone complete <version> (--confirm | --dry-run) [--name <name>] [--no-archive-phases] [--force] [--archive-quick]
+node msd-tools.cjs milestone complete <version> (--confirm | --dry-run) [--name <name>] [--no-archive-phases] [--force] [--archive-quick]
 
 # 要件を完了としてマーク
-node gsd-tools.cjs requirements mark-complete <ids>
+node msd-tools.cjs requirements mark-complete <ids>
 # 受け付ける形式: REQ-01,REQ-02 または REQ-01 REQ-02 または [REQ-01, REQ-02]
 ```
 
@@ -338,10 +338,10 @@ node gsd-tools.cjs requirements mark-complete <ids>
 
 ```bash
 # 生の XML スキルブロックを出力（デフォルト — シェル展開に安全）
-node gsd-tools.cjs agent-skills <agent-type>
+node msd-tools.cjs agent-skills <agent-type>
 
 # 型付き JSON サーフェス（#455）を出力 — { agent_type, block, skills_count }
-node gsd-tools.cjs agent-skills <agent-type> --json
+node msd-tools.cjs agent-skills <agent-type> --json
 ```
 
 `--json` フラグは構造化消費やテストアサーションに適した型付き IR オブジェクトを返します。デフォルト（フラグなし）はワークフローのシェル展開が依存する生の XML 出力を維持します。
@@ -354,13 +354,13 @@ node gsd-tools.cjs agent-skills <agent-type> --json
 
 ```bash
 # スキルマニフェストを生成（.claude/skill-manifest.json に書き込む）
-node gsd-tools.cjs skill-manifest
+node msd-tools.cjs skill-manifest
 
 # カスタム出力パスで生成
-node gsd-tools.cjs skill-manifest --output <path>
+node msd-tools.cjs skill-manifest --output <path>
 ```
 
-利用可能なすべての GSD スキルとそのメタデータ（名前、説明、ファイルパス、引数ヒント）の JSON マッピングを返します。インストーラとセッション開始フックが繰り返しのファイルシステムスキャンを避けるために使用します。
+利用可能なすべての MSD スキルとそのメタデータ（名前、説明、ファイルパス、引数ヒント）の JSON マッピングを返します。インストーラとセッション開始フックが繰り返しのファイルシステムスキャンを避けるために使用します。
 
 ---
 
@@ -368,54 +368,54 @@ node gsd-tools.cjs skill-manifest --output <path>
 
 ```bash
 # テキストを URL セーフなスラッグに変換
-node gsd-tools.cjs generate-slug "Some Text Here"
+node msd-tools.cjs generate-slug "Some Text Here"
 # → some-text-here
 
 # タイムスタンプを取得
-node gsd-tools.cjs current-timestamp [full|date|filename]
+node msd-tools.cjs current-timestamp [full|date|filename]
 
 # 保留中の TODO をカウントして一覧表示
-node gsd-tools.cjs list-todos [area]
+node msd-tools.cjs list-todos [area]
 
 # ファイル/ディレクトリの存在確認
-node gsd-tools.cjs verify-path-exists <path>
+node msd-tools.cjs verify-path-exists <path>
 
 # 全 SUMMARY.md データを集約
-node gsd-tools.cjs history-digest
+node msd-tools.cjs history-digest
 
 # SUMMARY.md から構造化データを抽出
-node gsd-tools.cjs summary-extract <path> [--fields field1,field2]
+node msd-tools.cjs summary-extract <path> [--fields field1,field2]
 
 # プロジェクト統計
-node gsd-tools.cjs stats [json|table]
+node msd-tools.cjs stats [json|table]
 
 # 進捗表示（人間が読める形式）
-node gsd-tools.cjs progress [json|table|bar]
+node msd-tools.cjs progress [json|table|bar]
 
 # 型付き JSON サーフェスとしての進捗（#455）
-node gsd-tools.cjs progress --json
+node msd-tools.cjs progress --json
 
 # TODO を完了にする
-node gsd-tools.cjs todo complete <filename> [--dry-run]
+node msd-tools.cjs todo complete <filename> [--dry-run]
 
 # UAT 監査 — 全フェーズの未解決項目をスキャン
-node gsd-tools.cjs audit-uat
+node msd-tools.cjs audit-uat
 
 # クロスアーティファクト監査キュー — `.planning/` の未解決監査項目をスキャン
-node gsd-tools.cjs audit-open [--json]
+node msd-tools.cjs audit-open [--json]
 
-# GSD-2 プロジェクトを現在の構造にリバースマイグレーション（`/gsd-import --from-gsd2` のバックエンド）
-node gsd-tools.cjs from-gsd2 [--path <dir>] [--force] [--dry-run]
+# GSD-2 プロジェクトを現在の構造にリバースマイグレーション（`/msd-import --from-gsd2` のバックエンド）
+node msd-tools.cjs from-gsd2 [--path <dir>] [--force] [--dry-run]
 
 # 設定チェック付き git コミット
-node gsd-tools.cjs commit <message> [--files f1 f2] [--amend] [--no-verify] [--respect-staged]
+node msd-tools.cjs commit <message> [--files f1 f2] [--amend] [--no-verify] [--respect-staged]
 ```
 
 > `--no-verify`: プリコミットフックをスキップします。ウェーブベース実行時に並列エグゼキューターエージェントがビルドロックの競合（例: Rust プロジェクトでの cargo ロック競合）を避けるために使用します。オーケストレーターは各ウェーブ完了後にフックを一度実行します。順次実行時には `--no-verify` を使用せず、フックを通常通り実行してください。
 > `--files <paths>` **ステージング動作**: デフォルトでは、`--files` はコミット前に各指定ファイルに対して `git add -- <path>` を実行します。これにより `git add -p` で設定したハンク単位のステージングが上書きされます。`git add` ステップをスキップして指定パス内のステージング済みファイルのみをコミットするには `--respect-staged` を渡してください。そのスコープ内でステージングされたファイルがない場合、コマンドはエラーなしで `{ committed: false, reason: 'nothing staged' }` を返します。コミット時の末尾 `-- <paths>` パス指定は両モードで適用されるため、`--files` スコープ外でステージングされたファイルは決して含まれません（#3061 不変条件）。
 
 # Web 検索（Brave API キーが必要）
-node gsd-tools.cjs websearch <query> [--limit N] [--freshness day|week|month]
+node msd-tools.cjs websearch <query> [--limit N] [--freshness day|week|month]
 ```
 
 ---
@@ -426,22 +426,22 @@ node gsd-tools.cjs websearch <query> [--limit N] [--freshness day|week|month]
 
 ```bash
 # ナレッジグラフをビルドまたは再ビルド
-node gsd-tools.cjs graphify build
+node msd-tools.cjs graphify build
 
 # グラフで用語を検索
-node gsd-tools.cjs graphify query <term>
+node msd-tools.cjs graphify query <term>
 
 # グラフの鮮度と統計を表示
-node gsd-tools.cjs graphify status
+node msd-tools.cjs graphify status
 
 # 前回のビルドからの変更を表示
-node gsd-tools.cjs graphify diff
+node msd-tools.cjs graphify diff
 
 # 現在のグラフの名前付きスナップショットを書き込む
-node gsd-tools.cjs graphify snapshot [name]
+node msd-tools.cjs graphify snapshot [name]
 ```
 
-ユーザー向けエントリーポイント: `/gsd-graphify`（[コマンドリファレンス](COMMANDS.md#gsd-graphify) を参照）。
+ユーザー向けエントリーポイント: `/msd-graphify`（[コマンドリファレンス](COMMANDS.md#msd-graphify) を参照）。
 
 ---
 
@@ -465,30 +465,30 @@ node gsd-tools.cjs graphify snapshot [name]
 | UAT | `lib/uat.cjs` | 全フェーズ横断 UAT/検証監査 |
 | Profile Output | `lib/profile-output.cjs` | 開発者プロファイルのフォーマット |
 | Profile Pipeline | `lib/profile-pipeline.cjs` | セッション分析パイプライン |
-| Graphify | `lib/graphify.cjs` | ナレッジグラフのビルド/クエリ/ステータス/差分/スナップショット（`/gsd-graphify` のバックエンド） |
-| Learnings | `lib/learnings.cjs` | フェーズ/SUMMARY アーティファクトからの学習抽出（`/gsd-extract-learnings` のバックエンド） |
+| Graphify | `lib/graphify.cjs` | ナレッジグラフのビルド/クエリ/ステータス/差分/スナップショット（`/msd-graphify` のバックエンド） |
+| Learnings | `lib/learnings.cjs` | フェーズ/SUMMARY アーティファクトからの学習抽出（`/msd-extract-learnings` のバックエンド） |
 | Audit | `lib/audit.cjs` | フェーズ/マイルストーン監査キューハンドラ; `audit-open` ヘルパー |
-| GSD2 Import | `lib/gsd2-import.cjs` | GSD-2 プロジェクトからのリバースマイグレーションインポーター（`/gsd-import --from-gsd2` のバックエンド） |
-| Intel | `lib/intel.cjs` | クエリ可能なコードベースインテリジェンスインデックス（`/gsd-map-codebase --query` のバックエンド） |
+| MSD2 Import | `lib/gsd2-import.cjs` | GSD-2 プロジェクトからのリバースマイグレーションインポーター（`/msd-import --from-gsd2` のバックエンド） |
+| Intel | `lib/intel.cjs` | クエリ可能なコードベースインテリジェンスインデックス（`/msd-map-codebase --query` のバックエンド） |
 
 ---
 
 ## レビュアー CLI ルーティング
 
-`review.models.<cli>` はレビュアーフレーバーをコードレビューワークフローが呼び出すシェルコマンドにマッピングします。[`/gsd-config --integrations`](COMMANDS.md#gsd-config) または直接設定できます:
+`review.models.<cli>` はレビュアーフレーバーをコードレビューワークフローが呼び出すシェルコマンドにマッピングします。[`/msd-config --integrations`](COMMANDS.md#msd-config) または直接設定できます:
 
 ```bash
-node gsd-tools.cjs config-set review.models.codex    "codex exec --model gpt-5"
-node gsd-tools.cjs config-set review.models.agy      "gemini-3.1-pro-preview"
-node gsd-tools.cjs config-set review.models.opencode "opencode run --model claude-sonnet-4"
-node gsd-tools.cjs config-set review.models.claude   ""   # クリア — セッションモデルにフォールバック
+node msd-tools.cjs config-set review.models.codex    "codex exec --model gpt-5"
+node msd-tools.cjs config-set review.models.agy      "gemini-3.1-pro-preview"
+node msd-tools.cjs config-set review.models.opencode "opencode run --model claude-sonnet-4"
+node msd-tools.cjs config-set review.models.claude   ""   # クリア — セッションモデルにフォールバック
 ```
 
 スラッグは `[a-zA-Z0-9_-]+` に対してバリデーションされます。空またはパスを含むスラッグは拒否されます。完全なフィールドリファレンスは [`docs/CONFIGURATION.md`](CONFIGURATION.md#code-review-cli-routing) を参照してください。
 
 ## シークレット処理
 
-`/gsd-settings` で設定された API キー（`brave_search`、`firecrawl`、`exa_search`）は `.planning/config.json` に平文で書き込まれますが、`config-set` / `config-get` のすべての出力、確認テーブル、インタラクティブプロンプトでは（`****<last-4>` として）マスクされます。マスキングの実装は `gsd-core/bin/lib/secrets.cjs` を参照してください。`config.json` ファイル自体がセキュリティ境界です — ファイルシステムのパーミッションで保護し、git には含めないようにしてください（`.planning/` はデフォルトで gitignore されます）。
+`/msd-settings` で設定された API キー（`brave_search`、`firecrawl`、`exa_search`）は `.planning/config.json` に平文で書き込まれますが、`config-set` / `config-get` のすべての出力、確認テーブル、インタラクティブプロンプトでは（`****<last-4>` として）マスクされます。マスキングの実装は `msd-core/bin/lib/secrets.cjs` を参照してください。`config.json` ファイル自体がセキュリティ境界です — ファイルシステムのパーミッションで保護し、git には含めないようにしてください（`.planning/` はデフォルトで gitignore されます）。
 
 ---
 

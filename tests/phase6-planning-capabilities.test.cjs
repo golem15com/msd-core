@@ -7,8 +7,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
-const PLAN_PHASE_PATH = path.join(ROOT, 'gsd-core', 'workflows', 'plan-phase.md');
-const REGISTRY = require('../gsd-core/bin/lib/capability-registry.cjs');
+const PLAN_PHASE_PATH = path.join(ROOT, 'msd-core', 'workflows', 'plan-phase.md');
+const REGISTRY = require('../msd-core/bin/lib/capability-registry.cjs');
 
 function readPlanPhase() {
   return fs.readFileSync(PLAN_PHASE_PATH, 'utf8');
@@ -61,12 +61,12 @@ describe('ADR-857 phase 6 planning capability migration', () => {
 
     const research = planPreSteps.find((step) => step.capId === 'research');
     assert.ok(research, 'research capability must register a plan:pre step');
-    assert.equal(research.ref.agent, 'gsd-phase-researcher');
+    assert.equal(research.ref.agent, 'msd-phase-researcher');
     assert.match(research.fragment.inline, /Research how to implement Phase/);
 
     const patternMapper = planPreSteps.find((step) => step.capId === 'pattern-mapper');
     assert.ok(patternMapper, 'pattern-mapper capability must register a plan:pre step');
-    assert.equal(patternMapper.ref.agent, 'gsd-pattern-mapper');
+    assert.equal(patternMapper.ref.agent, 'msd-pattern-mapper');
     assert.match(patternMapper.fragment.inline, /Extract the list of files to be created\/modified/);
   });
 });

@@ -117,7 +117,7 @@ test('REACHABILITY: browser.js activate() runs against a mock vscode host withou
     const browser = require(BROWSER_PATH);
     const context = { subscriptions: [] };
     assert.doesNotThrow(() => browser.activate(context));
-    assert.ok(registeredCommands['gsd.invoke'], 'gsd.invoke command registered on web too');
+    assert.ok(registeredCommands['msd.invoke'], 'msd.invoke command registered on web too');
     assert.ok(chatCreated, 'chat participant registered on web');
     assert.ok(toolNames.length > 0, 'LM tools registered on web');
     assert.ok(context.subscriptions.length > 0);

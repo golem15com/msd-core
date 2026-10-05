@@ -4,7 +4,7 @@ title: Queryable Codebase Intelligence
 group: v1.34.0 Features
 ---
 
-**Command:** `/gsd-map-codebase --query [<term>|status|diff|refresh]`
+**Command:** `/msd-map-codebase --query [<term>|status|diff|refresh]`
 **Config:** `intel.enabled`
 
 **Purpose:** Maintain a queryable JSON index of codebase structure, API surface, dependency graph, file roles, and architecture decisions in `.planning/intel/`. Enables targeted lookups without reading the entire codebase.

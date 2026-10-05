@@ -7,7 +7,7 @@
  * chain across two runtime branches (OpenCode ~24 lines, Kilo ~24 lines) —
  * `model_overrides[agent]` > `model_profile_overrides.<runtime>.<tier>` > omit.
  * Extracted here — a `src/*.cts` module compiled into the shipped
- * `gsd-core/bin/lib/` tree, mirroring `install-effort-resolver.cts`'s existing
+ * `msd-core/bin/lib/` tree, mirroring `install-effort-resolver.cts`'s existing
  * precedent (#2071) — so the descriptor-driven agents pipeline
  * (`convertedAgentsKind` / `stageAgentsForRuntimeWithConverter`) and
  * bin/install.js's own callers resolve through the SAME code. A single source
@@ -15,8 +15,8 @@
  * silently across two hand-maintained copies (the Generative Fix Divergence
  * class CLAUDE.md's "Known Defects" section warns about).
  *
- * `readGsdGlobalModelOverrides` / `readGsdEffectiveModelOverrides` /
- * `readGsdRuntimeProfileResolver` are impure (config-file reads);
+ * `readMsdGlobalModelOverrides` / `readMsdEffectiveModelOverrides` /
+ * `readMsdRuntimeProfileResolver` are impure (config-file reads);
  * `resolveAgentModelOverride` is pure given their pre-resolved outputs.
  *
  * #2875 defect fix: this module is on the `installRuntimeArtifacts` call tree
@@ -36,16 +36,16 @@ import installFsAdapter = require('./install-fs-adapter.cjs');
 const { installFs } = installFsAdapter;
 // eslint-disable-next-line @typescript-eslint/no-require-imports -- install-effort-resolver.cjs is an export= CommonJS module
 import installEffortResolver = require('./install-effort-resolver.cjs');
-const { _readGsdConfigFile, _findAncestorGsdConfigPath } = installEffortResolver as {
-  _readGsdConfigFile: (absPath: string, label: string) => Record<string, unknown> | null;
-  _findAncestorGsdConfigPath: (targetDir: string) => string | null;
+const { _readMsdConfigFile, _findAncestorMsdConfigPath } = installEffortResolver as {
+  _readMsdConfigFile: (absPath: string, label: string) => Record<string, unknown> | null;
+  _findAncestorMsdConfigPath: (targetDir: string) => string | null;
 };
 // eslint-disable-next-line @typescript-eslint/no-require-imports -- model-catalog.cjs is an export= CommonJS module
 import modelCatalog = require('./model-catalog.cjs');
-const { MODEL_PROFILES: GSD_MODEL_PROFILES } = modelCatalog as unknown as { MODEL_PROFILES: Record<string, Record<string, string>> };
+const { MODEL_PROFILES: MSD_MODEL_PROFILES } = modelCatalog as unknown as { MODEL_PROFILES: Record<string, Record<string, string>> };
 // eslint-disable-next-line @typescript-eslint/no-require-imports -- model-resolver.cjs is an export= CommonJS module
 import modelResolverModule = require('./model-resolver.cjs');
-const { resolveTierEntry: gsdResolveTierEntry, resolveModelPolicy: gsdResolveModelPolicy } = modelResolverModule as {
+const { resolveTierEntry: msdResolveTierEntry, resolveModelPolicy: msdResolveModelPolicy } = modelResolverModule as {
   resolveTierEntry: (opts: { runtime: string; tier: string; overrides: unknown }) => { model?: string } | null;
   resolveModelPolicy: (policy: unknown, tier: string | null | undefined) => string | null;
 };
@@ -60,18 +60,18 @@ interface RuntimeProfileResolver {
 }
 
 /**
- * Read `model_overrides` from `~/.gsd/defaults.json` at install time.
+ * Read `model_overrides` from `~/.msd/defaults.json` at install time.
  * Returns an object mapping agent names to model IDs, or null if the file
  * doesn't exist or has no `model_overrides` entry.
  *
- * Mirrors bin/install.js's prior local `readGsdGlobalModelOverrides` exactly
+ * Mirrors bin/install.js's prior local `readMsdGlobalModelOverrides` exactly
  * (silent try/catch — no stderr warning on malformed JSON, unlike
- * `_readGsdConfigFile`'s effort-config sibling — preserved for byte-parity).
+ * `_readMsdConfigFile`'s effort-config sibling — preserved for byte-parity).
  */
-function readGsdGlobalModelOverrides(options: ReadOptions = {}): Record<string, string> | null {
+function readMsdGlobalModelOverrides(options: ReadOptions = {}): Record<string, string> | null {
   try {
     const home = options.homedir ? options.homedir() : os.homedir();
-    const defaultsPath = path.join(home, '.gsd', 'defaults.json');
+    const defaultsPath = path.join(home, '.msd', 'defaults.json');
     if (!installFs().existsSync(defaultsPath)) return null;
     const raw = installFs().readFileSync(defaultsPath, 'utf-8');
     const parsed = JSON.parse(raw) as { model_overrides?: unknown };
@@ -86,7 +86,7 @@ function readGsdGlobalModelOverrides(options: ReadOptions = {}): Record<string, 
 /**
  * Effective per-agent `model_overrides` for the install path.
  *
- * Merges `~/.gsd/defaults.json` (global) with per-project
+ * Merges `~/.msd/defaults.json` (global) with per-project
  * `<project>/.planning/config.json`. Per-project keys win on conflict; keys
  * present in only one source are preserved from that source (#2256).
  *
@@ -97,17 +97,17 @@ function readGsdGlobalModelOverrides(options: ReadOptions = {}): Record<string, 
  * Returns a plain `{ agentName: modelId }` object, or `null` when neither
  * source defines `model_overrides`.
  */
-function readGsdEffectiveModelOverrides(targetDir: string | null = null, options: ReadOptions = {}): Record<string, string> | null {
-  const global = readGsdGlobalModelOverrides(options);
+function readMsdEffectiveModelOverrides(targetDir: string | null = null, options: ReadOptions = {}): Record<string, string> | null {
+  const global = readMsdGlobalModelOverrides(options);
 
   let projectOverrides: Record<string, string> | null = null;
   if (targetDir) {
     // #2875 defect fix (Generative Fix Divergence): the 8-deep upward walk to
     // `.planning/config.json` is single-sourced in install-effort-resolver.cts
-    // (`_findAncestorGsdConfigPath`) — this module was itself extracted FROM
+    // (`_findAncestorMsdConfigPath`) — this module was itself extracted FROM
     // that one to stop duplicating shared install-time config logic, so a
     // second hand-rolled copy of the walk here defeated the point.
-    const candidate = _findAncestorGsdConfigPath(targetDir);
+    const candidate = _findAncestorMsdConfigPath(targetDir);
     if (candidate) {
       try {
         const parsed = JSON.parse(installFs().readFileSync(candidate, 'utf-8')) as { model_overrides?: unknown };
@@ -115,8 +115,8 @@ function readGsdEffectiveModelOverrides(targetDir: string | null = null, options
           projectOverrides = parsed.model_overrides as Record<string, string>;
         }
       } catch {
-        // Malformed config.json — fall back to global; readGsdRuntimeProfileResolver
-        // surfaces a parse warning via _readGsdConfigFile already.
+        // Malformed config.json — fall back to global; readMsdRuntimeProfileResolver
+        // surfaces a parse warning via _readMsdConfigFile already.
       }
     }
   }
@@ -128,7 +128,7 @@ function readGsdEffectiveModelOverrides(targetDir: string | null = null, options
 
 type AgentTools = Record<string, string[]>;
 
-function readGsdAgentTools(config: Record<string, unknown> | null): AgentTools | null {
+function readMsdAgentTools(config: Record<string, unknown> | null): AgentTools | null {
   const raw = config?.agent_tools;
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
 
@@ -153,20 +153,20 @@ function readGsdAgentTools(config: Record<string, unknown> | null): AgentTools |
  * selectors; malformed whole files remain harmless absence like the existing
  * model override resolver.
  */
-function readGsdEffectiveAgentTools(targetDir: string | null = null, options: ReadOptions = {}): AgentTools | null {
+function readMsdEffectiveAgentTools(targetDir: string | null = null, options: ReadOptions = {}): AgentTools | null {
   const home = options.homedir ? options.homedir() : os.homedir();
-  const globalConfig = _readGsdConfigFile(path.join(home, '.gsd', 'defaults.json'), 'global defaults');
+  const globalConfig = _readMsdConfigFile(path.join(home, '.msd', 'defaults.json'), 'global defaults');
 
   let projectConfig: Record<string, unknown> | null = null;
   if (targetDir) {
-    const candidate = _findAncestorGsdConfigPath(targetDir);
+    const candidate = _findAncestorMsdConfigPath(targetDir);
     if (candidate) {
-      projectConfig = _readGsdConfigFile(candidate, 'project config');
+      projectConfig = _readMsdConfigFile(candidate, 'project config');
     }
   }
 
-  const global = readGsdAgentTools(globalConfig);
-  const project = readGsdAgentTools(projectConfig);
+  const global = readMsdAgentTools(globalConfig);
+  const project = readMsdAgentTools(projectConfig);
   if (projectConfig
     && Object.prototype.hasOwnProperty.call(projectConfig, 'agent_tools')
     && project === null) return {};
@@ -192,25 +192,25 @@ interface RuntimeProfileMergedConfig {
  * Build a runtime-aware tier resolver for the install path (#2517).
  *
  * Probes BOTH per-project `<targetDir>/.planning/config.json` AND
- * `~/.gsd/defaults.json`, with per-project keys winning over global.
+ * `~/.msd/defaults.json`, with per-project keys winning over global.
  *
  * Returns null if no `runtime` is configured, if `model_profile` is
- * `inherit`, or if no project config is reachable AND `~/.gsd/defaults.json`
+ * `inherit`, or if no project config is reachable AND `~/.msd/defaults.json`
  * declares no `model_profile` (#3543 — an unverifiable profile is never
  * baked, letting the runtime's own default/session model govern).
  */
-function readGsdRuntimeProfileResolver(targetDir: string | null = null): RuntimeProfileResolver | null {
-  const homeDefaults = _readGsdConfigFile(
-    path.join(os.homedir(), '.gsd', 'defaults.json'),
-    '~/.gsd/defaults.json',
+function readMsdRuntimeProfileResolver(targetDir: string | null = null): RuntimeProfileResolver | null {
+  const homeDefaults = _readMsdConfigFile(
+    path.join(os.homedir(), '.msd', 'defaults.json'),
+    '~/.msd/defaults.json',
   );
 
   // #2875 defect fix (Generative Fix Divergence): same shared walk as
-  // readGsdEffectiveModelOverrides above — see that call site's comment.
+  // readMsdEffectiveModelOverrides above — see that call site's comment.
   let projectConfig: Record<string, unknown> | null = null;
   if (targetDir) {
-    const candidate = _findAncestorGsdConfigPath(targetDir);
-    if (candidate) projectConfig = _readGsdConfigFile(candidate, '.planning/config.json');
+    const candidate = _findAncestorMsdConfigPath(targetDir);
+    if (candidate) projectConfig = _readMsdConfigFile(candidate, '.planning/config.json');
   }
 
   const merged: RuntimeProfileMergedConfig = {
@@ -246,7 +246,7 @@ function readGsdRuntimeProfileResolver(targetDir: string | null = null): Runtime
   return {
     runtime,
     resolve(agentName: string) {
-      const agentModels = GSD_MODEL_PROFILES[agentName];
+      const agentModels = MSD_MODEL_PROFILES[agentName];
       if (!agentModels) return null;
       const tier = agentModels[profile] || agentModels.balanced;
       if (!tier) return null;
@@ -275,9 +275,9 @@ function readGsdRuntimeProfileResolver(targetDir: string | null = null): Runtime
       const policyForRuntime = merged.model_policy
         ? { ...(merged.model_policy as Record<string, unknown>), runtime }
         : null;
-      const policyModel = gsdResolveModelPolicy(policyForRuntime, tier);
+      const policyModel = msdResolveModelPolicy(policyForRuntime, tier);
       if (policyModel) return { model: policyModel };
-      return gsdResolveTierEntry({
+      return msdResolveTierEntry({
         runtime,
         tier,
         overrides: merged.model_profile_overrides,
@@ -313,9 +313,9 @@ function resolveAgentModelOverride(
 }
 
 export = {
-  readGsdGlobalModelOverrides,
-  readGsdEffectiveModelOverrides,
-  readGsdEffectiveAgentTools,
-  readGsdRuntimeProfileResolver,
+  readMsdGlobalModelOverrides,
+  readMsdEffectiveModelOverrides,
+  readMsdEffectiveAgentTools,
+  readMsdRuntimeProfileResolver,
   resolveAgentModelOverride,
 };

@@ -3,7 +3,7 @@
 /**
  * Property-based tests for the eval scoring module (#10 / #1579).
  *
- * Module: gsd-core/bin/lib/eval.cjs
+ * Module: msd-core/bin/lib/eval.cjs
  * Exported: computeEvalScore(covered, total, infra), cmdEvalScore(cwd, args, raw)
  *
  * Properties tested:
@@ -20,7 +20,7 @@
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fc = require('./helpers/fast-check-setup.cjs');
-const { computeEvalScore } = require('../gsd-core/bin/lib/eval.cjs');
+const { computeEvalScore } = require('../msd-core/bin/lib/eval.cjs');
 
 const INFRA_TOKENS = ['ok', 'partial', 'missing'];
 const VERDICTS = ['PRODUCTION READY', 'NEEDS WORK', 'SIGNIFICANT GAPS', 'NOT IMPLEMENTED'];

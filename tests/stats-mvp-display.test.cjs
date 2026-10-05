@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 
-const WORKFLOW = path.join(__dirname, '..', 'gsd-core', 'workflows', 'stats.md');
+const WORKFLOW = path.join(__dirname, '..', 'msd-core', 'workflows', 'stats.md');
 
 describe('stats — MVP mode summary', () => {
   const content = fs.readFileSync(WORKFLOW, 'utf-8');
@@ -38,11 +38,11 @@ const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { createTempProject, cleanup, runGsdTools } = require('./helpers.cjs');
+const { createTempProject, cleanup, runMsdTools } = require('./helpers.cjs');
 
 describe('bug #3150: stats.json includes contiguous decimal phases when .10 exists', () => {
   test('stats json preserves 06.7/06.8/06.9 alongside 06.10', () => {
-    const tmpDir = createTempProject('gsd-bug-3150-');
+    const tmpDir = createTempProject('msd-bug-3150-');
     try {
       fs.writeFileSync(
         path.join(tmpDir, '.planning', 'ROADMAP.md'),
@@ -57,7 +57,7 @@ describe('bug #3150: stats.json includes contiguous decimal phases when .10 exis
         fs.writeFileSync(path.join(phaseDir, 'SUMMARY.md'), '# summary\n');
       }
 
-      const result = runGsdTools('stats json', tmpDir);
+      const result = runMsdTools('stats json', tmpDir);
       assert.ok(result.success, `Command failed: ${result.error}`);
 
       let output;

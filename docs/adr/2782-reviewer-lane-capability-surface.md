@@ -10,7 +10,7 @@
 
 ## Context
 
-A cross-AI reviewer lane — one external CLI or model endpoint that `/gsd:review` hands a plan to
+A cross-AI reviewer lane — one external CLI or model endpoint that `/msd:review` hands a plan to
 for independent review — is declared today in **three** unrelated places, none of which is the
 capability system, and **none** of which a third party can extend.
 
@@ -20,7 +20,7 @@ hardcoded `NON_RUNTIME_REVIEWER_SLUGS` tail (`:32-38`) for five reviewers that h
 `capabilities/<id>/` directory at all. The module's own comment says exactly this. Six capabilities
 carry the flag; five reviewers have no descriptor of any kind.
 
-**2. The invocation contract is prose.** `gsd-core/workflows/review.md` is 1070 lines;
+**2. The invocation contract is prose.** `msd-core/workflows/review.md` is 1070 lines;
 `invoke_reviewers` spans roughly 60% of it as hand-authored per-CLI bash. Each leg re-implements
 probe, argv shape, model lookup, effort channel, timeout, stderr capture, and empty-output policy.
 
@@ -48,8 +48,8 @@ config keys. That is why `review.models.*`, `review.ollama_host`, `review.lm_stu
 schema instead of with the lane that uses them — the exact half-migrated shape the config-key
 exclusivity invariant exists to prevent.
 
-**(c) A reviewer that is not a GSD install target has nowhere to live.** `gemini`, `coderabbit`,
-`ollama`, `lm_studio`, and `llama_cpp` are review or model CLIs GSD never installs into. There is no
+**(c) A reviewer that is not a MSD install target has nowhere to live.** `gemini`, `coderabbit`,
+`ollama`, `lm_studio`, and `llama_cpp` are review or model CLIs MSD never installs into. There is no
 `capabilities/<id>/` for them, so they are a hardcoded tail by necessity, not by choice.
 
 **Net: adding a reviewer lane is a core patch.** It means editing the roster module or a runtime
@@ -93,7 +93,7 @@ A reviewer lane is declared as data in a `reviewer` body:
   "description": "Cross-AI plan review lane backed by the Acme CLI.",
   "tier": "full",
   "requires": [],
-  "engines": { "gsd": ">=1.9.0" },
+  "engines": { "msd": ">=1.9.0" },
 
   "reviewer": {
     "slug": "acme",
@@ -228,9 +228,9 @@ capabilities and two ids, complicating roster derivation for no gain.
 1. A capability with **no** `reviewer` body is simply not a lane. This is **never** a validation
    error. Most runtime capabilities are install targets only; a validator that errors on an absent
    body would break the majority of the registry.
-2. An overlay declaring a `role` or a field this GSD version does not know is **skipped with a
-   warning** via the existing `engines.gsd` hard gate (ADR-1244 D6) — never a crash. This is the
-   forward half: a capability built for a newer GSD degrades to discovered-but-inactive.
+2. An overlay declaring a `role` or a field this MSD version does not know is **skipped with a
+   warning** via the existing `engines.msd` hard gate (ADR-1244 D6) — never a crash. This is the
+   forward half: a capability built for a newer MSD degrades to discovered-but-inactive.
 3. An unknown field *inside* a `reviewer` body is ignored with a warning rather than failing
    validation.
 4. A lane naming an unknown `handler` **fails closed** — the lane is unavailable; the registry does
@@ -246,7 +246,7 @@ permissiveness about assertions would be an untyped escape hatch.
 #### Absent-safe governs discovery, never explicit selection
 
 Rules 1–5 describe what happens when the system is *looking for* lanes. They do **not** apply once a
-user has named one. If a user runs `/gsd:review --acme` and the `acme` lane is unavailable — because
+user has named one. If a user runs `/msd:review --acme` and the `acme` lane is unavailable — because
 its capability was skipped under rule 2, because its `handler` failed closed under rule 4, because a
 prerequisite binary is missing, or because its egress destination changed (D5) — that is an
 **error**, surfaced and non-silent. It is not an informational note, and the run does not quietly
@@ -267,9 +267,9 @@ for is an error.
 "Skipped with a warning" means nothing unless a human sees it. Warnings arising at **build time**
 (registry generation over first-party capabilities) are emitted by `gen-capability-registry.cjs` on
 stderr, and fail the build only where D8's uniqueness invariants are breached. Warnings arising at
-**load time** — an overlay skipped by `engines.gsd`, an unknown field, a `handler` that failed
-closed — surface on the `/gsd:review` run that would have used the lane, and in
-`gsd capability list`, which is where a user goes to ask why a capability is inactive. A warning
+**load time** — an overlay skipped by `engines.msd`, an unknown field, a `handler` that failed
+closed — surface on the `/msd:review` run that would have used the lane, and in
+`msd capability list`, which is where a user goes to ask why a capability is inactive. A warning
 written only to a build log nobody reads is not a warning.
 
 ### D5 — A fourth executable-surface disclosure class: the reviewer lane
@@ -278,7 +278,7 @@ ADR-1244 D5 rule 2 requires that executable surfaces be disclosed and consented 
 names three classes: `hooks`, command modules, and `mcpServers`. A reviewer lane is a fourth, and it
 is materially different from the other three: **it receives data**. A lane is piped the plan text,
 the requirements, the research findings, and the `CONTEXT.md` decisions, and its output is read back
-into `REVIEWS.md`. That is an egress channel for the most sensitive artifacts GSD produces.
+into `REVIEWS.md`. That is an egress channel for the most sensitive artifacts MSD produces.
 
 Making lanes pluggable **without** a disclosure class would open a data-exfiltration path behind a
 manifest field. The trust work is therefore the gating requirement of this design, not polish.
@@ -455,7 +455,7 @@ one member.
 
 **Every probe that starts a process or a connection MUST be bounded.** This repo carries a named
 *Unbounded Subprocesses* defect class, and the original Kimi probe was a live instance of it: an
-unbounded `kimi --help | grep` that ran on **every** `/gsd:review` invocation regardless of which
+unbounded `kimi --help | grep` that ran on **every** `/msd:review` invocation regardless of which
 flags were passed, so a user whose Kimi binary waited on a first-run consent or auth prompt would
 hang every future review — including reviews that never asked for that lane.
 
@@ -522,14 +522,14 @@ rather than a silent removal. **The removal is owned by a named phase** (#2801),
 
 **Positive.**
 
-- Adding a reviewer becomes one manifest installed through `gsd capability install <url>` — no core
+- Adding a reviewer becomes one manifest installed through `msd capability install <url>` — no core
   patch, no workflow edit, no release cycle — for any lane the vocabulary expresses.
 - A cross-cutting fix (empty output, effort channel, model lookup) becomes a single-site change
   covering every lane, retiring the #2494 → #2605 cadence.
 - The roster gets one generated source, which makes the `DEFECT.GENERATIVE-FIX` parity assertion for
   #2781 mechanical rather than per-lane.
 - Third-party lanes arrive behind the existing trust gate — disclosure, consent, SHA pin,
-  `engines.gsd`, reserved namespaces — instead of as an unreviewable prose block.
+  `engines.msd`, reserved namespaces — instead of as an unreviewable prose block.
 - A lane owns its own configuration, closing a half-migrated config surface.
 
 **Negative, and accepted.**
@@ -749,7 +749,7 @@ and the Phase 1 amendment record, at the next level of detail.
 
 **`modelConfigKey` is OPTIONAL, and that is D4 rule 2 rather than a convenience.** It did not exist
 before this phase, so requiring it would fail validation on every reviewer manifest authored against
-an earlier GSD. Absent reads as `null`.
+an earlier MSD. Absent reads as `null`.
 
 **D5 rule 1 was recorded as delivered by Phase 3 and was not implemented.** The implementation note
 added to D5 on 2026-07-29 states that "the **consent record** additionally stores the resolved host".
@@ -796,7 +796,7 @@ comment pointing at the wrong decision.
 
 **`env` is OPTIONAL, per D4 rule 2**, exactly as `modelConfigKey` was in the Phase 5b entry above: it
 did not exist before this change, so requiring it would fail validation on every reviewer manifest
-authored against an earlier GSD. Absent means the lane inherits the environment unchanged.
+authored against an earlier MSD. Absent means the lane inherits the environment unchanged.
 
 **Forbidden on `openai-http`, and registered in the discriminator to make that enforceable.** An
 `openai-http` lane spawns no child, so an environment pair there has no referent. The first
@@ -873,7 +873,7 @@ line in the prompt. A name missing from both lists costs a quieter line on a val
 shown.
 
 **One inconsistency this entry closes, and it was real.** Consequences above states that adding a
-reviewer is "one manifest … no core patch", and `CONTEXT.md`, `gsd-core/workflows/review.md` and
+reviewer is "one manifest … no core patch", and `CONTEXT.md`, `msd-core/workflows/review.md` and
 `resolveLanePlan`'s own header all describe overlay manifests reaching the resolver — while the
 runtime, until #3062, built `laneBySlug` solely from the first-party table and rejected every slug
 absent from it. Four documents on one side, the runtime on the other. #3062 resolved it in the
@@ -882,8 +882,8 @@ documents' favour, which is what makes the disclosure above mandatory rather tha
 ### 2026-09-07 — a new consumer axis: the `supportsReviewerLanes` capability-step trait (#4209)
 
 Every decision above (D1–D9, and every dated entry so far) governs the `role: "reviewer"` capability
-body — the shape of a *lane declaration* — and its one consumer, `/gsd:review`. #4209 adds a second,
-unrelated consumer: `/gsd:code-review`, which does not want a second internal review pipeline, only
+body — the shape of a *lane declaration* — and its one consumer, `/msd:review`. #4209 adds a second,
+unrelated consumer: `/msd:code-review`, which does not want a second internal review pipeline, only
 the existing `resolveLanePlan`/`runner.runLane` machinery reused to *corroborate* its own single
 internal reviewer with external source-review evidence. That consumer is not a `role: "reviewer"`
 capability at all — it is an ordinary `role: "feature"` capability's `steps[]` entry (the
@@ -905,13 +905,13 @@ invocation mechanism was created; only a new, generic activation seam for the ex
 
 **Why this is additive, not a reversal.** No D1–D9 decision changes. The `reviewer` capability body,
 its ten decisions, `resolveLanePlan`, and `runner.runLane` are consumed exactly as specified;
-`/gsd:review` itself is untouched. What is new is a second *caller* of that machinery, reached through
+`/msd:review` itself is untouched. What is new is a second *caller* of that machinery, reached through
 a different capability axis than this ADR covers, and a trust boundary this ADR never needed: a
 `role: "feature"` step's dispatch target now receives lane output as evidence to independently
 re-verify, not as a second output schema — enforced by `dispatchReviewerLanes`'s fail-closed request
 validation (path traversal, absolute paths, symlink escape, missing/invalid provenance, budget
-overflow) and by `gsd-code-reviewer`'s untrusted-evidence consolidation contract, neither of which
-`/gsd:review`'s existing consumer needed since it already fully owns its own output contract.
+overflow) and by `msd-code-reviewer`'s untrusted-evidence consolidation contract, neither of which
+`/msd:review`'s existing consumer needed since it already fully owns its own output contract.
 
 **Scope this does not touch.** `steps`/`gates`/`contributions` as a capability axis are governed by
 [ADR-857](857-capability-system.md) (Loop Extension Points) and [ADR-894](894-capability-declaration-format.md)

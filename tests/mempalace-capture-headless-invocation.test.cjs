@@ -22,13 +22,13 @@ const fs = require('fs');
 const path = require('path');
 const yaml = require('js-yaml');
 
-const { splitLines } = require('../gsd-core/bin/lib/text-lines.cjs');
+const { splitLines } = require('../msd-core/bin/lib/text-lines.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 
 const SKILL_FILES = [
-  'skills/gsd-mempalace-capture/SKILL.md',
-  'commands/gsd/mempalace-capture.md',
+  'skills/msd-mempalace-capture/SKILL.md',
+  'commands/msd/mempalace-capture.md',
 ];
 
 // Matches actual shell command lines that invoke `mempalace mine`
@@ -118,7 +118,7 @@ describe('#2414 — rooms: entries are dicts with a name key (not bare strings)'
       assert.ok(yamlBlock, `${rel}: could not locate a rooms: YAML block`);
       const parsed = yaml.load(yamlBlock);
       assert.ok(parsed && Array.isArray(parsed.rooms), `${rel}: rooms: must parse to an array`);
-      assert.ok(parsed.rooms.length >= 5, `${rel}: expected the GSD room taxonomy (≥5 rooms), got ${parsed.rooms.length}`);
+      assert.ok(parsed.rooms.length >= 5, `${rel}: expected the MSD room taxonomy (≥5 rooms), got ${parsed.rooms.length}`);
       for (const [i, entry] of parsed.rooms.entries()) {
         assert.ok(
           entry !== null && typeof entry === 'object' && !Array.isArray(entry),
@@ -160,8 +160,8 @@ describe('#2414 — rooms: entries are dicts with a name key (not bare strings)'
 
 describe('#4700 — headless mine queues on the palace lock', () => {
   const SURFACES = [
-    'commands/gsd/mempalace-capture.md',
-    'skills/gsd-mempalace-capture/SKILL.md',
+    'commands/msd/mempalace-capture.md',
+    'skills/msd-mempalace-capture/SKILL.md',
   ];
 
   test('every mempalace mine command line queues via --daemon --background (#4700)', () => {

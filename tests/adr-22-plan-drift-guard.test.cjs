@@ -6,8 +6,8 @@
  * Covers:
  *  1. Pure unit tests for `classifyDriftSeverity` (every ADR-22 table cell).
  *  2. Pure unit tests for `getEffectiveAuthority` (auto-upgrade + pass-through).
- *  3. e2e CLI tests via `gsd-tools drift-guard severity/authority`.
- *  4. Structural test that plan-review-convergence.md invokes `gsd_run drift-guard`.
+ *  3. e2e CLI tests via `msd-tools drift-guard severity/authority`.
+ *  4. Structural test that plan-review-convergence.md invokes `msd_run drift-guard`.
  */
 
 'use strict';
@@ -17,7 +17,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const { cleanup, runGsdTools } = require('./helpers.cjs');
+const { cleanup, runMsdTools } = require('./helpers.cjs');
 
 // ── Pure-module imports ──────────────────────────────────────────────────────
 
@@ -26,7 +26,7 @@ const {
   getEffectiveAuthority,
   classifyDriftSeverity,
   comparePhaseStatus,
-} = require('../gsd-core/bin/lib/plan-drift-guard.cjs');
+} = require('../msd-core/bin/lib/plan-drift-guard.cjs');
 
 // ── 1. AUTHORITY_RUNGS sanity ────────────────────────────────────────────────
 
@@ -178,11 +178,11 @@ describe('classifyDriftSeverity — validation', () => {
 
 // ── 4. e2e CLI tests ─────────────────────────────────────────────────────────
 
-describe('gsd-tools drift-guard — CLI e2e', () => {
+describe('msd-tools drift-guard — CLI e2e', () => {
   let tmpDir;
 
   beforeEach(() => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-drift-guard-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-drift-guard-'));
     const planningDir = path.join(tmpDir, '.planning');
     fs.mkdirSync(planningDir, { recursive: true });
   });
@@ -201,7 +201,7 @@ describe('gsd-tools drift-guard — CLI e2e', () => {
 
   test('severity --status MISSING --authority lsp → {severity:HIGH, hardBlock:true}', () => {
     writeConfig({ plan_review: { source_grounding_authority: 'lsp' } });
-    const res = runGsdTools(
+    const res = runMsdTools(
       ['drift-guard', 'severity', '--status', 'MISSING', '--authority', 'lsp', '--raw'],
       tmpDir,
     );
@@ -213,7 +213,7 @@ describe('gsd-tools drift-guard — CLI e2e', () => {
 
   test('severity --status MISSING --authority grep → {severity:needs-acknowledgement, hardBlock:false}', () => {
     writeConfig({});
-    const res = runGsdTools(
+    const res = runMsdTools(
       ['drift-guard', 'severity', '--status', 'MISSING', '--authority', 'grep', '--raw'],
       tmpDir,
     );
@@ -225,7 +225,7 @@ describe('gsd-tools drift-guard — CLI e2e', () => {
 
   test('severity --status VERIFIED --authority scip → {severity:none, hardBlock:false}', () => {
     writeConfig({});
-    const res = runGsdTools(
+    const res = runMsdTools(
       ['drift-guard', 'severity', '--status', 'VERIFIED', '--authority', 'scip', '--raw'],
       tmpDir,
     );
@@ -240,7 +240,7 @@ describe('gsd-tools drift-guard — CLI e2e', () => {
       plan_review: { source_grounding_authority: 'grep' },
       intel: { enabled: true },
     });
-    const res = runGsdTools(
+    const res = runMsdTools(
       ['drift-guard', 'authority', '--raw'],
       tmpDir,
     );
@@ -253,7 +253,7 @@ describe('gsd-tools drift-guard — CLI e2e', () => {
       plan_review: { source_grounding_authority: 'lsp' },
       intel: { enabled: true },
     });
-    const res = runGsdTools(
+    const res = runMsdTools(
       ['drift-guard', 'authority', '--raw'],
       tmpDir,
     );
@@ -263,7 +263,7 @@ describe('gsd-tools drift-guard — CLI e2e', () => {
 
   test('authority with no config → grep (default)', () => {
     writeConfig({});
-    const res = runGsdTools(
+    const res = runMsdTools(
       ['drift-guard', 'authority', '--raw'],
       tmpDir,
     );
@@ -273,31 +273,31 @@ describe('gsd-tools drift-guard — CLI e2e', () => {
 
   test('severity without --status flag → exits non-zero', () => {
     writeConfig({});
-    const res = runGsdTools(['drift-guard', 'severity', '--raw'], tmpDir);
+    const res = runMsdTools(['drift-guard', 'severity', '--raw'], tmpDir);
     assert.equal(res.success, false, 'Expected non-zero exit for missing --status');
     assert.ok(res.exitCode !== 0, `exitCode should be non-zero, got ${res.exitCode}`);
   });
 
   test('unknown subcommand → exits non-zero', () => {
     writeConfig({});
-    const res = runGsdTools(['drift-guard', 'badcmd', '--raw'], tmpDir);
+    const res = runMsdTools(['drift-guard', 'badcmd', '--raw'], tmpDir);
     assert.equal(res.success, false, 'Expected non-zero exit for unknown subcommand');
     assert.ok(res.exitCode !== 0, `exitCode should be non-zero, got ${res.exitCode}`);
   });
 });
 
-// ── 5. Structural test: plan-review-convergence.md invokes gsd_run drift-guard
+// ── 5. Structural test: plan-review-convergence.md invokes msd_run drift-guard
 
-describe('plan-review-convergence.md uses gsd_run drift-guard seam', () => {
+describe('plan-review-convergence.md uses msd_run drift-guard seam', () => {
   const WORKFLOW_PATH = path.join(
-    __dirname, '..', 'gsd-core', 'workflows', 'plan-review-convergence.md',
+    __dirname, '..', 'msd-core', 'workflows', 'plan-review-convergence.md',
   );
 
-  test('workflow contains gsd_run drift-guard authority call', () => {
+  test('workflow contains msd_run drift-guard authority call', () => {
     const content = fs.readFileSync(WORKFLOW_PATH, 'utf-8');
     assert.ok(
-      content.includes('gsd_run drift-guard authority'),
-      'plan-review-convergence.md must contain: gsd_run drift-guard authority',
+      content.includes('msd_run drift-guard authority'),
+      'plan-review-convergence.md must contain: msd_run drift-guard authority',
     );
   });
 
@@ -305,16 +305,16 @@ describe('plan-review-convergence.md uses gsd_run drift-guard seam', () => {
     const content = fs.readFileSync(WORKFLOW_PATH, 'utf-8');
     assert.match(
       content,
-      /gsd_run drift-guard authority --raw/,
+      /msd_run drift-guard authority --raw/,
       'plan-review-convergence.md authority capture must use --raw; without it the value is JSON-quoted ("intel") and --authority rejects it as unknown',
     );
   });
 
-  test('workflow contains gsd_run drift-guard severity call', () => {
+  test('workflow contains msd_run drift-guard severity call', () => {
     const content = fs.readFileSync(WORKFLOW_PATH, 'utf-8');
     assert.ok(
-      content.includes('gsd_run drift-guard severity'),
-      'plan-review-convergence.md must contain: gsd_run drift-guard severity',
+      content.includes('msd_run drift-guard severity'),
+      'plan-review-convergence.md must contain: msd_run drift-guard severity',
     );
   });
 
@@ -322,7 +322,7 @@ describe('plan-review-convergence.md uses gsd_run drift-guard seam', () => {
     const content = fs.readFileSync(WORKFLOW_PATH, 'utf-8');
     assert.match(
       content,
-      /gsd_run drift-guard severity[^\n]*--authority/,
+      /msd_run drift-guard severity[^\n]*--authority/,
       'plan-review-convergence.md severity invocation must pass --authority so the resolved authority is forwarded to classifyDriftSeverity',
     );
   });
@@ -387,7 +387,7 @@ describe('comparePhaseStatus', () => {
   });
 
   // #1956 review fix: 'Deferred' was missing from PHASE_STATUS_RANKS despite
-  // gsd-core/templates/roadmap.md:133 declaring it as part of the full
+  // msd-core/templates/roadmap.md:133 declaring it as part of the full
   // ROADMAP Status vocabulary (`Not started | In progress | Complete |
   // Deferred`) — it silently always resolved 'uncheckable', losing real drift.
   test('Deferred vs Not started → consistent (both agree no work has happened)', () => {
@@ -451,7 +451,7 @@ describe('#1956 acceptance — a drifted phase status across STATE/ROADMAP yield
   let planningDir;
 
   beforeEach(() => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-1956-acceptance-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-1956-acceptance-'));
     planningDir = path.join(tmpDir, '.planning');
     fs.mkdirSync(planningDir, { recursive: true });
   });
@@ -464,10 +464,10 @@ describe('#1956 acceptance — a drifted phase status across STATE/ROADMAP yield
   const PHASE_NAME = 'Convergence';
 
   // Writes .planning/STATE.md carrying frontmatter + a `## Current Position`
-  // section, matching gsd-core/templates/state.md.
+  // section, matching msd-core/templates/state.md.
   function writeState(stateStatus) {
     const content = `---
-gsd_state_version: '1.0'
+msd_state_version: '1.0'
 status: planning
 ---
 
@@ -486,7 +486,7 @@ Progress: [░░░░░░░░░░] 0%
   }
 
   // Writes .planning/ROADMAP.md carrying a `## Progress` section with the
-  // table shape gsd-core/templates/roadmap.md declares. `opts.decoy` prepends
+  // table shape msd-core/templates/roadmap.md declares. `opts.decoy` prepends
   // a same-headers decoy table under a different heading — see
   // buildRoadmapProgressContent above.
   function writeRoadmap(roadmapStatus, opts = {}) {
@@ -499,7 +499,7 @@ Progress: [░░░░░░░░░░] 0%
   test('an intentionally-drifted phase status yields a finding', () => {
     writeState('Phase complete');
     writeRoadmap('In Progress');
-    const res = runGsdTools(['drift-guard', 'phase-status', '--phase', String(PHASE)], tmpDir);
+    const res = runMsdTools(['drift-guard', 'phase-status', '--phase', String(PHASE)], tmpDir);
     assert.ok(res.success, `Expected success, got: ${res.error}`);
     const result = JSON.parse(res.output);
     assert.equal(result.verdict, 'drifted');
@@ -509,7 +509,7 @@ Progress: [░░░░░░░░░░] 0%
   test('consistent artifacts do not', () => {
     writeState('Phase complete');
     writeRoadmap('Complete');
-    const res = runGsdTools(['drift-guard', 'phase-status', '--phase', String(PHASE)], tmpDir);
+    const res = runMsdTools(['drift-guard', 'phase-status', '--phase', String(PHASE)], tmpDir);
     assert.ok(res.success, `Expected success, got: ${res.error}`);
     const result = JSON.parse(res.output);
     assert.equal(result.verdict, 'consistent');
@@ -517,7 +517,7 @@ Progress: [░░░░░░░░░░] 0%
 
   test('a missing ROADMAP.md is uncheckable, not consistent', () => {
     writeState('Phase complete');
-    const res = runGsdTools(['drift-guard', 'phase-status', '--phase', String(PHASE)], tmpDir);
+    const res = runMsdTools(['drift-guard', 'phase-status', '--phase', String(PHASE)], tmpDir);
     assert.ok(res.success, `Expected success, got: ${res.error}`);
     const result = JSON.parse(res.output);
     assert.equal(result.verdict, 'uncheckable');
@@ -534,7 +534,7 @@ Progress: [░░░░░░░░░░] 0%
   test('a decoy table with the same headers is not mistaken for ## Progress', () => {
     writeState('Phase complete');
     writeRoadmap('Complete', { decoy: true });
-    const res = runGsdTools(['drift-guard', 'phase-status', '--phase', String(PHASE)], tmpDir);
+    const res = runMsdTools(['drift-guard', 'phase-status', '--phase', String(PHASE)], tmpDir);
     assert.ok(res.success, `Expected success, got: ${res.error}`);
     const result = JSON.parse(res.output);
     assert.equal(result.verdict, 'consistent');
@@ -550,7 +550,7 @@ Progress: [░░░░░░░░░░] 0%
   // `Status: Ready to plan` line, must abstain instead of guessing.
   test('a STATE.md with no ## Current Position heading is uncheckable, never a fabricated finding', () => {
     const stateContent = `---
-gsd_state_version: '1.0'
+msd_state_version: '1.0'
 status: planning
 ---
 
@@ -564,7 +564,7 @@ Some unrelated notes with no Current Position section.
 `;
     fs.writeFileSync(path.join(planningDir, 'STATE.md'), stateContent);
     writeRoadmap('Complete');
-    const res = runGsdTools(['drift-guard', 'phase-status', '--phase', String(PHASE)], tmpDir);
+    const res = runMsdTools(['drift-guard', 'phase-status', '--phase', String(PHASE)], tmpDir);
     assert.ok(res.success, `Expected success, got: ${res.error}`);
     const result = JSON.parse(res.output);
     assert.equal(result.verdict, 'uncheckable');
@@ -585,8 +585,8 @@ Some unrelated notes with no Current Position section.
 // fixture from section 7 and asserts they agree about which table is real.
 
 describe('#1956/#2012 parity — findRoadmapProgressTable vs deriveProgressFromRoadmap agree', () => {
-  const { findRoadmapProgressTable } = require('../gsd-core/bin/lib/roadmap-parser.cjs');
-  const { deriveProgressFromRoadmap } = require('../gsd-core/bin/lib/phase-lifecycle.cjs');
+  const { findRoadmapProgressTable } = require('../msd-core/bin/lib/roadmap-parser.cjs');
+  const { deriveProgressFromRoadmap } = require('../msd-core/bin/lib/phase-lifecycle.cjs');
 
   test('both locators pick the real ## Progress table, not the decoy', () => {
     const content = buildRoadmapProgressContent(3, 'Convergence', 'Complete', { decoy: true });

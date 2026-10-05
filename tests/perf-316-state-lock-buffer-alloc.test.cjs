@@ -50,16 +50,16 @@ const { cleanup } = require('./helpers.cjs');
 const LOCK_RETRY_TEST_TIMEOUT_MS = 15000;
 
 const STATE_CJS_PATH = path.join(
-  __dirname, '..', 'gsd-core', 'bin', 'lib', 'state.cjs'
+  __dirname, '..', 'msd-core', 'bin', 'lib', 'state.cjs'
 );
 // ADR-3473 §8.6: the writer worker's writeStateMd call now needs a
 // rebuildStateTransaction() — resolved as a separate require path since the
 // worker script runs in its own isolated module scope.
 const STATE_TRANSITION_CJS_PATH = path.join(
-  __dirname, '..', 'gsd-core', 'bin', 'lib', 'state-transition.cjs'
+  __dirname, '..', 'msd-core', 'bin', 'lib', 'state-transition.cjs'
 );
 const FRONTMATTER_CJS_PATH = path.join(
-  __dirname, '..', 'gsd-core', 'bin', 'lib', 'frontmatter.cjs'
+  __dirname, '..', 'msd-core', 'bin', 'lib', 'frontmatter.cjs'
 );
 
 const MINIMAL_STATE_MD = [
@@ -169,7 +169,7 @@ parentPort.postMessage({ sabCount, lockAttempts, callErr });
 // ─────────────────────────────────────────────────────────────────────────────
 
 function makeTempDir() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-316-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-316-'));
   fs.mkdirSync(path.join(dir, '.planning'), { recursive: true });
   return dir;
 }

@@ -2,7 +2,7 @@
 
 // #3833 — PR mergeability preflight.
 //
-// Risk asymmetry drives this suite (see .gsd/phase/.../50-test-matrix.md):
+// Risk asymmetry drives this suite (see .msd/phase/.../50-test-matrix.md):
 //   false positive (clean PR called CONFLICTED) => every compute lane in all
 //     eight gated workflows skips, on every PR. Repo-wide outage.
 //   false negative (conflict missed)            => today's behavior; the per-job
@@ -400,11 +400,11 @@ function runCli(env, { outputPath } = {}) {
     timeoutMs: PROBE_TIMEOUT_MS,
     env: {
       ...process.env,
-      GITHUB_REPOSITORY: 'open-gsd/gsd-core',
+      GITHUB_REPOSITORY: 'golem15com/msd-core',
       GITHUB_TOKEN: SENTINEL_TOKEN,
       GITHUB_BASE_REF: 'next',
       PR_NUMBER: String(PR.number),
-      GSD_PR_MERGEABILITY_BASE_DELAY_MS: '1',
+      MSD_PR_MERGEABILITY_BASE_DELAY_MS: '1',
       ...(outputPath ? { GITHUB_OUTPUT: outputPath } : {}),
       ...env,
     },
@@ -428,11 +428,11 @@ function runCli(env, { outputPath } = {}) {
  */
 async function callMain(t, env, { outputPath } = {}) {
   const overrides = {
-    GITHUB_REPOSITORY: 'open-gsd/gsd-core',
+    GITHUB_REPOSITORY: 'golem15com/msd-core',
     GITHUB_TOKEN: SENTINEL_TOKEN,
     GITHUB_BASE_REF: 'next',
     PR_NUMBER: String(PR.number),
-    GSD_PR_MERGEABILITY_BASE_DELAY_MS: '1',
+    MSD_PR_MERGEABILITY_BASE_DELAY_MS: '1',
     ...(outputPath ? { GITHUB_OUTPUT: outputPath } : {}),
     ...env,
   };

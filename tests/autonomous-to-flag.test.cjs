@@ -4,7 +4,7 @@
 // Per CONTRIBUTING.md exception matrix.
 
 /**
- * GSD Tools Tests - autonomous --to N flag
+ * MSD Tools Tests - autonomous --to N flag
  *
  * Validates that the autonomous workflow and command definition
  * correctly document and support the --to N flag to stop after
@@ -19,8 +19,8 @@ const fs = require('fs');
 const path = require('path');
 
 describe('autonomous --to N flag (#1644)', () => {
-  const workflowPath = path.join(__dirname, '..', 'gsd-core', 'workflows', 'autonomous.md');
-  const commandPath = path.join(__dirname, '..', 'commands', 'gsd', 'autonomous.md');
+  const workflowPath = path.join(__dirname, '..', 'msd-core', 'workflows', 'autonomous.md');
+  const commandPath = path.join(__dirname, '..', 'commands', 'msd', 'autonomous.md');
 
   // --- Command definition tests ---
 

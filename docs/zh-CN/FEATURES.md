@@ -1,6 +1,6 @@
-# GSD 功能参考
+# MSD 功能参考
 
-> GSD Core 的功能索引与参考文档。架构细节请参见[架构文档](ARCHITECTURE.md)。命令语法请参见[命令参考](COMMANDS.md)。返回[文档索引](README.md)。
+> MSD Core 的功能索引与参考文档。架构细节请参见[架构文档](ARCHITECTURE.md)。命令语法请参见[命令参考](COMMANDS.md)。返回[文档索引](README.md)。
 
 ---
 
@@ -119,7 +119,7 @@
   - [自主审计修复](#98-autonomous-audit-to-fix)
   - [改进的提示注入扫描器](#99-improved-prompt-injection-scanner)
   - [规划阶段停滞检测](#100-stall-detection-in-plan-phase)
-  - [/gsd-progress --next 中的硬停止安全门控](#101-hard-stop-safety-gates-in-gsd-progress---next)
+  - [/msd-progress --next 中的硬停止安全门控](#101-hard-stop-safety-gates-in-msd-progress---next)
   - [自适应模型预设](#102-adaptive-model-preset)
   - [合并后 Hunk 验证](#103-post-merge-hunk-verification)
 - [v1.35.0 功能](#v1350-features)
@@ -172,7 +172,7 @@
 
 ### 1. 项目初始化
 
-**命令：** `/gsd-new-project [--auto @file.md]`
+**命令：** `/msd-new-project [--auto @file.md]`
 
 **目的：** 将用户想法转化为具有研究支撑、范围需求和阶段路线图的完整结构化项目。
 
@@ -211,13 +211,13 @@
 - 研究智能体具备网页搜索能力，可获取当前生态系统信息
 - 粒度设置控制阶段数量：`coarse`（3-5）、`standard`（5-8）、`fine`（8-12）
 - `--auto` 模式从提供的文档中提取所有信息，无需交互式提问
-- 如果存在来自 `/gsd-map-codebase` 的代码库上下文，将自动加载
+- 如果存在来自 `/msd-map-codebase` 的代码库上下文，将自动加载
 
 ---
 
 ### 2. 阶段讨论
 
-**命令：** `/gsd-discuss-phase [N] [--auto] [--batch]`
+**命令：** `/msd-discuss-phase [N] [--auto] [--batch]`
 
 **目的：** 在研究和规划开始之前，捕获用户的实现偏好和决策。消除导致 AI 猜测的灰色地带。
 
@@ -246,7 +246,7 @@
 
 ### 3. UI 设计契约
 
-**命令：** `/gsd-ui-phase [N]`
+**命令：** `/msd-ui-phase [N]`
 
 **目的：** 在规划之前锁定设计决策，使阶段中所有组件共享一致的视觉标准。
 
@@ -279,7 +279,7 @@
 
 ### 4. 阶段规划
 
-**命令：** `/gsd-plan-phase [N] [--auto] [--skip-research] [--skip-verify]`
+**命令：** `/msd-plan-phase [N] [--auto] [--skip-research] [--skip-verify]`
 
 **目的：** 研究实现领域，生成经过验证的原子化执行计划。
 
@@ -290,7 +290,7 @@
 - REQ-PLAN-04：系统必须在每个计划中包含 `read_first` 和 `acceptance_criteria` 节区
 - REQ-PLAN-05：系统必须运行计划检查验证循环（最多 3 次迭代），除非设置了 `--skip-verify`
 - REQ-PLAN-06：系统必须支持 `--skip-research` 标志以绕过研究阶段
-- REQ-PLAN-07：当检测到前端阶段且不存在 UI-SPEC.md 时，系统必须提示用户运行 `/gsd-ui-phase`（UI 安全门控）
+- REQ-PLAN-07：当检测到前端阶段且不存在 UI-SPEC.md 时，系统必须提示用户运行 `/msd-ui-phase`（UI 安全门控）
 - REQ-PLAN-08：当 `workflow.nyquist_validation` 启用时，系统必须包含 Nyquist 验证映射
 - REQ-PLAN-09：规划完成前，系统必须验证所有阶段需求至少被一个计划覆盖（需求覆盖门控）
 
@@ -329,7 +329,7 @@
 
 ### 5. 阶段执行
 
-**命令：** `/gsd-execute-phase <N>`
+**命令：** `/msd-execute-phase <N>`
 
 **目的：** 使用基于波次的并行化方式执行阶段中所有计划，每个执行器使用全新的上下文窗口。
 
@@ -373,7 +373,7 @@
 
 ### 6. 工作验收
 
-**命令：** `/gsd-verify-work [N]`
+**命令：** `/msd-verify-work [N]`
 
 **目的：** 用户验收测试 — 引导用户逐一测试每个可交付成果，并自动诊断失败。
 
@@ -391,7 +391,7 @@
 
 ### 6.5. Ship
 
-**命令：** `/gsd-ship [N] [--draft]`
+**命令：** `/msd-ship [N] [--draft]`
 
 **目的：** 将本地完成状态桥接到已合并的 PR。验证通过后，推送分支，根据规划构件自动生成 PR 正文，创建 PR，可选触发审查，并在 STATE.md 中跟踪。
 
@@ -413,7 +413,7 @@
 
 ### 7. UI 审查
 
-**命令：** `/gsd-ui-review [N]`
+**命令：** `/msd-ui-review [N]`
 
 **目的：** 对已实现的前端代码进行追溯性 6 支柱视觉审计。可作为独立工具用于任何项目。
 
@@ -438,7 +438,7 @@
 
 ### 8. 里程碑管理
 
-**命令：** `/gsd-audit-milestone`、`/gsd-complete-milestone`、`/gsd-new-milestone [name]`
+**命令：** `/msd-audit-milestone`、`/msd-complete-milestone`、`/msd-new-milestone [name]`
 
 **目的：** 验证里程碑完成情况，归档，打发布标签，启动下一个开发周期。
 
@@ -460,7 +460,7 @@
 
 ### 9. 阶段管理
 
-**命令：** `/gsd-phase`、`/gsd-phase --insert [N]`、`/gsd-phase --remove [N]`
+**命令：** `/msd-phase`、`/msd-phase --insert [N]`、`/msd-phase --remove [N]`
 
 **目的：** 开发过程中动态修改路线图。
 
@@ -475,9 +475,9 @@
 
 ### 10. 快速模式
 
-**命令：** `/gsd-quick [--full] [--discuss] [--research]`
+**命令：** `/msd-quick [--full] [--discuss] [--research]`
 
-**目的：** 临时任务执行，具备 GSD 保证但路径更快。
+**目的：** 临时任务执行，具备 MSD 保证但路径更快。
 
 **需求：**
 - REQ-QUICK-01：系统必须接受自由格式的任务描述
@@ -494,7 +494,7 @@
 
 ### 11. 自主模式
 
-**命令：** `/gsd-autonomous [--from N]`
+**命令：** `/msd-autonomous [--from N]`
 
 **目的：** 自主运行所有剩余阶段 — 每个阶段依次执行讨论 → 规划 → 执行。
 
@@ -509,13 +509,13 @@
 
 ### 12. 自由路由
 
-**命令：** `/gsd-progress --do`（另见 `/gsd-manager` 用于交互式路由）
+**命令：** `/msd-progress --do`（另见 `/msd-manager` 用于交互式路由）
 
-**目的：** 分析自由文本并路由到适当的 GSD 命令。
+**目的：** 分析自由文本并路由到适当的 MSD 命令。
 
 **需求：**
 - REQ-DO-01：系统必须从自然语言输入中解析用户意图
-- REQ-DO-02：系统必须将意图映射到最匹配的 GSD 命令
+- REQ-DO-02：系统必须将意图映射到最匹配的 MSD 命令
 - REQ-DO-03：系统必须在执行前向用户确认路由
 - REQ-DO-04：系统必须针对项目已存在与无项目的上下文采用不同处理方式
 
@@ -523,7 +523,7 @@
 
 ### 13. 笔记捕获
 
-**命令：** `/gsd-capture`
+**命令：** `/msd-capture`
 
 **目的：** 零摩擦的想法捕获，不中断工作流。追加带时间戳的笔记、列出所有笔记，或将笔记提升为结构化待办事项。
 
@@ -538,7 +538,7 @@
 
 ### 14. 自动推进 (Next)
 
-**命令：** `/gsd-progress --next`
+**命令：** `/msd-progress --next`
 
 **目的：** 自动检测当前项目状态并推进到下一个逻辑工作流步骤，无需记忆所在的阶段/步骤。
 
@@ -546,18 +546,18 @@
 - REQ-NEXT-01：系统必须读取 STATE.md、ROADMAP.md 和阶段目录以确定当前位置
 - REQ-NEXT-02：系统必须检测是否需要讨论、规划、执行或验证
 - REQ-NEXT-03：系统必须自动调用正确的命令
-- REQ-NEXT-04：如果不存在项目，系统必须建议 `/gsd-new-project`
-- REQ-NEXT-05：当所有阶段完成时，系统必须建议 `/gsd-complete-milestone`
+- REQ-NEXT-04：如果不存在项目，系统必须建议 `/msd-new-project`
+- REQ-NEXT-05：当所有阶段完成时，系统必须建议 `/msd-complete-milestone`
 
 **状态检测逻辑：**
 | 状态 | 操作 |
 |-------|--------|
-| 无 `.planning/` 目录 | 建议 `/gsd-new-project` |
-| 阶段无 CONTEXT.md | 运行 `/gsd-discuss-phase` |
-| 阶段无 PLAN.md 文件 | 运行 `/gsd-plan-phase` |
-| 阶段有计划但无 SUMMARY.md | 运行 `/gsd-execute-phase` |
-| 阶段已执行但无 VERIFICATION.md | 运行 `/gsd-verify-work` |
-| 所有阶段完成 | 建议 `/gsd-complete-milestone` |
+| 无 `.planning/` 目录 | 建议 `/msd-new-project` |
+| 阶段无 CONTEXT.md | 运行 `/msd-discuss-phase` |
+| 阶段无 PLAN.md 文件 | 运行 `/msd-plan-phase` |
+| 阶段有计划但无 SUMMARY.md | 运行 `/msd-execute-phase` |
+| 阶段已执行但无 VERIFICATION.md | 运行 `/msd-verify-work` |
+| 所有阶段完成 | 建议 `/msd-complete-milestone` |
 
 ---
 
@@ -572,12 +572,12 @@
 - REQ-NYQ-02：系统必须将每个需求映射到特定的测试命令
 - REQ-NYQ-03：系统必须识别波次 0 任务（实现之前需要测试脚手架）
 - REQ-NYQ-04：计划检查器必须将 Nyquist 合规性作为第 8 个验证维度强制执行
-- REQ-NYQ-05：系统必须通过 `/gsd-validate-phase` 支持追溯验证
+- REQ-NYQ-05：系统必须通过 `/msd-validate-phase` 支持追溯验证
 - REQ-NYQ-06：系统必须可通过 `workflow.nyquist_validation: false` 禁用
 
 **产出物：** `{phase}-VALIDATION.md` — 测试覆盖契约
 
-**追溯验证（`/gsd-validate-phase [N]`）：**
+**追溯验证（`/msd-validate-phase [N]`）：**
 - 扫描实现并将需求映射到测试
 - 识别需求缺乏自动化验证的间隙
 - 派生审计器生成测试（最多 3 次尝试）
@@ -605,7 +605,7 @@
 **需求：**
 - REQ-POSTVER-01：系统必须对照阶段目标进行检查，而不仅仅是任务完成情况
 - REQ-POSTVER-02：系统必须生成带有通过/失败分析的 VERIFICATION.md
-- REQ-POSTVER-03：系统必须记录问题供 `/gsd-verify-work` 处理
+- REQ-POSTVER-03：系统必须记录问题供 `/msd-verify-work` 处理
 - REQ-POSTVER-04：系统必须可通过 `workflow.verifier: false` 禁用
 
 ---
@@ -626,7 +626,7 @@
 
 ### 19. 健康验证
 
-**命令：** `/gsd-health [--repair]`
+**命令：** `/msd-health [--repair]`
 
 **目的：** 验证 `.planning/` 目录完整性并自动修复问题。
 
@@ -649,7 +649,7 @@
 - REQ-REGR-03：回归问题必须在执行后验证之前浮现
 - REQ-REGR-04：系统必须识别哪个先前阶段的测试被破坏
 
-**触发时机：** 在 `/gsd-execute-phase` 期间，在验证器步骤之前自动运行。
+**触发时机：** 在 `/msd-execute-phase` 期间，在验证器步骤之前自动运行。
 
 ---
 
@@ -663,7 +663,7 @@
 - REQ-COVGATE-03：未覆盖的需求必须阻止规划完成
 - REQ-COVGATE-04：系统必须报告哪些具体需求缺乏计划覆盖
 
-**触发时机：** 在 `/gsd-plan-phase` 结束时，在计划检查器循环之后自动运行。
+**触发时机：** 在 `/msd-plan-phase` 结束时，在计划检查器循环之后自动运行。
 
 ---
 
@@ -679,7 +679,7 @@
 - REQ-CTX-03：上下文监控器必须在剩余 ≤25% 时注入面向智能体的警告（CRITICAL）
 - REQ-CTX-04：警告必须去抖动（两次重复警告之间间隔 5 次工具使用）
 - REQ-CTX-05：严重性升级（WARNING→CRITICAL）必须绕过去抖动
-- REQ-CTX-06：上下文监控器必须区分 GSD 激活与非 GSD 激活项目
+- REQ-CTX-06：上下文监控器必须区分 MSD 激活与非 MSD 激活项目
 - REQ-CTX-07：警告必须是建议性的，绝不是覆盖用户偏好的命令式指令
 - REQ-CTX-08：所有钩子必须静默失败，绝不阻止工具执行
 
@@ -691,7 +691,7 @@
 
 ### 23. 会话管理
 
-**命令：** `/gsd-pause-work`、`/gsd-resume-work`、`/gsd-progress`
+**命令：** `/msd-pause-work`、`/msd-resume-work`、`/msd-progress`
 
 **目的：** 在上下文重置和会话间维护项目连续性。
 
@@ -708,7 +708,7 @@
 
 ### 24. 会话报告
 
-**命令：** `/gsd-pause-work --report`
+**命令：** `/msd-pause-work --report`
 
 **目的：** 生成结构化的会话后摘要文档，记录已执行的工作、取得的成果和预估的资源使用情况。
 
@@ -747,7 +747,7 @@
 
 ### 26. 模型配置
 
-**命令：** `/gsd-config --profile <quality|balanced|budget|adaptive|inherit>`
+**命令：** `/msd-config --profile <quality|balanced|budget|adaptive|inherit>`
 
 **目的：** 控制每个智能体使用的 AI 模型，平衡质量与成本。
 
@@ -764,18 +764,18 @@
 
 | 智能体 | `quality` | `balanced` | `budget` | `inherit` |
 |-------|-----------|------------|----------|-----------|
-| gsd-planner | Opus | Opus | Sonnet | Inherit |
-| gsd-roadmapper | Opus | Sonnet | Sonnet | Inherit |
-| gsd-executor | Opus | Sonnet | Sonnet | Inherit |
-| gsd-phase-researcher | Opus | Sonnet | Haiku | Inherit |
-| gsd-project-researcher | Opus | Sonnet | Haiku | Inherit |
-| gsd-research-synthesizer | Sonnet | Sonnet | Haiku | Inherit |
-| gsd-debugger | Opus | Sonnet | Sonnet | Inherit |
-| gsd-codebase-mapper | Sonnet | Haiku | Haiku | Inherit |
-| gsd-verifier | Sonnet | Sonnet | Haiku | Inherit |
-| gsd-plan-checker | Sonnet | Sonnet | Haiku | Inherit |
-| gsd-integration-checker | Sonnet | Sonnet | Haiku | Inherit |
-| gsd-nyquist-auditor | Sonnet | Sonnet | Haiku | Inherit |
+| msd-planner | Opus | Opus | Sonnet | Inherit |
+| msd-roadmapper | Opus | Sonnet | Sonnet | Inherit |
+| msd-executor | Opus | Sonnet | Sonnet | Inherit |
+| msd-phase-researcher | Opus | Sonnet | Haiku | Inherit |
+| msd-project-researcher | Opus | Sonnet | Haiku | Inherit |
+| msd-research-synthesizer | Sonnet | Sonnet | Haiku | Inherit |
+| msd-debugger | Opus | Sonnet | Sonnet | Inherit |
+| msd-codebase-mapper | Sonnet | Haiku | Haiku | Inherit |
+| msd-verifier | Sonnet | Sonnet | Haiku | Inherit |
+| msd-plan-checker | Sonnet | Sonnet | Haiku | Inherit |
+| msd-integration-checker | Sonnet | Sonnet | Haiku | Inherit |
+| msd-nyquist-auditor | Sonnet | Sonnet | Haiku | Inherit |
 
 ---
 
@@ -783,15 +783,15 @@
 
 ### 27. 代码库映射
 
-**命令：** `/gsd-map-codebase [area]`
+**命令：** `/msd-map-codebase [area]`
 
-**目的：** 在启动新项目之前，或作为 `/gsd-onboard` 的映射交接，分析现有代码库，使 GSD 了解已有内容。
+**目的：** 在启动新项目之前，或作为 `/msd-onboard` 的映射交接，分析现有代码库，使 MSD 了解已有内容。
 
 **需求：**
 - REQ-MAP-01：系统必须为每个分析领域派生并行映射智能体
 - REQ-MAP-02：系统必须在 `.planning/codebase/` 中生成结构化文档
 - REQ-MAP-03：系统必须检测：技术栈、架构模式、编码规范、关注点
-- REQ-MAP-04：后续的 `/gsd-new-project` 必须加载代码库映射，并将问题集中在新增内容上
+- REQ-MAP-04：后续的 `/msd-new-project` 必须加载代码库映射，并将问题集中在新增内容上
 - REQ-MAP-05：可选的 `[area]` 参数必须将映射范围限定到特定区域
 
 **产出物：**
@@ -809,14 +809,14 @@
 
 ### 27b. 现有代码库接入
 
-**命令：** `/gsd-onboard [--fast] [--text]`
+**命令：** `/msd-onboard [--fast] [--text]`
 
 **目的：** 引导现有仓库完成首次设置，检查 brownfield 状态，并安全交接到代码库映射、docs 摄取和项目初始化。
 
 **需求：**
 - REQ-ONBOARD-01：系统必须检测现有代码、package manifest、规划文档、部分 `.planning/` 状态以及缺失的代码库映射文件。
-- REQ-ONBOARD-02：当 brownfield 缺少所需 `.planning/codebase/` 映射文件时，系统必须交接到 `/gsd-map-codebase` 或 `/gsd-map-codebase --fast`。fast 映射 readiness 是部分状态，不得视为足以运行 `/gsd-new-project`。
-- REQ-ONBOARD-03：当存在 ADR/PRD/SPEC/RFC 候选且 project 不存在时，系统必须在 `/gsd-new-project` 前提供 `/gsd-ingest-docs`。
+- REQ-ONBOARD-02：当 brownfield 缺少所需 `.planning/codebase/` 映射文件时，系统必须交接到 `/msd-map-codebase` 或 `/msd-map-codebase --fast`。fast 映射 readiness 是部分状态，不得视为足以运行 `/msd-new-project`。
+- REQ-ONBOARD-03：当存在 ADR/PRD/SPEC/RFC 候选且 project 不存在时，系统必须在 `/msd-new-project` 前提供 `/msd-ingest-docs`。
 - REQ-ONBOARD-04：在 `PROJECT.md`、`REQUIREMENTS.md`、`ROADMAP.md`、`STATE.md` 全部存在前，系统不得报告 onboarding 完成。
 - REQ-ONBOARD-05：系统必须仅在 project setup 后创建或确认 `.planning/onboarding/SUMMARY.md`。
 - REQ-ONBOARD-06：系统必须为没有交互式菜单的运行时支持 `--text` 编号纯文本关卡。
@@ -824,17 +824,17 @@
 **产出：**
 | Artifact | 说明 |
 |----------|-------------|
-| `.planning/codebase/` | 由 `/gsd-map-codebase` 交接生成的代码库映射 |
-| `.planning/PROJECT.md`, `REQUIREMENTS.md`, `ROADMAP.md`, `STATE.md` | 由 `/gsd-new-project` 或 `/gsd-ingest-docs` 生成的规划设置 |
+| `.planning/codebase/` | 由 `/msd-map-codebase` 交接生成的代码库映射 |
+| `.planning/PROJECT.md`, `REQUIREMENTS.md`, `ROADMAP.md`, `STATE.md` | 由 `/msd-new-project` 或 `/msd-ingest-docs` 生成的规划设置 |
 | `.planning/onboarding/SUMMARY.md` | Onboarding status、artifact index 和 next-command summary |
 
 ### 27a. 执行后代码库漂移检测
 
 **引入版本：** #2003
-**触发条件：** 在每次 `/gsd-execute-phase` 结束时自动运行
+**触发条件：** 在每次 `/msd-execute-phase` 结束时自动运行
 **配置：**
 - `workflow.drift_threshold`（整数，默认 `3`）— 门控触发前的最小新增结构元素数。
-- `workflow.drift_action`（`warn` | `auto-remap`，默认 `warn`）— 仅警告或派生 `gsd-codebase-mapper` 并将 `--paths` 限定到受影响的子树。
+- `workflow.drift_action`（`warn` | `auto-remap`，默认 `warn`）— 仅警告或派生 `msd-codebase-mapper` 并将 `--paths` 限定到受影响的子树。
 
 **漂移计入的情况：**
 - 映射路径之外的新目录
@@ -849,7 +849,7 @@
 - REQ-DRIFT-02：仅当元素数量 ≥ `workflow.drift_threshold` 时才触发操作
 - REQ-DRIFT-03：`warn` 操作不得派生任何智能体
 - REQ-DRIFT-04：`auto-remap` 操作必须向映射器传递经过净化的 `--paths`
-- REQ-DRIFT-05：检测/重映射失败对 `/gsd-execute-phase` 必须是非阻塞的
+- REQ-DRIFT-05：检测/重映射失败对 `/msd-execute-phase` 必须是非阻塞的
 - REQ-DRIFT-06：`last_mapped_commit` 通过每个 `.planning/codebase/*.md` 文件的 YAML 前置元数据进行往返
 
 ---
@@ -858,7 +858,7 @@
 
 ### 28. 调试系统
 
-**命令：** `/gsd-debug [description]`
+**命令：** `/msd-debug [description]`
 
 **目的：** 系统化调试，在上下文重置后保持持久状态。
 
@@ -876,7 +876,7 @@
 
 ### 29. 待办事项管理
 
-**命令：** `/gsd-capture [desc]`、`/gsd-capture --list`
+**命令：** `/msd-capture [desc]`、`/msd-capture --list`
 
 **目的：** 在会话期间捕获想法和任务以供后续工作。
 
@@ -890,7 +890,7 @@
 
 ### 30. 统计仪表板
 
-**命令：** `/gsd-stats`
+**命令：** `/msd-stats`
 
 **目的：** 显示项目指标 — 阶段、计划、需求、git 历史和时间线。
 
@@ -904,29 +904,29 @@
 
 ### 31. 更新系统
 
-**命令：** `/gsd-update`
+**命令：** `/msd-update`
 
-**目的：** 使用变更日志预览将 GSD 更新至最新版本。
+**目的：** 使用变更日志预览将 MSD 更新至最新版本。
 
 **需求：**
 - REQ-UPDATE-01：系统必须通过 npm 检查新版本
 - REQ-UPDATE-02：系统必须在更新前显示新版本的变更日志
 - REQ-UPDATE-03：系统必须感知运行时并针对正确的目录
-- REQ-UPDATE-04：系统必须将本地修改的文件备份到 `gsd-local-patches/`
-- REQ-UPDATE-05：`/gsd-update --reapply` 必须在更新后恢复本地修改
+- REQ-UPDATE-04：系统必须将本地修改的文件备份到 `msd-local-patches/`
+- REQ-UPDATE-05：`/msd-update --reapply` 必须在更新后恢复本地修改
 
 ---
 
 ### 32. 设置管理
 
-**命令：** `/gsd-settings`
+**命令：** `/msd-settings`
 
 **目的：** 交互式配置工作流开关和模型配置。
 
 **需求：**
 - REQ-SETTINGS-01：系统必须以切换选项呈现当前设置
 - REQ-SETTINGS-02：系统必须更新 `.planning/config.json`
-- REQ-SETTINGS-03：系统必须支持保存为全局默认值（`~/.gsd/defaults.json`）
+- REQ-SETTINGS-03：系统必须支持保存为全局默认值（`~/.msd/defaults.json`）
 
 **可配置设置：**
 | 设置 | 类型 | 默认值 | 描述 |
@@ -954,7 +954,7 @@
 
 ### 33. 测试生成
 
-**命令：** `/gsd-add-tests [N]`
+**命令：** `/msd-add-tests [N]`
 
 **目的：** 根据 UAT 标准和实现，为已完成的阶段生成测试。
 
@@ -1010,14 +1010,14 @@ fix(03-01): correct auth token expiry
 
 ### 36. 多运行时支持
 
-**目的：** 跨多个 AI 编程智能体运行时运行 GSD。
+**目的：** 跨多个 AI 编程智能体运行时运行 MSD。
 
 **需求：**
 - REQ-RUNTIME-01：系统必须支持 Claude Code、OpenCode、Kilo、Codex、Copilot、Antigravity、Trae、Cline、Augment Code、CodeBuddy、Qwen Code
 - REQ-RUNTIME-02：安装器必须按运行时转换内容（工具名称、路径、前置元数据）
 - REQ-RUNTIME-03：安装器必须支持交互式和非交互式（`--claude --global`）模式
 - REQ-RUNTIME-04：安装器必须支持全局和本地安装
-- REQ-RUNTIME-05：卸载必须干净地移除所有 GSD 文件，不影响其他配置
+- REQ-RUNTIME-05：卸载必须干净地移除所有 MSD 文件，不影响其他配置
 - REQ-RUNTIME-06：安装器必须处理平台差异（Windows、macOS、Linux、WSL、Docker）
 
 **运行时转换：**
@@ -1047,24 +1047,24 @@ fix(03-01): correct auth token expiry
 
 **状态行显示：**
 ```text
-[⬆ /gsd-update │] model │ [current task │] directory [█████░░░░░ 50%]
+[⬆ /msd-update │] model │ [current task │] directory [█████░░░░░ 50%]
 ```
 
 颜色编码：<50% 绿色，<65% 黄色，<80% 橙色，≥80% 红色带骷髅表情
 
-**更新横幅（选项，当未使用 GSD 状态行时）：**
+**更新横幅（选项，当未使用 MSD 状态行时）：**
 
-当用户拒绝（或保留非 GSD）状态行时，安装器提供一个 SessionStart 横幅，在不占用状态行空间的情况下显示更新可用性。横幅读取 `~/.cache/gsd/gsd-update-check.json`（由 `gsd-check-update-worker.js` 写入），仅在有可用更新时输出一行：
+当用户拒绝（或保留非 MSD）状态行时，安装器提供一个 SessionStart 横幅，在不占用状态行空间的情况下显示更新可用性。横幅读取 `~/.cache/msd/msd-update-check.json`（由 `msd-check-update-worker.js` 写入），仅在有可用更新时输出一行：
 
 ```text
-GSD update available: 1.39.0 → 1.40.0. Run /gsd-update.
+MSD update available: 1.39.0 → 1.40.0. Run /msd-update.
 ```
 
-无更新时横幅保持静默，"检查失败"诊断每 24 小时限流一次。通过 `npx @opengsd/gsd-core --uninstall` 或删除引用 `gsd-update-banner.js` 的 SessionStart 条目可干净移除。
+无更新时横幅保持静默，"检查失败"诊断每 24 小时限流一次。通过 `npx @golem15/msd-core --uninstall` 或删除引用 `msd-update-banner.js` 的 SessionStart 条目可干净移除。
 
 ### 38. 开发者画像
 
-**命令：** `/gsd-profile-user [--questionnaire] [--refresh]`
+**命令：** `/msd-profile-user [--questionnaire] [--refresh]`
 
 **目的：** 分析 Claude Code 会话历史，从 8 个维度构建行为画像，生成可个性化 Claude 响应风格的构件。
 
@@ -1089,7 +1089,7 @@ GSD update available: 1.39.0 → 1.40.0. Run /gsd-update.
 **流水线模块：**
 - `profile-pipeline.cjs` — 会话扫描、消息提取、采样
 - `profile-output.cjs` — 画像渲染、问卷、构件生成
-- `gsd-user-profiler` 智能体 — 从会话数据进行行为分析
+- `msd-user-profiler` 智能体 — 从会话数据进行行为分析
 
 **需求：**
 - REQ-PROF-01：会话分析必须涵盖至少 8 个行为维度
@@ -1121,14 +1121,14 @@ GSD update available: 1.39.0 → 1.40.0. Run /gsd-update.
 
 ### 40. 验证债务追踪
 
-**命令：** `/gsd-audit-uat`
+**命令：** `/msd-audit-uat`
 
 **目的：** 当项目在有待处理测试的阶段后推进时，防止 UAT/验证项目的静默丢失。跨所有先前阶段呈现验证债务，确保项目不被遗忘。
 
 **组件：**
 
 **1. 跨阶段健康检查**（progress.md 步骤 1.6）
-每次 `/gsd-progress` 调用都会扫描当前里程碑中的所有阶段，查找未处理项目（pending、skipped、blocked、human_needed）。显示带可操作链接的非阻塞警告节区。
+每次 `/msd-progress` 调用都会扫描当前里程碑中的所有阶段，查找未处理项目（pending、skipped、blocked、human_needed）。显示带可操作链接的非阻塞警告节区。
 
 **2. `status: partial`**（verify-work.md、UAT.md）
 新的 UAT 状态，区分"会话结束"和"所有测试已解决"。当测试仍处于待处理、阻塞或无故跳过状态时，阻止 `status: complete`。
@@ -1143,12 +1143,12 @@ GSD update available: 1.39.0 → 1.40.0. Run /gsd-update.
 `phase complete` CLI 在其 JSON 输出中返回验证债务警告。过渡工作流在确认前呈现未处理项目。
 
 **需求：**
-- REQ-DEBT-01：系统必须在 `/gsd-progress` 中呈现所有先前阶段的未处理 UAT/验证项目
+- REQ-DEBT-01：系统必须在 `/msd-progress` 中呈现所有先前阶段的未处理 UAT/验证项目
 - REQ-DEBT-02：系统必须区分不完整测试（partial）和已完成测试（complete）
 - REQ-DEBT-03：系统必须使用 `blocked_by` 标签对阻塞的测试进行分类
 - REQ-DEBT-04：系统必须将 human_needed 验证项目持久化为可追踪的 UAT 文件
 - REQ-DEBT-05：系统在阶段完成和过渡期间发现验证债务时，必须发出（非阻塞）警告
-- REQ-DEBT-06：`/gsd-audit-uat` 必须扫描所有阶段，按可测试性分类项目，并生成人工测试计划
+- REQ-DEBT-06：`/msd-audit-uat` 必须扫描所有阶段，按可测试性分类项目，并生成人工测试计划
 
 ---
 
@@ -1156,7 +1156,7 @@ GSD update available: 1.39.0 → 1.40.0. Run /gsd-update.
 
 ### 41. 快速模式
 
-**命令：** `/gsd-fast [task description]`
+**命令：** `/msd-fast [task description]`
 
 **目的：** 内联执行简单任务，无需派生子智能体或生成 PLAN.md 文件。适用于不值得规划开销的任务：修复拼写错误、配置更改、小型重构、遗漏的提交、简单添加。
 
@@ -1166,15 +1166,15 @@ GSD update available: 1.39.0 → 1.40.0. Run /gsd-update.
 - REQ-FAST-03：系统必须在 `.planning/quick/` 中跟踪任务以保持状态一致性
 - REQ-FAST-04：系统不得用于需要研究、多步骤规划或验证的任务
 
-**何时使用 vs `/gsd-quick`：**
-- `/gsd-fast` — 可在 2 分钟内完成的一句话任务（拼写错误、配置更改、小型添加）
-- `/gsd-quick` — 任何需要研究、多步骤规划或验证的事项
+**何时使用 vs `/msd-quick`：**
+- `/msd-fast` — 可在 2 分钟内完成的一句话任务（拼写错误、配置更改、小型添加）
+- `/msd-quick` — 任何需要研究、多步骤规划或验证的事项
 
 ---
 
 ### 42. 跨 AI 同行评审
 
-**命令：** `/gsd-review --phase N [--claude] [--codex] [--coderabbit] [--opencode] [--qwen] [--cursor] [--agy] [--antigravity] [--ollama] [--lm-studio] [--llama-cpp] [--kimi-code] [--all]`
+**命令：** `/msd-review --phase N [--claude] [--codex] [--coderabbit] [--opencode] [--qwen] [--cursor] [--agy] [--antigravity] [--ollama] [--lm-studio] [--llama-cpp] [--kimi-code] [--all]`
 
 **目的：** 调用外部 AI CLI（Claude、Codex、CodeRabbit、OpenCode、Qwen Code、Cursor、Antigravity、Kimi Code）和本地 OpenAI 兼容服务器（Ollama、LM Studio、llama.cpp）独立审查阶段计划。生成包含每位审查者反馈的结构化 REVIEWS.md。
 
@@ -1183,14 +1183,14 @@ GSD update available: 1.39.0 → 1.40.0. Run /gsd-update.
 - REQ-REVIEW-02：系统必须从阶段计划构建结构化审查提示
 - REQ-REVIEW-03：系统必须独立调用每个选定的 CLI
 - REQ-REVIEW-04：系统必须收集响应并生成 `REVIEWS.md`
-- REQ-REVIEW-05：审查结果必须可被 `/gsd-plan-phase --reviews` 使用
+- REQ-REVIEW-05：审查结果必须可被 `/msd-plan-phase --reviews` 使用
 - REQ-REVIEW-06：系统必须通过 `review.default_reviewers` 支持项目级无标志默认值
 - REQ-REVIEW-07：审查者优先级必须为：明确标志 > `--all` > `review.default_reviewers` > 所有检测到的审查者
 
 **产出物：** `{phase}-REVIEWS.md` — 每位审查者的结构化反馈
 
 **用户配置说明：**
-- 在 `.planning/config.json` 中（或通过 `gsd config-set`）设置 `review.default_reviewers`，控制无标志 `/gsd-review` 的扇出。
+- 在 `.planning/config.json` 中（或通过 `msd config-set`）设置 `review.default_reviewers`，控制无标志 `/msd-review` 的扇出。
 - 使用 `--all` 进行完整的预合并扫描，而不更改项目默认值。
 - 对于上下文窗口较小的本地模型服务器，设置 `review.max_prompt_tokens_per_reviewer` 可按审查者自动裁剪提示 — 参见 CONFIGURATION.md 中的[小上下文审查者提示预算](../CONFIGURATION.md#prompt-budgets-for-small-context-reviewers)。
 
@@ -1198,17 +1198,17 @@ GSD update available: 1.39.0 → 1.40.0. Run /gsd-update.
 
 ### 43. 待办停车场
 
-**命令：** `/gsd-capture --backlog <description>`、`/gsd-review-backlog`、`/gsd-capture --seed <idea>`
+**命令：** `/msd-capture --backlog <description>`、`/msd-review-backlog`、`/msd-capture --seed <idea>`
 
 **目的：** 捕获尚未准备好进行主动规划的想法。待办事项使用 999.x 编号，保持在活跃阶段序列之外。种子是具有触发条件的前瞻性想法，在适当的里程碑时自动浮现。
 
 **需求：**
 - REQ-BACKLOG-01：待办事项必须使用 999.x 编号，保持在活跃阶段序列之外
-- REQ-BACKLOG-02：必须立即创建阶段目录，以便 `/gsd-discuss-phase` 和 `/gsd-plan-phase` 可以在其上运行
-- REQ-BACKLOG-03：`/gsd-review-backlog` 必须支持每个项目的提升、保留和删除操作
+- REQ-BACKLOG-02：必须立即创建阶段目录，以便 `/msd-discuss-phase` 和 `/msd-plan-phase` 可以在其上运行
+- REQ-BACKLOG-03：`/msd-review-backlog` 必须支持每个项目的提升、保留和删除操作
 - REQ-BACKLOG-04：提升的项目必须重新编号进入活跃里程碑序列
 - REQ-SEED-01：种子必须捕获完整的原因和浮现时机条件
-- REQ-SEED-02：`/gsd-new-milestone` 必须扫描种子并呈现匹配项
+- REQ-SEED-02：`/msd-new-milestone` 必须扫描种子并呈现匹配项
 
 **产出物：**
 | 构件 | 描述 |
@@ -1220,9 +1220,9 @@ GSD update available: 1.39.0 → 1.40.0. Run /gsd-update.
 
 ### 44. 持久化上下文线程
 
-**命令：** `/gsd-thread [name | description]`
+**命令：** `/msd-thread [name | description]`
 
-**目的：** 跨会话的轻量级知识存储，用于跨多个会话但不属于任何特定阶段的工作。比 `/gsd-pause-work` 更轻量 — 无阶段状态，无计划上下文。
+**目的：** 跨会话的轻量级知识存储，用于跨多个会话但不属于任何特定阶段的工作。比 `/msd-pause-work` 更轻量 — 无阶段状态，无计划上下文。
 
 **需求：**
 - REQ-THREAD-01：系统必须支持创建、列出和恢复模式
@@ -1237,9 +1237,9 @@ GSD update available: 1.39.0 → 1.40.0. Run /gsd-update.
 
 ### 45. PR 分支过滤
 
-**命令：** `/gsd-pr-branch [target branch]`
+**命令：** `/msd-pr-branch [target branch]`
 
-**目的：** 通过过滤掉 `.planning/` 提交，创建适合拉取请求的干净分支。审查者只看到代码更改，而不是 GSD 规划构件。
+**目的：** 通过过滤掉 `.planning/` 提交，创建适合拉取请求的干净分支。审查者只看到代码更改，而不是 MSD 规划构件。
 
 **需求：**
 - REQ-PRBRANCH-01：系统必须识别仅修改 `.planning/` 文件的提交
@@ -1250,7 +1250,7 @@ GSD update available: 1.39.0 → 1.40.0. Run /gsd-update.
 
 ### 46. 安全加固
 
-**目的：** GSD 规划构件的纵深防御安全机制。由于 GSD 生成的 Markdown 文件会成为 LLM 系统提示，流入这些文件的用户控制文本是潜在的间接提示注入向量。
+**目的：** MSD 规划构件的纵深防御安全机制。由于 MSD 生成的 Markdown 文件会成为 LLM 系统提示，流入这些文件的用户控制文本是潜在的间接提示注入向量。
 
 **组件：**
 
@@ -1261,11 +1261,11 @@ GSD update available: 1.39.0 → 1.40.0. Run /gsd-update.
 - 字段名验证 — 通过配置字段名防止注入
 - Shell 参数验证 — 在 shell 插值之前对用户文本进行净化
 
-**2. 提示注入守护钩子**（`gsd-prompt-guard.js`）
+**2. 提示注入守护钩子**（`msd-prompt-guard.js`）
 PreToolUse 钩子，扫描针对 `.planning/` 的 Write/Edit 调用中的注入模式。仅为建议 — 记录检测结果以提高意识，不阻止合法操作。
 
-**3. 工作流守护钩子**（`gsd-workflow-guard.js`）
-PreToolUse 钩子，检测 Claude 在 GSD 工作流上下文之外尝试文件编辑的情况。建议使用 `/gsd-quick` 或 `/gsd-fast` 替代直接编辑。可通过 `hooks.workflow_guard` 配置（默认：false）。
+**3. 工作流守护钩子**（`msd-workflow-guard.js`）
+PreToolUse 钩子，检测 Claude 在 MSD 工作流上下文之外尝试文件编辑的情况。建议使用 `/msd-quick` 或 `/msd-fast` 替代直接编辑。可通过 `hooks.workflow_guard` 配置（默认：false）。
 
 **4. CI 就绪注入扫描器**（`prompt-injection-scan.security.test.cjs`）
 扫描所有智能体、工作流和命令文件中嵌入注入向量的测试套件。
@@ -1292,7 +1292,7 @@ PreToolUse 钩子，检测 Claude 在 GSD 工作流上下文之外尝试文件�
 
 ### 48. 讨论审计追踪
 
-**目的：** 在 `/gsd-discuss-phase` 期间自动生成 `DISCUSSION-LOG.md`，提供讨论期间做出决策的完整审计追踪。
+**目的：** 在 `/msd-discuss-phase` 期间自动生成 `DISCUSSION-LOG.md`，提供讨论期间做出决策的完整审计追踪。
 
 **需求：**
 - REQ-DISCLOG-01：系统必须在 discuss-phase 期间自动生成 DISCUSSION-LOG.md
@@ -1305,9 +1305,9 @@ PreToolUse 钩子，检测 Claude 在 GSD 工作流上下文之外尝试文件�
 
 ### 49. 取证分析
 
-**命令：** `/gsd-forensics [description]`
+**命令：** `/msd-forensics [description]`
 
-**目的：** 对失败或卡住的 GSD 工作流进行事后调查。
+**目的：** 对失败或卡住的 MSD 工作流进行事后调查。
 
 **需求：**
 - REQ-FORENSICS-01：系统必须分析 git 历史中的异常（卡住的循环、长时间间隔、重复提交）
@@ -1331,7 +1331,7 @@ PreToolUse 钩子，检测 Claude 在 GSD 工作流上下文之外尝试文件�
 
 ### 50. 里程碑摘要
 
-**命令：** `/gsd-milestone-summary [version]`
+**命令：** `/msd-milestone-summary [version]`
 
 **目的：** 从里程碑构件生成全面的项目摘要，用于团队入职。
 
@@ -1354,7 +1354,7 @@ PreToolUse 钩子，检测 Claude 在 GSD 工作流上下文之外尝试文件�
 
 ### 51. 工作流命名空间
 
-**命令：** `/gsd-workstreams`
+**命令：** `/msd-workstreams`
 
 **目的：** 并行工作流，用于在不同里程碑区域上同时工作。
 
@@ -1370,14 +1370,14 @@ PreToolUse 钩子，检测 Claude 在 GSD 工作流上下文之外尝试文件�
 
 **流程：**
 1. **创建** — 使用隔离的 `.planning/workstreams/{name}/` 目录初始化命名工作流
-2. **切换** — 为后续 GSD 命令更改活跃工作流上下文
+2. **切换** — 为后续 MSD 命令更改活跃工作流上下文
 3. **管理** — 列出、检查状态、跟踪进度、完成或恢复工作流
 
 ---
 
 ### 52. 管理仪表板
 
-**命令：** `/gsd-manager`
+**命令：** `/msd-manager`
 
 **目的：** 从一个终端管理多个阶段的交互式命令中心。
 
@@ -1397,7 +1397,7 @@ PreToolUse 钩子，检测 Claude 在 GSD 工作流上下文之外尝试文件�
 
 ### 53. 假设讨论模式
 
-**命令：** `/gsd-discuss-phase` 配合 `workflow.discuss_mode: 'assumptions'`
+**命令：** `/msd-discuss-phase` 配合 `workflow.discuss_mode: 'assumptions'`
 
 **目的：** 用代码库优先的假设分析替代访谈式提问。
 
@@ -1423,26 +1423,26 @@ PreToolUse 钩子，检测 Claude 在 GSD 工作流上下文之外尝试文件�
 
 ### 54. UI 阶段自动检测
 
-**属于：** `/gsd-new-project` 和 `/gsd-progress`
+**属于：** `/msd-new-project` 和 `/msd-progress`
 
-**目的：** 自动检测 UI 密集型项目并呈现 `/gsd-ui-phase` 建议。
+**目的：** 自动检测 UI 密集型项目并呈现 `/msd-ui-phase` 建议。
 
 **需求：**
 - REQ-UI-DETECT-01：系统必须检测项目描述中的 UI 信号（关键字、框架引用）
 - REQ-UI-DETECT-02：当适用时，系统必须在 ROADMAP.md 阶段中添加 `ui_hint` 注释
-- REQ-UI-DETECT-03：系统必须在 UI 密集型阶段的后续步骤中建议 `/gsd-ui-phase`
-- REQ-UI-DETECT-04：系统不得将 `/gsd-ui-phase` 设为强制性
+- REQ-UI-DETECT-03：系统必须在 UI 密集型阶段的后续步骤中建议 `/msd-ui-phase`
+- REQ-UI-DETECT-04：系统不得将 `/msd-ui-phase` 设为强制性
 
 **流程：**
 1. **检测** — 扫描项目描述和技术栈中的 UI 信号（关键字、框架引用）
 2. **标注** — 在 ROADMAP.md 中为适用阶段添加 `ui_hint` 标记
-3. **呈现** — 在 UI 密集型阶段的后续步骤中包含 `/gsd-ui-phase` 建议
+3. **呈现** — 在 UI 密集型阶段的后续步骤中包含 `/msd-ui-phase` 建议
 
 ---
 
 ### 55. 多运行时安装选择
 
-**属于：** `npx @opengsd/gsd-core`
+**属于：** `npx @golem15/msd-core`
 
 **目的：** 在单个交互式安装会话中选择多个运行时。
 
@@ -1453,7 +1453,7 @@ PreToolUse 钩子，检测 Claude 在 GSD 工作流上下文之外尝试文件�
 **流程：**
 1. **检测** — 识别系统上可用的 AI CLI 运行时
 2. **提示** — 呈现运行时选择的多选界面
-3. **安装** — 在单个会话中为所有选定的运行时配置 GSD
+3. **安装** — 在单个会话中为所有选定的运行时配置 MSD
 
 ---
 
@@ -1461,17 +1461,17 @@ PreToolUse 钩子，检测 Claude 在 GSD 工作流上下文之外尝试文件�
 
 ### 56. Windsurf 运行时支持
 
-**属于：** `npx @opengsd/gsd-core`
+**属于：** `npx @golem15/msd-core`
 
-**目的：** 将 Windsurf 添加为 GSD 安装和执行支持的 AI CLI 运行时。
+**目的：** 将 Windsurf 添加为 MSD 安装和执行支持的 AI CLI 运行时。
 
 **需求：**
 - REQ-WINDSURF-01：安装器必须检测 Windsurf 运行时并将其作为目标提供
-- REQ-WINDSURF-02：GSD 命令必须在 Windsurf 会话中正确运行
+- REQ-WINDSURF-02：MSD 命令必须在 Windsurf 会话中正确运行
 
 **流程：**
 1. **检测** — 识别系统上 Windsurf 运行时的可用性
-2. **安装** — 为 Windsurf 环境配置 GSD 技能和钩子
+2. **安装** — 为 Windsurf 环境配置 MSD 技能和钩子
 
 ---
 
@@ -1479,7 +1479,7 @@ PreToolUse 钩子，检测 Claude 在 GSD 工作流上下文之外尝试文件�
 
 **属于：** `docs/`
 
-**目的：** 提供葡萄牙语、韩语和日语版本的 GSD 文档。
+**目的：** 提供葡萄牙语、韩语和日语版本的 MSD 文档。
 
 **需求：**
 - REQ-I18N-01：文档必须提供葡萄牙语（pt）、韩语（ko）和日语（ja）版本
@@ -1495,7 +1495,7 @@ PreToolUse 钩子，检测 Claude 在 GSD 工作流上下文之外尝试文件�
 
 ### 59. Schema 漂移检测
 
-**命令：** 在 `/gsd-execute-phase` 期间自动执行
+**命令：** 在 `/msd-execute-phase` 期间自动执行
 
 **目的：** 检测 ORM schema 文件在没有相应迁移或推送命令的情况下被修改，防止误报验证。
 
@@ -1503,7 +1503,7 @@ PreToolUse 钩子，检测 Claude 在 GSD 工作流上下文之外尝试文件�
 - REQ-SCHEMA-01：系统必须检测对 ORM schema 文件的修改（Prisma、Drizzle、Payload、Sanity、Mongoose）
 - REQ-SCHEMA-02：当检测到 schema 变更时，系统必须验证对应的迁移/推送命令是否存在
 - REQ-SCHEMA-03：系统必须实现双层防护：计划时注入和执行时门控
-- REQ-SCHEMA-04：系统必须支持 `GSD_SKIP_SCHEMA_CHECK` 环境变量以覆盖检测
+- REQ-SCHEMA-04：系统必须支持 `MSD_SKIP_SCHEMA_CHECK` 环境变量以覆盖检测
 - REQ-SCHEMA-05：系统必须防止 schema 在没有迁移的情况下修改导致的误报验证
 
 **流程：**
@@ -1512,13 +1512,13 @@ PreToolUse 钩子，检测 Claude 在 GSD 工作流上下文之外尝试文件�
 3. **门控** — 如果检测到没有迁移的 schema 漂移，则阻止执行（执行时门控）
 4. **注入** — 在计划生成期间添加迁移提醒（计划时注入）
 
-**配置：** `GSD_SKIP_SCHEMA_CHECK` 环境变量，用于绕过检测。
+**配置：** `MSD_SKIP_SCHEMA_CHECK` 环境变量，用于绕过检测。
 
 ---
 
 ### 60. 安全强制执行
 
-**命令：** `/gsd-secure-phase <N>`
+**命令：** `/msd-secure-phase <N>`
 
 **目的：** 对阶段实现进行以威胁模型为基础的安全验证。
 
@@ -1526,7 +1526,7 @@ PreToolUse 钩子，检测 Claude 在 GSD 工作流上下文之外尝试文件�
 - REQ-SEC-01：系统必须执行以威胁模型为基础的验证（非盲目扫描）
 - REQ-SEC-02：系统必须支持可配置的 OWASP ASVS 验证级别（1-3）
 - REQ-SEC-03：系统必须根据可配置的严重性阈值阻止阶段推进
-- REQ-SEC-04：系统必须派生 `gsd-security-auditor` 智能体进行分析
+- REQ-SEC-04：系统必须派生 `msd-security-auditor` 智能体进行分析
 
 **产出物：**
 | 构件 | 描述 |
@@ -1535,7 +1535,7 @@ PreToolUse 钩子，检测 Claude 在 GSD 工作流上下文之外尝试文件�
 
 **流程：**
 1. **建模** — 从阶段实现上下文构建威胁模型
-2. **审计** — 派生 `gsd-security-auditor` 根据威胁模型进行验证
+2. **审计** — 派生 `msd-security-auditor` 根据威胁模型进行验证
 3. **门控** — 如果发现结果达到或超过 `security_block_on` 严重性，则阻止阶段推进
 
 **配置：**
@@ -1549,13 +1549,13 @@ PreToolUse 钩子，检测 Claude 在 GSD 工作流上下文之外尝试文件�
 
 ### 61. 文档生成
 
-**命令：** `/gsd-docs-update`
+**命令：** `/msd-docs-update`
 
 **目的：** 通过准确性检查生成和验证项目文档。
 
 **需求：**
-- REQ-DOCS-01：系统必须派生 `gsd-doc-writer` 智能体生成文档
-- REQ-DOCS-02：系统必须派生 `gsd-doc-verifier` 智能体检查准确性
+- REQ-DOCS-01：系统必须派生 `msd-doc-writer` 智能体生成文档
+- REQ-DOCS-02：系统必须派生 `msd-doc-verifier` 智能体检查准确性
 - REQ-DOCS-03：系统必须验证生成的文档与实际实现的一致性
 
 **产出物：**
@@ -1564,15 +1564,15 @@ PreToolUse 钩子，检测 Claude 在 GSD 工作流上下文之外尝试文件�
 | 更新的项目文档 | 已生成和验证的文档文件 |
 
 **流程：**
-1. **生成** — 派生 `gsd-doc-writer` 从实现创建或更新文档
-2. **验证** — 派生 `gsd-doc-verifier` 根据代码库检查文档准确性
+1. **生成** — 派生 `msd-doc-writer` 从实现创建或更新文档
+2. **验证** — 派生 `msd-doc-verifier` 根据代码库检查文档准确性
 3. **输出** — 生成带准确性注释的已验证文档
 
 ---
 
 ### 62. 讨论链模式
 
-**标志：** `/gsd-discuss-phase <N> --chain`
+**标志：** `/msd-discuss-phase <N> --chain`
 
 **目的：** 在一个流程中自动链接讨论、规划和执行阶段，减少手动命令排序。
 
@@ -1590,7 +1590,7 @@ PreToolUse 钩子，检测 Claude 在 GSD 工作流上下文之外尝试文件�
 
 ### 63. 单阶段自主执行
 
-**标志：** `/gsd-autonomous --only N`
+**标志：** `/msd-autonomous --only N`
 
 **目的：** 仅自主执行一个阶段，而不是所有剩余阶段。
 
@@ -1608,7 +1608,7 @@ PreToolUse 钩子，检测 Claude 在 GSD 工作流上下文之外尝试文件�
 
 ### 64. 范围缩减检测
 
-**属于：** `/gsd-plan-phase`
+**属于：** `/msd-plan-phase`
 
 **目的：** 通过三层防护防止计划生成期间需求被静默删除。
 
@@ -1627,7 +1627,7 @@ PreToolUse 钩子，检测 Claude 在 GSD 工作流上下文之外尝试文件�
 
 ### 65. 声明来源标记
 
-**属于：** `/gsd-plan-phase --research-phase <N>`
+**属于：** `/msd-plan-phase --research-phase <N>`
 
 **目的：** 确保研究声明被标记有来源证据，假设单独记录。
 
@@ -1681,20 +1681,20 @@ PreToolUse 钩子，检测 Claude 在 GSD 工作流上下文之外尝试文件�
 
 ### 68. Claude Code 技能迁移
 
-**属于：** `npx @opengsd/gsd-core`
+**属于：** `npx @golem15/msd-core`
 
-**目的：** 将 GSD 命令迁移到 Claude Code 2.1.88+ 技能格式，同时保持向后兼容性。
+**目的：** 将 MSD 命令迁移到 Claude Code 2.1.88+ 技能格式，同时保持向后兼容性。
 
 **需求：**
-- REQ-SKILLS-01：安装器必须为 Claude Code 2.1.88+ 写入 `skills/gsd-*/SKILL.md`
-- REQ-SKILLS-02：安装器必须自动清理旧版 `commands/gsd/` 目录
-- REQ-SKILLS-03：安装器必须通过旧版 `commands/gsd/` 路径维护与旧版 Claude Code 的向后兼容性
+- REQ-SKILLS-01：安装器必须为 Claude Code 2.1.88+ 写入 `skills/msd-*/SKILL.md`
+- REQ-SKILLS-02：安装器必须自动清理旧版 `commands/msd/` 目录
+- REQ-SKILLS-03：安装器必须通过旧版 `commands/msd/` 路径维护与旧版 Claude Code 的向后兼容性
 
 **流程：**
 1. **检测** — 检查 Claude Code 版本以确定技能支持情况
-2. **迁移** — 为每个 GSD 命令写入 `skills/gsd-*/SKILL.md` 文件
-3. **清理** — 如果已安装技能，则删除旧版 `commands/gsd/` 目录
-4. **回退** — 为旧版 Claude Code 维护旧版 `commands/gsd/` 路径兼容性
+2. **迁移** — 为每个 MSD 命令写入 `skills/msd-*/SKILL.md` 文件
+3. **清理** — 如果已安装技能，则删除旧版 `commands/msd/` 目录
+4. **回退** — 为旧版 Claude Code 维护旧版 `commands/msd/` 路径兼容性
 
 ---
 
@@ -1726,7 +1726,7 @@ PreToolUse 钩子，检测 Claude 在 GSD 工作流上下文之外尝试文件�
 
 ### 70. 自主 `--to N` 标志
 
-**标志：** `/gsd-autonomous --to N`
+**标志：** `/msd-autonomous --to N`
 
 **目的：** 在完成特定阶段后停止自主执行，允许部分自主运行。
 
@@ -1744,7 +1744,7 @@ PreToolUse 钩子，检测 Claude 在 GSD 工作流上下文之外尝试文件�
 
 ### 71. 研究门控
 
-**属于：** `/gsd-plan-phase`
+**属于：** `/msd-plan-phase`
 
 **目的：** 当 RESEARCH.md 有未解决的开放问题时阻止规划，防止在不完整信息基础上制定计划。
 
@@ -1762,7 +1762,7 @@ PreToolUse 钩子，检测 Claude 在 GSD 工作流上下文之外尝试文件�
 
 ### 72. 验证器里程碑范围过滤
 
-**属于：** `/gsd-execute-phase`（验证器步骤）
+**属于：** `/msd-execute-phase`（验证器步骤）
 
 **目的：** 区分真正的间隙和推迟到后续阶段的项目，减少验证中的假阴性。
 
@@ -1812,7 +1812,7 @@ PreToolUse 钩子，检测 Claude 在 GSD 工作流上下文之外尝试文件�
 
 ### 75. 讨论阶段 `--power` 标志
 
-**标志：** `/gsd-discuss-phase --power`
+**标志：** `/msd-discuss-phase --power`
 
 **目的：** 基于文件的 discuss-phase 批量问题回答，支持从准备好的答案文件进行批量输入。
 
@@ -1825,7 +1825,7 @@ PreToolUse 钩子，检测 Claude 在 GSD 工作流上下文之外尝试文件�
 
 ### 76. 调试 `--diagnose` 标志
 
-**标志：** `/gsd-debug --diagnose`
+**标志：** `/msd-debug --diagnose`
 
 **目的：** 仅诊断模式，调查但不尝试修复。
 
@@ -1838,9 +1838,9 @@ PreToolUse 钩子，检测 Claude 在 GSD 工作流上下文之外尝试文件�
 
 ### 77. 阶段依赖分析
 
-**命令：** `/gsd-manager --analyze-deps`
+**命令：** `/msd-manager --analyze-deps`
 
-**目的：** 在运行 `/gsd-manager` 之前检测阶段依赖关系，并建议在 ROADMAP.md 中添加 `Depends on` 条目。
+**目的：** 在运行 `/msd-manager` 之前检测阶段依赖关系，并建议在 ROADMAP.md 中添加 `Depends on` 条目。
 
 **需求：**
 - REQ-DEP-01：系统必须检测阶段间的文件重叠
@@ -1854,7 +1854,7 @@ PreToolUse 钩子，检测 Claude 在 GSD 工作流上下文之外尝试文件�
 
 ### 78. 反模式严重级别
 
-**属于：** `/gsd-resume-work`
+**属于：** `/msd-resume-work`
 
 **目的：** 在恢复时进行强制性理解检查，并基于严重性的反模式强制执行。
 
@@ -1879,7 +1879,7 @@ PreToolUse 钩子，检测 Claude 在 GSD 工作流上下文之外尝试文件�
 
 ### 80. 规划器可达性检查
 
-**属于：** `/gsd-plan-phase`
+**属于：** `/msd-plan-phase`
 
 **目的：** 在提交执行之前验证计划步骤是否可实现。
 
@@ -1891,7 +1891,7 @@ PreToolUse 钩子，检测 Claude 在 GSD 工作流上下文之外尝试文件�
 
 ### 81. Playwright-MCP UI 验证
 
-**属于：** `/gsd-verify-work`（可选）
+**属于：** `/msd-verify-work`（可选）
 
 **目的：** 在 verify-phase 期间使用 Playwright-MCP 进行自动化视觉验证。
 
@@ -1904,7 +1904,7 @@ PreToolUse 钩子，检测 Claude 在 GSD 工作流上下文之外尝试文件�
 
 ### 82. 暂停工作扩展
 
-**属于：** `/gsd-pause-work`
+**属于：** `/msd-pause-work`
 
 **目的：** 支持非阶段上下文，提供更丰富的切换数据，扩大暂停工作的适用性。
 
@@ -1945,9 +1945,9 @@ PreToolUse 钩子，检测 Claude 在 GSD 工作流上下文之外尝试文件�
 
 ### 85. 新运行时支持（Trae、Cline、Augment Code）
 
-**属于：** `npx @opengsd/gsd-core`
+**属于：** `npx @golem15/msd-core`
 
-**目的：** 将 GSD 安装扩展到 Trae IDE、Cline 和 Augment Code 运行时。
+**目的：** 将 MSD 安装扩展到 Trae IDE、Cline 和 Augment Code 运行时。
 
 **需求：**
 - REQ-TRAE-01：安装器必须支持 `--trae` 标志用于 Trae IDE 安装
@@ -1958,7 +1958,7 @@ PreToolUse 钩子，检测 Claude 在 GSD 工作流上下文之外尝试文件�
 
 ### 86. 自主 `--interactive` 标志
 
-**标志：** `/gsd-autonomous --interactive`
+**标志：** `/msd-autonomous --interactive`
 
 **目的：** 精简上下文自主模式，保持 discuss-phase 交互（用户回答问题），同时将规划和执行作为后台智能体派发。
 
@@ -1977,7 +1977,7 @@ PreToolUse 钩子，检测 Claude 在 GSD 工作流上下文之外尝试文件�
 
 ### 87. 提交文档守护钩子
 
-**钩子：** `gsd-commit-docs.js`
+**钩子：** `msd-commit-docs.js`
 
 **目的：** PreToolUse 钩子，强制执行 `commit_docs` 配置，当 `planning.commit_docs` 为 `false` 时防止提交 `.planning/` 文件。
 
@@ -1990,15 +1990,15 @@ PreToolUse 钩子，检测 Claude 在 GSD 工作流上下文之外尝试文件�
 
 ### 88. 社区钩子选项
 
-**钩子：** `gsd-validate-commit.sh`、`gsd-session-state.sh`、`gsd-phase-boundary.sh`
+**钩子：** `msd-validate-commit.sh`、`msd-session-state.sh`、`msd-phase-boundary.sh`
 
-**目的：** GSD 项目的可选 git 和会话钩子，在配置中通过 `hooks.community: true` 门控。
+**目的：** MSD 项目的可选 git 和会话钩子，在配置中通过 `hooks.community: true` 门控。
 
 **需求：**
 - REQ-COMMUNITY-01：所有社区钩子在 `.planning/config.json` 中 `hooks.community` 为 `true` 之前必须为无操作
-- REQ-COMMUNITY-02：`gsd-validate-commit.sh` 必须对 git commit 消息强制执行常规提交格式
-- REQ-COMMUNITY-03：`gsd-session-state.sh` 必须跟踪会话状态转换
-- REQ-COMMUNITY-04：`gsd-phase-boundary.sh` 必须强制执行阶段边界检查
+- REQ-COMMUNITY-02：`msd-validate-commit.sh` 必须对 git commit 消息强制执行常规提交格式
+- REQ-COMMUNITY-03：`msd-session-state.sh` 必须跟踪会话状态转换
+- REQ-COMMUNITY-04：`msd-phase-boundary.sh` 必须强制执行阶段边界检查
 
 **配置：**
 | 设置 | 类型 | 默认值 | 描述 |
@@ -2021,7 +2021,7 @@ PreToolUse 钩子，检测 Claude 在 GSD 工作流上下文之外尝试文件�
   - [自主审计修复](#98-autonomous-audit-to-fix)
   - [改进的提示注入扫描器](#99-improved-prompt-injection-scanner)
   - [规划阶段停滞检测](#100-stall-detection-in-plan-phase)
-  - [/gsd-progress --next 中的硬停止安全门控](#101-hard-stop-safety-gates-in-gsd-progress---next)
+  - [/msd-progress --next 中的硬停止安全门控](#101-hard-stop-safety-gates-in-msd-progress---next)
   - [自适应模型预设](#102-adaptive-model-preset)
   - [合并后 Hunk 验证](#103-post-merge-hunk-verification)
 
@@ -2050,7 +2050,7 @@ PreToolUse 钩子，检测 Claude 在 GSD 工作流上下文之外尝试文件�
 
 ### 90. 可查询代码库智能
 
-**命令：** `/gsd-map-codebase --query [<term>|status|diff|refresh]`
+**命令：** `/msd-map-codebase --query [<term>|status|diff|refresh]`
 **配置：** `intel.enabled`
 
 **目的：** 在 `.planning/intel/` 中维护可查询的代码库结构、API 表面、依赖图、文件角色和架构决策的 JSON 索引。支持在不读取整个代码库的情况下进行有针对性的查找。
@@ -2096,7 +2096,7 @@ PreToolUse 钩子，检测 Claude 在 GSD 工作流上下文之外尝试文件�
 
 ### 92. 门控分类
 
-**参考：** `gsd-core/references/gates.md`
+**参考：** `msd-core/references/gates.md`
 **智能体：** plan-checker、verifier
 
 **目的：** 定义构建所有工作流决策点的 4 种规范门控类型，使 plan-checker 和 verifier 智能体能够应用一致的门控逻辑。
@@ -2118,15 +2118,15 @@ PreToolUse 钩子，检测 Claude 在 GSD 工作流上下文之外尝试文件�
 
 ### 93. 代码审查流水线
 
-**命令：** `/gsd-code-review`、`/gsd-code-review --fix`
+**命令：** `/msd-code-review`、`/msd-code-review --fix`
 
 **目的：** 对阶段期间更改的源文件进行结构化审查，并通过单独的自动修复过程，每次修复以原子化提交。
 
 **需求：**
-- REQ-REVIEW-01：`gsd-code-review` 必须使用 SUMMARY.md 和 git diff 回退将文件范围限定到阶段
+- REQ-REVIEW-01：`msd-code-review` 必须使用 SUMMARY.md 和 git diff 回退将文件范围限定到阶段
 - REQ-REVIEW-02：审查必须支持三个深度级别：`quick`、`standard`、`deep`
 - REQ-REVIEW-03：发现结果必须按严重性分类：Critical、Warning、Info
-- REQ-REVIEW-04：`gsd-code-review --fix` 必须读取 REVIEW.md 并默认修复 Critical + Warning 发现
+- REQ-REVIEW-04：`msd-code-review --fix` 必须读取 REVIEW.md 并默认修复 Critical + Warning 发现
 - REQ-REVIEW-05：每次修复必须以描述性消息原子化提交
 - REQ-REVIEW-06：`--auto` 标志必须启用修复 + 重新审查的迭代循环，上限为 3 次迭代
 - REQ-REVIEW-07：功能必须受 `workflow.code_review` 配置标志门控
@@ -2150,13 +2150,13 @@ v1 **仅支持目录前缀匹配，不支持 glob 语法**：本项目中不存�
 
 ### 94. 苏格拉底式探索
 
-**命令：** `/gsd-explore [topic]`
+**命令：** `/msd-explore [topic]`
 
-**目的：** 在提交计划之前，通过苏格拉底式探究性问题引导开发者探索想法。将输出路由到适当的 GSD 构件：笔记、待办事项、种子、研究问题、需求更新或新阶段。
+**目的：** 在提交计划之前，通过苏格拉底式探究性问题引导开发者探索想法。将输出路由到适当的 MSD 构件：笔记、待办事项、种子、研究问题、需求更新或新阶段。
 
 **需求：**
 - REQ-EXPLORE-01：探索必须使用苏格拉底式探究 — 在提出解决方案之前提问
-- REQ-EXPLORE-02：会话必须提供将输出路由到适当 GSD 构件的选项
+- REQ-EXPLORE-02：会话必须提供将输出路由到适当 MSD 构件的选项
 - REQ-EXPLORE-03：可选的主题参数必须为第一个问题提供引导
 - REQ-EXPLORE-04：探索必须可选择派生研究智能体进行技术可行性分析
 
@@ -2164,14 +2164,14 @@ v1 **仅支持目录前缀匹配，不支持 glob 语法**：本项目中不存�
 
 ### 95. 安全撤销
 
-**命令：** `/gsd-undo --last N | --phase NN | --plan NN-MM`
+**命令：** `/msd-undo --last N | --phase NN | --plan NN-MM`
 
-**目的：** 使用阶段清单和 git 日志安全回滚 GSD 阶段或计划提交，进行依赖性检查，并在应用任何回滚之前设置硬确认门控。
+**目的：** 使用阶段清单和 git 日志安全回滚 MSD 阶段或计划提交，进行依赖性检查，并在应用任何回滚之前设置硬确认门控。
 
 **需求：**
 - REQ-UNDO-01：`--phase` 模式必须通过清单和 git 日志回退识别阶段的所有提交
 - REQ-UNDO-02：`--plan` 模式必须识别特定计划的所有提交
-- REQ-UNDO-03：`--last N` 模式必须显示最近的 GSD 提交供交互式选择
+- REQ-UNDO-03：`--last N` 模式必须显示最近的 MSD 提交供交互式选择
 - REQ-UNDO-04：系统必须在回滚之前检查依赖的阶段/计划
 - REQ-UNDO-05：执行任何 git revert 之前必须显示确认门控
 
@@ -2179,34 +2179,34 @@ v1 **仅支持目录前缀匹配，不支持 glob 语法**：本项目中不存�
 
 ### 96. 计划导入
 
-**命令：** `/gsd-import --from <filepath>`
+**命令：** `/msd-import --from <filepath>`
 
-**目的：** 将外部计划文件摄入 GSD 规划系统，检测与 `PROJECT.md` 决策的冲突，将其转换为有效的 GSD PLAN.md，并通过 plan-checker 进行验证。
+**目的：** 将外部计划文件摄入 MSD 规划系统，检测与 `PROJECT.md` 决策的冲突，将其转换为有效的 MSD PLAN.md，并通过 plan-checker 进行验证。
 
 **需求：**
 - REQ-IMPORT-01：导入器必须检测外部计划与现有 PROJECT.md 决策之间的冲突
 - REQ-IMPORT-02：所有检测到的冲突必须在写入之前呈现给用户解决
-- REQ-IMPORT-03：导入的计划必须以有效的 GSD PLAN.md 格式写入
-- REQ-IMPORT-04：写入的计划必须通过 `gsd-plan-checker` 验证
+- REQ-IMPORT-03：导入的计划必须以有效的 MSD PLAN.md 格式写入
+- REQ-IMPORT-04：写入的计划必须通过 `msd-plan-checker` 验证
 
 ---
 
 ### 97. 快速代码库扫描
 
-**命令：** `/gsd-map-codebase --fast [--focus tech|arch|quality|concerns]`
+**命令：** `/msd-map-codebase --fast [--focus tech|arch|quality|concerns]`
 
-**目的：** `/gsd-map-codebase` 的轻量级替代方案，为一两个组合的焦点区域派生单个映射智能体，在 `.planning/codebase/` 中生成有针对性的输出，无需 4 个并行智能体的开销。
+**目的：** `/msd-map-codebase` 的轻量级替代方案，为一两个组合的焦点区域派生单个映射智能体，在 `.planning/codebase/` 中生成有针对性的输出，无需 4 个并行智能体的开销。
 
 **需求：**
 - REQ-SCAN-01：扫描必须精确派生一个映射智能体（而非四个并行智能体）
 - REQ-SCAN-02：焦点区域必须是以下之一：`tech`、`arch`、`quality`、`concerns` 或组合的 `tech+arch` 简写（默认：`tech+arch`）；组合焦点在单次通过中作为单个智能体运行，覆盖两个区域
-- REQ-SCAN-03：输出必须以与 `/gsd-map-codebase` 相同的格式写入 `.planning/codebase/`
+- REQ-SCAN-03：输出必须以与 `/msd-map-codebase` 相同的格式写入 `.planning/codebase/`
 
 ---
 
 ### 98. 自主审计修复
 
-**命令：** `/gsd-audit-fix [--source <audit>] [--severity high|medium|all] [--max N] [--dry-run]`
+**命令：** `/msd-audit-fix [--source <audit>] [--severity high|medium|all] [--max N] [--dry-run]`
 
 **目的：** 端到端流水线，运行审计，将发现结果分类为可自动修复与仅手动处理，然后自主修复可自动修复的问题，进行测试验证并原子化提交。
 
@@ -2221,7 +2221,7 @@ v1 **仅支持目录前缀匹配，不支持 glob 语法**：本项目中不存�
 
 ### 99. 改进的提示注入扫描器
 
-**钩子：** `gsd-prompt-guard.js`、`gsd-read-injection-scanner.js`
+**钩子：** `msd-prompt-guard.js`、`msd-read-injection-scanner.js`
 **脚本：** `scripts/prompt-injection-scan.sh`、`scripts/base64-scan.sh`
 
 **目的：** 对规划构件和摄入内容中提示注入尝试的深度防御检测。实时钩子为保持独立性内联了自己的模式子集（不导入 `security.cts`）。CI 扫描器（`security.cts` 中的 `scanForInjection`）为测试中的全代码库扫描提供集中引擎。
@@ -2236,7 +2236,7 @@ v1 **仅支持目录前缀匹配，不支持 glob 语法**：本项目中不存�
 
 ### 100. 规划阶段停滞检测
 
-**命令：** `/gsd-plan-phase`
+**命令：** `/msd-plan-phase`
 
 **目的：** 检测规划器修订循环何时停滞——在多次迭代中产生相同的输出——并通过升级到不同策略或以明确诊断退出来打破循环。
 
@@ -2247,14 +2247,14 @@ v1 **仅支持目录前缀匹配，不支持 glob 语法**：本项目中不存�
 
 ---
 
-### 101. /gsd-progress --next 中的硬停止安全门控
+### 101. /msd-progress --next 中的硬停止安全门控
 
-**命令：** `/gsd-progress --next`
+**命令：** `/msd-progress --next`
 
-**目的：** 通过添加硬停止安全门控和连续调用守护来阻止 `/gsd-progress --next` 进入失控循环，该守护在检测到重复的相同步骤时中断自主链式操作。
+**目的：** 通过添加硬停止安全门控和连续调用守护来阻止 `/msd-progress --next` 进入失控循环，该守护在检测到重复的相同步骤时中断自主链式操作。
 
 **需求：**
-- REQ-NEXT-GATE-01：`/gsd-progress --next` 必须跟踪连续的相同步骤调用
+- REQ-NEXT-GATE-01：`/msd-progress --next` 必须跟踪连续的相同步骤调用
 - REQ-NEXT-GATE-02：重复相同步骤时，系统必须向用户呈现硬停止门控
 - REQ-NEXT-GATE-03：用户必须明确确认才能通过硬停止门控继续
 
@@ -2268,13 +2268,13 @@ v1 **仅支持目录前缀匹配，不支持 glob 语法**：本项目中不存�
 
 **需求：**
 - REQ-ADAPTIVE-01：`adaptive` 预设必须根据智能体角色分配模型层级（规划器 → quality 层，执行器 → balanced 层等）
-- REQ-ADAPTIVE-02：`adaptive` 必须可通过 `/gsd-config --profile adaptive` 选择
+- REQ-ADAPTIVE-02：`adaptive` 必须可通过 `/msd-config --profile adaptive` 选择
 
 ---
 
 ### 103. 合并后 Hunk 验证
 
-**命令：** `/gsd-update --reapply`
+**命令：** `/msd-update --reapply`
 
 **目的：** 在更新后应用本地补丁后，通过将预期的补丁内容与实时文件系统进行比较，验证所有 hunk 是否实际被应用。立即呈现任何被丢弃或部分应用的 hunk，而不是静默接受不完整的合并。
 
@@ -2296,14 +2296,14 @@ v1 **仅支持目录前缀匹配，不支持 glob 语法**：本项目中不存�
 
 ### 104. 新运行时支持（Cline、CodeBuddy、Qwen Code）
 
-**属于：** `npx @opengsd/gsd-core`
+**属于：** `npx @golem15/msd-core`
 
-**目的：** 将 GSD 安装扩展到 Cline、CodeBuddy 和 Qwen Code 运行时。
+**目的：** 将 MSD 安装扩展到 Cline、CodeBuddy 和 Qwen Code 运行时。
 
 **需求：**
 - REQ-CLINE-02：Cline 安装必须将 `.clinerules` 写入 `~/.cline/`（全局）或 `./.cline/`（本地）。无自定义斜杠命令 — 仅基于规则的集成。标志：`--cline`。
-- REQ-CODEBUDDY-01：CodeBuddy 安装必须将技能部署到 `~/.codebuddy/skills/gsd-*/SKILL.md`。标志：`--codebuddy`。
-- REQ-QWEN-01：Qwen Code 安装必须将技能部署到 `~/.qwen/skills/gsd-*/SKILL.md`，遵循 Claude Code 2.1.88+ 使用的开放标准。`QWEN_CONFIG_DIR` 环境变量覆盖默认路径。标志：`--qwen`。
+- REQ-CODEBUDDY-01：CodeBuddy 安装必须将技能部署到 `~/.codebuddy/skills/msd-*/SKILL.md`。标志：`--codebuddy`。
+- REQ-QWEN-01：Qwen Code 安装必须将技能部署到 `~/.qwen/skills/msd-*/SKILL.md`，遵循 Claude Code 2.1.88+ 使用的开放标准。`QWEN_CONFIG_DIR` 环境变量覆盖默认路径。标志：`--qwen`。
 
 **运行时摘要：**
 
@@ -2317,16 +2317,16 @@ v1 **仅支持目录前缀匹配，不支持 glob 语法**：本项目中不存�
 
 ### 105. GSD-2 反向迁移
 
-**命令：** `/gsd-import --from-gsd2 [--dry-run] [--force] [--path <dir>]`
+**命令：** `/msd-import --from-gsd2 [--dry-run] [--force] [--path <dir>]`
 
-**目的：** 将项目从 GSD-2 格式（带里程碑→切片→任务层次结构的 `.gsd/` 目录）迁移回 v1 `.planning/` 格式，恢复与所有 GSD v1 命令的完整兼容性。
+**目的：** 将项目从 GSD-2 格式（带里程碑→切片→任务层次结构的 `.gsd/` 目录）迁移回 v1 `.planning/` 格式，恢复与所有 MSD v1 命令的完整兼容性。
 
 **需求：**
-- REQ-FROM-GSD2-01：导入器必须从指定或当前目录读取 `.gsd/`
-- REQ-FROM-GSD2-02：里程碑→切片层次结构必须展平为顺序阶段号（M001/S01→阶段 01，M001/S02→阶段 02，M002/S01→阶段 03，等）
-- REQ-FROM-GSD2-03：系统必须防止在没有 `--force` 的情况下覆盖现有的 `.planning/` 目录
-- REQ-FROM-GSD2-04：`--dry-run` 必须预览所有更改而不写入任何文件
-- REQ-FROM-GSD2-05：迁移必须生成 `PROJECT.md`、`REQUIREMENTS.md`、`ROADMAP.md`、`STATE.md` 和顺序阶段目录
+- REQ-FROM-MSD2-01：导入器必须从指定或当前目录读取 `.msd/`
+- REQ-FROM-MSD2-02：里程碑→切片层次结构必须展平为顺序阶段号（M001/S01→阶段 01，M001/S02→阶段 02，M002/S01→阶段 03，等）
+- REQ-FROM-MSD2-03：系统必须防止在没有 `--force` 的情况下覆盖现有的 `.planning/` 目录
+- REQ-FROM-MSD2-04：`--dry-run` 必须预览所有更改而不写入任何文件
+- REQ-FROM-MSD2-05：迁移必须生成 `PROJECT.md`、`REQUIREMENTS.md`、`ROADMAP.md`、`STATE.md` 和顺序阶段目录
 
 **标志：**
 
@@ -2340,7 +2340,7 @@ v1 **仅支持目录前缀匹配，不支持 glob 语法**：本项目中不存�
 
 ### 106. AI 集成阶段向导
 
-**命令：** `/gsd-ai-integration-phase [N]`
+**命令：** `/msd-ai-integration-phase [N]`
 
 **目的：** 引导开发者在项目阶段选择、集成和规划 AI/LLM 能力的评估。生成结构化的 `AI-SPEC.md`，输入规划和验证。
 
@@ -2356,7 +2356,7 @@ v1 **仅支持目录前缀匹配，不支持 glob 语法**：本项目中不存�
 
 ### 107. AI 评估审查
 
-**命令：** `/gsd-eval-review [N]`
+**命令：** `/msd-eval-review [N]`
 
 **目的：** 对已执行 AI 阶段的评估覆盖与 `AI-SPEC.md` 计划进行追溯审计。在阶段关闭之前识别计划与实现评估之间的间隙。
 
@@ -2374,7 +2374,7 @@ v1 **仅支持目录前缀匹配，不支持 glob 语法**：本项目中不存�
 
 ### 108. 计划弹跳
 
-**命令：** `/gsd-plan-phase N --bounce`
+**命令：** `/msd-plan-phase N --bounce`
 
 **目的：** 计划通过检查器后，可选地通过外部脚本（第二个 AI、linter、自定义验证器）对其进行优化。弹跳步骤备份每个计划，运行脚本，验证结果的 YAML 前置元数据完整性，重新运行计划检查器，如果任何步骤失败则从备份恢复。
 
@@ -2391,9 +2391,9 @@ v1 **仅支持目录前缀匹配，不支持 glob 语法**：本项目中不存�
 
 ### 109. 外部代码审查命令
 
-**命令：** `/gsd-ship`（增强版）
+**命令：** `/msd-ship`（增强版）
 
-**目的：** 在 `/gsd-ship` 的手动审查步骤之前，如果已配置，自动运行外部代码审查命令。命令通过 stdin 接收 diff 和阶段上下文，并返回 JSON 判决（`APPROVED` 或 `REVISE`）。无论结果如何，都进入现有的手动审查流程。
+**目的：** 在 `/msd-ship` 的手动审查步骤之前，如果已配置，自动运行外部代码审查命令。命令通过 stdin 接收 diff 和阶段上下文，并返回 JSON 判决（`APPROVED` 或 `REVISE`）。无论结果如何，都进入现有的手动审查流程。
 
 **需求：**
 - REQ-EXTREVIEW-01：`workflow.code_review_command` 必须设置为命令字符串；null 表示跳过
@@ -2408,7 +2408,7 @@ v1 **仅支持目录前缀匹配，不支持 glob 语法**：本项目中不存�
 
 ### 110. 跨 AI 执行委托
 
-**命令：** `/gsd-execute-phase N --cross-ai`
+**命令：** `/msd-execute-phase N --cross-ai`
 
 **目的：** 将单个计划委托给外部 AI 运行时执行。前置元数据中带 `cross_ai: true` 的计划（或使用 `--cross-ai` 时的所有计划）通过 stdin 发送到配置的命令。成功处理的计划从普通执行器队列中删除。
 
@@ -2425,7 +2425,7 @@ v1 **仅支持目录前缀匹配，不支持 glob 语法**：本项目中不存�
 
 ### 111. 架构职责映射
 
-**命令：** `/gsd-plan-phase`（增强研究步骤）
+**命令：** `/msd-plan-phase`（增强研究步骤）
 
 **目的：** 在阶段研究期间，阶段研究员现在将每个能力映射到其架构层所有者（浏览器、前端服务器、API、CDN/静态、数据库）。规划器对照此映射交叉检查任务，plan-checker 将层级合规性作为维度 7c 强制执行。
 
@@ -2440,7 +2440,7 @@ v1 **仅支持目录前缀匹配，不支持 glob 语法**：本项目中不存�
 
 ### 112. 提取学习成果
 
-**命令：** `/gsd-extract-learnings N`
+**命令：** `/msd-extract-learnings N`
 
 **目的：** 从已完成阶段构件中提取结构化知识。读取 PLAN.md 和 SUMMARY.md（必需）以及 VERIFICATION.md、UAT.md 和 STATE.md（可选），生成四类学习成果：决策、教训、模式和惊喜。可选择通过 `capture_thought` 工具将每个项目捕获到外部知识库。
 
@@ -2453,7 +2453,7 @@ v1 **仅支持目录前缀匹配，不支持 glob 语法**：本项目中不存�
 
 **产出物：** 带 YAML 前置元数据（阶段、项目、每类别计数、missing_artifacts）的 `{phase}-LEARNINGS.md`
 
-**可选集成 — `capture_thought`：** `capture_thought` 是**一种约定，而非捆绑工具**。GSD 不附带一个，也不要求一个。工作流检查当前会话中是否有任何 MCP 服务器暴露名为 `capture_thought` 的工具，如果有，则为每个提取的学习调用一次，签名如下。如果不存在此类工具，则该步骤静默跳过，`LEARNINGS.md` 仍然是主要输出。
+**可选集成 — `capture_thought`：** `capture_thought` 是**一种约定，而非捆绑工具**。MSD 不附带一个，也不要求一个。工作流检查当前会话中是否有任何 MCP 服务器暴露名为 `capture_thought` 的工具，如果有，则为每个提取的学习调用一次，签名如下。如果不存在此类工具，则该步骤静默跳过，`LEARNINGS.md` 仍然是主要输出。
 
 预期的工具签名：
 ```javascript
@@ -2465,7 +2465,7 @@ capture_thought({
 })
 ```
 
-运行内存/知识库 MCP 服务器（例如 ExoCortex 风格服务器、`claude-mem` 或 `mem0` 风格服务器）的用户可以实现此工具名称，以便学习成果自动路由到其知识库，附带 `project`、`phase` 和 `source` 元数据。其他用户可以在不进行任何额外设置的情况下使用 `/gsd-extract-learnings` — `LEARNINGS.md` 构件就是该功能。
+运行内存/知识库 MCP 服务器（例如 ExoCortex 风格服务器、`claude-mem` 或 `mem0` 风格服务器）的用户可以实现此工具名称，以便学习成果自动路由到其知识库，附带 `project`、`phase` 和 `source` 元数据。其他用户可以在不进行任何额外设置的情况下使用 `/msd-extract-learnings` — `LEARNINGS.md` 构件就是该功能。
 
 ---
 
@@ -2485,7 +2485,7 @@ capture_thought({
 
 ### 115. 可配置的 CLAUDE.md 路径
 
-**目的：** 允许项目将其 CLAUDE.md 存储在非根位置。`claude_md_path` 配置键控制 `/gsd-profile-user` 和相关命令写入生成的 CLAUDE.md 文件的位置。
+**目的：** 允许项目将其 CLAUDE.md 存储在非根位置。`claude_md_path` 配置键控制 `/msd-profile-user` 和相关命令写入生成的 CLAUDE.md 文件的位置。
 
 **需求：**
 - REQ-CMDPATH-01：`claude_md_path` 默认为 `./CLAUDE.md`
@@ -2517,9 +2517,9 @@ capture_thought({
 
 ### 117. Spike 命令
 
-**命令：** `/gsd-spike [idea] [--quick]`
+**命令：** `/msd-spike [idea] [--quick]`
 
-**目的：** 在提交实现方案之前运行 2–5 个专注的可行性实验。每个实验使用 Given/When/Then 框架，生成可执行代码，并返回 VALIDATED / INVALIDATED / PARTIAL 判决。配套的 `/gsd-spike --wrap-up` 将发现结果打包为项目本地技能。
+**目的：** 在提交实现方案之前运行 2–5 个专注的可行性实验。每个实验使用 Given/When/Then 框架，生成可执行代码，并返回 VALIDATED / INVALIDATED / PARTIAL 判决。配套的 `/msd-spike --wrap-up` 将发现结果打包为项目本地技能。
 
 **需求：**
 - REQ-SPIKE-01：在编写任何代码之前，每个实验必须生成 Given/When/Then 假设
@@ -2527,7 +2527,7 @@ capture_thought({
 - REQ-SPIKE-03：每个实验必须返回以下之一：带证据的 VALIDATED、INVALIDATED 或 PARTIAL 判决
 - REQ-SPIKE-04：结果必须存储在 `.planning/spikes/NNN-experiment-name/` 中，附带 README 和 MANIFEST.md
 - REQ-SPIKE-05：`--quick` 标志跳过摄入对话，使用参数文本作为实验方向
-- REQ-SPIKE-06：`/gsd-spike --wrap-up` 必须将发现结果打包到 `.claude/skills/spike-findings-[project]/`
+- REQ-SPIKE-06：`/msd-spike --wrap-up` 必须将发现结果打包到 `.claude/skills/spike-findings-[project]/`
 
 **产出物：**
 
@@ -2535,15 +2535,15 @@ capture_thought({
 |----------|-------------|
 | `.planning/spikes/NNN-name/README.md` | 假设、实验代码、判决和证据 |
 | `.planning/spikes/MANIFEST.md` | 所有 spike 的带判决索引 |
-| `.claude/skills/spike-findings-[project]/` | 打包的发现结果（通过 `/gsd-spike --wrap-up`） |
+| `.claude/skills/spike-findings-[project]/` | 打包的发现结果（通过 `/msd-spike --wrap-up`） |
 
 ---
 
 ### 118. Sketch 命令
 
-**命令：** `/gsd-sketch [idea] [--quick] [--text]`
+**命令：** `/msd-sketch [idea] [--quick] [--text]`
 
-**目的：** 在提交实现之前通过一次性 HTML 模型探索设计方向。每个设计问题生成 2–3 个交互式变体，无需构建步骤即可直接在浏览器中查看。配套的 `/gsd-sketch --wrap-up` 将获胜决策打包为项目本地技能。
+**目的：** 在提交实现之前通过一次性 HTML 模型探索设计方向。每个设计问题生成 2–3 个交互式变体，无需构建步骤即可直接在浏览器中查看。配套的 `/msd-sketch --wrap-up` 将获胜决策打包为项目本地技能。
 
 **需求：**
 - REQ-SKETCH-01：每个 sketch 必须回答一个具体的视觉设计问题
@@ -2553,7 +2553,7 @@ capture_thought({
 - REQ-SKETCH-05：共享的 `themes/default.css` 必须提供根据商定美学调整的 CSS 变量
 - REQ-SKETCH-06：`--quick` 标志跳过情绪采集；`--text` 标志用编号列表替换 `AskUserQuestion`，适用于非 Claude 运行时
 - REQ-SKETCH-07：获胜变体必须在 README 前置元数据和 HTML 标签中用 ★ 标记
-- REQ-SKETCH-08：`/gsd-sketch --wrap-up` 必须将获胜决策打包到 `.claude/skills/sketch-findings-[project]/`
+- REQ-SKETCH-08：`/msd-sketch --wrap-up` 必须将获胜决策打包到 `.claude/skills/sketch-findings-[project]/`
 
 **产出物：**
 | 构件 | 描述 |
@@ -2562,7 +2562,7 @@ capture_thought({
 | `.planning/sketches/NNN-name/README.md` | 设计问题、变体、获胜者、关注点 |
 | `.planning/sketches/themes/default.css` | 共享 CSS 主题变量 |
 | `.planning/sketches/MANIFEST.md` | 所有 sketch 的带获胜者索引 |
-| `.claude/skills/sketch-findings-[project]/` | 打包的决策（通过 `/gsd-sketch --wrap-up`） |
+| `.claude/skills/sketch-findings-[project]/` | 打包的决策（通过 `/msd-sketch --wrap-up`） |
 
 ---
 
@@ -2571,7 +2571,7 @@ capture_thought({
 **目的：** 在 CI 中通过分级行数限制使智能体提示文件保持精简。超大智能体在投入生产膨胀上下文窗口之前被捕获。
 
 **需求：**
-- REQ-BUDGET-01：`agents/gsd-*.md` 文件分为三个层级：XL（≤ 1 600 行）、Large（≤ 1 000 行）、Default（≤ 500 行）
+- REQ-BUDGET-01：`agents/msd-*.md` 文件分为三个层级：XL（≤ 1 600 行）、Large（≤ 1 000 行）、Default（≤ 500 行）
 - REQ-BUDGET-02：层级分配在文件的 YAML 前置元数据中声明（`size: xl | large | default`）
 - REQ-BUDGET-03：`tests/agent-size-budget.test.cjs` 强制执行限制，违规时 CI 失败
 - REQ-BUDGET-04：没有 `size` 前置元数据键的文件默认为 Default（500 行）限制
@@ -2595,17 +2595,17 @@ capture_thought({
 
 ### 121. 知识图谱集成
 
-**目的：** 在 `.planning/graphs/` 中构建、查询和检查项目的轻量级知识图谱。按项目选项启用。作为 `/gsd-graphify` 用户界面命令和 `gsd-tools.cjs graphify …` 程序化动词族公开。通过图谱视图补充 `/gsd-map-codebase --query`（快照导向），覆盖命令、智能体、工作流和阶段的节点和边。
+**目的：** 在 `.planning/graphs/` 中构建、查询和检查项目的轻量级知识图谱。按项目选项启用。作为 `/msd-graphify` 用户界面命令和 `msd-tools.cjs graphify …` 程序化动词族公开。通过图谱视图补充 `/msd-map-codebase --query`（快照导向），覆盖命令、智能体、工作流和阶段的节点和边。
 
 **需求：**
-- REQ-GRAPH-01：通过 `.planning/config.json` 中的 `graphify.enabled: true` 选项启用。禁用时，`/gsd-graphify` 打印激活提示并停止，不写入任何内容。
-- REQ-GRAPH-02：斜杠命令 `/gsd-graphify` 公开子命令 `build`、`query <term>`、`status`、`diff`。程序化 CLI `node gsd-tools.cjs graphify …` 额外公开 `snapshot`，也在 `graphify build` 的最后一步自动调用。
+- REQ-GRAPH-01：通过 `.planning/config.json` 中的 `graphify.enabled: true` 选项启用。禁用时，`/msd-graphify` 打印激活提示并停止，不写入任何内容。
+- REQ-GRAPH-02：斜杠命令 `/msd-graphify` 公开子命令 `build`、`query <term>`、`status`、`diff`。程序化 CLI `node msd-tools.cjs graphify …` 额外公开 `snapshot`，也在 `graphify build` 的最后一步自动调用。
 - REQ-GRAPH-03：Build 在可配置的 `graphify.build_timeout`（秒）内运行；超过超时时干净中止，不留下部分图谱。
 - REQ-GRAPH-04：`graphify.cjs` 在 `graph.edges` 不存在时回退到 `graph.links`，以便旧图谱构件继续渲染。
-- REQ-GRAPH-05：Graphify 通过 `gsd-tools.cjs graphify ...` 命令处理器调用。
+- REQ-GRAPH-05：Graphify 通过 `msd-tools.cjs graphify ...` 命令处理器调用。
 
 **配置：** `graphify.enabled`、`graphify.build_timeout`
-**参考文件：** `commands/gsd/graphify.md`、`bin/lib/graphify.cjs`
+**参考文件：** `commands/msd/graphify.md`、`bin/lib/graphify.cjs`
 
 ---
 
@@ -2613,17 +2613,17 @@ capture_thought({
 
 ### 122. 技能界面整合
 
-**目的：** 通过将 31 个微技能折叠到 4 个新的分组父技能和 6 个现有父技能（作为标志吸收子操作）中来降低急切技能列表开销。零功能损失 — 每个删除的微技能的行为通过整合父技能上的标志保留。整合后，`commands/gsd/*.md` 包含 59 个子技能（加上 6 个命名空间元技能，见 #123）。
+**目的：** 通过将 31 个微技能折叠到 4 个新的分组父技能和 6 个现有父技能（作为标志吸收子操作）中来降低急切技能列表开销。零功能损失 — 每个删除的微技能的行为通过整合父技能上的标志保留。整合后，`commands/msd/*.md` 包含 59 个子技能（加上 6 个命名空间元技能，见 #123）。
 
 **需求：**
 - REQ-CONSOLIDATE-01：四个新的分组技能替换微技能集群：
-  - `/gsd-capture` — 折叠 add-todo（默认）、note（`--note`）、add-backlog（`--backlog`）、plant-seed（`--seed`）、check-todos（`--list`）
-  - `/gsd-phase` — 折叠 add-phase（默认）、insert-phase（`--insert`）、remove-phase（`--remove`）、edit-phase（`--edit`）
-  - `/gsd-config` — 折叠 settings-advanced（`--advanced`）、settings-integrations（`--integrations`）、set-profile（`--profile`）
-  - `/gsd-workspace` — 折叠 new-workspace（`--new`）、list-workspaces（`--list`）、remove-workspace（`--remove`）
-- REQ-CONSOLIDATE-02：六个现有父技能将 wrap-up / 子操作作为标志吸收：`/gsd-update --sync`、`/gsd-update --reapply`、`/gsd-sketch --wrap-up`、`/gsd-spike --wrap-up`、`/gsd-map-codebase --fast`、`/gsd-map-codebase --query`、`/gsd-code-review --fix`、`/gsd-progress --do`、`/gsd-progress --next`。
-- REQ-CONSOLIDATE-03：删除的微技能斜杠形式（裸 `gsd-add-todo`、`gsd-add-backlog`、`gsd-plant-seed`、`gsd-check-todos`、`gsd-add-phase`、`gsd-insert-phase`、`gsd-remove-phase`、`gsd-edit-phase`、`gsd-new-workspace`、`gsd-list-workspaces`、`gsd-remove-workspace`、`gsd-settings-advanced`、`gsd-settings-integrations`、`gsd-set-profile`、`gsd-sketch-wrap-up`、`gsd-spike-wrap-up`、`gsd-reapply-patches`、`gsd-code-review-fix`、…）必须解析为"未知命令" — 无影子存根。
-- REQ-CONSOLIDATE-04：`autonomous.md` 调用 `/gsd-code-review --fix`（之前调用已删除的 `gsd-code-review-fix`）。
+  - `/msd-capture` — 折叠 add-todo（默认）、note（`--note`）、add-backlog（`--backlog`）、plant-seed（`--seed`）、check-todos（`--list`）
+  - `/msd-phase` — 折叠 add-phase（默认）、insert-phase（`--insert`）、remove-phase（`--remove`）、edit-phase（`--edit`）
+  - `/msd-config` — 折叠 settings-advanced（`--advanced`）、settings-integrations（`--integrations`）、set-profile（`--profile`）
+  - `/msd-workspace` — 折叠 new-workspace（`--new`）、list-workspaces（`--list`）、remove-workspace（`--remove`）
+- REQ-CONSOLIDATE-02：六个现有父技能将 wrap-up / 子操作作为标志吸收：`/msd-update --sync`、`/msd-update --reapply`、`/msd-sketch --wrap-up`、`/msd-spike --wrap-up`、`/msd-map-codebase --fast`、`/msd-map-codebase --query`、`/msd-code-review --fix`、`/msd-progress --do`、`/msd-progress --next`。
+- REQ-CONSOLIDATE-03：删除的微技能斜杠形式（裸 `msd-add-todo`、`msd-add-backlog`、`msd-plant-seed`、`msd-check-todos`、`msd-add-phase`、`msd-insert-phase`、`msd-remove-phase`、`msd-edit-phase`、`msd-new-workspace`、`msd-list-workspaces`、`msd-remove-workspace`、`msd-settings-advanced`、`msd-settings-integrations`、`msd-set-profile`、`msd-sketch-wrap-up`、`msd-spike-wrap-up`、`msd-reapply-patches`、`msd-code-review-fix`、…）必须解析为"未知命令" — 无影子存根。
+- REQ-CONSOLIDATE-04：`autonomous.md` 调用 `/msd-code-review --fix`（之前调用已删除的 `msd-code-review-fix`）。
 
 **参考 issue：** [#2790](https://github.com/open-gsd/gsd-core/issues/2790)
 
@@ -2634,12 +2634,12 @@ capture_thought({
 **目的：** 用两阶段层次路由层替换扁平的急切技能列表。模型看到 6 个命名空间路由器而不是 86 个条目，选择命名空间，然后路由到子技能。描述使用管道分隔的关键字标签（≤ 60 个字符）以获得路由密度。
 
 **命令：**
-- `/gsd-workflow` — 阶段流水线路由器（讨论/规划/执行/验证/阶段/进度）
-- `/gsd-project` — 项目生命周期（里程碑、审计、摘要）
-- `/gsd-quality` — 质量门控（代码审查、调试、审计、安全、评估、UI）
-- `/gsd-context` — 代码库智能（映射、graphify、文档、学习）
-- `/gsd-manage` — 配置/工作区/工作流/线程/更新/发布/收件箱
-- `/gsd-ideate` — 探索与捕获（探索、sketch、spike、规范、捕获）
+- `/msd-workflow` — 阶段流水线路由器（讨论/规划/执行/验证/阶段/进度）
+- `/msd-project` — 项目生命周期（里程碑、审计、摘要）
+- `/msd-quality` — 质量门控（代码审查、调试、审计、安全、评估、UI）
+- `/msd-context` — 代码库智能（映射、graphify、文档、学习）
+- `/msd-manage` — 配置/工作区/工作流/线程/更新/发布/收件箱
+- `/msd-ideate` — 探索与捕获（探索、sketch、spike、规范、捕获）
 
 **Token 成本：**
 
@@ -2649,7 +2649,7 @@ capture_thought({
 | 命名空间元技能 | 6 | ~120 |
 
 **需求：**
-- REQ-NS-01：六个 `commands/gsd/ns-*.md` 命名空间路由器带管道分隔的关键字标签描述（≤ 60 个字符）。
+- REQ-NS-01：六个 `commands/msd/ns-*.md` 命名空间路由器带管道分隔的关键字标签描述（≤ 60 个字符）。
 - REQ-NS-02：现有子技能保持不变，仍可直接调用 — 命名空间技能是附加的，不是替换直接斜杠形式的。
 - REQ-NS-03：每个命名空间路由器的正文包含一个路由表，将用户意图映射到 #2790 后整合界面上正确的具体子技能。
 
@@ -2659,13 +2659,13 @@ capture_thought({
 
 ### 124. 上下文窗口利用率守护
 
-**命令：** `/gsd-health --context`
+**命令：** `/msd-health --context`
 
-**目的：** 上下文窗口饱和的质量守护。两个阈值：60% 利用率警告（"考虑使用 `/gsd-thread`"），70% 为临界（"推理质量可能下降"；根据最近的上下文注意力研究，与断裂点匹配）。
+**目的：** 上下文窗口饱和的质量守护。两个阈值：60% 利用率警告（"考虑使用 `/msd-thread`"），70% 为临界（"推理质量可能下降"；根据最近的上下文注意力研究，与断裂点匹配）。
 
 **需求：**
-- REQ-CTX-GUARD-01：`/gsd-health --context` 打印带当前利用率、阈值层级（`ok` / `warn` / `critical`）和补救建议的结构化状态行。
-- REQ-CTX-GUARD-02：相同的分类以 `gsd-tools.cjs validate context --tokens-used <int> --context-window <int>` 公开 — 状态行和钩子调用者的结构化封装（#125）。两个标志都是必需的；处理器返回与 REQ-CTX-GUARD-03 中纯分类器相同的 `{ percent, state }` 封装。
+- REQ-CTX-GUARD-01：`/msd-health --context` 打印带当前利用率、阈值层级（`ok` / `warn` / `critical`）和补救建议的结构化状态行。
+- REQ-CTX-GUARD-02：相同的分类以 `msd-tools.cjs validate context --tokens-used <int> --context-window <int>` 公开 — 状态行和钩子调用者的结构化封装（#125）。两个标志都是必需的；处理器返回与 REQ-CTX-GUARD-03 中纯分类器相同的 `{ percent, state }` 封装。
 - REQ-CTX-GUARD-03：分类器（`bin/lib/context-utilization.cjs`）是纯函数：输入 `(tokensUsed, contextWindow)`，输出 `{ percent, state }`。易于单元测试，易于从任何调用者重用。
 
 **参考 issue：** [#2792](https://github.com/open-gsd/gsd-core/issues/2792)
@@ -2674,7 +2674,7 @@ capture_thought({
 
 ### 125. 阶段生命周期状态行读取侧
 
-**目的：** 在状态行上呈现阶段编排状态。`parseStateMd()` 读取四个新的 STATE.md 前置元数据字段，`formatGsdState()` 渲染进行中、空闲和进度场景。写入侧连接将在后续 RC 中进行。
+**目的：** 在状态行上呈现阶段编排状态。`parseStateMd()` 读取四个新的 STATE.md 前置元数据字段，`formatMsdState()` 渲染进行中、空闲和进度场景。写入侧连接将在后续 RC 中进行。
 
 **需求：**
 - REQ-LIFECYCLE-01：`parseStateMd()` 读取四个可选字段：
@@ -2682,7 +2682,7 @@ capture_thought({
   - `next_action` — 空闲时的推荐下一命令
   - `next_phases` — 下一个阶段号的 YAML 流数组
   - `progress` — 嵌套的 `total_phases` / `completed_phases` / `percent` 块
-- REQ-LIFECYCLE-02：`formatGsdState()` 按优先级检查生命周期字段并输出第一个匹配的场景（阶段激活 → 空闲下一推荐 → 里程碑完成 → 默认回退）。
+- REQ-LIFECYCLE-02：`formatMsdState()` 按优先级检查生命周期字段并输出第一个匹配的场景（阶段激活 → 空闲下一推荐 → 里程碑完成 → 默认回退）。
 - REQ-LIFECYCLE-03：所有四个字段默认为 undefined；现有 STATE.md 文件的渲染与字节相同。
 
 **参考 issue：** [#2833](https://github.com/open-gsd/gsd-core/issues/2833) — 完整字段参考和渲染规则见 [`docs/STATE-MD-LIFECYCLE.md`](reference/state-md.md)。
@@ -2701,11 +2701,11 @@ capture_thought({
 
 | 槽位 | 分配的智能体 |
 |------|-----------------|
-| `planning` | `gsd-planner`、`gsd-roadmapper`、`gsd-pattern-mapper` |
-| `discuss` | `gsd-assumptions-analyzer` |
-| `research` | `gsd-phase-researcher`、`gsd-project-researcher`、`gsd-research-synthesizer`、`gsd-codebase-mapper`、`gsd-ui-researcher` |
-| `execution` | `gsd-executor`、`gsd-debugger`、`gsd-doc-writer` |
-| `verification` | `gsd-verifier`、`gsd-plan-checker`、`gsd-integration-checker`、`gsd-nyquist-auditor`、`gsd-ui-checker`、`gsd-ui-auditor`、`gsd-doc-verifier`、`gsd-code-reviewer` |
+| `planning` | `msd-planner`、`msd-roadmapper`、`msd-pattern-mapper` |
+| `discuss` | `msd-assumptions-analyzer` |
+| `research` | `msd-phase-researcher`、`msd-project-researcher`、`msd-research-synthesizer`、`msd-codebase-mapper`、`msd-ui-researcher` |
+| `execution` | `msd-executor`、`msd-debugger`、`msd-doc-writer` |
+| `verification` | `msd-verifier`、`msd-plan-checker`、`msd-integration-checker`、`msd-nyquist-auditor`、`msd-ui-checker`、`msd-ui-auditor`、`msd-doc-verifier`、`msd-code-reviewer` |
 | `completion` | （为未来子智能体保留） |
 
 **接受的值：** `"opus"` / `"sonnet"` / `"haiku"` / `"inherit"`
@@ -2752,14 +2752,14 @@ capture_thought({
 
 ### 128. 更新横幅选项
 
-**目的：** 向已拒绝或绕过 GSD 状态行的用户呈现更新可用性，无需状态行。
+**目的：** 向已拒绝或绕过 MSD 状态行的用户呈现更新可用性，无需状态行。
 
 **行为：**
-- 安装时，如果安装器检测到没有 GSD 状态行，它提供一个选项 `SessionStart` 钩子。
-- 钩子读取现有的 `~/.cache/gsd/gsd-update-check.json` 缓存 — 与状态行使用的相同缓存 — 仅在有可用更新时打印横幅。
+- 安装时，如果安装器检测到没有 MSD 状态行，它提供一个选项 `SessionStart` 钩子。
+- 钩子读取现有的 `~/.cache/msd/msd-update-check.json` 缓存 — 与状态行使用的相同缓存 — 仅在有可用更新时打印横幅。
 - 无更新时保持静默。
 - 失败诊断每 24 小时限流一次。
-- 通过 `npx @opengsd/gsd-core --uninstall` 干净移除。
+- 通过 `npx @golem15/msd-core --uninstall` 干净移除。
 
 **需求：**
 - REQ-BANNER-01：横幅不在没有明确选项的情况下安装。
@@ -2772,16 +2772,16 @@ capture_thought({
 
 ### 129. Issue 驱动编排指南
 
-**目的：** 记录从 GitHub / Linear / Jira issue 驱动完整 GSD 工作流的方法，将跟踪器中心概念映射到现有 GSD 原语。
+**目的：** 记录从 GitHub / Linear / Jira issue 驱动完整 MSD 工作流的方法，将跟踪器中心概念映射到现有 MSD 原语。
 
 **文档：** [`docs/issue-driven-orchestration.md`](issue-driven-orchestration.md)
 
 **覆盖的工作流：**
-1. 为每个 issue 创建隔离的工作区（`/gsd-workspace --new`）
-2. 运行管理仪表板以了解情况（`/gsd-manager`）
-3. 自主执行（`/gsd-autonomous`）
-4. 验证和审查（`/gsd-verify-work`、`/gsd-review`）
-5. 发布并关闭 issue（`/gsd-ship`）
+1. 为每个 issue 创建隔离的工作区（`/msd-workspace --new`）
+2. 运行管理仪表板以了解情况（`/msd-manager`）
+3. 自主执行（`/msd-autonomous`）
+4. 验证和审查（`/msd-verify-work`、`/msd-review`）
+5. 发布并关闭 issue（`/msd-ship`）
 
 无新命令或守护进程 — 纯粹是将现有原语映射到跟踪器驱动工作流的文档构件。
 
@@ -2793,7 +2793,7 @@ capture_thought({
 
 **目的：** 呈现架构图是从当前提交还是旧提交构建的，补充现有的基于 mtime 的过期信号。
 
-**命令：** `/gsd-graphify status`
+**命令：** `/msd-graphify status`
 
 **返回的新字段（graphify v0.7+ 图谱）：**
 
@@ -2850,10 +2850,10 @@ Source commit: abc1234 (3 commits behind HEAD)
 | `standard` | 核心加常用阶段管理命令 |
 | `full` | 完整界面；默认 |
 
-**运行时控制：** `/gsd-surface` 列出配置文件状态，无需重新安装即可启用、禁用或重置技能集群。
+**运行时控制：** `/msd-surface` 列出配置文件状态，无需重新安装即可启用、禁用或重置技能集群。
 
 **需求：**
-- REQ-SURFACE-01：安装器必须解析 `--profile=<name>` 并将活跃配置文件持久化在 `.gsd-profile` 中。
+- REQ-SURFACE-01：安装器必须解析 `--profile=<name>` 并将活跃配置文件持久化在 `.msd-profile` 中。
 - REQ-SURFACE-02：`--minimal` 和 `--core-only` 必须保持为 `--profile=core` 的别名。
 - REQ-SURFACE-03：运行时界面状态必须在安装配置文件标记之外持久化。
 
@@ -2869,7 +2869,7 @@ Source commit: abc1234 (3 commits behind HEAD)
 - 首次基线迁移记录管理的文件。
 - 旧版过期文件清理在删除或重写之前使用所有权证据。
 - 用户拥有的构件被保留。
-- 模糊的 GSD 风格文件通过清晰的报告阻止，而不是被静默覆盖。
+- 模糊的 MSD 风格文件通过清晰的报告阻止，而不是被静默覆盖。
 - 迁移计划支持演习报告和回滚保护。
 
 **需求：**
@@ -2883,11 +2883,11 @@ Source commit: abc1234 (3 commits behind HEAD)
 
 ### 135. 自定义 Ship PR 正文节区
 
-**命令：** `/gsd-ship`
+**命令：** `/msd-ship`
 
 **配置键：** `ship.pr_body_sections`
 
-**目的：** 在不编辑 GSD 工作流文件的情况下，将项目特定的 PRD 风格节区添加到生成的 PR 正文中。
+**目的：** 在不编辑 MSD 工作流文件的情况下，将项目特定的 PRD 风格节区添加到生成的 PR 正文中。
 
 **行为：** 配置的节区追加在必需的 `Summary`、`Changes`、`Requirements Addressed`、`Verification` 和 `Key Decisions` 节区之后。它们可以从构件标题复制、渲染模板或回退到静态文本。
 
@@ -2902,11 +2902,11 @@ Source commit: abc1234 (3 commits behind HEAD)
 
 ### 136. 评审默认审查者
 
-**命令：** `/gsd-review`
+**命令：** `/msd-review`
 
 **配置键：** `review.default_reviewers`
 
-**目的：** 让团队为无标志 `/gsd-review` 运行选择默认的审查者子集。
+**目的：** 让团队为无标志 `/msd-review` 运行选择默认的审查者子集。
 
 **优先级：**
 ```text
@@ -2918,19 +2918,19 @@ explicit reviewer flags -> --all -> review.default_reviewers -> all detected rev
 - REQ-REVIEW-DEFAULTS-02：空数组必须被拒绝；删除该键以恢复全部检测行为。
 - REQ-REVIEW-DEFAULTS-03：已知但不可用的审查者必须在诊断中跳过，而不是硬失败运行。
 
-**参考：** [配置参考](CONFIGURATION.md#reviewer-defaults-for-gsd-review)
+**参考：** [配置参考](CONFIGURATION.md#reviewer-defaults-for-msd-review)
 
 ---
 
 ### 137. Fallow 结构性审查预处理
 
-**命令：** `/gsd-code-review`
+**命令：** `/msd-code-review`
 
 **配置键：** `code_quality.fallow.*`
 
 **目的：** 在智能体审查之前添加可选的结构性分析遍历。
 
-**行为：** 启用后，GSD 解析 `fallow` 二进制文件，运行有界审计，写入 `FALLOW.json`，并将结构性发现嵌入 `REVIEW.md`。
+**行为：** 启用后，MSD 解析 `fallow` 二进制文件，运行有界审计，写入 `FALLOW.json`，并将结构性发现嵌入 `REVIEW.md`。
 
 **需求：**
 - REQ-FALLOW-01：Fallow 必须是选项，默认禁用。
@@ -2954,13 +2954,13 @@ explicit reviewer flags -> --all -> review.default_reviewers -> all detected rev
 - REQ-HUMAN-VERIFY-02：人工需要的验证必须保持待处理，直到阶段末审查解决。
 - REQ-HUMAN-VERIFY-03：没有该键的配置必须使用 `"end-of-phase"`。
 
-**参考：** [检查点参考](../../gsd-core/references/checkpoints.md)
+**参考：** [检查点参考](../../msd-core/references/checkpoints.md)
 
 ---
 
 ### 139. 配额与速率限制失败分类
 
-**命令：** `/gsd-execute-phase`
+**命令：** `/msd-execute-phase`
 
 **目的：** 将提供商配额和速率限制失败视为等待并恢复的条件，而不是正常的执行器失败。
 
@@ -2997,7 +2997,7 @@ explicit reviewer flags -> --all -> review.default_reviewers -> all detected rev
 
 ### 141. 里程碑标签创建开关
 
-**命令：** `/gsd-complete-milestone`
+**命令：** `/msd-complete-milestone`
 
 **配置键：** `git.create_tag`
 
@@ -3016,7 +3016,7 @@ explicit reviewer flags -> --all -> review.default_reviewers -> all detected rev
 
 ### 142. 结构化 JSON 错误模式
 
-**CLI：** `gsd-tools --json-errors`
+**CLI：** `msd-tools --json-errors`
 
 **目的：** 为自动化调用者提供稳定的机器可读错误封装。
 

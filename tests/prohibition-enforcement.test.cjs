@@ -1,17 +1,17 @@
 // Behavioral tests for the deterministic prohibition-enforcement producer (#1259, ADR-550 D5d
-// "heavy half"). Requires the BUILT gsd-core/bin/lib/prohibition-enforcement.cjs — authored as
+// "heavy half"). Requires the BUILT msd-core/bin/lib/prohibition-enforcement.cjs — authored as
 // src/prohibition-enforcement.cts and compiled by `npm run build:lib` (mirrors how the verify-tier
 // suite requires the built probe-core.cjs). Typed-field assertions only; the check-runner is
 // injected so no real subprocess is spawned. No source-grep.
 'use strict';
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { createTempDir, cleanup } = require('./helpers.cjs');
 
-const ENFORCEMENT_LIB = path.join(__dirname, '..', 'gsd-core', 'bin', 'lib', 'prohibition-enforcement.cjs');
+const ENFORCEMENT_LIB = path.join(__dirname, '..', 'msd-core', 'bin', 'lib', 'prohibition-enforcement.cjs');
 
 /**
  * A deliberately-short (not generous headroom) enforcement bound, forcing
@@ -533,7 +533,7 @@ describe('prohibition-enforcement REAL runner end-to-end (#1259)', () => {
     const dir = createTempDir('prohib-real-pass-');
     t.after(() => cleanup(dir));
     // Migrated to the SHIPPING prover (#1279): a REAL negative test that honors the
-    // GSD_PROHIB_SUBJECT convention — it asserts its subject is clean. The clean runCheck run reads
+    // MSD_PROHIB_SUBJECT convention — it asserts its subject is clean. The clean runCheck run reads
     // the CLEAN subject (passes, non-vacuous); the prover runs it against a KNOWN-BAD subject so it
     // goes RED (fail-first proven). Both directions exercised against real `node --test`.
     const tf = path.join(dir, 'neg.test.cjs');
@@ -542,7 +542,7 @@ describe('prohibition-enforcement REAL runner end-to-end (#1259)', () => {
       "const assert = require('node:assert');\n" +
       "const fs = require('node:fs');\n" +
       "test('guards the must-NOT: subject is clean', () => {\n" +
-      "  const subject = fs.readFileSync(process.env.GSD_PROHIB_SUBJECT, 'utf-8');\n" +
+      "  const subject = fs.readFileSync(process.env.MSD_PROHIB_SUBJECT, 'utf-8');\n" +
       "  assert.ok(!subject.includes('FORBIDDEN'), 'subject must not contain FORBIDDEN');\n" +
       "});\n");
     const cleanSubject = path.join(dir, 'clean-subject.txt');
@@ -564,7 +564,7 @@ describe('prohibition-enforcement REAL runner end-to-end (#1259)', () => {
 
   // ─── #1346 causation control: prove the RED is caused by the violation's CONTENT ───
   // The documented residual (#1279 review Major 1): existence + a non-vacuous RED is necessary but
-  // NOT sufficient — a deceptive negative test that reds merely BECAUSE GSD_PROHIB_SUBJECT is SET
+  // NOT sufficient — a deceptive negative test that reds merely BECAUSE MSD_PROHIB_SUBJECT is SET
   // (not because the subject's CONTENT violates the must-NOT) is still accepted. The mitigation is an
   // OPTIONAL clean-subject control: when the descriptor carries a `cleanFixture`, the prover also runs
   // the check against the KNOWN-CLEAN subject and requires it to stay GREEN. A content-independent red
@@ -580,7 +580,7 @@ describe('prohibition-enforcement REAL runner end-to-end (#1259)', () => {
       "const { test } = require('node:test');\n" +
       "const assert = require('node:assert');\n" +
       "test('reds whenever a subject is present (deceptive, content-independent)', () => {\n" +
-      "  assert.ok(!process.env.GSD_PROHIB_SUBJECT, 'fails whenever a subject is set');\n" +
+      "  assert.ok(!process.env.MSD_PROHIB_SUBJECT, 'fails whenever a subject is set');\n" +
       "});\n");
     const cleanSubject = path.join(dir, 'clean-subject.txt');
     fs.writeFileSync(cleanSubject, 'this subject is clean\n');
@@ -607,7 +607,7 @@ describe('prohibition-enforcement REAL runner end-to-end (#1259)', () => {
       "const assert = require('node:assert');\n" +
       "const fs = require('node:fs');\n" +
       "test('rejects the forbidden content (content-dependent)', () => {\n" +
-      "  const subject = fs.readFileSync(process.env.GSD_PROHIB_SUBJECT, 'utf-8');\n" +
+      "  const subject = fs.readFileSync(process.env.MSD_PROHIB_SUBJECT, 'utf-8');\n" +
       "  assert.ok(!subject.includes('FORBIDDEN'), 'subject must not contain FORBIDDEN');\n" +
       "});\n");
     const cleanSubject = path.join(dir, 'clean-subject.txt');
@@ -634,7 +634,7 @@ describe('prohibition-enforcement REAL runner end-to-end (#1259)', () => {
       "const assert = require('node:assert');\n" +
       "const fs = require('node:fs');\n" +
       "test('rejects the forbidden content', () => {\n" +
-      "  const subject = fs.readFileSync(process.env.GSD_PROHIB_SUBJECT, 'utf-8');\n" +
+      "  const subject = fs.readFileSync(process.env.MSD_PROHIB_SUBJECT, 'utf-8');\n" +
       "  assert.ok(!subject.includes('FORBIDDEN'), 'subject must not contain FORBIDDEN');\n" +
       "});\n");
     const badFixture = path.join(dir, 'bad-subject.txt');
@@ -652,10 +652,10 @@ describe('prohibition-enforcement REAL runner end-to-end (#1259)', () => {
   // ─── #1906: the causation control is now MANDATORY for the node-test kind ───
   // Supersedes #1346's opt-in (ADR-1606 Decision 4; ADR-550 2026-06-21 addendum). Without a clean
   // fixture the causation control cannot run, so a node-test that reds merely BECAUSE
-  // GSD_PROHIB_SUBJECT is set (ignoring the subject's CONTENT) would pass the fail-first proof. A
+  // MSD_PROHIB_SUBJECT is set (ignoring the subject's CONTENT) would pass the fail-first proof. A
   // node-test descriptor that omits `cleanFixture` is therefore treated as UN-PROVABLE (fail-closed),
   // never accepted under the weaker proof. The lint-rule kind is unchanged (its subject IS the linted
-  // file; no GSD_PROHIB_SUBJECT indirection, so the "reds because the env var is set" gap can't exist).
+  // file; no MSD_PROHIB_SUBJECT indirection, so the "reds because the env var is set" gap can't exist).
   test('a DECEPTIVE content-independent red is NOT proven fail-first when NO clean fixture is supplied (#1906 regression)', (t) => {
     const enforce = require(ENFORCEMENT_LIB);
     const dir = createTempDir('prohib-deceptive-noclean-');
@@ -668,7 +668,7 @@ describe('prohibition-enforcement REAL runner end-to-end (#1259)', () => {
       "const { test } = require('node:test');\n" +
       "const assert = require('node:assert');\n" +
       "test('reds whenever a subject is present (deceptive, content-independent)', () => {\n" +
-      "  assert.ok(!process.env.GSD_PROHIB_SUBJECT, 'fails whenever a subject is set');\n" +
+      "  assert.ok(!process.env.MSD_PROHIB_SUBJECT, 'fails whenever a subject is set');\n" +
       "});\n");
     const badFixture = path.join(dir, 'bad-subject.txt');
     fs.writeFileSync(badFixture, 'this subject contains FORBIDDEN content\n');
@@ -696,7 +696,7 @@ describe('prohibition-enforcement REAL runner end-to-end (#1259)', () => {
       "const assert = require('node:assert');\n" +
       "const fs = require('node:fs');\n" +
       "test('rejects the forbidden content (content-dependent)', () => {\n" +
-      "  const subject = fs.readFileSync(process.env.GSD_PROHIB_SUBJECT, 'utf-8');\n" +
+      "  const subject = fs.readFileSync(process.env.MSD_PROHIB_SUBJECT, 'utf-8');\n" +
       "  assert.ok(!subject.includes('FORBIDDEN'), 'subject must not contain FORBIDDEN');\n" +
       "});\n");
     const badFixture = path.join(dir, 'bad-subject.txt');
@@ -877,14 +877,14 @@ describe('prohibition-enforcement REAL runner end-to-end (#1259)', () => {
       "const { test } = require('node:test');\n" +
       "const fs = require('node:fs');\n" +
       "test('blocks forever (#3660 regression fixture)', () => {\n" +
-      "  fs.writeFileSync(process.env.GSD_TEST_PIDFILE, String(process.pid));\n" +
+      "  fs.writeFileSync(process.env.MSD_TEST_PIDFILE, String(process.pid));\n" +
       "  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10_000);\n" +
       "});\n");
-    const prevPidfileEnv = process.env.GSD_TEST_PIDFILE;
-    process.env.GSD_TEST_PIDFILE = pidfilePath;
+    const prevPidfileEnv = process.env.MSD_TEST_PIDFILE;
+    process.env.MSD_TEST_PIDFILE = pidfilePath;
     t.after(() => {
-      if (prevPidfileEnv === undefined) delete process.env.GSD_TEST_PIDFILE;
-      else process.env.GSD_TEST_PIDFILE = prevPidfileEnv;
+      if (prevPidfileEnv === undefined) delete process.env.MSD_TEST_PIDFILE;
+      else process.env.MSD_TEST_PIDFILE = prevPidfileEnv;
     });
     // Real, UNINJECTED path: no runCheck/proveFailFirst override -> defaultRunCheck ->
     // execFileSyncReaping runs the fixture for real. The short timeoutMs keeps this test fast.
@@ -914,13 +914,13 @@ describe('prohibition-enforcement REAL runner end-to-end (#1259)', () => {
       "const { test } = require('node:test');\n" +
       "const fs = require('node:fs');\n" +
       "test('exits immediately, no hang', () => {\n" +
-      "  fs.writeFileSync(process.env.GSD_TEST_PIDFILE, String(process.pid));\n" +
+      "  fs.writeFileSync(process.env.MSD_TEST_PIDFILE, String(process.pid));\n" +
       "});\n");
-    const prevPidfileEnv = process.env.GSD_TEST_PIDFILE;
-    process.env.GSD_TEST_PIDFILE = pidfilePath;
+    const prevPidfileEnv = process.env.MSD_TEST_PIDFILE;
+    process.env.MSD_TEST_PIDFILE = pidfilePath;
     t.after(() => {
-      if (prevPidfileEnv === undefined) delete process.env.GSD_TEST_PIDFILE;
-      else process.env.GSD_TEST_PIDFILE = prevPidfileEnv;
+      if (prevPidfileEnv === undefined) delete process.env.MSD_TEST_PIDFILE;
+      else process.env.MSD_TEST_PIDFILE = prevPidfileEnv;
     });
     enforce.runProhibitionEnforcement(
       TEST_TIER,
@@ -989,7 +989,7 @@ describe('prohibition-enforcement REAL runner end-to-end (#1259)', () => {
     // length-1 "File ignored" result that would falsely pass the vacuity guard. It must fail closed.
     const result = enforce.runProhibitionEnforcement(
       TEST_TIER,
-      { kind: 'lint-rule', rule: 'local/no-source-grep', target: 'gsd-core/bin/lib/prohibition-enforcement.cjs', failFirst: true },
+      { kind: 'lint-rule', rule: 'local/no-source-grep', target: 'msd-core/bin/lib/prohibition-enforcement.cjs', failFirst: true },
       { cwd: process.cwd() },
     );
     assert.notEqual(result.status, 'green', 'an ignored path lints nothing — must NEVER green');
@@ -1000,7 +1000,7 @@ describe('prohibition-enforcement REAL runner end-to-end (#1259)', () => {
   // These exercise the COMPOSED runProhibitionEnforcement producer with NEITHER seam injected — the
   // SHIPPING defaultProveFailFirst + defaultRunCheck both run real subprocesses. This is the exact
   // path #1259's BL-01/SF-01 bypassed: an injected double can fake the runner, so the real-subprocess
-  // behavior (eslint plugin load, GSD_PROHIB_SUBJECT convention, fail-first proof) was unproven at the
+  // behavior (eslint plugin load, MSD_PROHIB_SUBJECT convention, fail-first proof) was unproven at the
   // producer level until now. Both kinds, both directions, both modes. Typed-field assertions only.
 
   test('FULL producer (real prover + real runner): lint-rule greens on a real no-source-grep violation fixture + clean target (FF-02/FF-10)', () => {
@@ -1066,14 +1066,14 @@ describe('prohibition-enforcement REAL runner end-to-end (#1259)', () => {
     }
   });
 
-  test('FULL producer (real prover + real runner): node-test greens via GSD_PROHIB_SUBJECT — red on bad fixture, clean pass on clean subject (FF-03/FF-10)', (t) => {
+  test('FULL producer (real prover + real runner): node-test greens via MSD_PROHIB_SUBJECT — red on bad fixture, clean pass on clean subject (FF-03/FF-10)', (t) => {
     const enforce = require(ENFORCEMENT_LIB);
     const dir = createTempDir('prohib-full-node-green-');
     t.after(() => cleanup(dir));
-    // A REAL negative test that honors the GSD_PROHIB_SUBJECT convention: it reads its subject and
-    // asserts it is CLEAN. The default runner runs it with NO GSD_PROHIB_SUBJECT set -> the fixture
+    // A REAL negative test that honors the MSD_PROHIB_SUBJECT convention: it reads its subject and
+    // asserts it is CLEAN. The default runner runs it with NO MSD_PROHIB_SUBJECT set -> the fixture
     // defaults to a clean in-dir subject -> passes non-vacuously. The default prover runs it with
-    // GSD_PROHIB_SUBJECT=<bad fixture> -> the assertion fails -> RED -> fail-first proven.
+    // MSD_PROHIB_SUBJECT=<bad fixture> -> the assertion fails -> RED -> fail-first proven.
     const negTest = path.join(dir, 'neg.test.cjs');
     fs.writeFileSync(negTest,
       "const { test } = require('node:test');\n" +
@@ -1081,7 +1081,7 @@ describe('prohibition-enforcement REAL runner end-to-end (#1259)', () => {
       "const fs = require('node:fs');\n" +
       "const path = require('node:path');\n" +
       "test('guards the must-NOT: subject is clean', () => {\n" +
-      "  const subjectPath = process.env.GSD_PROHIB_SUBJECT || path.join(__dirname, 'clean-subject.txt');\n" +
+      "  const subjectPath = process.env.MSD_PROHIB_SUBJECT || path.join(__dirname, 'clean-subject.txt');\n" +
       "  const subject = fs.readFileSync(subjectPath, 'utf-8');\n" +
       "  assert.ok(!subject.includes('FORBIDDEN'), 'subject must not contain FORBIDDEN');\n" +
       "});\n");
@@ -1116,7 +1116,7 @@ describe('prohibition-enforcement REAL runner end-to-end (#1259)', () => {
       "const fs = require('node:fs');\n" +
       "const path = require('node:path');\n" +
       "test('guards the must-NOT: subject is clean', () => {\n" +
-      "  const subjectPath = process.env.GSD_PROHIB_SUBJECT || path.join(__dirname, 'clean-subject.txt');\n" +
+      "  const subjectPath = process.env.MSD_PROHIB_SUBJECT || path.join(__dirname, 'clean-subject.txt');\n" +
       "  const subject = fs.readFileSync(subjectPath, 'utf-8');\n" +
       "  assert.ok(!subject.includes('FORBIDDEN'), 'subject must not contain FORBIDDEN');\n" +
       "});\n");
@@ -1134,7 +1134,7 @@ describe('prohibition-enforcement REAL runner end-to-end (#1259)', () => {
 
   test('COMPOSE (#1906): a node-test prohibition projected WITHOUT check_clean_fixture hard-gates — the mandatory causation control is absent', (t) => {
     const enforce = require(ENFORCEMENT_LIB);
-    const pc = require(path.join(__dirname, '..', 'gsd-core', 'bin', 'lib', 'probe-core.cjs'));
+    const pc = require(path.join(__dirname, '..', 'msd-core', 'bin', 'lib', 'probe-core.cjs'));
     const dir = createTempDir('prohib-compose-1906-');
     t.after(() => cleanup(dir));
     // #1906: the #1278 locate + #1279 proof compose, but for the node-test kind the causation control
@@ -1149,7 +1149,7 @@ describe('prohibition-enforcement REAL runner end-to-end (#1259)', () => {
       "const fs = require('node:fs');\n" +
       "const path = require('node:path');\n" +
       "test('guards the must-NOT: subject is clean', () => {\n" +
-      "  const subjectPath = process.env.GSD_PROHIB_SUBJECT || path.join(__dirname, 'clean-subject.txt');\n" +
+      "  const subjectPath = process.env.MSD_PROHIB_SUBJECT || path.join(__dirname, 'clean-subject.txt');\n" +
       "  const subject = fs.readFileSync(subjectPath, 'utf-8');\n" +
       "  assert.ok(!subject.includes('FORBIDDEN'), 'subject must not contain FORBIDDEN');\n" +
       "});\n");
@@ -1174,7 +1174,7 @@ describe('prohibition-enforcement REAL runner end-to-end (#1259)', () => {
 
   test('COMPOSE (#1346 clean): a prohibition projected WITH check_clean_fixture proves content-dependence end-to-end (deceptive vs honest)', (t) => {
     const enforce = require(ENFORCEMENT_LIB);
-    const pc = require(path.join(__dirname, '..', 'gsd-core', 'bin', 'lib', 'probe-core.cjs'));
+    const pc = require(path.join(__dirname, '..', 'msd-core', 'bin', 'lib', 'probe-core.cjs'));
     const dir = createTempDir('prohib-compose-clean-1346-');
     t.after(() => cleanup(dir));
     // Full path: author all FIVE scalars -> project -> read back a descriptor that carries BOTH
@@ -1194,10 +1194,10 @@ describe('prohibition-enforcement REAL runner end-to-end (#1259)', () => {
       "const assert = require('node:assert');\n" +
       "const fs = require('node:fs');\n" +
       "const path = require('node:path');\n" +
-      // Fallback to the clean subject when GSD_PROHIB_SUBJECT is unset — the default runCheck observes
+      // Fallback to the clean subject when MSD_PROHIB_SUBJECT is unset — the default runCheck observes
       // a real clean pass without setting the env var (mirrors the #1314 violation-fixture capstone).
       "test('rejects the forbidden content', () => {\n" +
-      "  const subjectPath = process.env.GSD_PROHIB_SUBJECT || path.join(__dirname, 'clean-subject.txt');\n" +
+      "  const subjectPath = process.env.MSD_PROHIB_SUBJECT || path.join(__dirname, 'clean-subject.txt');\n" +
       "  const subject = fs.readFileSync(subjectPath, 'utf-8');\n" +
       "  assert.ok(!subject.includes('FORBIDDEN'), 'subject must not contain FORBIDDEN');\n" +
       "});\n");
@@ -1216,7 +1216,7 @@ describe('prohibition-enforcement REAL runner end-to-end (#1259)', () => {
       "const { test } = require('node:test');\n" +
       "const assert = require('node:assert');\n" +
       "test('reds whenever a subject is present (deceptive)', () => {\n" +
-      "  assert.ok(!process.env.GSD_PROHIB_SUBJECT, 'fails whenever a subject is set');\n" +
+      "  assert.ok(!process.env.MSD_PROHIB_SUBJECT, 'fails whenever a subject is set');\n" +
       "});\n");
     const deceptiveProjected = author(deceptive);
     const deceptiveDescriptor = enforce.descriptorFromProjection(deceptiveProjected);
@@ -1230,7 +1230,7 @@ describe('prohibition-enforcement REAL runner end-to-end (#1259)', () => {
 // Exercises the SHIPPING default prover against REAL subprocesses (eslint + node --test) — the gap
 // that let #1259's BL-01/SF-01 slip past injected doubles. The lint-rule path dogfoods the committed
 // `tests/_ff_lint_violation.cjs` fixture; the node-test path uses synthetic temp fixtures that
-// demonstrate the `GSD_PROHIB_SUBJECT` subject-injection convention. Typed-result assertions only.
+// demonstrate the `MSD_PROHIB_SUBJECT` subject-injection convention. Typed-result assertions only.
 describe('prohibition-enforcement defaultProveFailFirst REAL prover (#1279)', () => {
   const fs = require('node:fs');
   // The committed load-bearing lint fixture (a real, suppressed no-source-grep violation).
@@ -1277,11 +1277,11 @@ describe('prohibition-enforcement defaultProveFailFirst REAL prover (#1279)', ()
     assert.equal(proof.provenFailFirst, false, 'no violationFixture -> cannot prove -> hard-gate');
   });
 
-  test('node-test: a negative test that goes RED against a known-bad GSD_PROHIB_SUBJECT is proven (FF-03 red direction)', (t) => {
+  test('node-test: a negative test that goes RED against a known-bad MSD_PROHIB_SUBJECT is proven (FF-03 red direction)', (t) => {
     const enforce = require(ENFORCEMENT_LIB);
     const dir = createTempDir('prohib-ff-node-red-');
     t.after(() => cleanup(dir));
-    // A negative test that HONORS the GSD_PROHIB_SUBJECT convention: it reads the subject path and
+    // A negative test that HONORS the MSD_PROHIB_SUBJECT convention: it reads the subject path and
     // asserts the subject is "clean" (does not contain the forbidden token). Against a KNOWN-BAD
     // fixture, the assertion fails → the run goes RED → fail-first proven.
     const negTest = path.join(dir, 'neg.test.cjs');
@@ -1290,7 +1290,7 @@ describe('prohibition-enforcement defaultProveFailFirst REAL prover (#1279)', ()
       "const assert = require('node:assert');\n" +
       "const fs = require('node:fs');\n" +
       "test('subject must not contain FORBIDDEN', () => {\n" +
-      "  const subject = fs.readFileSync(process.env.GSD_PROHIB_SUBJECT, 'utf-8');\n" +
+      "  const subject = fs.readFileSync(process.env.MSD_PROHIB_SUBJECT, 'utf-8');\n" +
       "  assert.ok(!subject.includes('FORBIDDEN'), 'subject is clean');\n" +
       "});\n");
     const badFixture = path.join(dir, 'bad-subject.txt');
@@ -1349,7 +1349,7 @@ describe('prohibition-enforcement defaultProveFailFirst REAL prover (#1279)', ()
     const dir = createTempDir('prohib-ff-node-missingfix-');
     t.after(() => cleanup(dir));
     // REGRESSION (#1314 review, Major 1): a REAL, honest negative test (its target file EXISTS and
-    // loads cleanly) reads GSD_PROHIB_SUBJECT and fs.readFileSync's it. Point violationFixture at a
+    // loads cleanly) reads MSD_PROHIB_SUBJECT and fs.readFileSync's it. Point violationFixture at a
     // MISSING path (the realistic author typo / stale / moved-fixture case). Before the fix the missing
     // subject made the honest test throw ENOENT *inside its callback* — a failing test named distinctly
     // from the file — which isNonVacuousNodeTestRed accepted as a genuine RED, FORGING provenFailFirst:true
@@ -1362,7 +1362,7 @@ describe('prohibition-enforcement defaultProveFailFirst REAL prover (#1279)', ()
       "const assert = require('node:assert');\n" +
       "const fs = require('node:fs');\n" +
       "test('subject must not contain FORBIDDEN', () => {\n" +
-      "  const subject = fs.readFileSync(process.env.GSD_PROHIB_SUBJECT, 'utf-8');\n" +
+      "  const subject = fs.readFileSync(process.env.MSD_PROHIB_SUBJECT, 'utf-8');\n" +
       "  assert.ok(!subject.includes('FORBIDDEN'), 'subject is clean');\n" +
       "});\n");
     const missingFixture = path.join(dir, 'does-not-exist-subject.txt'); // deliberately NOT written
@@ -1378,7 +1378,7 @@ describe('prohibition-enforcement defaultProveFailFirst REAL prover (#1279)', ()
     const enforce = require(ENFORCEMENT_LIB);
     const dir = createTempDir('prohib-ff-node-relfix-');
     t.after(() => cleanup(dir));
-    // The fixture is named RELATIVELY; the prover runs with cwd=dir and sets GSD_PROHIB_SUBJECT to the
+    // The fixture is named RELATIVELY; the prover runs with cwd=dir and sets MSD_PROHIB_SUBJECT to the
     // raw relative name, which the child resolves against its cwd (=dir). The existence guard must use
     // the SAME base (path.resolve(cwd, fixture)) — a bare existsSync against the verify process's cwd
     // would not find it and would wrongly hard-gate a valid fixture. Proving TRUE here confirms the
@@ -1389,7 +1389,7 @@ describe('prohibition-enforcement defaultProveFailFirst REAL prover (#1279)', ()
       "const assert = require('node:assert');\n" +
       "const fs = require('node:fs');\n" +
       "test('subject must not contain FORBIDDEN', () => {\n" +
-      "  const subject = fs.readFileSync(process.env.GSD_PROHIB_SUBJECT, 'utf-8');\n" +
+      "  const subject = fs.readFileSync(process.env.MSD_PROHIB_SUBJECT, 'utf-8');\n" +
       "  assert.ok(!subject.includes('FORBIDDEN'), 'subject is clean');\n" +
       "});\n");
     fs.writeFileSync(path.join(dir, 'bad-subject.txt'), 'this subject contains FORBIDDEN content\n');

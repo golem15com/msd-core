@@ -12,7 +12,7 @@
 ### Repos in scope
 
 All active, non-archived repositories under the `open-gsd` GitHub organization,
-beginning with the pilot repo `open-gsd/gsd-core`.
+beginning with the pilot repo `golem15com/msd-core`.
 
 ### Out of scope
 
@@ -26,7 +26,7 @@ beginning with the pilot repo `open-gsd/gsd-core`.
 
 This section defines the mandatory security controls for every in-scope repo.
 Each control links to the PR that implements it in the pilot repo
-(`open-gsd/gsd-core`). Sibling repos adopt the same controls during
+(`golem15com/msd-core`). Sibling repos adopt the same controls during
 Phase 2 rollout (§ 6).
 
 ### 2.1 Dependency integrity
@@ -136,7 +136,7 @@ file before the job passes.
 **Control:** Text output and user-facing strings are scanned for invisible
 Unicode and bidirectional override characters that could be used to obscure
 malicious content in diffs or logs. The live hooks
-(`gsd-prompt-guard.js`, `gsd-read-injection-scanner.js`) inline their own
+(`msd-prompt-guard.js`, `msd-read-injection-scanner.js`) inline their own
 Unicode-detection patterns for hook independence — they do not call
 `scanForInjection` from `security.cts`. The centralized `scanForInjection`
 function serves as the CI codebase-scanner engine
@@ -299,7 +299,7 @@ If private advisory filing is unavailable, contact the open-gsd maintainers and 
 
 ```text
 Title:         [Short description, e.g., "Secret exposed in CI log for PR #NNN"]
-Affected repo: open-gsd/gsd-core (or sibling repo name)
+Affected repo: golem15com/msd-core (or sibling repo name)
 Affected ver:  [npm version range, e.g., "<=1.42.3" or "all versions"]
 Reporter:      [Your name / handle, or "Anonymous"]
 Date found:    YYYY-MM-DD
@@ -388,7 +388,7 @@ Responsibilities:
 
 | Step | Detail |
 |---|---|
-| 1 | Requester opens a GitHub issue in `open-gsd/gsd-core` tagged `security-exception` |
+| 1 | Requester opens a GitHub issue in `golem15com/msd-core` tagged `security-exception` |
 | 2 | Issue describes: which control, why the exception is needed, proposed compensating control |
 | 3 | One maintainer approves the exception in the issue thread |
 | 4 | Exception is time-limited: maximum 90 days. Requester must file a renewal or close the issue. |
@@ -398,7 +398,7 @@ Responsibilities:
 
 ## 6. Rollout plan
 
-### Phase 1 — Pilot: `open-gsd/gsd-core` (in progress)
+### Phase 1 — Pilot: `golem15com/msd-core` (in progress)
 
 | Item | Status | Owner | Target date | Exit criteria |
 |---|---|---|---|---|

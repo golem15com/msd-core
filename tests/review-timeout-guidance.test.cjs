@@ -22,7 +22,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const REVIEW_MD = path.join(__dirname, '..', 'gsd-core', 'workflows', 'review.md');
+const REVIEW_MD = path.join(__dirname, '..', 'msd-core', 'workflows', 'review.md');
 
 describe('#2194 review.md prompt-fed reviewer timeout guidance', () => {
   const content = fs.readFileSync(REVIEW_MD, 'utf-8');

@@ -57,11 +57,11 @@ const HOST_INTEGRATION_AXES = Object.freeze({
   // ADR-1239 Codex-binding amendment (#2584): a `dispatch` sub-field — not a new
   // axis — declaring how a host isolates concurrent same-wave executors.
   // `harness-worktree` — the host's own harness creates + binds a git worktree
-  // per executor; GSD passes the host's own isolation flag and calls no git
+  // per executor; MSD passes the host's own isolation flag and calls no git
   // itself (host-driven fan-out).
-  // `orchestrator-worktree` — GSD itself process-spawns each executor with an
-  // explicit working directory into a worktree GSD created, validated, and
-  // merges (GSD-driven fan-out; concurrency is OS-level, not the host's).
+  // `orchestrator-worktree` — MSD itself process-spawns each executor with an
+  // explicit working directory into a worktree MSD created, validated, and
+  // merges (MSD-driven fan-out; concurrency is OS-level, not the host's).
   // `none` — no isolation primitive; same-wave plans run inline/sequentially
   // (the #853 flatten rule).
   // `undocumented` is NOT a member here; it is the corpus-wide sentinel above.
@@ -232,7 +232,7 @@ function degradationFor(point: InterfacePoint, axes: Partial<HostIntegrationAxes
     case 'model': {
       // NOTE (#2481): the effortSurface axis is deliberately NOT folded into this
       // level. `modelMode` has graded interface point 3 since Phase A, and every
-      // existing consumer reads it as "can GSD drive model selection". Widening it
+      // existing consumer reads it as "can MSD drive model selection". Widening it
       // to also mean "…and deliver effort" silently redefines an established
       // contract — an `active` host with no declared effort surface would flip
       // from `full` to `absent`. Effort is negotiated on its own axis and read
@@ -332,7 +332,7 @@ interface NegotiationResult {
 /**
  * True iff `v` is a positive (>0) JS safe integer. Single source of truth for
  * the dispatch.maxConcurrency contract: used by negotiateHostCapabilities
- * below, and by gsd-core/bin/gsd-tools.cjs's routeDispatchCapacity (which
+ * below, and by msd-core/bin/msd-tools.cjs's routeDispatchCapacity (which
  * requires this module's compiled output rather than reimplementing the
  * predicate), so the two consumers cannot silently diverge.
  */
@@ -499,7 +499,7 @@ function negotiateHostCapabilities(
 
     // isolation: effective = the host's declared value only if it is a known
     // valid vocabulary member; otherwise 'none'. NOT host && engine gated —
-    // GSD owns the vocabulary, so "engine-known" == "in the valid set" (this
+    // MSD owns the vocabulary, so "engine-known" == "in the valid set" (this
     // still satisfies effective ⊆ host-declared ∩ engine-known).
     const hostIso = hostDispatch.isolation;
     effectiveIsolation = (typeof hostIso === 'string' && (HOST_INTEGRATION_AXES.isolation as readonly string[]).includes(hostIso))
@@ -678,11 +678,11 @@ function shouldFlattenDispatch(dispatch: UnvalidatedDispatch): boolean {
 // ---------------------------------------------------------------------------
 // resolveDispatchType — ADR-1239 / epic #2505 Phase 4 (Option A)
 //
-// Maps a requested GSD subagent name (e.g. "gsd-planner") to the type an
+// Maps a requested MSD subagent name (e.g. "msd-planner") to the type an
 // Agent() call should actually use on the CURRENT runtime. On runtimes whose
 // descriptor declares `hostIntegration.dispatch.namedDispatch: true` (Claude,
 // OpenCode, Cursor, …), the requested name is returned unchanged — those hosts
-// can dispatch GSD's named subagents directly. On runtimes with
+// can dispatch MSD's named subagents directly. On runtimes with
 // `namedDispatch: false` (kimi-code — only three built-in subagents
 // `coder`/`explore`/`plan`, per moonshotai.github.io/kimi-code/en/customization/
 // agents), the name is mapped to the closest built-in by role-suffix
@@ -691,12 +691,12 @@ function shouldFlattenDispatch(dispatch: UnvalidatedDispatch): boolean {
 // dispatcher does not need to know the persona — only the toolkit tier.
 //
 // This is Option A of the Phase 4 design (per-workflow runtime detection via
-// `gsd_run query resolve-dispatch-type`), not Option B (PreToolUse mutation) —
+// `msd_run query resolve-dispatch-type`), not Option B (PreToolUse mutation) —
 // Kimi Code's documented hook API supports only allow/deny on PreToolUse, not
 // tool_input rewriting, so a hook-based remap is infeasible (see #2508).
 //
 // Fail-closed: unknown dispatch shape or missing namedDispatch axis ⇒ return
-// the requested name unchanged (named-dispatch is the GSD default; degrading
+// the requested name unchanged (named-dispatch is the MSD default; degrading
 // to it on unknown runtimes preserves behavior for every runtime already in
 // the field).
 // ---------------------------------------------------------------------------
@@ -710,7 +710,7 @@ const DISPATCH_TYPE_SUFFIX_MAP: ReadonlyArray<readonly [RegExp, string]> = Objec
   [/-?(researcher|mapper|checker|verifier|auditor|analyzer|synthesizer|profiler|curator|classifier|reviewer)$/i, 'explore'],
 ]);
 
-// Names that are already generic (not gsd-*) and should map to the
+// Names that are already generic (not msd-*) and should map to the
 // general-purpose built-in on built-in-only runtimes.
 const GENERIC_NAMES_TO_CODER: ReadonlySet<string> = Object.freeze(new Set([
   'general-purpose', 'general', 'default', 'sonnet', 'opus', 'haiku',
@@ -729,7 +729,7 @@ function resolveDispatchType(requested: unknown, dispatch: UnvalidatedDispatch):
   }
   // Named-dispatch runtime (namedDispatch: true OR unknown/absent): use the
   // requested name unchanged. Absent namedDispatch degrades to named-dispatch
-  // (the GSD default) so every runtime already in the field keeps working.
+  // (the MSD default) so every runtime already in the field keeps working.
   return requested;
 }
 
@@ -738,7 +738,7 @@ function resolveDispatchType(requested: unknown, dispatch: UnvalidatedDispatch):
 // ---------------------------------------------------------------------------
 
 // Host-fireable MANAGED-hook events per `hookEvents` dialect. `hookEvents` is the
-// managed-hook dialect — the event names GSD writes into a DECLARATIVE host's
+// managed-hook dialect — the event names MSD writes into a DECLARATIVE host's
 // settings.json (claude = SessionStart/PreToolUse/…; gemini = BeforeTool/AfterTool).
 // This is DISTINCT from the extension-system event surface (below): a host's
 // plugin/extension API fires a different, plugin-owned event set. The two must
@@ -763,7 +763,7 @@ function hookEventSurfaceFor(hookEvents: unknown): readonly string[] | null {
 // ---------------------------------------------------------------------------
 
 // The events a host's PLUGIN/EXTENSION API exposes — for imperative-embedding
-// hosts that load GSD as a plugin. This is a SEPARATE vocabulary + descriptor
+// hosts that load MSD as a plugin. This is a SEPARATE vocabulary + descriptor
 // field (`extensionEvents`) from `hookEvents`: hookEvents = the managed-hook
 // dialect (declarative hosts' settings.json); extensionEvents = the plugin-owned
 // event subset (imperative hosts' extension API). They are not the same thing.
@@ -773,13 +773,13 @@ function hookEventSurfaceFor(hookEvents: unknown): readonly string[] | null {
 // 'none' = the host exposes no extension surface and the engine owns the bus
 // (VS Code). Declarative hosts (no plugin API) do not set `extensionEvents`.
 // OpenCode's plugin event surface (ADR-1239 §research; ~25 documented events,
-// GSD binds this subset). Hoisted to a named const — rather than duplicated
+// MSD binds this subset). Hoisted to a named const — rather than duplicated
 // object literals — so the `kilo` dialect below (#2093) can reuse the IDENTICAL
 // array instead of a copy-pasted one that could silently drift out of sync.
 const OPENCODE_EXTENSION_EVENTS = Object.freeze([
   'session.created', 'session.idle', 'experimental.session.compacting',
   'tool.execute.before', 'tool.execute.after', 'file.edited',
-  // #2087 — additional documented plugin events GSD binds (opencode.ai/docs/plugins):
+  // #2087 — additional documented plugin events MSD binds (opencode.ai/docs/plugins):
   // permission decisions + session error surface.
   'permission.asked', 'permission.replied', 'session.error',
 ]);
@@ -789,8 +789,8 @@ const EXTENSION_EVENT_SURFACES: Readonly<Record<string, readonly string[]>> = Ob
   // #2093 — Kilo Code is an OpenCode fork sharing the same plugin/extension
   // event bus (host hook bus, UPGRADE 1): reuses OPENCODE_EXTENSION_EVENTS
   // verbatim (not a re-derivation), so the two dialects stay pinned together
-  // by construction. See .kilo/plugins/gsd-core.js (copied verbatim from
-  // .opencode/plugins/gsd-core.js).
+  // by construction. See .kilo/plugins/msd-core.js (copied verbatim from
+  // .opencode/plugins/msd-core.js).
   kilo: OPENCODE_EXTENSION_EVENTS,
   // #2091 — Hermes Agent real plugin hook vocabulary (13 events).
   // Cite: https://github.com/nousresearch/hermes-agent/blob/main/website/docs/user-guide/features/hooks.md
@@ -808,7 +808,7 @@ const EXTENSION_EVENT_SURFACES: Readonly<Record<string, readonly string[]>> = Ob
   // #2102 Stage 2 — pi's real ExtensionAPI event vocabulary (~30 fine-grained
   // extension events; documentation-sourced, ADR-1239 §research). Replaces the
   // placeholder single-event ['tool_call'] surface — the Stage 1 value only
-  // covered the one event pi/gsd.cjs happened to bind at the time, not the
+  // covered the one event pi/msd.cjs happened to bind at the time, not the
   // full declared surface.
   pi: Object.freeze([
     'session_start', 'project_trust', 'resources_discover', 'input',
@@ -840,8 +840,8 @@ function extensionEventSurfaceFor(extensionEvents: unknown): readonly string[] |
 // resolveOrchestratorExec — ADR-1239 Codex-binding amendment (#2584), Phase 2
 //
 // The `orchestratorExec` descriptor field (sibling of `runtime.hostBehaviors`
-// in capability.json) tells GSD how to process-spawn a host's own CLI as the
-// executor inside a worktree GSD itself created (`isolation:
+// in capability.json) tells MSD how to process-spawn a host's own CLI as the
+// executor inside a worktree MSD itself created (`isolation:
 // 'orchestrator-worktree'`). Pure, no I/O — this only shapes the argv/cwd a
 // caller would pass to a process-spawn primitive; it does not spawn anything
 // itself. UNCONSUMED in Phase 2 — no scheduler calls this yet (Phase 3 wires

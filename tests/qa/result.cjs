@@ -17,14 +17,14 @@
  * oracle is how a QA tool reports green on a broken engine.
  *
  * Every KIND below corresponds to a shape the real CLI actually produces; each
- * was observed against `gsd-tools`, not imagined. See
- * `.gsd/phase/test-2966-loop-qa-walk/40-design.md` for the behavior table.
+ * was observed against `msd-tools`, not imagined. See
+ * `.msd/phase/test-2966-loop-qa-walk/40-design.md` for the behavior table.
  */
 
 const fs = require('node:fs');
 
 /**
- * Frozen classification of a single `gsd-tools` invocation.
+ * Frozen classification of a single `msd-tools` invocation.
  *
  * Tests assert on these constants, never on their string values, so renaming a
  * value is a one-line change here rather than a sweep through the suite.
@@ -74,9 +74,9 @@ function tryParseJson(text) {
 /**
  * Return the last non-empty line of a stream.
  *
- * Load-bearing: `gsd-tools` writes operator warnings to stderr *before* the
+ * Load-bearing: `msd-tools` writes operator warnings to stderr *before* the
  * structured error envelope — e.g.
- *   `gsd-tools: warning: unknown config key(s) in .planning/config.json: …`
+ *   `msd-tools: warning: unknown config key(s) in .planning/config.json: …`
  * followed by `{"ok":false,…}`. Parsing the whole stderr blob therefore fails
  * on a command that is in fact conforming. During research this exact shape
  * produced a false positive against `review-lane`, which is why this function

@@ -3,18 +3,18 @@
 
 /**
  * run-report.cjs — developer/CI entry point that discovers every QA-walk
- * scenario, runs it for real against `gsd-tools`, and writes a single
+ * scenario, runs it for real against `msd-tools`, and writes a single
  * `qa-report.json` document (see `report.cjs`).
  *
  * This is a TOOL, not a test file — it is invoked directly with `node`,
- * never through `gsd-test` / `node --test`, and is deliberately NOT named
+ * never through `msd-test` / `node --test`, and is deliberately NOT named
  * `*.test.cjs` so it is never picked up by the test runner's glob.
  *
  * Usage:
  *   node tests/qa/run-report.cjs [--out <path>] [--keep]
  *
  * `--out <path>` defaults to `qa-report.json` at the repo root.
- * `--keep` (or `GSD_QA_KEEP=1`) preserves every scenario's temp project
+ * `--keep` (or `MSD_QA_KEEP=1`) preserves every scenario's temp project
  * directory instead of deleting it, and threads real repro commands for it
  * into the report — see `report.cjs`'s `buildRepro`.
  */
@@ -88,7 +88,7 @@ function discoverScenarioFiles() {
  *
  * @param {{keep?: boolean, liveCommands?: string[]}} [opts] `keep` (default
  *   `false`) is forwarded to `runScenario` — see its own header for the
- *   `GSD_QA_KEEP=1` interaction. `liveCommands` defaults to a fresh call to
+ *   `MSD_QA_KEEP=1` interaction. `liveCommands` defaults to a fresh call to
  *   `getLiveCommandTokens()` when omitted.
  * @returns {Array<ReturnType<typeof runScenario> & {fixture: string}>}
  * @throws {Error} when no scenario files are discovered.

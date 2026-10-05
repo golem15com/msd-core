@@ -8,7 +8,7 @@
  * ## Why
  *
  * `gen-plugin-skills.cjs --check` already guarantees `skills/*` /SKILL.md`
- * matches byte-for-byte what `commands/gsd/*.md` generates, so the two trees
+ * matches byte-for-byte what `commands/msd/*.md` generates, so the two trees
  * cannot silently diverge FROM EACH OTHER. Nothing guarded the shape #3085
  * actually found: a command shipping `Bash` without `Grep` purely by
  * omission, identical in both trees and therefore invisible to a parity
@@ -43,7 +43,7 @@ const path = require('path');
 const { ExitError, runMain } = require('./lib/cli-exit.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
-const DEFAULT_ROOT = 'commands/gsd';
+const DEFAULT_ROOT = 'commands/msd';
 
 /**
  * Commands allowed to declare `Bash` without `Grep`.
@@ -51,8 +51,8 @@ const DEFAULT_ROOT = 'commands/gsd';
  * Keyed by command stem (the filename without `.md`), with the reason inline
  * so changing the set is a one-line, reviewable diff.
  *
- * #4394 named eight candidates from the #3085 review: the six `gsd-ns-*`
- * namespace dispatchers, `gsd-help`, and `gsd-surface`. Seven of those turn
+ * #4394 named eight candidates from the #3085 review: the six `msd-ns-*`
+ * namespace dispatchers, `msd-help`, and `msd-surface`. Seven of those turn
  * out not to need an entry at all — they do not declare `Bash` in the first
  * place, so the rule never reaches them:
  *
@@ -187,7 +187,7 @@ function scan(root = DEFAULT_ROOT) {
 }
 
 function main() {
-  const root = process.env.GSD_LINT_ALLOWED_TOOLS_ROOT || DEFAULT_ROOT;
+  const root = process.env.MSD_LINT_ALLOWED_TOOLS_ROOT || DEFAULT_ROOT;
   const { scanned, violations, staleExemptions } = scan(root);
 
   if (violations.length > 0 || staleExemptions.length > 0) {

@@ -11,7 +11,7 @@
  * index; each PR was green alone (lint only runs on the PR's own diff), the
  * combination was red, and it only surfaced on the NEXT PR to run `lint:ci`.
  * This file puts the same drift check inside the test suite (which
- * `gsd-test` runs on every PR), so a future racing merge fails here directly
+ * `msd-test` runs on every PR), so a future racing merge fails here directly
  * instead of waiting for a downstream PR to trip over `lint:generated-sync`.
  *
  * The example/production parser parity guard (the OTHER defect #2944
@@ -26,7 +26,7 @@
  * that only reads both modules from a repo-root script does not.
  */
 
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -36,7 +36,7 @@ const path = require('node:path');
 const helpers = require('./helpers.cjs');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
-const LIB_DIR = path.join(REPO_ROOT, 'gsd-core', 'bin', 'lib');
+const LIB_DIR = path.join(REPO_ROOT, 'msd-core', 'bin', 'lib');
 const PROD_PREDICATES_PATH = path.join(LIB_DIR, 'context-predicates.cjs');
 const CONTEXT_PATH = path.join(REPO_ROOT, 'CONTEXT.md');
 const INDEX_PATH = path.join(REPO_ROOT, 'docs', 'CONTEXT-INDEX.json');

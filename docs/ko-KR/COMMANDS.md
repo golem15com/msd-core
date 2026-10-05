@@ -1,13 +1,13 @@
-# GSD Core 명령어 참조
+# MSD Core 명령어 참조
 
-> GSD Core의 명령어 참조 — 모든 안정 명령어의 구문, 플래그, 옵션, 예시. 기능 세부 사항은 [기능 참조](FEATURES.md)를, 워크플로 안내는 [사용자 가이드](USER-GUIDE.md)를, 문서 목록은 [README](README.md)를 참조하세요.
+> MSD Core의 명령어 참조 — 모든 안정 명령어의 구문, 플래그, 옵션, 예시. 기능 세부 사항은 [기능 참조](FEATURES.md)를, 워크플로 안내는 [사용자 가이드](USER-GUIDE.md)를, 문서 목록은 [README](README.md)를 참조하세요.
 
 ---
 
 ## 명령어 구문
 
-- **Claude Code / Copilot / OpenCode / Kilo:** `/gsd-command-name [args]` (하이픈 형식)
-- **Codex:** `$gsd-command-name [args]`
+- **Claude Code / Copilot / OpenCode / Kilo:** `/msd-command-name [args]` (하이픈 형식)
+- **Codex:** `$msd-command-name [args]`
 
 사용 중인 런타임에 따라 인스톨러가 해당 런타임의 명령어 디렉토리에 올바른 형식을 자동으로 작성합니다.
 
@@ -19,20 +19,20 @@ v1.40에서 여섯 개의 네임스페이스 라우터가 1단계 진입점으�
 
 | 명령어 | 라우팅 대상 |
 |---------|-----------|
-| `/gsd-workflow` | 단계 파이프라인 — discuss / plan / execute / verify / phase / progress |
-| `/gsd-project` | 프로젝트 수명 주기 — 마일스톤, 감사, 요약 |
-| `/gsd-quality` | 품질 게이트 — 코드 리뷰, 디버그, 감사, 보안, 평가, UI |
-| `/gsd-context` | 코드베이스 인텔리전스 — 맵, 그래프화, 문서, 학습 내용 |
-| `/gsd-manage` | 관리 — config, workspace, workstreams, thread, update, ship, inbox |
-| `/gsd-ideate` | 탐색 및 캡처 — explore, sketch, spike, spec, capture |
+| `/msd-workflow` | 단계 파이프라인 — discuss / plan / execute / verify / phase / progress |
+| `/msd-project` | 프로젝트 수명 주기 — 마일스톤, 감사, 요약 |
+| `/msd-quality` | 품질 게이트 — 코드 리뷰, 디버그, 감사, 보안, 평가, UI |
+| `/msd-context` | 코드베이스 인텔리전스 — 맵, 그래프화, 문서, 학습 내용 |
+| `/msd-manage` | 관리 — config, workspace, workstreams, thread, update, ship, inbox |
+| `/msd-ideate` | 탐색 및 캡처 — explore, sketch, spike, spec, capture |
 
-네임스페이스 스킬은 **추가적** 방식으로 동작합니다 — 기존의 모든 구체적인 명령어(예: `/gsd-plan-phase`, `/gsd-code-review --fix`)는 여전히 직접 호출할 수 있습니다.
+네임스페이스 스킬은 **추가적** 방식으로 동작합니다 — 기존의 모든 구체적인 명령어(예: `/msd-plan-phase`, `/msd-code-review --fix`)는 여전히 직접 호출할 수 있습니다.
 
 ---
 
 ## 핵심 워크플로 명령어
 
-### `/gsd-new-project`
+### `/msd-new-project`
 
 심층적인 컨텍스트 수집을 통해 새 프로젝트를 초기화합니다.
 
@@ -44,63 +44,63 @@ v1.40에서 여섯 개의 네임스페이스 라우터가 1단계 진입점으�
 **생성 결과:** `PROJECT.md`, `REQUIREMENTS.md`, `ROADMAP.md`, `STATE.md`, `config.json`, `research/`, `CLAUDE.md`
 
 ```bash
-/gsd-new-project                    # 대화형 모드
-/gsd-new-project --auto @prd.md     # PRD에서 자동 추출
+/msd-new-project                    # 대화형 모드
+/msd-new-project --auto @prd.md     # PRD에서 자동 추출
 ```
 
 ---
 
-### `/gsd-onboard`
+### `/msd-onboard`
 
-기존 코드베이스의 최초 GSD 온보딩을 안내합니다. 저장소 상태를 확인하고 코드베이스 매핑, 선택적 문서 수집, 프로젝트 초기화로 안전하게 넘긴 뒤 계획 파일이 준비되면 onboarding summary를 만듭니다.
+기존 코드베이스의 최초 MSD 온보딩을 안내합니다. 저장소 상태를 확인하고 코드베이스 매핑, 선택적 문서 수집, 프로젝트 초기화로 안전하게 넘긴 뒤 계획 파일이 준비되면 onboarding summary를 만듭니다.
 
 | 플래그 | 설명 |
 |------|-------------|
-| `--fast` | 경량 `/gsd-map-codebase --fast` 매핑 handoff 우선 사용. 단, `/gsd-new-project` 전에는 완전한 맵이 필요 |
+| `--fast` | 경량 `/msd-map-codebase --fast` 매핑 handoff 우선 사용. 단, `/msd-new-project` 전에는 완전한 맵이 필요 |
 | `--text` | TUI 메뉴 대신 번호가 있는 plain-text gate 사용 |
 
-**전제 조건:** 기존 저장소 또는 계획 문서. 빈 greenfield 프로젝트는 `/gsd-new-project`를 사용하세요.
+**전제 조건:** 기존 저장소 또는 계획 문서. 빈 greenfield 프로젝트는 `/msd-new-project`를 사용하세요.
 **생성 결과:** map-codebase의 `.planning/codebase/`, new-project 또는 ingest-docs의 `.planning/`, 설정 후 `.planning/onboarding/SUMMARY.md`.
 
 ```bash
-/gsd-onboard           # 안내형 brownfield 온보딩
-/gsd-onboard --fast    # 먼저 경량 맵을 사용하고, 프로젝트 설정 전 완전한 맵 작성
+/msd-onboard           # 안내형 brownfield 온보딩
+/msd-onboard --fast    # 먼저 경량 맵을 사용하고, 프로젝트 설정 전 완전한 맵 작성
 ```
 
 ---
 
-### `/gsd-workspace`
+### `/msd-workspace`
 
-GSD 워크스페이스 관리 — 리포지토리 복사본과 독립적인 `.planning/` 디렉토리를 갖는 격리된 워크스페이스 환경을 생성, 나열, 또는 삭제합니다.
+MSD 워크스페이스 관리 — 리포지토리 복사본과 독립적인 `.planning/` 디렉토리를 갖는 격리된 워크스페이스 환경을 생성, 나열, 또는 삭제합니다.
 
 | 플래그 | 설명 |
 |------|-------------|
 | `--new` | 새 워크스페이스 생성 (`--name`, `--repos` 등과 함께 사용) |
-| `--list` | 활성 GSD 워크스페이스 및 상태 나열 |
+| `--list` | 활성 MSD 워크스페이스 및 상태 나열 |
 | `--remove <name>` | 워크스페이스 삭제 및 git 워크트리 정리 |
 | `--name <name>` | 워크스페이스 이름 (`--new`와 함께 사용) |
 | `--repos repo1,repo2` | 쉼표로 구분된 리포지토리 경로 또는 이름 (`--new`와 함께 사용) |
-| `--path /target` | 대상 디렉토리 (기본값: `~/gsd-workspaces/<name>`) |
+| `--path /target` | 대상 디렉토리 (기본값: `~/msd-workspaces/<name>`) |
 | `--strategy worktree\|clone` | 복사 전략 (기본값: `worktree`) |
 | `--branch <name>` | 체크아웃할 브랜치 (기본값: `workspace/<name>`) |
 | `--auto` | 대화형 질문 생략 |
 
 **사용 사례:**
-- 멀티 리포지토리: 격리된 GSD 상태로 일부 리포지토리에서 작업
+- 멀티 리포지토리: 격리된 MSD 상태로 일부 리포지토리에서 작업
 - 기능 격리: `--repos .`는 현재 리포지토리의 워크트리 생성
 
 **생성 결과:** `WORKSPACE.md`, `.planning/`, 리포지토리 복사본 (워크트리 또는 클론)
 
 ```bash
-/gsd-workspace --new --name feature-b --repos hr-ui,ZeymoAPI
-/gsd-workspace --new --name feature-b --repos . --strategy worktree  # 동일 리포지토리 격리
-/gsd-workspace --list
-/gsd-workspace --remove feature-b
+/msd-workspace --new --name feature-b --repos hr-ui,ZeymoAPI
+/msd-workspace --new --name feature-b --repos . --strategy worktree  # 동일 리포지토리 격리
+/msd-workspace --list
+/msd-workspace --remove feature-b
 ```
 
 ---
 
-### `/gsd-discuss-phase`
+### `/msd-discuss-phase`
 
 계획 수립 전 적응형 질문을 통해 단계 컨텍스트를 수집합니다.
 
@@ -121,18 +121,18 @@ GSD 워크스페이스 관리 — 리포지토리 복사본과 독립적인 `.pl
 **생성 결과:** `{phase}-CONTEXT.md`, `{phase}-DISCUSSION-LOG.md` (감사 추적)
 
 ```bash
-/gsd-discuss-phase 1                # 단계 1의 대화형 논의
-/gsd-discuss-phase 1 --all          # 선택 단계 없이 모든 불확실한 영역 논의
-/gsd-discuss-phase 3 --auto         # 단계 3의 기본값 자동 선택
-/gsd-discuss-phase --batch          # 현재 단계의 배치 모드
-/gsd-discuss-phase 2 --analyze      # 트레이드오프 분석과 함께 논의
-/gsd-discuss-phase 1 --power        # 파일로부터 대량 답변
-/gsd-discuss-phase 3 --assumptions  # 계획 전 Claude의 가정 표시
+/msd-discuss-phase 1                # 단계 1의 대화형 논의
+/msd-discuss-phase 1 --all          # 선택 단계 없이 모든 불확실한 영역 논의
+/msd-discuss-phase 3 --auto         # 단계 3의 기본값 자동 선택
+/msd-discuss-phase --batch          # 현재 단계의 배치 모드
+/msd-discuss-phase 2 --analyze      # 트레이드오프 분석과 함께 논의
+/msd-discuss-phase 1 --power        # 파일로부터 대량 답변
+/msd-discuss-phase 3 --assumptions  # 계획 전 Claude의 가정 표시
 ```
 
 ---
 
-### `/gsd-ui-phase`
+### `/msd-ui-phase`
 
 프론트엔드 단계를 위한 UI 디자인 계약을 생성합니다.
 
@@ -144,12 +144,12 @@ GSD 워크스페이스 관리 — 리포지토리 복사본과 독립적인 `.pl
 **생성 결과:** `{phase}-UI-SPEC.md`
 
 ```bash
-/gsd-ui-phase 2                     # 단계 2의 디자인 계약
+/msd-ui-phase 2                     # 단계 2의 디자인 계약
 ```
 
 ---
 
-### `/gsd-plan-phase`
+### `/msd-plan-phase`
 
 단계를 리서치, 계획, 검증합니다.
 
@@ -184,7 +184,7 @@ GSD 워크스페이스 관리 — 리포지토리 복사본과 독립적인 `.pl
 - `--view` 사용: 기존 RESEARCH.md를 stdout으로 출력, 생성 없음. RESEARCH.md가 없으면 오류 발생.
 
 **패키지 적법성 게이트 (v1.42.1):**
-리서처가 외부 패키지를 추천하면 각 패키지에 대해 `gsd-tools query package-legitimacy check --ecosystem <npm|pypi|crates> <pkg>`을 실행하고 레지스트리, 출시일, 다운로드 수, 소스 리포지토리, 적법성 판정이 담긴 `## Package Legitimacy Audit` 테이블을 RESEARCH.md에 작성합니다. 판정:
+리서처가 외부 패키지를 추천하면 각 패키지에 대해 `msd-tools query package-legitimacy check --ecosystem <npm|pypi|crates> <pkg>`을 실행하고 레지스트리, 출시일, 다운로드 수, 소스 리포지토리, 적법성 판정이 담긴 `## Package Legitimacy Audit` 테이블을 RESEARCH.md에 작성합니다. 판정:
 
 - `[SLOP]` — 패키지가 RESEARCH.md에서 완전히 제거; 계획자에게 전달되지 않음
 - `[SUS]` — 패키지 플래그 지정; 계획자가 설치 작업 전에 `checkpoint:human-verify` 삽입
@@ -195,22 +195,22 @@ WebSearch에서 가져온 패키지는 `[ASSUMED]`(`[VERIFIED]`가 아님)로 �
 전체 체크포인트 형식, 판정 테이블, 문제 해결 방법은 [사용자 가이드의 패키지 적법성 게이트](USER-GUIDE.md#package-legitimacy-gate-v1421)를 참조하세요.
 
 ```bash
-/gsd-plan-phase 1                              # 단계 1 리서치 + 계획 + 검증
-/gsd-plan-phase 3 --skip-research              # 리서치 없이 계획 (친숙한 도메인)
-/gsd-plan-phase --auto                         # 비대화형 계획 수립
-/gsd-plan-phase 1 --bounce                     # 계획 + 외부 바운스 검증
-/gsd-plan-phase 2 --ingest docs/adr/0010.md   # 컨텍스트 합성을 위한 ADR 익스프레스 경로
-/gsd-plan-phase 2 --ingest 'docs/adr/00*.md' --ingest-format auto
-/gsd-plan-phase --research-phase 4             # 단계 4만 리서치 (RESEARCH.md 있으면 프롬프트)
-/gsd-plan-phase --research-phase 4 --view      # 기존 RESEARCH.md 출력, 생성 없음
-/gsd-plan-phase --research-phase 4 --research  # 강제 리서치 새로 고침, 프롬프트 없음
-/gsd-plan-phase 1 --mvp                        # 단계 1의 수직 슬라이스 계획
-/gsd-plan-phase 1 --mvp --tdd                  # 수직 슬라이스 + 동작 추가 작업당 실패 테스트
+/msd-plan-phase 1                              # 단계 1 리서치 + 계획 + 검증
+/msd-plan-phase 3 --skip-research              # 리서치 없이 계획 (친숙한 도메인)
+/msd-plan-phase --auto                         # 비대화형 계획 수립
+/msd-plan-phase 1 --bounce                     # 계획 + 외부 바운스 검증
+/msd-plan-phase 2 --ingest docs/adr/0010.md   # 컨텍스트 합성을 위한 ADR 익스프레스 경로
+/msd-plan-phase 2 --ingest 'docs/adr/00*.md' --ingest-format auto
+/msd-plan-phase --research-phase 4             # 단계 4만 리서치 (RESEARCH.md 있으면 프롬프트)
+/msd-plan-phase --research-phase 4 --view      # 기존 RESEARCH.md 출력, 생성 없음
+/msd-plan-phase --research-phase 4 --research  # 강제 리서치 새로 고침, 프롬프트 없음
+/msd-plan-phase 1 --mvp                        # 단계 1의 수직 슬라이스 계획
+/msd-plan-phase 1 --mvp --tdd                  # 수직 슬라이스 + 동작 추가 작업당 실패 테스트
 ```
 
 ---
 
-### `/gsd-plan-review-convergence`
+### `/msd-plan-review-convergence`
 
 크로스 AI 계획 수렴 루프 — HIGH 우려사항이 없어질 때까지 리뷰 피드백으로 재계획. `plan-phase → review → replan → re-review` 사이클을 실행합니다(기본 최대 3 사이클). 계획 및 리뷰를 위한 격리된 에이전트를 생성하고, 오케스트레이터가 루프 제어, HIGH 우려사항 카운팅, 정체 감지, 에스컬레이션을 처리합니다.
 
@@ -224,30 +224,30 @@ WebSearch에서 가져온 패키지는 `[ASSUMED]`(`[VERIFIED]`가 아님)로 �
 **종료 동작:** HIGH 카운트가 0이 되면 루프 종료. 사이클 간 HIGH 카운트가 감소하지 않을 때 정체 감지 경고. `--max-cycles`에 도달해도 HIGH 우려사항이 남아 있으면 에스컬레이션 게이트가 계속 진행하거나 수동 리뷰를 요청합니다.
 
 ```bash
-/gsd-plan-review-convergence 3                    # 기본 리뷰어, 3 사이클
-/gsd-plan-review-convergence 3 --codex            # Codex 전용 리뷰
-/gsd-plan-review-convergence 3 --all --max-cycles 5
+/msd-plan-review-convergence 3                    # 기본 리뷰어, 3 사이클
+/msd-plan-review-convergence 3 --codex            # Codex 전용 리뷰
+/msd-plan-review-convergence 3 --all --max-cycles 5
 ```
 
 ---
 
-### `/gsd-ultraplan-phase`
+### `/msd-ultraplan-phase`
 
-**[BETA]** 계획 단계를 Claude Code의 ultraplan 클라우드로 오프로드; 브라우저에서 리뷰하고 가져오기. 계획이 원격으로 작성되는 동안 터미널은 자유롭게 유지됩니다; 브라우저에서 인라인 댓글을 리뷰한 후 `/gsd-import`를 통해 최종 계획을 `.planning/`으로 가져옵니다.
+**[BETA]** 계획 단계를 Claude Code의 ultraplan 클라우드로 오프로드; 브라우저에서 리뷰하고 가져오기. 계획이 원격으로 작성되는 동안 터미널은 자유롭게 유지됩니다; 브라우저에서 인라인 댓글을 리뷰한 후 `/msd-import`를 통해 최종 계획을 `.planning/`으로 가져옵니다.
 
 | 플래그 | 필수 | 설명 |
 |------|----------|-------------|
 | `N` | **예** | 원격으로 계획할 단계 번호 |
 
-**격리:** 업스트림 ultraplan 변경이 핵심 계획 파이프라인에 영향을 미치지 않도록 `/gsd-plan-phase`와 의도적으로 분리됩니다.
+**격리:** 업스트림 ultraplan 변경이 핵심 계획 파이프라인에 영향을 미치지 않도록 `/msd-plan-phase`와 의도적으로 분리됩니다.
 
 ```bash
-/gsd-ultraplan-phase 4                  # 단계 4의 계획을 오프로드
+/msd-ultraplan-phase 4                  # 단계 4의 계획을 오프로드
 ```
 
 ---
 
-### `/gsd-execute-phase`
+### `/msd-execute-phase`
 
 웨이브 기반 병렬화로 단계의 모든 계획을 실행하거나 특정 웨이브만 실행합니다.
 
@@ -264,14 +264,14 @@ WebSearch에서 가져온 패키지는 `[ASSUMED]`(`[VERIFIED]`가 아님)로 �
 **패키지 설치 실패 (v1.42.1):** 계획의 설치 단계가 실패하면 실행자는 `checkpoint:human-verify`를 표시하고 중지합니다. 비슷한 이름의 대안을 자동으로 설치하지 않습니다. 이는 의도적인 동작입니다 — 패키지 이름을 자동으로 대체하는 것은 슬로프스쿼팅이 확산되는 방식이기 때문입니다. 레지스트리 페이지에서 패키지를 확인한 후 체크포인트에 응답하세요.
 
 ```bash
-/gsd-execute-phase 1                # 단계 1 실행
-/gsd-execute-phase 1 --wave 2       # 웨이브 2만 실행
-/gsd-execute-phase 2 --cross-ai     # 단계 2를 외부 AI CLI에 위임
+/msd-execute-phase 1                # 단계 1 실행
+/msd-execute-phase 1 --wave 2       # 웨이브 2만 실행
+/msd-execute-phase 2 --cross-ai     # 단계 2를 외부 AI CLI에 위임
 ```
 
 ---
 
-### `/gsd-verify-work`
+### `/msd-verify-work`
 
 자동 진단이 포함된 사용자 인수 테스트.
 
@@ -282,17 +282,17 @@ WebSearch에서 가져온 패키지는 `[ASSUMED]`(`[VERIFIED]`가 아님)로 �
 **전제 조건:** 단계가 실행됨
 **생성 결과:** `{phase}-UAT.md`, 문제 발견 시 수정 계획
 
-브라우저 기반 UAT의 경우 구성된 브라우저 MCP 서버를 사용하세요. 현재 Open GSD 컴패니언은 `gsd-browser`(`gsd-browser mcp`)이며, 결정론적 탐색, 버전 관리된 참조, 어설션, 스크린샷, 시각적 비교, 녹화, 사용자 인수 기능을 제공합니다. 이미 구성되어 있는 레거시 Playwright MCP 서버도 계속 사용할 수 있습니다.
+브라우저 기반 UAT의 경우 구성된 브라우저 MCP 서버를 사용하세요. 현재 Open GSD 컴패니언은 `msd-browser`(`msd-browser mcp`)이며, 결정론적 탐색, 버전 관리된 참조, 어설션, 스크린샷, 시각적 비교, 녹화, 사용자 인수 기능을 제공합니다. 이미 구성되어 있는 레거시 Playwright MCP 서버도 계속 사용할 수 있습니다.
 
 ```bash
-/gsd-verify-work 1                  # 단계 1의 UAT
+/msd-verify-work 1                  # 단계 1의 UAT
 ```
 
 ---
 
 ---
 
-### `/gsd-ship`
+### `/msd-ship`
 
 완성된 단계 작업으로부터 자동 생성된 본문으로 PR을 생성합니다.
 
@@ -301,12 +301,12 @@ WebSearch에서 가져온 패키지는 `[ASSUMED]`(`[VERIFIED]`가 아님)로 �
 | `N` | 아니요 | 단계 번호 또는 마일스톤 버전 (예: `4` 또는 `v1.0`) |
 | `--draft` | 아니요 | 초안 PR로 생성 |
 
-**전제 조건:** 단계 검증 완료 (`/gsd-verify-work` 통과), `gh` CLI 설치 및 인증됨
+**전제 조건:** 단계 검증 완료 (`/msd-verify-work` 통과), `gh` CLI 설치 및 인증됨
 **생성 결과:** 계획 아티팩트로부터 풍부한 본문이 포함된 GitHub PR, STATE.md 업데이트
 
 ```bash
-/gsd-ship 4                         # 단계 4 배포
-/gsd-ship 4 --draft                 # 초안 PR로 배포
+/msd-ship 4                         # 단계 4 배포
+/msd-ship 4 --draft                 # 초안 PR로 배포
 ```
 
 **PR 본문 포함 내용:**
@@ -321,7 +321,7 @@ WebSearch에서 가져온 패키지는 `[ASSUMED]`(`[VERIFIED]`가 아님)로 �
 
 ---
 
-### `/gsd-ui-review`
+### `/msd-ui-review`
 
 구현된 프론트엔드의 소급 6개 기둥 시각적 감사.
 
@@ -329,19 +329,19 @@ WebSearch에서 가져온 패키지는 `[ASSUMED]`(`[VERIFIED]`가 아님)로 �
 |----------|----------|-------------|
 | `N` | 아니요 | 단계 번호 (기본값: 마지막 실행 단계) |
 
-**전제 조건:** 프로젝트에 프론트엔드 코드 포함 (독립형으로 작동, GSD 프로젝트 불필요)
+**전제 조건:** 프로젝트에 프론트엔드 코드 포함 (독립형으로 작동, MSD 프로젝트 불필요)
 **생성 결과:** `{phase}-UI-REVIEW.md`, `.planning/ui-reviews/`의 스크린샷
 
-더 풍부한 시각적 증거를 위해 `gsd-browser` 또는 다른 브라우저 MCP 서버와 함께 사용하면 감사에서 스크린샷, 상태, 콘솔/네트워크 컨텍스트, 재현 가능한 상호작용 단계를 캡처할 수 있습니다.
+더 풍부한 시각적 증거를 위해 `msd-browser` 또는 다른 브라우저 MCP 서버와 함께 사용하면 감사에서 스크린샷, 상태, 콘솔/네트워크 컨텍스트, 재현 가능한 상호작용 단계를 캡처할 수 있습니다.
 
 ```bash
-/gsd-ui-review                      # 현재 단계 감사
-/gsd-ui-review 3                    # 단계 3 감사
+/msd-ui-review                      # 현재 단계 감사
+/msd-ui-review 3                    # 단계 3 감사
 ```
 
 ---
 
-### `/gsd-audit-uat`
+### `/msd-audit-uat`
 
 모든 미해결 UAT 및 검증 항목의 크로스 단계 감사.
 
@@ -349,12 +349,12 @@ WebSearch에서 가져온 패키지는 `[ASSUMED]`(`[VERIFIED]`가 아님)로 �
 **생성 결과:** 사람 테스트 계획이 포함된 분류된 감사 보고서
 
 ```bash
-/gsd-audit-uat
+/msd-audit-uat
 ```
 
 ---
 
-### `/gsd-audit-milestone`
+### `/msd-audit-milestone`
 
 마일스톤이 완료 정의를 충족했는지 검증합니다.
 
@@ -362,12 +362,12 @@ WebSearch에서 가져온 패키지는 `[ASSUMED]`(`[VERIFIED]`가 아님)로 �
 **생성 결과:** 갭 분석이 포함된 감사 보고서
 
 ```bash
-/gsd-audit-milestone
+/msd-audit-milestone
 ```
 
 ---
 
-### `/gsd-complete-milestone`
+### `/msd-complete-milestone`
 
 마일스톤 아카이브, 릴리스 태그 생성.
 
@@ -375,12 +375,12 @@ WebSearch에서 가져온 패키지는 `[ASSUMED]`(`[VERIFIED]`가 아님)로 �
 **생성 결과:** `MILESTONES.md` 항목, git 태그
 
 ```bash
-/gsd-complete-milestone
+/msd-complete-milestone
 ```
 
 ---
 
-### `/gsd-milestone-summary`
+### `/msd-milestone-summary`
 
 팀 온보딩 및 리뷰를 위한 마일스톤 아티팩트로부터 포괄적인 프로젝트 요약을 생성합니다.
 
@@ -400,13 +400,13 @@ WebSearch에서 가져온 패키지는 `[ASSUMED]`(`[VERIFIED]`가 아님)로 �
 - 생성 후 대화형 Q&A 제공
 
 ```bash
-/gsd-milestone-summary                # 현재 마일스톤 요약
-/gsd-milestone-summary v1.0           # 특정 마일스톤 요약
+/msd-milestone-summary                # 현재 마일스톤 요약
+/msd-milestone-summary v1.0           # 특정 마일스톤 요약
 ```
 
 ---
 
-### `/gsd-new-milestone`
+### `/msd-new-milestone`
 
 다음 버전 사이클을 시작합니다.
 
@@ -419,16 +419,16 @@ WebSearch에서 가져온 패키지는 `[ASSUMED]`(`[VERIFIED]`가 아님)로 �
 **생성 결과:** 업데이트된 `PROJECT.md`, 새 `REQUIREMENTS.md`, 새 `ROADMAP.md`
 
 ```bash
-/gsd-new-milestone                  # 대화형
-/gsd-new-milestone "v2.0 Mobile"    # 이름 있는 마일스톤
-/gsd-new-milestone --reset-phase-numbers "v2.0 Mobile"  # 마일스톤 번호를 1부터 재시작
+/msd-new-milestone                  # 대화형
+/msd-new-milestone "v2.0 Mobile"    # 이름 있는 마일스톤
+/msd-new-milestone --reset-phase-numbers "v2.0 Mobile"  # 마일스톤 번호를 1부터 재시작
 ```
 
 ---
 
 ## 단계 관리 명령어
 
-### `/gsd-phase`
+### `/msd-phase`
 
 ROADMAP.md의 단계에 대한 CRUD — 단일 통합 명령어로 단계 추가, 삽입, 삭제 또는 편집.
 
@@ -444,18 +444,18 @@ ROADMAP.md의 단계에 대한 CRUD — 단일 통합 명령어로 단계 추가
 **생성 결과:** 업데이트된 ROADMAP.md
 
 ```bash
-/gsd-phase "Add authentication system"          # 설명과 함께 새 단계 추가
-/gsd-phase --insert 3 "Fix auth race condition" # 단계 3과 4 사이에 삽입 → 3.1 생성
-/gsd-phase --remove 7               # 단계 7 삭제, 8→7, 9→8 등으로 번호 재정렬
-/gsd-phase --edit 5                 # 단계 5의 모든 필드 편집
-/gsd-phase --edit 5 --force         # 진행 중이거나 완료된 경우에도 단계 5 편집
+/msd-phase "Add authentication system"          # 설명과 함께 새 단계 추가
+/msd-phase --insert 3 "Fix auth race condition" # 단계 3과 4 사이에 삽입 → 3.1 생성
+/msd-phase --remove 7               # 단계 7 삭제, 8→7, 9→8 등으로 번호 재정렬
+/msd-phase --edit 5                 # 단계 5의 모든 필드 편집
+/msd-phase --edit 5 --force         # 진행 중이거나 완료된 경우에도 단계 5 편집
 ```
 
 ---
 
-### `/gsd-mvp-phase`
+### `/msd-mvp-phase`
 
-단계에 대한 안내형 MVP 계획 — 사용자 스토리를 입력받고, SPIDR 분할 확인을 실행하고, ROADMAP.md에 `**Mode:** mvp`를 작성한 후 `/gsd-plan-phase`에 위임합니다 (로드맵 필드를 통해 MVP 모드를 자동 감지).
+단계에 대한 안내형 MVP 계획 — 사용자 스토리를 입력받고, SPIDR 분할 확인을 실행하고, ROADMAP.md에 `**Mode:** mvp`를 작성한 후 `/msd-plan-phase`에 위임합니다 (로드맵 필드를 통해 MVP 모드를 자동 감지).
 
 | 인수 | 필수 | 설명 |
 |----------|----------|-------------|
@@ -465,23 +465,23 @@ ROADMAP.md의 단계에 대한 CRUD — 단일 통합 명령어로 단계 추가
 |------|-------------|
 | `--force` | `in_progress` 또는 `completed` 단계 전환 허용 |
 
-**전제 조건:** 단계가 ROADMAP.md에 이미 존재해야 합니다 (`/gsd-new-project`, `/gsd-phase`, 또는 `/gsd-phase --insert`를 통해 생성). 이 명령어는 새 단계를 생성하지 않습니다 — 기존 단계를 전환합니다.
+**전제 조건:** 단계가 ROADMAP.md에 이미 존재해야 합니다 (`/msd-new-project`, `/msd-phase`, 또는 `/msd-phase --insert`를 통해 생성). 이 명령어는 새 단계를 생성하지 않습니다 — 기존 단계를 전환합니다.
 
-**동작:** 구조화된 사용자 스토리를 수집하고, 형식을 검증하고, SPIDR 분할 확인을 실행하고, 단계의 ROADMAP.md 섹션에 `**Goal:**`과 `**Mode:** mvp`를 작성한 후 `/gsd-plan-phase <N>`에 위임합니다. 안내는 [MVP 단계 계획 방법](USER-GUIDE.md#mvp-phase-planning)을 참조하세요.
+**동작:** 구조화된 사용자 스토리를 수집하고, 형식을 검증하고, SPIDR 분할 확인을 실행하고, 단계의 ROADMAP.md 섹션에 `**Goal:**`과 `**Mode:** mvp`를 작성한 후 `/msd-plan-phase <N>`에 위임합니다. 안내는 [MVP 단계 계획 방법](USER-GUIDE.md#mvp-phase-planning)을 참조하세요.
 
 **Walking Skeleton:** 이전 단계 요약이 없는 새 프로젝트의 단계 1에서 `--mvp`(또는 `mode: mvp`)가 사용될 때 자동으로 트리거됩니다. 계획자는 `PLAN.md`와 함께 `SKELETON.md`를 생성합니다.
 
-**생성 결과:** 업데이트된 ROADMAP.md, 그 후 `/gsd-plan-phase`의 모든 아티팩트; Walking Skeleton 모드 실행 시 `SKELETON.md`.
+**생성 결과:** 업데이트된 ROADMAP.md, 그 후 `/msd-plan-phase`의 모든 아티팩트; Walking Skeleton 모드 실행 시 `SKELETON.md`.
 
 ```bash
-/gsd-mvp-phase 1                    # 단계 1의 MVP 계획
-/gsd-mvp-phase 2.1                  # 소수 단계의 MVP 계획
-/gsd-mvp-phase 3 --force            # 진행 중이어도 단계 3 전환
+/msd-mvp-phase 1                    # 단계 1의 MVP 계획
+/msd-mvp-phase 2.1                  # 소수 단계의 MVP 계획
+/msd-mvp-phase 3 --force            # 진행 중이어도 단계 3 전환
 ```
 
 ---
 
-### `/gsd-validate-phase`
+### `/msd-validate-phase`
 
 Nyquist 검증 갭을 소급하여 감사하고 보완합니다.
 
@@ -490,47 +490,47 @@ Nyquist 검증 갭을 소급하여 감사하고 보완합니다.
 | `N` | 아니요 | 단계 번호 |
 
 ```bash
-/gsd-validate-phase 2               # 단계 2의 테스트 커버리지 감사
+/msd-validate-phase 2               # 단계 2의 테스트 커버리지 감사
 ```
 
 ---
 
 ## 탐색 명령어
 
-### `/gsd-progress`
+### `/msd-progress`
 
 상태, 다음 단계를 표시하고 자동으로 다음 논리적 워크플로 단계로 진행합니다. 프로젝트 상태를 읽고 적절한 조치를 결정합니다.
 
 | 플래그 | 설명 |
 |------|-------------|
 | `--next` | 수동 경로 선택 없이 다음 논리적 워크플로 단계로 자동 진행 |
-| `--do "task description"` | 자유 형식 의도를 분석하고 가장 적합한 GSD 명령어로 디스패치 |
+| `--do "task description"` | 자유 형식 의도를 분석하고 가장 적합한 MSD 명령어로 디스패치 |
 | `--forensic` | 표준 보고서 후 6개 검사 무결성 감사 추가 (STATE 일관성, 고아 핸드오프, 연기된 범위 드리프트, 메모리 플래그 보류 작업, 블로킹 할일, 커밋되지 않은 코드) |
 
 **자동 라우팅 동작 (`--next`):**
-- 프로젝트 없음 → `/gsd-new-project` 제안
-- 단계 논의 필요 → `/gsd-discuss-phase` 실행
-- 단계 계획 필요 → `/gsd-plan-phase` 실행
-- 단계 실행 필요 → `/gsd-execute-phase` 실행
-- 단계 검증 필요 → `/gsd-verify-work` 실행
-- 모든 단계 완료 → `/gsd-complete-milestone` 제안
+- 프로젝트 없음 → `/msd-new-project` 제안
+- 단계 논의 필요 → `/msd-discuss-phase` 실행
+- 단계 계획 필요 → `/msd-plan-phase` 실행
+- 단계 실행 필요 → `/msd-execute-phase` 실행
+- 단계 검증 필요 → `/msd-verify-work` 실행
+- 모든 단계 완료 → `/msd-complete-milestone` 제안
 
 ```bash
-/gsd-progress                       # "현재 어디에 있나? 다음은?" 자동 라우팅 포함
-/gsd-progress --next                # 자동으로 다음 단계로 진행
-/gsd-progress --do "fix the auth bug"  # 자유 형식 의도를 최적의 GSD 명령어로 디스패치
-/gsd-progress --forensic            # 표준 보고서 + 무결성 감사
+/msd-progress                       # "현재 어디에 있나? 다음은?" 자동 라우팅 포함
+/msd-progress --next                # 자동으로 다음 단계로 진행
+/msd-progress --do "fix the auth bug"  # 자유 형식 의도를 최적의 MSD 명령어로 디스패치
+/msd-progress --forensic            # 표준 보고서 + 무결성 감사
 ```
 
-### `/gsd-resume-work`
+### `/msd-resume-work`
 
 마지막 세션에서 전체 컨텍스트를 복원합니다.
 
 ```bash
-/gsd-resume-work                    # 컨텍스트 재설정 또는 새 세션 후
+/msd-resume-work                    # 컨텍스트 재설정 또는 새 세션 후
 ```
 
-### `/gsd-pause-work`
+### `/msd-pause-work`
 
 단계 도중 중단할 때 컨텍스트 핸드오프를 저장합니다.
 
@@ -539,11 +539,11 @@ Nyquist 검증 갭을 소급하여 감사하고 보완합니다.
 | `--report` | 커밋, 파일 변경, 단계 진행 상황을 캡처한 세션 후 요약을 `.planning/reports/`에 생성 |
 
 ```bash
-/gsd-pause-work                     # continue-here.md 생성
-/gsd-pause-work --report            # continue-here.md + 세션 보고서 생성
+/msd-pause-work                     # continue-here.md 생성
+/msd-pause-work --report            # continue-here.md + 세션 보고서 생성
 ```
 
-### `/gsd-manager`
+### `/msd-manager`
 
 하나의 터미널에서 여러 단계를 관리하기 위한 대화형 명령 센터.
 
@@ -556,8 +556,8 @@ Nyquist 검증 갭을 소급하여 감사하고 보완합니다.
 - `manager.flags` 설정을 통한 단계별 패스스루 플래그 지원 ([설정](CONFIGURATION.md#manager-passthrough-flags) 참조)
 
 ```bash
-/gsd-manager                        # 명령 센터 대시보드 열기
-/gsd-manager --analyze-deps         # 병렬 실행 전 ROADMAP 단계의 의존성 관계 스캔
+/msd-manager                        # 명령 센터 대시보드 열기
+/msd-manager --analyze-deps         # 병렬 실행 전 ROADMAP 단계의 의존성 관계 스캔
 ```
 
 **체크포인트 하트비트 (#2410):**
@@ -595,82 +595,82 @@ Nyquist 검증 갭을 소급하여 감사하고 보완합니다.
 
 ---
 
-### `/gsd-help`
+### `/msd-help`
 
-요청한 수준에서 GSD 명령어를 표시합니다. 기본값은 화면 하나에 맞습니다; `--full`은 전체 참조; `<topic>`은 특정 섹션으로 바로 이동합니다.
+요청한 수준에서 MSD 명령어를 표시합니다. 기본값은 화면 하나에 맞습니다; `--full`은 전체 참조; `<topic>`은 특정 섹션으로 바로 이동합니다.
 
 ```bash
-/gsd-help                           # 한 페이지 개요 (기본값)
-/gsd-help --brief                   # 주요 명령어의 ~10줄 요약
-/gsd-help --full                    # 전체 참조 (모든 명령어, 모든 플래그)
-/gsd-help <topic>                   # 하나의 섹션만 (예: /gsd-help debug)
-/gsd-help --brief <topic>           # 압축된 범위 지정 조회 — 시그니처 + 한 줄 요약
+/msd-help                           # 한 페이지 개요 (기본값)
+/msd-help --brief                   # 주요 명령어의 ~10줄 요약
+/msd-help --full                    # 전체 참조 (모든 명령어, 모든 플래그)
+/msd-help <topic>                   # 하나의 섹션만 (예: /msd-help debug)
+/msd-help --brief <topic>           # 압축된 범위 지정 조회 — 시그니처 + 한 줄 요약
 ```
 
-전체 별칭 테이블은 `gsd-core/workflows/help/modes/topic.md`를 참조하세요. 알 수 없는 주제는 인식된 목록을 출력합니다.
+전체 별칭 테이블은 `msd-core/workflows/help/modes/topic.md`를 참조하세요. 알 수 없는 주제는 인식된 목록을 출력합니다.
 
 ---
 
 ## 유틸리티 명령어
 
-### `/gsd-explore`
+### `/msd-explore`
 
-소크라테스식 아이디어 발상 세션 — 탐색 질문을 통해 아이디어를 안내하고, 선택적으로 리서치를 생성한 후 적절한 GSD 아티팩트(노트, 할일, 시드, 리서치 질문, 요구사항 또는 새 단계)로 출력을 라우팅합니다.
+소크라테스식 아이디어 발상 세션 — 탐색 질문을 통해 아이디어를 안내하고, 선택적으로 리서치를 생성한 후 적절한 MSD 아티팩트(노트, 할일, 시드, 리서치 질문, 요구사항 또는 새 단계)로 출력을 라우팅합니다.
 
 | 인수 | 필수 | 설명 |
 |----------|----------|-------------|
-| `topic` | 아니요 | 탐색할 주제 (예: `/gsd-explore authentication strategy`) |
+| `topic` | 아니요 | 탐색할 주제 (예: `/msd-explore authentication strategy`) |
 
 ```bash
-/gsd-explore                        # 개방형 아이디어 발상 세션
-/gsd-explore authentication strategy  # 특정 주제 탐색
+/msd-explore                        # 개방형 아이디어 발상 세션
+/msd-explore authentication strategy  # 특정 주제 탐색
 ```
 
 ---
 
-### `/gsd-undo`
+### `/msd-undo`
 
-안전한 git 되돌리기 — 의존성 확인 및 확인 게이트를 통해 단계 매니페스트를 사용하여 GSD 단계 또는 계획 커밋 롤백.
+안전한 git 되돌리기 — 의존성 확인 및 확인 게이트를 통해 단계 매니페스트를 사용하여 MSD 단계 또는 계획 커밋 롤백.
 
 | 플래그 | 필수 | 설명 |
 |------|----------|-------------|
-| `--last N` | (세 가지 중 하나 필수) | 대화형 선택을 위한 최근 GSD 커밋 표시 |
+| `--last N` | (세 가지 중 하나 필수) | 대화형 선택을 위한 최근 MSD 커밋 표시 |
 | `--phase NN` | (세 가지 중 하나 필수) | 단계의 모든 커밋 되돌리기 |
 | `--plan NN-MM` | (세 가지 중 하나 필수) | 특정 계획의 모든 커밋 되돌리기 |
 
 **안전성:** 되돌리기 전 의존하는 단계/계획 확인; 항상 확인 게이트 표시.
 
 ```bash
-/gsd-undo --last 5                  # 최근 GSD 커밋 5개에서 선택
-/gsd-undo --phase 03                # 단계 3의 모든 커밋 되돌리기
-/gsd-undo --plan 03-02              # 단계 3의 계획 02 커밋 되돌리기
+/msd-undo --last 5                  # 최근 MSD 커밋 5개에서 선택
+/msd-undo --phase 03                # 단계 3의 모든 커밋 되돌리기
+/msd-undo --plan 03-02              # 단계 3의 계획 02 커밋 되돌리기
 ```
 
 ---
 
-### `/gsd-import`
+### `/msd-import`
 
-외부 계획 파일을 GSD 계획 시스템에 수집하고, 작성 전에 `PROJECT.md` 결정과의 충돌을 감지합니다.
+외부 계획 파일을 MSD 계획 시스템에 수집하고, 작성 전에 `PROJECT.md` 결정과의 충돌을 감지합니다.
 
 | 플래그 | 필수 | 설명 |
 |------|----------|--------------|
 | `--from <filepath>` | 예 (`--from-gsd2`와 중 하나) | 가져올 외부 계획 파일 경로 |
-| `--from-gsd2` | 예 (`--from`과 중 하나) | GSD-2 (`.gsd/`) 프로젝트를 GSD v1 (`.planning/`) 형식으로 역 마이그레이션 |
+| `--from-gsd2` | 예 (`--from`과 중 하나) | GSD-2 (`.gsd/`) 프로젝트를 MSD v1 (`.planning/`) 형식으로 역 마이그레이션 |
 | `--path <dir>` | 아니요 | `--from-gsd2` 사용 시: GSD-2 프로젝트 디렉토리 경로 (기본값: 현재 디렉토리) |
 
-**처리:** 충돌 감지 → 해결 프롬프트 → GSD PLAN.md로 작성 → `gsd-plan-checker`를 통한 검증
+**처리:** 충돌 감지 → 해결 프롬프트 → MSD PLAN.md로 작성 → `msd-plan-checker`를 통한 검증
 
 ```bash
-/gsd-import --from /tmp/team-plan.md    # 외부 계획 가져오기 및 검증
-/gsd-import --from-gsd2                # GSD-2에서 v1으로 마이그레이션 (현재 디렉토리)
-/gsd-import --from-gsd2 --path ~/old-project  # 다른 경로에서 마이그레이션
+/msd-import --from /tmp/team-plan.md    # 외부 계획 가져오기 및 검증
+/msd-import --from-gsd2                # GSD-2에서 v1으로 마이그레이션 (현재 디렉토리)
+/msd-import --from-gsd2 --path ~/old-project  # 다른 경로에서 마이그레이션
 ```
 
 ---
 
-### `/gsd-ingest-docs`
+### `/msd-ingest-docs`
 
-리포지토리의 기존 ADR, PRD, SPEC, 문서에서 .planning/ 설정을 부트스트랩하거나 병합합니다. 병렬 분류(`gsd-doc-classifier`)와 우선순위 규칙 및 순환 감지를 통한 합성(`gsd-doc-synthesizer`)을 실행합니다. 세 가지 버킷 충돌 보고서(`INGEST-CONFLICTS.md`: 자동 해결됨, 경쟁 변형, 미해결 차단자)를 생성하고 LOCKED 대 LOCKED ADR 모순에서 하드 블록합니다.
+리포지토리의 기존 ADR, PRD, SPEC, 문서에서 .planning/ 설정을 부트스트랩하거나 병합합니다. 병렬 분류(`msd-doc-classifier`)와 우선순위 규칙 및 순환 감지를 통한 합성(`msd-doc-synthesizer`)을 실행합니다. 세 가지 버킷 충돌 보고서(`INGEST-CONFLICTS.md`: 자동 해결됨, 경쟁 변형, 미해결 차단자)를 생성하고 LOCKED 대 LOCKED ADR 모순에서 하드 블록합니다.
 
 | 인수 / 플래그 | 필수 | 설명 |
 |-----------------|----------|-------------|
@@ -679,19 +679,19 @@ Nyquist 검증 갭을 소급하여 감사하고 보완합니다.
 | `--manifest <file>` | 아니요 | 문서당 `{path, type, precedence?}`를 나열하는 YAML 파일; 휴리스틱 분류 재정의 |
 | `--resolve auto` | 아니요 | 충돌 해결 모드 (v1: `auto`만; `interactive`는 예약됨) |
 
-**제한:** v1은 호출당 최대 50개 문서. 공유 충돌 감지 계약을 `references/doc-conflict-engine.md`로 추출하며, `/gsd-import`도 이를 사용합니다.
+**제한:** v1은 호출당 최대 50개 문서. 공유 충돌 감지 계약을 `references/doc-conflict-engine.md`로 추출하며, `/msd-import`도 이를 사용합니다.
 
 ```bash
-/gsd-ingest-docs                            # 리포지토리 루트 스캔, 모드 자동 감지
-/gsd-ingest-docs docs/                      # docs/ 아래만 수집
-/gsd-ingest-docs --manifest ingest.yaml     # 명시적 우선순위 매니페스트
+/msd-ingest-docs                            # 리포지토리 루트 스캔, 모드 자동 감지
+/msd-ingest-docs docs/                      # docs/ 아래만 수집
+/msd-ingest-docs --manifest ingest.yaml     # 명시적 우선순위 매니페스트
 ```
 
 ---
 
-### `/gsd-quick`
+### `/msd-quick`
 
-GSD 보장을 통해 애드혹 작업을 실행합니다.
+MSD 보장을 통해 애드혹 작업을 실행합니다.
 
 | 플래그 | 설명 |
 |------|-------------|
@@ -709,16 +709,16 @@ GSD 보장을 통해 애드혹 작업을 실행합니다.
 | `resume <slug>` | 슬러그로 특정 빠른 작업 재개 |
 
 ```bash
-/gsd-quick                          # 기본 빠른 작업
-/gsd-quick --discuss --research     # 논의 + 리서치 + 계획
-/gsd-quick --validate               # 계획 확인 + 검증만
-/gsd-quick --full                   # 완전한 품질 파이프라인
-/gsd-quick list                     # 모든 빠른 작업 나열
-/gsd-quick status my-task-slug      # 빠른 작업 상태 표시
-/gsd-quick resume my-task-slug      # 빠른 작업 재개
+/msd-quick                          # 기본 빠른 작업
+/msd-quick --discuss --research     # 논의 + 리서치 + 계획
+/msd-quick --validate               # 계획 확인 + 검증만
+/msd-quick --full                   # 완전한 품질 파이프라인
+/msd-quick list                     # 모든 빠른 작업 나열
+/msd-quick status my-task-slug      # 빠른 작업 상태 표시
+/msd-quick resume my-task-slug      # 빠른 작업 재개
 ```
 
-### `/gsd-autonomous`
+### `/msd-autonomous`
 
 나머지 모든 단계를 자율적으로 실행합니다.
 
@@ -729,13 +729,13 @@ GSD 보장을 통해 애드혹 작업을 실행합니다.
 | `--interactive` | 사용자 입력과 함께 간소화된 컨텍스트 |
 
 ```bash
-/gsd-autonomous                     # 나머지 모든 단계 실행
-/gsd-autonomous --from 3            # 단계 3부터 시작
-/gsd-autonomous --to 5              # 단계 5까지 실행
-/gsd-autonomous --from 3 --to 5     # 단계 3부터 5까지 실행
+/msd-autonomous                     # 나머지 모든 단계 실행
+/msd-autonomous --from 3            # 단계 3부터 시작
+/msd-autonomous --to 5              # 단계 5까지 실행
+/msd-autonomous --from 3 --to 5     # 단계 3부터 5까지 실행
 ```
 
-### `/gsd-debug`
+### `/msd-debug`
 
 지속적인 상태로 체계적인 디버깅.
 
@@ -748,22 +748,22 @@ GSD 보장을 통해 애드혹 작업을 실행합니다.
 | `--diagnose` | 진단 전용 모드 — 수정 시도 없이 조사 |
 
 **서브커맨드:**
-- `/gsd-debug list` — 상태, 가설, 다음 조치와 함께 모든 활성 디버그 세션 나열
-- `/gsd-debug status <slug>` — 에이전트를 생성하지 않고 세션의 전체 요약(증거 수, 제거 수, 해결책, TDD 체크포인트) 출력
-- `/gsd-debug continue <slug>` — 슬러그로 특정 세션 재개 (현재 포커스 표시 후 계속 에이전트 생성)
-- `/gsd-debug [--diagnose] <description>` — 새 디버그 세션 시작 (기존 동작; `--diagnose`는 수정 적용 없이 근본 원인에서 중지)
+- `/msd-debug list` — 상태, 가설, 다음 조치와 함께 모든 활성 디버그 세션 나열
+- `/msd-debug status <slug>` — 에이전트를 생성하지 않고 세션의 전체 요약(증거 수, 제거 수, 해결책, TDD 체크포인트) 출력
+- `/msd-debug continue <slug>` — 슬러그로 특정 세션 재개 (현재 포커스 표시 후 계속 에이전트 생성)
+- `/msd-debug [--diagnose] <description>` — 새 디버그 세션 시작 (기존 동작; `--diagnose`는 수정 적용 없이 근본 원인에서 중지)
 
 **TDD 모드:** `.planning/config.json`에서 `tdd_mode: true`일 때, 디버그 세션은 수정을 적용하기 전에 실패하는 테스트를 작성하고 검증해야 합니다 (red → green → done).
 
 ```bash
-/gsd-debug "Login button not responding on mobile Safari"
-/gsd-debug --diagnose "Intermittent 500 errors on /api/users"
-/gsd-debug list
-/gsd-debug status auth-token-null
-/gsd-debug continue form-submit-500
+/msd-debug "Login button not responding on mobile Safari"
+/msd-debug --diagnose "Intermittent 500 errors on /api/users"
+/msd-debug list
+/msd-debug status auth-token-null
+/msd-debug continue form-submit-500
 ```
 
-### `/gsd-add-tests`
+### `/msd-add-tests`
 
 완료된 단계에 대한 테스트를 생성합니다.
 
@@ -772,18 +772,18 @@ GSD 보장을 통해 애드혹 작업을 실행합니다.
 | `N` | 아니요 | 단계 번호 |
 
 ```bash
-/gsd-add-tests 2                    # 단계 2의 테스트 생성
+/msd-add-tests 2                    # 단계 2의 테스트 생성
 ```
 
-### `/gsd-stats`
+### `/msd-stats`
 
 프로젝트 통계를 표시합니다.
 
 ```bash
-/gsd-stats                          # 프로젝트 메트릭 대시보드
+/msd-stats                          # 프로젝트 메트릭 대시보드
 ```
 
-### `/gsd-profile-user`
+### `/msd-profile-user`
 
 8개 차원(커뮤니케이션 스타일, 결정 패턴, 디버깅 접근법, UX 선호도, 벤더 선택, 불만 유발 요인, 학습 스타일, 설명 깊이)에 걸친 Claude Code 세션 분석으로 개발자 행동 프로필을 생성합니다. Claude의 응답을 개인화하는 아티팩트를 생성합니다.
 
@@ -797,12 +797,12 @@ GSD 보장을 통해 애드혹 작업을 실행합니다.
 - `CLAUDE.md` 프로필 섹션 — Claude Code에 의해 자동 검색
 
 ```bash
-/gsd-profile-user                   # 세션 분석 및 프로필 구축
-/gsd-profile-user --questionnaire   # 대화형 설문지 대안
-/gsd-profile-user --refresh         # 새 분석에서 재생성
+/msd-profile-user                   # 세션 분석 및 프로필 구축
+/msd-profile-user --questionnaire   # 대화형 설문지 대안
+/msd-profile-user --refresh         # 새 분석에서 재생성
 ```
 
-### `/gsd-health`
+### `/msd-health`
 
 `.planning/` 디렉토리 무결성을 검증합니다. `--context` 사용 시 컨텍스트 창
 활용 가드를 60% / 70% 임계값에 대해 탐색합니다 (v1.40.0 추가,
@@ -814,28 +814,28 @@ GSD 보장을 통해 애드혹 작업을 실행합니다.
 | `--context` | 컨텍스트 창 활용 탐색; 60%에서 경고, 70%에서 심각 |
 
 ```bash
-/gsd-health                         # 무결성 확인
-/gsd-health --repair                # 확인 및 수정
-/gsd-health --context               # 컨텍스트 활용 트리아지
+/msd-health                         # 무결성 확인
+/msd-health --repair                # 확인 및 수정
+/msd-health --context               # 컨텍스트 활용 트리아지
 ```
 
-**범위 간 설치 섀도잉(`W028`).** 런타임이 `global`과 `local` 두 범위 모두에 설치되어 있고, 호스트의 트리거 해석 규칙으로 인해 한 범위의 `/gsd-*` 표면에 도달할 수 없게 되는 경우 — Claude Code의 사례: 개인 스킬이 항상 프로젝트 명령을 이깁니다 — 상태 점검은 섀도잉된 트리거, 승리한 범위, 패배한 범위를 명시하는 WARNING 심각도 권고를 추가합니다. 이는 상태 점검의 통과/실패 상태를 절대 변경하지 않으며, 자동으로 수정되지도 않습니다(제거해야 할 단 하나의 올바른 범위가 존재하지 않기 때문입니다). 따라서 `--repair`는 이를 절대 건드리지 않습니다. 설치 시점에 GSD Core가 출력하는 것과 동일한 권고입니다.
+**범위 간 설치 섀도잉(`W028`).** 런타임이 `global`과 `local` 두 범위 모두에 설치되어 있고, 호스트의 트리거 해석 규칙으로 인해 한 범위의 `/msd-*` 표면에 도달할 수 없게 되는 경우 — Claude Code의 사례: 개인 스킬이 항상 프로젝트 명령을 이깁니다 — 상태 점검은 섀도잉된 트리거, 승리한 범위, 패배한 범위를 명시하는 WARNING 심각도 권고를 추가합니다. 이는 상태 점검의 통과/실패 상태를 절대 변경하지 않으며, 자동으로 수정되지도 않습니다(제거해야 할 단 하나의 올바른 범위가 존재하지 않기 때문입니다). 따라서 `--repair`는 이를 절대 건드리지 않습니다. 설치 시점에 MSD Core가 출력하는 것과 동일한 권고입니다.
 
-### `/gsd-cleanup`
+### `/msd-cleanup`
 
 완료된 마일스톤에서 누적된 단계 디렉토리를 아카이브하고 업스트림이 삭제된 로컬 브랜치를 정리합니다.
 
 **동작:** 아카이브할 단계 디렉토리의 드라이런 요약(`.planning/phases/`에서 `.planning/milestones/v{X.Y}-phases/`로 이동)과 업스트림이 없어진 로컬 브랜치(`git fetch --prune`으로 정리)를 표시합니다. 변경 사항 작성 전 확인이 필요합니다. 현재 체크아웃된 브랜치는 절대 정리되지 않습니다.
 
 ```bash
-/gsd-cleanup
+/msd-cleanup
 ```
 
 ---
 
 ## 스파이킹 및 스케칭 명령어
 
-### `/gsd-spike`
+### `/msd-spike`
 
 구현 방식을 확정하기 전에 2–5개의 집중된 실현 가능성 실험을 실행합니다. 각 실험은 Given/When/Then 프레임으로 실행 가능한 코드를 생성하고 VALIDATED / INVALIDATED / PARTIAL 판정을 반환합니다.
 
@@ -849,15 +849,15 @@ GSD 보장을 통해 애드혹 작업을 실행합니다.
 **`--wrap-up` 생성 결과:** `.claude/skills/spike-findings-[project]/` 스킬 파일
 
 ```bash
-/gsd-spike                              # 대화형 입력
-/gsd-spike "can we stream LLM tokens through SSE"
-/gsd-spike --quick websocket-vs-polling
-/gsd-spike --wrap-up                    # 결과를 재사용 가능한 스킬로 패키징
+/msd-spike                              # 대화형 입력
+/msd-spike "can we stream LLM tokens through SSE"
+/msd-spike --quick websocket-vs-polling
+/msd-spike --wrap-up                    # 결과를 재사용 가능한 스킬로 패키징
 ```
 
 ---
 
-### `/gsd-sketch`
+### `/msd-sketch`
 
 구현을 확정하기 전에 일회용 HTML 목업을 통해 디자인 방향을 탐색합니다. 직접 브라우저 비교를 위해 디자인 질문당 2–3개의 변형을 생성합니다.
 
@@ -872,20 +872,20 @@ GSD 보장을 통해 애드혹 작업을 실행합니다.
 **`--wrap-up` 생성 결과:** `.claude/skills/sketch-findings-[project]/` 스킬 파일
 
 ```bash
-/gsd-sketch                             # 대화형 분위기 입력
-/gsd-sketch "dashboard layout"
-/gsd-sketch --quick "sidebar navigation"
-/gsd-sketch --text "onboarding flow"    # 비 Claude 런타임
-/gsd-sketch --wrap-up                   # 채택된 스케치를 스킬로 패키징
+/msd-sketch                             # 대화형 분위기 입력
+/msd-sketch "dashboard layout"
+/msd-sketch --quick "sidebar navigation"
+/msd-sketch --text "onboarding flow"    # 비 Claude 런타임
+/msd-sketch --wrap-up                   # 채택된 스케치를 스킬로 패키징
 ```
 
 ---
 
 ## 진단 명령어
 
-### `/gsd-forensics`
+### `/msd-forensics`
 
-실패한 GSD 워크플로에 대한 사후 조사 — 무엇이 잘못되었는지 진단합니다.
+실패한 MSD 워크플로에 대한 사후 조사 — 무엇이 잘못되었는지 진단합니다.
 
 | 인수 | 필수 | 설명 |
 |----------|----------|-------------|
@@ -903,13 +903,13 @@ GSD 보장을 통해 애드혹 작업을 실행합니다.
 - 실행 가능한 결과가 있는 경우 GitHub 이슈 생성 제안
 
 ```bash
-/gsd-forensics                              # 대화형 — 문제에 대한 프롬프트
-/gsd-forensics "Phase 3 execution stalled"  # 문제 설명과 함께
+/msd-forensics                              # 대화형 — 문제에 대한 프롬프트
+/msd-forensics "Phase 3 execution stalled"  # 문제 설명과 함께
 ```
 
 ---
 
-### `/gsd-extract-learnings`
+### `/msd-extract-learnings`
 
 완료된 단계 작업에서 재사용 가능한 패턴, 안티패턴, 아키텍처 결정을 추출합니다.
 
@@ -933,15 +933,15 @@ GSD 보장을 통해 애드혹 작업을 실행합니다.
 - 성능 및 테스트 관찰
 
 ```bash
-/gsd-extract-learnings 3                    # 단계 3에서 학습 내용 추출
-/gsd-extract-learnings --all                # 모든 완료된 단계에서 추출
+/msd-extract-learnings 3                    # 단계 3에서 학습 내용 추출
+/msd-extract-learnings --all                # 모든 완료된 단계에서 추출
 ```
 
 ---
 
 ## 워크스트림 관리
 
-### `/gsd-workstreams`
+### `/msd-workstreams`
 
 다양한 마일스톤 영역에서 동시 작업을 위한 병렬 워크스트림을 관리합니다.
 
@@ -957,24 +957,24 @@ GSD 보장을 통해 애드혹 작업을 실행합니다.
 | `complete <name>` | 완료된 워크스트림 아카이브 |
 | `resume <name>` | 워크스트림에서 작업 재개 |
 
-**전제 조건:** 활성 GSD 프로젝트
+**전제 조건:** 활성 MSD 프로젝트
 **생성 결과:** `.planning/` 아래의 워크스트림 디렉토리, 워크스트림별 상태 추적
 
 ```bash
-/gsd-workstreams                    # 모든 워크스트림 나열
-/gsd-workstreams create backend-api # 새 워크스트림 생성
-/gsd-workstreams switch backend-api # 활성 워크스트림 설정
-/gsd-workstreams status backend-api # 상세 상태
-/gsd-workstreams progress           # 크로스 워크스트림 진행 개요
-/gsd-workstreams complete backend-api  # 완료된 워크스트림 아카이브
-/gsd-workstreams resume backend-api    # 워크스트림에서 작업 재개
+/msd-workstreams                    # 모든 워크스트림 나열
+/msd-workstreams create backend-api # 새 워크스트림 생성
+/msd-workstreams switch backend-api # 활성 워크스트림 설정
+/msd-workstreams status backend-api # 상세 상태
+/msd-workstreams progress           # 크로스 워크스트림 진행 개요
+/msd-workstreams complete backend-api  # 완료된 워크스트림 아카이브
+/msd-workstreams resume backend-api    # 워크스트림에서 작업 재개
 ```
 
 ---
 
 ## 설정 명령어
 
-### `/gsd-settings`
+### `/msd-settings`
 
 워크플로 토글과 모델 프로필의 대화형 설정. 질문은 여섯 개의 시각적 섹션으로 그룹화됩니다:
 
@@ -985,15 +985,15 @@ GSD 보장을 통해 애드혹 작업을 실행합니다.
 - **모델 및 파이프라인** — 모델 프로필, 자동 진행, 분기
 - **기타** — 컨텍스트 경고, 리서치 Q
 
-모든 응답은 `gsd-tools query config-set`을 통해 해결된 프로젝트 설정 경로(일반 설치의 경우 `.planning/config.json`, 워크스트림이 활성화된 경우 `.planning/workstreams/<active>/config.json`)에 병합되며 관련 없는 키는 보존됩니다. 확인 후 사용자는 전체 설정 객체를 `~/.gsd/defaults.json`에 저장할 수 있으므로 향후 `/gsd-new-project` 실행이 동일한 기준으로 시작됩니다.
+모든 응답은 `msd-tools query config-set`을 통해 해결된 프로젝트 설정 경로(일반 설치의 경우 `.planning/config.json`, 워크스트림이 활성화된 경우 `.planning/workstreams/<active>/config.json`)에 병합되며 관련 없는 키는 보존됩니다. 확인 후 사용자는 전체 설정 객체를 `~/.msd/defaults.json`에 저장할 수 있으므로 향후 `/msd-new-project` 실행이 동일한 기준으로 시작됩니다.
 
 ```bash
-/gsd-settings                       # 대화형 설정
+/msd-settings                       # 대화형 설정
 ```
 
-### `/gsd-config`
+### `/msd-config`
 
-GSD 설정을 대화형으로 구성합니다 — 워크플로 토글, 고급 노브, 통합, 모델 프로필 — 단일 통합 명령어로.
+MSD 설정을 대화형으로 구성합니다 — 워크플로 토글, 고급 노브, 통합, 모델 프로필 — 단일 통합 명령어로.
 
 | 플래그 | 설명 |
 |------|-------------|
@@ -1013,19 +1013,19 @@ GSD 설정을 대화형으로 구성합니다 — 워크플로 토글, 고급 �
 | Git 커스터마이징 | `git.base_branch`, `git.phase_branch_template`, `git.milestone_branch_template` |
 | 런타임 / 출력 | `response_language`, `context_window`, `search_gitignored`, `graphify.build_timeout` |
 
-모든 응답은 `gsd-tools query config-set`을 통해 관련 없는 키를 보존하며 병합됩니다. API 키는 모든 출력에서 마스킹됩니다 (`****<last-4>`).
+모든 응답은 `msd-tools query config-set`을 통해 관련 없는 키를 보존하며 병합됩니다. API 키는 모든 출력에서 마스킹됩니다 (`****<last-4>`).
 
 ```bash
-/gsd-config                         # 일반적인 대화형 설정
-/gsd-config --advanced              # 파워 유저 노브 (6섹션 프롬프트)
-/gsd-config --integrations          # API 키, 리뷰 CLI 라우팅, 에이전트 스킬
-/gsd-config --profile budget        # 예산 프로필로 전환
-/gsd-config --profile quality       # 품질 프로필로 전환
+/msd-config                         # 일반적인 대화형 설정
+/msd-config --advanced              # 파워 유저 노브 (6섹션 프롬프트)
+/msd-config --integrations          # API 키, 리뷰 CLI 라우팅, 에이전트 스킬
+/msd-config --profile budget        # 예산 프로필로 전환
+/msd-config --profile quality       # 품질 프로필로 전환
 ```
 
 전체 스키마와 기본값은 [CONFIGURATION.md](CONFIGURATION.md)를 참조하세요.
 
-### `/gsd-surface`
+### `/msd-surface`
 
 재설치 없이 표시되는 스킬 토글 — 프로필 적용, 나열, 또는 클러스터 비활성화.
 
@@ -1039,17 +1039,17 @@ GSD 설정을 대화형으로 구성합니다 — 워크플로 토글, 고급 �
 | `reset` | 표면 델타 삭제; 설치 시 프로필로 복원 |
 
 ```bash
-/gsd-surface list                   # 현재 표면 표시
-/gsd-surface profile standard       # 표준 프로필로 전환
-/gsd-surface disable utility        # 유틸리티 클러스터 비활성화
-/gsd-surface reset                  # 설치 시 프로필 복원
+/msd-surface list                   # 현재 표면 표시
+/msd-surface profile standard       # 표준 프로필로 전환
+/msd-surface disable utility        # 유틸리티 클러스터 비활성화
+/msd-surface reset                  # 설치 시 프로필 복원
 ```
 
 ---
 
 ## 브라운필드 명령어
 
-### `/gsd-map-codebase`
+### `/msd-map-codebase`
 
 병렬 매퍼 에이전트로 기존 코드베이스를 분석합니다. `--fast`로 빠른 단일 에이전트 스캔을 하거나, `--query`로 기존 인텔을 검색합니다.
 
@@ -1066,14 +1066,14 @@ GSD 설정을 대화형으로 구성합니다 — 워크플로 토글, 고급 �
 **생성 결과:** `.planning/codebase/` 분석 문서 (전체 모드); `.planning/codebase/`의 대상 문서 (`--fast`); 인텔 쿼리 결과 (`--query`)
 
 ```bash
-/gsd-map-codebase                   # 전체 코드베이스 분석 (4개 병렬 에이전트)
-/gsd-map-codebase auth              # auth 영역에 집중
-/gsd-map-codebase --fast            # 빠른 기술 + 아키텍처 개요 (1 에이전트)
-/gsd-map-codebase --fast --focus quality  # 품질 및 코드 건강도만
-/gsd-map-codebase --query authentication  # 인텔에서 용어 검색
+/msd-map-codebase                   # 전체 코드베이스 분석 (4개 병렬 에이전트)
+/msd-map-codebase auth              # auth 영역에 집중
+/msd-map-codebase --fast            # 빠른 기술 + 아키텍처 개요 (1 에이전트)
+/msd-map-codebase --fast --focus quality  # 품질 및 코드 건강도만
+/msd-map-codebase --query authentication  # 인텔에서 용어 검색
 ```
 
-### `/gsd-graphify`
+### `/msd-graphify`
 
 `.planning/graphs/`에 저장된 프로젝트 지식 그래프를 구축, 쿼리, 검사합니다. `config.json`에서 `graphify.enabled: true`로 옵트인 ([설정 참조](CONFIGURATION.md#graphify-settings) 참조); 비활성화된 경우 명령어가 활성화 힌트를 출력하고 중지합니다.
 
@@ -1087,22 +1087,22 @@ GSD 설정을 대화형으로 구성합니다 — 워크플로 토글, 고급 �
 **생성 결과:** `.planning/graphs/` 그래프 아티팩트 (노드, 에지, 스냅샷)
 
 ```bash
-/gsd-graphify build                 # 지식 그래프 구축 또는 재구축
-/gsd-graphify query authentication  # 그래프에서 용어 검색
-/gsd-graphify status                # 신선도 및 통계 표시
-/gsd-graphify diff                  # 마지막 빌드 이후의 변경사항 표시
+/msd-graphify build                 # 지식 그래프 구축 또는 재구축
+/msd-graphify query authentication  # 그래프에서 용어 검색
+/msd-graphify status                # 신선도 및 통계 표시
+/msd-graphify diff                  # 마지막 빌드 이후의 변경사항 표시
 ```
 
-**프로그래밍 방식 접근:** `node gsd-tools.cjs graphify <build|query|status|diff|snapshot>` — [CLI 도구 참조](CLI-TOOLS.md) 참조.
+**프로그래밍 방식 접근:** `node msd-tools.cjs graphify <build|query|status|diff|snapshot>` — [CLI 도구 참조](CLI-TOOLS.md) 참조.
 
-### `gsd-tools intel api-surface`
+### `msd-tools intel api-surface`
 
-`/gsd-map-codebase`가 구축한 `.planning/intel/api-map.json` 인덱스를 `.planning/intel/`의 사람이 읽을 수 있는 `API-SURFACE.md`로 렌더링합니다. `config.json`에서 `intel.enabled: true`로 게이팅되며; Intel이 비활성화된 경우 명령어가 활성화 힌트를 출력하고 종료합니다. 출력 경로는 항상 `.planning/intel/API-SURFACE.md` — `--out` 또는 `--format` 플래그가 없습니다. `api-map.json`이 없거나 비어 있으면 명령어는 여전히 명시적인 "불완전" 배너와 함께 파일을 작성하므로 소비자가 침묵을 "아무것도 없음"으로 혼동하지 않습니다.
+`/msd-map-codebase`가 구축한 `.planning/intel/api-map.json` 인덱스를 `.planning/intel/`의 사람이 읽을 수 있는 `API-SURFACE.md`로 렌더링합니다. `config.json`에서 `intel.enabled: true`로 게이팅되며; Intel이 비활성화된 경우 명령어가 활성화 힌트를 출력하고 종료합니다. 출력 경로는 항상 `.planning/intel/API-SURFACE.md` — `--out` 또는 `--format` 플래그가 없습니다. `api-map.json`이 없거나 비어 있으면 명령어는 여전히 명시적인 "불완전" 배너와 함께 파일을 작성하므로 소비자가 침묵을 "아무것도 없음"으로 혼동하지 않습니다.
 
 **생성 결과:** `.planning/intel/API-SURFACE.md`
 
 ```bash
-node gsd-tools.cjs intel api-surface              # api-map.json → API-SURFACE.md 렌더링
+node msd-tools.cjs intel api-surface              # api-map.json → API-SURFACE.md 렌더링
 ```
 
 `API-SURFACE.md` 출력은 소스 파일별로 그룹화된 내보낸 심볼(함수, 클래스, 데코레이터, 상수)을 서명과 감지된 가시성과 함께 나열합니다. `plan_review.source_grounding_authority`가 `intel`로 설정된 경우 계획 드리프트 가드는 `api-surface` 렌더러를 호출하는 대신 `api-map.json`을 직접 읽습니다.
@@ -1111,7 +1111,7 @@ node gsd-tools.cjs intel api-surface              # api-map.json → API-SURFACE
 
 ## AI 통합 명령어
 
-### `/gsd-ai-integration-phase`
+### `/msd-ai-integration-phase`
 
 AI 시스템 구축을 포함하는 단계에 대한 AI-SPEC.md 디자인 계약을 생성합니다. 대화형 결정 매트릭스를 제공하고, 도메인별 장애 모드와 평가 기준을 표시하며, 프레임워크 추천, 구현 지침, 평가 전략이 담긴 `AI-SPEC.md`를 생성합니다.
 
@@ -1120,48 +1120,48 @@ AI 시스템 구축을 포함하는 단계에 대한 AI-SPEC.md 디자인 계약
 **생성 에이전트:** 3개의 병렬 전문 에이전트: domain-researcher, framework-selector, ai-researcher, eval-planner
 
 ```bash
-/gsd-ai-integration-phase              # 현재 단계의 마법사
-/gsd-ai-integration-phase 3           # 특정 단계의 마법사
+/msd-ai-integration-phase              # 현재 단계의 마법사
+/msd-ai-integration-phase 3           # 특정 단계의 마법사
 ```
 
 ---
 
-### `/gsd-eval-review`
+### `/msd-eval-review`
 
-실행된 AI 단계의 평가 커버리지를 감사하고 EVAL-REVIEW.md 개선 계획을 생성합니다. `/gsd-ai-integration-phase`가 생성한 `AI-SPEC.md` 평가 계획에 대한 구현을 확인합니다. 각 평가 차원을 COVERED/PARTIAL/MISSING으로 점수를 매깁니다.
+실행된 AI 단계의 평가 커버리지를 감사하고 EVAL-REVIEW.md 개선 계획을 생성합니다. `/msd-ai-integration-phase`가 생성한 `AI-SPEC.md` 평가 계획에 대한 구현을 확인합니다. 각 평가 차원을 COVERED/PARTIAL/MISSING으로 점수를 매깁니다.
 
 **전제 조건:** 단계가 실행되었고 `AI-SPEC.md`가 있음
 **생성 결과:** 결과, 갭, 개선 지침이 담긴 `{phase}-EVAL-REVIEW.md`
 
 ```bash
-/gsd-eval-review                       # 현재 단계 감사
-/gsd-eval-review 3                     # 특정 단계 감사
+/msd-eval-review                       # 현재 단계 감사
+/msd-eval-review 3                     # 특정 단계 감사
 ```
 
 ---
 
 ## 업데이트 명령어
 
-### `/gsd-update`
+### `/msd-update`
 
-변경 로그 미리보기와 함께 GSD를 업데이트하고, 선택적으로 스킬을 동기화하거나 로컬 패치를 재적용합니다.
+변경 로그 미리보기와 함께 MSD를 업데이트하고, 선택적으로 스킬을 동기화하거나 로컬 패치를 재적용합니다.
 
 | 플래그 | 설명 |
 |------|-------------|
-| `--sync` | 업데이트 후 GSD 레지스트리에서 스킬 동기화 |
+| `--sync` | 업데이트 후 MSD 레지스트리에서 스킬 동기화 |
 | `--reapply` | 업데이트 후 로컬 수정사항(패치) 복원 |
 
 ```bash
-/gsd-update                         # 업데이트 확인 및 설치
-/gsd-update --sync                  # 업데이트 및 스킬 동기화
-/gsd-update --reapply               # 업데이트 및 로컬 패치 재적용
+/msd-update                         # 업데이트 확인 및 설치
+/msd-update --sync                  # 업데이트 및 스킬 동기화
+/msd-update --reapply               # 업데이트 및 로컬 패치 재적용
 ```
 
 ---
 
 ## 코드 품질 명령어
 
-### `/gsd-code-review`
+### `/msd-code-review`
 
 버그, 보안 취약점, 코드 품질 문제에 대해 단계 동안 변경된 소스 파일을 검토합니다. `--fix`를 사용하여 검토 후 결과를 자동 수정합니다.
 
@@ -1176,22 +1176,22 @@ AI 시스템 구축을 포함하는 단계에 대한 AI-SPEC.md 디자인 계약
 
 **전제 조건:** 단계가 실행되었고 SUMMARY.md 또는 git 기록이 있음
 **생성 결과:** 심각도별 분류된 결과가 포함된 `{phase}-REVIEW.md`; `--fix` 사용 시 `{phase}-REVIEW-FIX.md`
-**생성 에이전트:** `gsd-code-reviewer` 에이전트; `--fix` 사용 시 `gsd-code-fixer` 에이전트
+**생성 에이전트:** `msd-code-reviewer` 에이전트; `--fix` 사용 시 `msd-code-fixer` 에이전트
 
-**선택적 구조적 사전 통과:** `code_quality.fallow.enabled`를 `true`로 설정하면 에이전트 검토 전에 fallow를 실행합니다. GSD는 `{phase}/FALLOW.json`을 작성하고 `REVIEW.md`에 `Structural Findings (fallow)` 섹션을 포함합니다. `code_quality.fallow.scope`와 `code_quality.fallow.profile`로 범위와 프로필을 설정합니다.
+**선택적 구조적 사전 통과:** `code_quality.fallow.enabled`를 `true`로 설정하면 에이전트 검토 전에 fallow를 실행합니다. MSD는 `{phase}/FALLOW.json`을 작성하고 `REVIEW.md`에 `Structural Findings (fallow)` 섹션을 포함합니다. `code_quality.fallow.scope`와 `code_quality.fallow.profile`로 범위와 프로필을 설정합니다.
 
 ```bash
-/gsd-code-review 3                          # 단계 3의 표준 검토
-/gsd-code-review 2 --depth=deep             # 딥 크로스 파일 검토
-/gsd-code-review 4 --files src/auth.ts,src/token.ts  # 명시적 파일 목록
-/gsd-code-review 3 --fix                    # 검토 후 Critical + Warning 결과 수정
-/gsd-code-review 3 --fix --all             # 검토 후 Info 포함 모든 결과 수정
-/gsd-code-review 3 --fix --auto            # 검토, 수정, 깨끗해질 때까지 재검토 (최대 3회 반복)
+/msd-code-review 3                          # 단계 3의 표준 검토
+/msd-code-review 2 --depth=deep             # 딥 크로스 파일 검토
+/msd-code-review 4 --files src/auth.ts,src/token.ts  # 명시적 파일 목록
+/msd-code-review 3 --fix                    # 검토 후 Critical + Warning 결과 수정
+/msd-code-review 3 --fix --all             # 검토 후 Info 포함 모든 결과 수정
+/msd-code-review 3 --fix --auto            # 검토, 수정, 깨끗해질 때까지 재검토 (최대 3회 반복)
 ```
 
 ---
 
-### `/gsd-audit-fix`
+### `/msd-audit-fix`
 
 자율 감사-수정 파이프라인 — 감사를 실행하고, 결과를 분류하고, 테스트 검증으로 자동 수정 가능한 문제를 수정하고, 각 수정을 원자적으로 커밋합니다.
 
@@ -1206,17 +1206,17 @@ AI 시스템 구축을 포함하는 단계에 대한 AI-SPEC.md 디자인 계약
 **생성 결과:** 테스트 검증이 포함된 수정 커밋; 분류 보고서
 
 ```bash
-/gsd-audit-fix                              # audit-uat 실행, medium+ 문제 수정 (최대 5개)
-/gsd-audit-fix --severity high             # 고심각도 문제만 수정
-/gsd-audit-fix --dry-run                   # 수정 없이 분류 미리보기
-/gsd-audit-fix --max 10 --severity all     # 모든 심각도의 최대 10개 문제 수정
+/msd-audit-fix                              # audit-uat 실행, medium+ 문제 수정 (최대 5개)
+/msd-audit-fix --severity high             # 고심각도 문제만 수정
+/msd-audit-fix --dry-run                   # 수정 없이 분류 미리보기
+/msd-audit-fix --max 10 --severity all     # 모든 심각도의 최대 10개 문제 수정
 ```
 
 ---
 
 ## 빠른 & 인라인 명령어
 
-### `/gsd-fast`
+### `/msd-fast`
 
 서브에이전트 없이 사소한 작업을 인라인으로 실행합니다 — 계획 오버헤드 없음. 오타 수정, 설정 변경, 소규모 리팩토링, 빠뜨린 커밋에 사용합니다.
 
@@ -1224,16 +1224,16 @@ AI 시스템 구축을 포함하는 단계에 대한 AI-SPEC.md 디자인 계약
 |----------|----------|-------------|
 | `task description` | 아니요 | 할 일 (생략 시 프롬프트) |
 
-**`/gsd-quick`의 대안이 아닙니다** — 리서치, 다단계 계획, 또는 검증이 필요한 작업에는 `/gsd-quick`을 사용하세요.
+**`/msd-quick`의 대안이 아닙니다** — 리서치, 다단계 계획, 또는 검증이 필요한 작업에는 `/msd-quick`을 사용하세요.
 
 ```bash
-/gsd-fast "fix typo in README"
-/gsd-fast "add .env to gitignore"
+/msd-fast "fix typo in README"
+/msd-fast "add .env to gitignore"
 ```
 
 ---
 
-### `/gsd-review`
+### `/msd-review`
 
 외부 AI CLI로부터 단계 계획의 크로스 AI 동료 검토.
 
@@ -1257,26 +1257,26 @@ AI 시스템 구축을 포함하는 단계에 대한 AI-SPEC.md 디자인 계약
 | `--all` | 사용 가능한 모든 리뷰어 포함 (CLI + 로컬 모델 서버) |
 
 **기본 리뷰어 동작 (플래그 없음):**
-- `review.default_reviewers`가 **설정되지 않은** 경우, `/gsd-review`는 감지된 모든 리뷰어를 실행합니다 (현재 기본 동작).
-- `review.default_reviewers`가 **설정된** 경우, `/gsd-review`는 해당 하위 집합만 실행합니다 (예: `["codex","claude"]`).
+- `review.default_reviewers`가 **설정되지 않은** 경우, `/msd-review`는 감지된 모든 리뷰어를 실행합니다 (현재 기본 동작).
+- `review.default_reviewers`가 **설정된** 경우, `/msd-review`는 해당 하위 집합만 실행합니다 (예: `["codex","claude"]`).
 - `--all`은 항상 설정을 재정의하고 전체 감지된 집합을 실행합니다.
 - 명시적 플래그 (예: `--cursor`)는 해당 실행에 대해 `--all`과 설정 기본값 모두를 재정의합니다.
 
-**생성 결과:** `{phase}-REVIEWS.md` — `/gsd-plan-phase --reviews`에서 사용 가능
+**생성 결과:** `{phase}-REVIEWS.md` — `/msd-plan-phase --reviews`에서 사용 가능
 
 ```bash
-# 플래그 없는 /gsd-review 실행을 위한 프로젝트 기본 리뷰어 설정
-gsd config-set review.default_reviewers '["codex","claude"]'
+# 플래그 없는 /msd-review 실행을 위한 프로젝트 기본 리뷰어 설정
+msd config-set review.default_reviewers '["codex","claude"]'
 
-/gsd-review --phase 2             # 설정에서 codex+claude 실행
-/gsd-review --phase 3 --all
-/gsd-review --phase 2 --codex
-/gsd-review --phase 2 --cursor    # 일회성 재정의
+/msd-review --phase 2             # 설정에서 codex+claude 실행
+/msd-review --phase 3 --all
+/msd-review --phase 2 --codex
+/msd-review --phase 2 --cursor    # 일회성 재정의
 ```
 
 ---
 
-### `/gsd-pr-branch`
+### `/msd-pr-branch`
 
 `.planning/` 커밋을 필터링하여 깨끗한 PR 브랜치를 생성합니다.
 
@@ -1284,16 +1284,16 @@ gsd config-set review.default_reviewers '["codex","claude"]'
 |----------|----------|-------------|
 | `target branch` | 아니요 | 베이스 브랜치 (기본값: `main`) |
 
-**목적:** 리뷰어는 GSD 계획 아티팩트가 아닌 코드 변경사항만 봅니다.
+**목적:** 리뷰어는 MSD 계획 아티팩트가 아닌 코드 변경사항만 봅니다.
 
 ```bash
-/gsd-pr-branch                     # main 기준으로 필터링
-/gsd-pr-branch develop             # develop 기준으로 필터링
+/msd-pr-branch                     # main 기준으로 필터링
+/msd-pr-branch develop             # develop 기준으로 필터링
 ```
 
 ---
 
-### `/gsd-secure-phase`
+### `/msd-secure-phase`
 
 완료된 단계의 위협 완화를 소급하여 검증합니다.
 
@@ -1303,7 +1303,7 @@ gsd config-set review.default_reviewers '["codex","claude"]'
 
 **전제 조건:** 단계가 실행되어야 합니다. 기존 SECURITY.md 여부와 관계없이 작동합니다.
 **생성 결과:** 위협 검증 결과가 포함된 `{phase}-SECURITY.md`
-**생성 에이전트:** `gsd-security-auditor` 에이전트
+**생성 에이전트:** `msd-security-auditor` 에이전트
 
 세 가지 운영 모드:
 1. SECURITY.md 존재 — 기존 완화 감사 및 검증
@@ -1311,13 +1311,13 @@ gsd config-set review.default_reviewers '["codex","claude"]'
 3. 단계 미실행 — 안내와 함께 종료
 
 ```bash
-/gsd-secure-phase                   # 마지막 완료 단계 감사
-/gsd-secure-phase 5                 # 특정 단계 감사
+/msd-secure-phase                   # 마지막 완료 단계 감사
+/msd-secure-phase 5                 # 특정 단계 감사
 ```
 
 ---
 
-### `/gsd-docs-update`
+### `/msd-docs-update`
 
 코드베이스에 대한 검증을 통해 프로젝트 문서를 생성하거나 업데이트합니다.
 
@@ -1327,21 +1327,21 @@ gsd config-set review.default_reviewers '["codex","claude"]'
 | `--verify-only` | 아니요 | 기존 문서의 정확성 확인, 생성 없음 |
 
 **생성 결과:** 최대 9개의 문서 파일 (README, 아키텍처, API, 시작하기, 개발, 테스트, 설정, 배포, 기여)
-**생성 에이전트:** `gsd-doc-writer` 에이전트 (문서 유형당 하나), 그 후 사실 검증을 위한 `gsd-doc-verifier` 에이전트
+**생성 에이전트:** `msd-doc-writer` 에이전트 (문서 유형당 하나), 그 후 사실 검증을 위한 `msd-doc-verifier` 에이전트
 
 각 문서 작성자는 코드베이스를 직접 탐색합니다 — 환각된 경로나 오래된 서명 없음. 문서 검증자는 라이브 파일시스템에 대한 주장을 확인합니다.
 
 ```bash
-/gsd-docs-update                    # 대화형으로 문서 생성/업데이트
-/gsd-docs-update --force            # 모든 문서 재생성
-/gsd-docs-update --verify-only      # 기존 문서만 검증
+/msd-docs-update                    # 대화형으로 문서 생성/업데이트
+/msd-docs-update --force            # 모든 문서 재생성
+/msd-docs-update --verify-only      # 기존 문서만 검증
 ```
 
 ---
 
 ## 작업 캡처 및 백로그 명령어
 
-### `/gsd-capture`
+### `/msd-capture`
 
 아이디어, 작업, 노트, 시드를 적절한 대상으로 캡처합니다. 기본 모드는 구조화된 할일을 추가하며; 플래그는 특수화된 캡처 워크플로로 라우팅합니다.
 
@@ -1354,36 +1354,36 @@ gsd config-set review.default_reviewers '["codex","claude"]'
 | `--list` | 보류 중인 할일 나열 및 작업할 항목 선택 |
 | `--global` | 전역 범위 사용 (노트 작업용) |
 
-**백로그:** 999.x 번호 체계는 활성 단계 시퀀스 외부에 항목을 유지합니다; 단계 디렉토리는 즉시 생성되므로 `/gsd-discuss-phase`와 `/gsd-plan-phase`가 작동합니다.
-**시드:** 전체 WHY, 언제 표시할지, 이동 경로를 보존합니다 — `/gsd-new-milestone`이 사용합니다.
+**백로그:** 999.x 번호 체계는 활성 단계 시퀀스 외부에 항목을 유지합니다; 단계 디렉토리는 즉시 생성되므로 `/msd-discuss-phase`와 `/msd-plan-phase`가 작동합니다.
+**시드:** 전체 WHY, 언제 표시할지, 이동 경로를 보존합니다 — `/msd-new-milestone`이 사용합니다.
 
 **생성 결과:** `.planning/todos/` (기본값), 노트 파일 (--note), ROADMAP.md 백로그 섹션 (--backlog), `.planning/seeds/SEED-NNN-slug.md` (--seed)
 
 ```bash
-/gsd-capture "Consider adding dark mode support"   # 할일 추가
-/gsd-capture --note "Caching strategy idea"        # 빠른 노트
-/gsd-capture --note list                           # 모든 노트 나열
-/gsd-capture --note promote 3                      # 노트 3을 할일로 승격
-/gsd-capture --backlog "GraphQL API layer"         # 백로그에 추가
-/gsd-capture --seed "Add real-time collaboration when WebSocket infra is in place"
-/gsd-capture --list                                # 할일 탐색 및 실행
+/msd-capture "Consider adding dark mode support"   # 할일 추가
+/msd-capture --note "Caching strategy idea"        # 빠른 노트
+/msd-capture --note list                           # 모든 노트 나열
+/msd-capture --note promote 3                      # 노트 3을 할일로 승격
+/msd-capture --backlog "GraphQL API layer"         # 백로그에 추가
+/msd-capture --seed "Add real-time collaboration when WebSocket infra is in place"
+/msd-capture --list                                # 할일 탐색 및 실행
 ```
 
 ---
 
-### `/gsd-review-backlog`
+### `/msd-review-backlog`
 
 백로그 항목을 검토하고 활성 마일스톤으로 승격합니다.
 
 **항목당 조치:** 승격 (활성 시퀀스로 이동), 유지 (백로그에 남김), 삭제.
 
 ```bash
-/gsd-review-backlog
+/msd-review-backlog
 ```
 
 ---
 
-### `/gsd-thread`
+### `/msd-thread`
 
 크로스 세션 작업을 위한 지속적인 컨텍스트 스레드를 관리합니다.
 
@@ -1397,16 +1397,16 @@ gsd config-set review.default_reviewers '["codex","claude"]'
 | `name` | — | 이름으로 기존 스레드 재개 |
 | `description` | — | 새 스레드 생성 |
 
-스레드는 여러 세션에 걸쳐 작업하지만 특정 단계에 속하지 않는 작업을 위한 경량 크로스 세션 지식 저장소입니다. `/gsd-pause-work`보다 더 가볍습니다.
+스레드는 여러 세션에 걸쳐 작업하지만 특정 단계에 속하지 않는 작업을 위한 경량 크로스 세션 지식 저장소입니다. `/msd-pause-work`보다 더 가볍습니다.
 
 ```bash
-/gsd-thread                         # 모든 스레드 나열
-/gsd-thread list --open             # 열린/진행 중인 스레드만 나열
-/gsd-thread list --resolved         # 해결된 스레드만 나열
-/gsd-thread status fix-deploy-key   # 스레드 상태 표시
-/gsd-thread close fix-deploy-key    # 스레드를 해결됨으로 표시
-/gsd-thread fix-deploy-key-auth     # 스레드 재개
-/gsd-thread "Investigate TCP timeout in pasta service"  # 새 스레드 생성
+/msd-thread                         # 모든 스레드 나열
+/msd-thread list --open             # 열린/진행 중인 스레드만 나열
+/msd-thread list --resolved         # 해결된 스레드만 나열
+/msd-thread status fix-deploy-key   # 스레드 상태 표시
+/msd-thread close fix-deploy-key    # 스레드를 해결됨으로 표시
+/msd-thread fix-deploy-key-auth     # 스레드 재개
+/msd-thread "Investigate TCP timeout in pasta service"  # 새 스레드 생성
 ```
 
 ---
@@ -1421,7 +1421,7 @@ gsd config-set review.default_reviewers '["codex","claude"]'
 **생성 결과:** 검증 보고서; 오류 또는 경고 시 비제로로 종료
 
 ```bash
-node gsd-tools.cjs roadmap validate
+node msd-tools.cjs roadmap validate
 ```
 
 ---
@@ -1439,8 +1439,8 @@ node gsd-tools.cjs roadmap validate
 **생성 결과:** 드라이런 diff (기본값) 또는 인플레이스 ROADMAP.md 재작성 (`--apply`)
 
 ```bash
-node gsd-tools.cjs roadmap upgrade --convention milestone-prefixed         # 드라이런
-node gsd-tools.cjs roadmap upgrade --convention milestone-prefixed --apply  # 적용
+node msd-tools.cjs roadmap upgrade --convention milestone-prefixed         # 드라이런
+node msd-tools.cjs roadmap upgrade --convention milestone-prefixed --apply  # 적용
 ```
 
 ---
@@ -1455,7 +1455,7 @@ STATE.md와 실제 파일시스템 간의 드리프트를 감지합니다.
 **생성 결과:** STATE.md 필드와 파일시스템 현실 간의 드리프트를 보여주는 검증 보고서
 
 ```bash
-node gsd-tools.cjs state validate
+node msd-tools.cjs state validate
 ```
 
 ---
@@ -1472,8 +1472,8 @@ node gsd-tools.cjs state validate
 **생성 결과:** 파일시스템 현실을 반영한 업데이트된 `STATE.md`
 
 ```bash
-node gsd-tools.cjs state sync             # 디스크에서 STATE.md 재구성
-node gsd-tools.cjs state sync --verify    # 드라이런: 작성 없이 변경사항 표시
+node msd-tools.cjs state sync             # 디스크에서 STATE.md 재구성
+node msd-tools.cjs state sync --verify    # 드라이런: 작성 없이 변경사항 표시
 ```
 
 ---
@@ -1491,7 +1491,7 @@ plan-phase 완료 후 상태 전환을 기록합니다 (계획됨/실행 준비)
 **생성 결과:** 계획 후 상태가 포함된 업데이트된 `STATE.md`
 
 ```bash
-node gsd-tools.cjs state planned-phase --phase 3 --plans 2
+node msd-tools.cjs state planned-phase --phase 3 --plans 2
 ```
 
 ---
@@ -1504,9 +1504,9 @@ node gsd-tools.cjs state planned-phase --phase 3 --plans 2
 
 | 훅 | 목적 |
 |------|---------|
-| `gsd-validate-commit.sh` | git 커밋 메시지에 Conventional Commits 형식 강제 |
-| `gsd-session-state.sh` | 세션 상태 전환 추적 |
-| `gsd-phase-boundary.sh` | 단계 경계 확인 강제 |
+| `msd-validate-commit.sh` | git 커밋 메시지에 Conventional Commits 형식 강제 |
+| `msd-session-state.sh` | 세션 상태 전환 추적 |
+| `msd-phase-boundary.sh` | 단계 경계 확인 강제 |
 
 다음으로 활성화:
 ```json
@@ -1517,13 +1517,13 @@ node gsd-tools.cjs state planned-phase --phase 3 --plans 2
 
 ### 커뮤니티 초대
 
-GSD Discord 커뮤니티에 참여하려면 GSD README의 링크를 방문하거나 `/gsd-help`를 실행하고 거기에 표시된 Discord 링크를 따르세요.
+MSD Discord 커뮤니티에 참여하려면 MSD README의 링크를 방문하거나 `/msd-help`를 실행하고 거기에 표시된 Discord 링크를 따르세요.
 
 ---
 
 ## 기여: 스킬 설명 표준
 
-스킬 설명(`commands/gsd/*.md` 프론트매터의 `description:` 필드)은
+스킬 설명(`commands/msd/*.md` 프론트매터의 `description:` 필드)은
 모든 세션의 시스템 프롬프트에 삽입됩니다. 세션당 오버헤드를 낮게 유지하기 위해 설명은
 ≤ 100자이어야 하며 `argument-hint:`에 이미 있는 플래그 문서를 중복해서는 안 됩니다.
 

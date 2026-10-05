@@ -1,6 +1,6 @@
 // docs-guard-exempt: record.docs is a metadata field string comparison, not a real docs/ file read.
 'use strict';
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 /**
  * reviewer-manifest-body.test.cjs — behavioral tests for the reviewer lane body
@@ -9,9 +9,9 @@ process.env.GSD_TEST_MODE = '1';
  * uniqueness rules inside `validateCrossCapability`, and the harvest widening in
  * `buildRegistry` / `loadAndValidate`.
  *
- * Implements every row in `.gsd/phase/chore-2795-reviewer-manifest-body/50-test-matrix.md`
+ * Implements every row in `.msd/phase/chore-2795-reviewer-manifest-body/50-test-matrix.md`
  * that carries a Test name (sections A–J). Test names are copied verbatim from the
- * matrix. See `.gsd/phase/chore-2795-reviewer-manifest-body/40-design.md` for the
+ * matrix. See `.msd/phase/chore-2795-reviewer-manifest-body/40-design.md` for the
  * behavior table the matrix derives from.
  *
  * Level choice: rows describing the SHAPE of the `reviewer` body in isolation
@@ -63,7 +63,7 @@ const {
   KNOWN_HOST_BEHAVIORS,
   MAX_REPORTED_UNKNOWN_KEYS,
   MAX_REPORTED_KEY_CHARS,
-} = require('../gsd-core/bin/lib/capability-validator.cjs');
+} = require('../msd-core/bin/lib/capability-validator.cjs');
 
 const { loadAndValidate, buildRegistry } = require('../scripts/gen-capability-registry.cjs');
 
@@ -280,7 +280,7 @@ describe('A. Body presence / shape', () => {
 
   test('unknownFieldInsideReviewerBodyWarnsButValidates', () => {
     const lane = validLane();
-    lane.futureField = 'from-a-newer-gsd';
+    lane.futureField = 'from-a-newer-msd';
     const cap = { id: 'cap-x', reviewer: lane };
 
     const errs = validateReviewerBody(cap);
@@ -971,7 +971,7 @@ describe('F. Lane scalars', () => {
   // would have rejected a model-named lane such as `4o-mini`.
   test('laneSlugGrammarMatchesPhase1Descriptor', () => {
     // Built artifact — present after `npm run build:lib`, which CI runs before tests.
-    const descriptor = require('../gsd-core/bin/lib/review-lane-descriptor.cjs');
+    const descriptor = require('../msd-core/bin/lib/review-lane-descriptor.cjs');
     assert.ok(
       descriptor.LANE_SLUG_RE instanceof RegExp,
       'Phase 1 must export LANE_SLUG_RE; if it moved, this parity assertion needs updating, not deleting',
@@ -1498,7 +1498,7 @@ describe('H. Harvest widening — buildRegistry(capMap)', () => {
 
 describe('I. Integration — loadAndValidate(centralKeys, tmpCapDir)', () => {
   function withCapDir(foldersToContent, fn) {
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-reviewer-body-'));
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-reviewer-body-'));
     try {
       for (const [folder, contentOrCap] of Object.entries(foldersToContent)) {
         const dir = path.join(tmp, folder);
@@ -1638,9 +1638,9 @@ describe('I. Integration — loadAndValidate(centralKeys, tmpCapDir)', () => {
   // used because project scope additionally requires a consent record; the
   // subject here is the diagnostic channel, not the consent gate.
   test('overlayLaneWithUnknownFieldIsAcceptedAndDiagnosed', () => {
-    const home = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-reviewer-overlay-'));
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-reviewer-overlay-'));
     try {
-      const capDir = path.join(home, '.gsd', 'capabilities', 'acme-reviewer');
+      const capDir = path.join(home, '.msd', 'capabilities', 'acme-reviewer');
       fs.mkdirSync(capDir, { recursive: true });
       fs.writeFileSync(path.join(capDir, 'capability.json'), JSON.stringify({
         id: 'acme-reviewer',
@@ -1650,19 +1650,19 @@ describe('I. Integration — loadAndValidate(centralKeys, tmpCapDir)', () => {
         description: 'Third-party reviewer lane.',
         tier: 'full',
         requires: [],
-        engines: { gsd: '>=1.0.0' },
+        engines: { msd: '>=1.0.0' },
         reviewer: Object.assign(validLane(), {
           slug: 'acme',
           flags: ['--acme'],
           reviewsSection: 'Acme',
-          // The field a NEWER GSD would understand and this one does not.
-          futureFieldFromNewerGsd: true,
+          // The field a NEWER MSD would understand and this one does not.
+          futureFieldFromNewerMsd: true,
         }),
       }));
 
-      const { loadRegistry } = require('../gsd-core/bin/lib/capability-loader.cjs');
+      const { loadRegistry } = require('../msd-core/bin/lib/capability-loader.cjs');
       const registry = loadRegistry({
-        includeInstalled: true, cwd: process.cwd(), gsdHome: home, hostVersion: '1.8.0',
+        includeInstalled: true, cwd: process.cwd(), msdHome: home, hostVersion: '1.8.0',
       });
 
       // Accepted, NOT skipped — an unknown field must never cost the user the lane.
@@ -1677,7 +1677,7 @@ describe('I. Integration — loadAndValidate(centralKeys, tmpCapDir)', () => {
         `an unknown field is a diagnostic, not a skip, got: ${JSON.stringify(overlay.warnings)}`,
       );
       assert.ok(
-        overlay.diagnostics.some((d) => d.includes('futureFieldFromNewerGsd')),
+        overlay.diagnostics.some((d) => d.includes('futureFieldFromNewerMsd')),
         `expected a diagnostic naming the unknown field, got: ${JSON.stringify(overlay.diagnostics)}`,
       );
     } finally {
@@ -1901,7 +1901,7 @@ describe('J. Property-based (fast-check)', () => {
 // the second one.
 //
 // Rows K1-K9 implement W1-W9 of
-// `.gsd/phase/chore-2801-remove-reviewercli-alias/50-test-matrix.md`.
+// `.msd/phase/chore-2801-remove-reviewercli-alias/50-test-matrix.md`.
 //
 // The load-bearing structural fact these rows pin down: the removal check must
 // run BEFORE `collectReviewerWarningRecordFields`' `reviewer`-body early-return. An
@@ -2030,7 +2030,7 @@ describe('K. Removed hostBehaviors.reviewerCli alias (#2801)', () => {
     // Two independent diagnostics on one manifest. Neither may swallow the other
     // — an early `return` after the first would hide the second.
     const lane = validLane();
-    lane.futureField = 'from-a-newer-gsd';
+    lane.futureField = 'from-a-newer-msd';
     const cap = runtimeCapWithHostBehaviors({ reviewerCli: true }, { id: 'both-cap', reviewer: lane });
 
     const records = collectReviewerWarningRecords(cap);

@@ -1,5 +1,5 @@
 'use strict';
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 const { test, describe, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -21,7 +21,7 @@ const { QUICK_SPAWN_TIMEOUT_MS } = require('./helpers/timeouts.cjs');
 const NEW_CJS = path.join(ROOT, 'scripts', 'changeset', 'new.cjs');
 
 let tmp;
-before(() => { tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-new-changeset-')); });
+before(() => { tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-new-changeset-')); });
 after(() => { cleanup(tmp); });
 
 describe('changeset new: name generator + scaffold writer (#2975)', () => {
@@ -110,7 +110,7 @@ describe('changeset new: --pr 0 placeholder acceptance (bug #1224)', () => {
   test('(a) CLI main() accepts --pr 0 (exit 0) and writes a pr:0 fragment rejected at lint time', () => {
     // Use an isolated temp dir per invocation to avoid .changeset/ pollution
     // from other tests sharing `tmp`.
-    const isolatedDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-new-cs-a-'));
+    const isolatedDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-new-cs-a-'));
     try {
       const result = spawnSync(
         process.execPath,

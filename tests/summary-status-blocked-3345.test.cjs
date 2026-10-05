@@ -26,7 +26,7 @@
  *     filename-existence behaviour, never throws.
  *
  * Uses helpers.cjs createTempProject/cleanup per CONTRIBUTING.md and the
- * process-seam-backed runGsdTools for the CLI-level assertions.
+ * process-seam-backed runMsdTools for the CLI-level assertions.
  */
 
 'use strict';
@@ -42,10 +42,10 @@ function tempDir(prefix) {
   return fs.mkdtempSync(join(os.tmpdir(), prefix));
 }
 
-const planScan = require('../gsd-core/bin/lib/plan-scan.cjs');
-const planDependencyGraph = require('../gsd-core/bin/lib/plan-dependency-graph.cjs');
-const coreUtils = require('../gsd-core/bin/lib/core-utils.cjs');
-const { runGsdTools, createTempProject, cleanup } = require('./helpers.cjs');
+const planScan = require('../msd-core/bin/lib/plan-scan.cjs');
+const planDependencyGraph = require('../msd-core/bin/lib/plan-dependency-graph.cjs');
+const coreUtils = require('../msd-core/bin/lib/core-utils.cjs');
+const { runMsdTools, createTempProject, cleanup } = require('./helpers.cjs');
 
 function planBody() {
   return '# Plan\n';
@@ -89,7 +89,7 @@ describe('#3345 isBlockedStatus — truthtable', () => {
 
 describe('#3345 scanPhasePlans — blocked SUMMARY is not a completion record', () => {
   test('status: blocked SUMMARY -> summaryCount 0, completed false', () => {
-    const dir = tempDir('gsd-3345-blocked-');
+    const dir = tempDir('msd-3345-blocked-');
     try {
       writePhase(dir, {
         '01-01-PLAN.md': planBody(),
@@ -107,7 +107,7 @@ describe('#3345 scanPhasePlans — blocked SUMMARY is not a completion record', 
   });
 
   test('no status key -> filename-existence fallback, counted exactly as before', () => {
-    const dir = tempDir('gsd-3345-nostatus-');
+    const dir = tempDir('msd-3345-nostatus-');
     try {
       writePhase(dir, {
         '01-01-PLAN.md': planBody(),
@@ -122,7 +122,7 @@ describe('#3345 scanPhasePlans — blocked SUMMARY is not a completion record', 
   });
 
   test('status: complete SUMMARY -> counted', () => {
-    const dir = tempDir('gsd-3345-complete-');
+    const dir = tempDir('msd-3345-complete-');
     try {
       writePhase(dir, {
         '01-01-PLAN.md': planBody(),
@@ -137,7 +137,7 @@ describe('#3345 scanPhasePlans — blocked SUMMARY is not a completion record', 
   });
 
   test('status: halted SUMMARY stays counted (#2830 designed-stop pin)', () => {
-    const dir = tempDir('gsd-3345-halted-');
+    const dir = tempDir('msd-3345-halted-');
     try {
       writePhase(dir, {
         '01-01-PLAN.md': planBody(),
@@ -152,7 +152,7 @@ describe('#3345 scanPhasePlans — blocked SUMMARY is not a completion record', 
   });
 
   test('mixed phase: 1 blocked + 1 complete of 2 plans -> summaryCount 1, completed false', () => {
-    const dir = tempDir('gsd-3345-mixed-');
+    const dir = tempDir('msd-3345-mixed-');
     try {
       writePhase(dir, {
         '01-01-PLAN.md': planBody(),
@@ -170,7 +170,7 @@ describe('#3345 scanPhasePlans — blocked SUMMARY is not a completion record', 
   });
 
   test('case/whitespace/comment variants of blocked are recognized', () => {
-    const dir = tempDir('gsd-3345-casing-');
+    const dir = tempDir('msd-3345-casing-');
     try {
       writePhase(dir, {
         '01-01-PLAN.md': planBody(),
@@ -185,7 +185,7 @@ describe('#3345 scanPhasePlans — blocked SUMMARY is not a completion record', 
   });
 
   test('unreadable SUMMARY degrades fail-open to the filename fallback', (t) => {
-    const dir = tempDir('gsd-3345-unreadable-');
+    const dir = tempDir('msd-3345-unreadable-');
     try {
       writePhase(dir, {
         '01-01-PLAN.md': planBody(),
@@ -224,7 +224,7 @@ describe('#3345 parity — scanPhasePlans counts and findUnsummarizedPlans agree
 
   for (const scenario of PARITY_SCENARIOS) {
     test(`scenario ${scenario.id}: unsummarized-through-predicate mirrors summaryCount`, () => {
-      const dir = tempDir(`gsd-3345-parity-${scenario.id}-`);
+      const dir = tempDir(`msd-3345-parity-${scenario.id}-`);
       try {
         writePhase(dir, scenario.files);
         const scan = planScan(dir);
@@ -269,10 +269,10 @@ describe('#3345 phase-plan-index — blocked plan lands in incomplete', () => {
   }
 
   test('blocked SUMMARY -> has_summary false and the plan appears in incomplete', () => {
-    const project = createTempProject('gsd-3345-idx-blocked-');
+    const project = createTempProject('msd-3345-idx-blocked-');
     try {
       writeCliPhase(project, summaryWithStatus('blocked'));
-      const r = runGsdTools(['phase-plan-index', '01-test', '--json'], project);
+      const r = runMsdTools(['phase-plan-index', '01-test', '--json'], project);
       assert.equal(r.exitCode, 0, r.output);
       const idx = JSON.parse(r.output);
       const plan = idx.plans.find((p) => p.id === '01-01');
@@ -285,10 +285,10 @@ describe('#3345 phase-plan-index — blocked plan lands in incomplete', () => {
   });
 
   test('plain SUMMARY (no status) -> has_summary true, incomplete empty (unchanged)', () => {
-    const project = createTempProject('gsd-3345-idx-plain-');
+    const project = createTempProject('msd-3345-idx-plain-');
     try {
       writeCliPhase(project, summaryWithStatus(undefined));
-      const r = runGsdTools(['phase-plan-index', '01-test', '--json'], project);
+      const r = runMsdTools(['phase-plan-index', '01-test', '--json'], project);
       assert.equal(r.exitCode, 0, r.output);
       const idx = JSON.parse(r.output);
       const plan = idx.plans.find((p) => p.id === '01-01');
@@ -300,10 +300,10 @@ describe('#3345 phase-plan-index — blocked plan lands in incomplete', () => {
   });
 
   test('halted SUMMARY stays has_summary true with halted true (#2830 pin, unchanged)', () => {
-    const project = createTempProject('gsd-3345-idx-halted-');
+    const project = createTempProject('msd-3345-idx-halted-');
     try {
       writeCliPhase(project, summaryWithStatus('halted'));
-      const r = runGsdTools(['phase-plan-index', '01-test', '--json'], project);
+      const r = runMsdTools(['phase-plan-index', '01-test', '--json'], project);
       assert.equal(r.exitCode, 0, r.output);
       const idx = JSON.parse(r.output);
       const plan = idx.plans.find((p) => p.id === '01-01');

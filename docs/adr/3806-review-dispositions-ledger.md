@@ -10,15 +10,15 @@
 Since v1.5.0 (#724/#728), reviews-mode planning requires every current actionable REVIEWS.md
 finding to be either incorporated into executable PLAN.md content or explicitly
 deferred/rejected with a rationale recorded in that PLAN.md
-(`gsd-core/workflows/plan-phase.md` `<review_incorporation_contract>`;
-`agents/gsd-plan-checker.md` Review Incorporation dimension). That content requirement has held up
+(`msd-core/workflows/plan-phase.md` `<review_incorporation_contract>`;
+`agents/msd-plan-checker.md` Review Incorporation dimension). That content requirement has held up
 well. What it never specified is *where in PLAN.md*, *in what shape*, or *how a REVIEWS.md line
-reference survives the next round* — `gsd-core/workflows/review.md`'s `/gsd:review` step rewrites
+reference survives the next round* — `msd-core/workflows/review.md`'s `/msd:review` step rewrites
 each phase's `<NN>-REVIEWS.md` wholesale on every cycle, so a bare line-number citation from round 1
 resolves against different content by round 3.
 
 In practice, this produced exactly the failure an unspecified format invites: across two
-consecutive `/gsd-review` → `/gsd-plan-phase {N} --reviews` rounds of the same phase, two
+consecutive `/msd-review` → `/msd-plan-phase {N} --reviews` rounds of the same phase, two
 different planner subagent instances each independently improvised a disposition format. Round 1
 invented `## Review Dispositions (developer-ruled)` with `[REVIEW DISPOSITION] …` lines; round 2
 invented a second, incompatible `## Review Scope Disposition (requester lock)` with
@@ -27,7 +27,7 @@ same PLAN files. Neither is self-sufficient: entries reference conversation-only
 mandated "ten fixes" that exists nowhere on disk) and bare line numbers into a file that has since
 been rewritten twice more.
 
-The canon gap is real, not a one-off misuse: `gsd-core/references/planner-reviews.md` Step 4
+The canon gap is real, not a one-off misuse: `msd-core/references/planner-reviews.md` Step 4
 already defines a return-payload shape for this exact information —
 
 ```markdown
@@ -60,10 +60,10 @@ it silently resolves against whatever REVIEWS.md happens to contain by the time 
 The ledger is append-only: a later round never edits or deletes an earlier round's tables, and
 overturning a prior verdict means adding a new row that names what it supersedes.
 
-The contract is stated **once**, in `gsd-core/references/planner-reviews.md` (the stable seam — 3
-commits total on `next`, versus 51 and 57 on `plan-phase.md` and `gsd-plan-checker.md`
-respectively). `gsd-core/workflows/plan-phase.md`'s `<review_incorporation_contract>` and
-`agents/gsd-plan-checker.md`'s Review Incorporation dimension both *reference* the canonical
+The contract is stated **once**, in `msd-core/references/planner-reviews.md` (the stable seam — 3
+commits total on `next`, versus 51 and 57 on `plan-phase.md` and `msd-plan-checker.md`
+respectively). `msd-core/workflows/plan-phase.md`'s `<review_incorporation_contract>` and
+`agents/msd-plan-checker.md`'s Review Incorporation dimension both *reference* the canonical
 section by name and point at `planner-reviews.md` for its shape, rather than restating it — each
 keeps only the workflow/checker-specific logic that genuinely belongs to it (when a finding counts
 as current-actionable, BLOCKER vs. WARNING severity). A parity test
@@ -89,7 +89,7 @@ construction the moment a new capability ships one.
   actionable finding must be incorporated or explicitly deferred/rejected in PLAN.md — is
   unchanged. This decision only canonizes the shape of that existing requirement's rejection
   records.
-- **`/gsd:execute-phase`'s consumption of PLAN.md.** The ledger remains audit trail and feedback
+- **`/msd:execute-phase`'s consumption of PLAN.md.** The ledger remains audit trail and feedback
   input, exactly as REVIEWS.md itself is (`workflows/plan-phase.md`'s existing framing); the
   executor does not read or depend on it.
 - **Migrating or flagging legacy PLAN.md content.** The two ad-hoc formats already produced by
@@ -100,10 +100,10 @@ construction the moment a new capability ships one.
 - Reviews-mode planners across separate subagent instances and separate rounds now have a single,
   concrete, on-disk shape to imitate instead of improvising one from prose alone — closing the gap
   that produced two incompatible formats in the first reproduction.
-- A REVIEWS.md line reference is addressable independent of how many times `/gsd:review` has
+- A REVIEWS.md line reference is addressable independent of how many times `/msd:review` has
   rewritten the file since, because it is pinned to the commit that produced the round it came
   from.
-- **Duplication risk is named, not just avoided.** `plan-phase.md` and `gsd-plan-checker.md`
+- **Duplication risk is named, not just avoided.** `plan-phase.md` and `msd-plan-checker.md`
   already carried near-identical prose about "explicitly document a deferral/rejection rationale"
   before this change; both now point at one canonical source instead of each independently
   describing the shape, and the parity test is the mechanical guard against the two drifting apart
@@ -127,10 +127,10 @@ construction the moment a new capability ships one.
 
 - Issue #3806 — original report, with the two reproduced disposition formats and the maintainer's
   Go-with-conditions verdict scoping this decision to part 1 (canon only).
-- `gsd-core/references/planner-reviews.md` — the canonical statement of the ledger contract.
-- `gsd-core/workflows/plan-phase.md` `<review_incorporation_contract>` — references the canon.
-- `agents/gsd-plan-checker.md` Review Incorporation dimension — references the canon.
-- `gsd-core/workflows/review.md` — commits each round's REVIEWS.md snapshot, the anchor the
+- `msd-core/references/planner-reviews.md` — the canonical statement of the ledger contract.
+- `msd-core/workflows/plan-phase.md` `<review_incorporation_contract>` — references the canon.
+- `agents/msd-plan-checker.md` Review Incorporation dimension — references the canon.
+- `msd-core/workflows/review.md` — commits each round's REVIEWS.md snapshot, the anchor the
   `L##@{sha}` format points at.
 - `tests/plan-review-convergence.test.cjs` — parity test locking the three seams together, and the
   pre-existing `#724` contract tests this decision does not change.

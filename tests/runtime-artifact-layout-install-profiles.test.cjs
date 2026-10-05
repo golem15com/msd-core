@@ -37,21 +37,21 @@ const {
   readInstalledCapabilitySkill,
   capabilityClusterStems,
   CAPABILITY_SKILL_MARKER,
-} = require('../gsd-core/bin/lib/install-profiles.cjs');
+} = require('../msd-core/bin/lib/install-profiles.cjs');
 const { createTempDir, cleanup, writePackageSourceMarkerFixture } = require('./helpers.cjs');
-const { resolveRuntimeArtifactLayout: resolveLayout } = require('../gsd-core/bin/lib/runtime-artifact-layout.cjs');
+const { resolveRuntimeArtifactLayout: resolveLayout } = require('../msd-core/bin/lib/runtime-artifact-layout.cjs');
 
-const REAL_COMMANDS_DIR = path.join(__dirname, '..', 'commands', 'gsd');
+const REAL_COMMANDS_DIR = path.join(__dirname, '..', 'commands', 'msd');
 const REAL_AGENTS_DIR = path.join(__dirname, '..', 'agents');
 
 // ─── helpers ────────────────────────────────────────────────────────────────
 
 function tmpDir(prefix) {
-  return fs.mkdtempSync(path.join(os.tmpdir(), prefix || 'gsd-ip-'));
+  return fs.mkdtempSync(path.join(os.tmpdir(), prefix || 'msd-ip-'));
 }
 
 function createFixtureSkillsDir() {
-  const tmp = createTempDir('gsd-stage-profile-');
+  const tmp = createTempDir('msd-stage-profile-');
   for (const name of ['plan-phase', 'execute-phase', 'autonomous', 'progress', 'help', 'phase']) {
     fs.writeFileSync(path.join(tmp, `${name}.md`), `# ${name}\n`);
   }
@@ -59,8 +59,8 @@ function createFixtureSkillsDir() {
 }
 
 function createFixtureAgentsDir() {
-  const tmp = createTempDir('gsd-agents-profile-');
-  for (const name of ['gsd-planner', 'gsd-executor', 'gsd-code-reviewer']) {
+  const tmp = createTempDir('msd-agents-profile-');
+  for (const name of ['msd-planner', 'msd-executor', 'msd-code-reviewer']) {
     fs.writeFileSync(path.join(tmp, `${name}.md`), `# ${name}\n`);
   }
   return tmp;
@@ -79,7 +79,7 @@ describe('stageSkillsForRuntimeAsSkills', () => {
   });
 
   test('registers stagedDir in STAGED_DIRS after staging', (t) => {
-    const src = createTempDir('gsd-rta-src-');
+    const src = createTempDir('msd-rta-src-');
     let stagedDir;
     t.after(() => {
       cleanup(src);
@@ -88,19 +88,19 @@ describe('stageSkillsForRuntimeAsSkills', () => {
     fs.writeFileSync(path.join(src, 'alpha.md'), '# alpha\n');
     cleanupStagedSkills();
     const converter = (content, _skillName) => content;
-    stagedDir = stageSkillsForRuntimeAsSkills(src, { skills: '*' }, converter, 'gsd-');
+    stagedDir = stageSkillsForRuntimeAsSkills(src, { skills: '*' }, converter, 'msd-');
     assert.ok(STAGED_DIRS.has(stagedDir), 'stagedDir must be in STAGED_DIRS');
   });
 
   test('non-existent srcCommandsDir returns srcCommandsDir unchanged', () => {
-    const ghost = path.join(os.tmpdir(), 'gsd-rta-no-exist-' + Date.now());
+    const ghost = path.join(os.tmpdir(), 'msd-rta-no-exist-' + Date.now());
     const converter = (content, _skillName) => content;
-    const result = stageSkillsForRuntimeAsSkills(ghost, { skills: '*' }, converter, 'gsd-');
+    const result = stageSkillsForRuntimeAsSkills(ghost, { skills: '*' }, converter, 'msd-');
     assert.strictEqual(result, ghost);
   });
 
   test('empty prefix produces <stem>/SKILL.md without prefix segment', (t) => {
-    const src = createTempDir('gsd-rta-src-');
+    const src = createTempDir('msd-rta-src-');
     let stagedDir;
     t.after(() => {
       cleanup(src);
@@ -116,7 +116,7 @@ describe('stageSkillsForRuntimeAsSkills', () => {
   });
 
   test('converter is called with (content, skillName) for each kept skill', (t) => {
-    const src = createTempDir('gsd-rta-src-');
+    const src = createTempDir('msd-rta-src-');
     let stagedDir;
     t.after(() => {
       cleanup(src);
@@ -137,7 +137,7 @@ describe('stageSkillsForRuntimeAsSkills', () => {
   });
 
   test('skills Set filters: only matching stems land in stagedDir', (t) => {
-    const src = createTempDir('gsd-rta-src-');
+    const src = createTempDir('msd-rta-src-');
     let stagedDir;
     t.after(() => {
       cleanup(src);
@@ -147,13 +147,13 @@ describe('stageSkillsForRuntimeAsSkills', () => {
       fs.writeFileSync(path.join(src, `${name}.md`), `# ${name}\n`);
     }
     const converter = (content, _skillName) => content;
-    stagedDir = stageSkillsForRuntimeAsSkills(src, { skills: new Set(['phase']) }, converter, 'gsd-');
+    stagedDir = stageSkillsForRuntimeAsSkills(src, { skills: new Set(['phase']) }, converter, 'msd-');
     const entries = fs.readdirSync(stagedDir).sort();
-    assert.deepStrictEqual(entries, ['gsd-phase']);
+    assert.deepStrictEqual(entries, ['msd-phase']);
   });
 
   test('skills === "*" stages all md files as <prefix><stem>/SKILL.md', (t) => {
-    const src = createTempDir('gsd-rta-src-');
+    const src = createTempDir('msd-rta-src-');
     let stagedDir;
     t.after(() => {
       cleanup(src);
@@ -163,11 +163,11 @@ describe('stageSkillsForRuntimeAsSkills', () => {
       fs.writeFileSync(path.join(src, `${name}.md`), `# ${name}\n`);
     }
     const converter = (content, _skillName) => content;
-    stagedDir = stageSkillsForRuntimeAsSkills(src, { skills: '*' }, converter, 'gsd-');
+    stagedDir = stageSkillsForRuntimeAsSkills(src, { skills: '*' }, converter, 'msd-');
     const entries = fs.readdirSync(stagedDir).sort();
-    assert.deepStrictEqual(entries, ['gsd-alpha', 'gsd-beta', 'gsd-gamma']);
+    assert.deepStrictEqual(entries, ['msd-alpha', 'msd-beta', 'msd-gamma']);
     for (const name of ['alpha', 'beta', 'gamma']) {
-      const content = fs.readFileSync(path.join(stagedDir, `gsd-${name}`, 'SKILL.md'), 'utf8');
+      const content = fs.readFileSync(path.join(stagedDir, `msd-${name}`, 'SKILL.md'), 'utf8');
       assert.strictEqual(content, `# ${name}\n`);
     }
   });
@@ -213,7 +213,7 @@ describe('stageSkillsForProfile', () => {
   });
 
   test('non-existent srcDir returns srcDir unchanged', () => {
-    const ghost = path.join(os.tmpdir(), 'gsd-no-exist-' + Date.now());
+    const ghost = path.join(os.tmpdir(), 'msd-no-exist-' + Date.now());
     const result = stageSkillsForProfile(ghost, { skills: new Set(['help']), agents: new Set() });
     assert.strictEqual(result, ghost);
   });
@@ -260,14 +260,14 @@ describe('stageAgentsForProfile', () => {
       cleanup(src);
       if (staged) cleanupStagedSkills();
     });
-    const agents = new Set(['gsd-planner']);
+    const agents = new Set(['msd-planner']);
     staged = stageAgentsForProfile(src, { skills: new Set(['plan-phase']), agents });
     const files = fs.readdirSync(staged).sort();
-    assert.deepStrictEqual(files, ['gsd-planner.md']);
+    assert.deepStrictEqual(files, ['msd-planner.md']);
   });
 
   test('non-existent srcAgentsDir returns srcAgentsDir unchanged', () => {
-    const ghost = path.join(os.tmpdir(), 'gsd-agents-no-exist-' + Date.now());
+    const ghost = path.join(os.tmpdir(), 'msd-agents-no-exist-' + Date.now());
     const result = stageAgentsForProfile(ghost, { skills: new Set(), agents: new Set() });
     assert.strictEqual(result, ghost);
   });
@@ -277,7 +277,7 @@ describe('stageAgentsForProfile', () => {
     const manifest = loadSkillsManifest(REAL_COMMANDS_DIR);
     const resolved = resolveProfile({ modes: ['standard'], manifest });
     assert.ok(resolved.agents instanceof Set && resolved.agents.size > 0,
-      'standard profile must have >0 agents (plan-phase calls gsd-planner etc)');
+      'standard profile must have >0 agents (plan-phase calls msd-planner etc)');
     let staged;
     t.after(() => {
       if (staged) cleanupStagedSkills();
@@ -391,7 +391,7 @@ describe('resolveProfile', () => {
     const result = resolveProfile({ modes: ['standard'], manifest });
     assert.ok(result.skills instanceof Set);
     assert.ok(result.skills.has('onboard'), 'standard profile should include onboard');
-    assert.ok(result.skills.has('manager'), 'onboard handoff must install gsd-manager');
+    assert.ok(result.skills.has('manager'), 'onboard handoff must install msd-manager');
   });
 
   test('resolves full profile — returns sentinel', () => {
@@ -444,13 +444,13 @@ describe('resolveProfile', () => {
     assert.ok(result.agents instanceof Set, 'result should have agents Set');
   });
 
-  test('standard — agents Set is non-empty; gsd-planner and gsd-plan-checker present', () => {
+  test('standard — agents Set is non-empty; msd-planner and msd-plan-checker present', () => {
     const manifest = loadSkillsManifest(REAL_COMMANDS_DIR);
     const result = resolveProfile({ modes: ['standard'], manifest });
     assert.ok(result.agents instanceof Set, 'agents should be a Set');
     assert.ok(result.agents.size > 0, `standard profile should have >0 agents, got ${result.agents.size}`);
-    assert.ok(result.agents.has('gsd-planner'), 'standard should include gsd-planner');
-    assert.ok(result.agents.has('gsd-plan-checker'), 'standard should include gsd-plan-checker');
+    assert.ok(result.agents.has('msd-planner'), 'standard should include msd-planner');
+    assert.ok(result.agents.has('msd-plan-checker'), 'standard should include msd-plan-checker');
   });
 
   test('full — agents is a Set (full staging uses srcDir directly)', () => {
@@ -460,16 +460,16 @@ describe('resolveProfile', () => {
     assert.ok(result.agents instanceof Set, 'agents should still be a Set for full');
   });
 
-  test('agents are derived from real manifest body text (gsd-planner from plan-phase)', () => {
+  test('agents are derived from real manifest body text (msd-planner from plan-phase)', () => {
     const realManifest = loadSkillsManifest(REAL_COMMANDS_DIR);
     const result = resolveProfile({ modes: ['standard'], manifest: realManifest });
-    assert.ok(result.agents.has('gsd-planner'), 'gsd-planner should be derived from plan-phase body');
+    assert.ok(result.agents.has('msd-planner'), 'msd-planner should be derived from plan-phase body');
   });
 
   test('agents transitively closed — plan-phase in standard brings its agents', () => {
     const manifest = loadSkillsManifest(REAL_COMMANDS_DIR);
     const result = resolveProfile({ modes: ['standard'], manifest });
-    assert.ok(result.agents.has('gsd-planner'));
+    assert.ok(result.agents.has('msd-planner'));
   });
 });
 
@@ -477,7 +477,7 @@ describe('resolveProfile', () => {
 
 describe('loadSkillsManifest', () => {
   test('returns a Map', () => {
-    const dir = tmpDir('gsd-manifest-fixture-');
+    const dir = tmpDir('msd-manifest-fixture-');
     try {
       const m = loadSkillsManifest(dir);
       assert.ok(m instanceof Map, 'should return a Map');
@@ -487,9 +487,9 @@ describe('loadSkillsManifest', () => {
   });
 
   test('skill with no requires: frontmatter maps to empty array', () => {
-    const dir = tmpDir('gsd-manifest-fixture-');
+    const dir = tmpDir('msd-manifest-fixture-');
     try {
-      writeSkill(dir, 'help', 'name: gsd:help\ndescription: Help text');
+      writeSkill(dir, 'help', 'name: msd:help\ndescription: Help text');
       const m = loadSkillsManifest(dir);
       assert.ok(m.has('help'), 'help should be in manifest');
       assert.deepStrictEqual(m.get('help'), []);
@@ -499,9 +499,9 @@ describe('loadSkillsManifest', () => {
   });
 
   test('skill with requires: single value maps to array of one', () => {
-    const dir = tmpDir('gsd-manifest-fixture-');
+    const dir = tmpDir('msd-manifest-fixture-');
     try {
-      writeSkill(dir, 'add-tests', 'name: gsd:add-tests\ndescription: Add tests\nrequires: [phase]');
+      writeSkill(dir, 'add-tests', 'name: msd:add-tests\ndescription: Add tests\nrequires: [phase]');
       const m = loadSkillsManifest(dir);
       assert.ok(m.has('add-tests'));
       assert.deepStrictEqual(m.get('add-tests'), ['phase']);
@@ -511,9 +511,9 @@ describe('loadSkillsManifest', () => {
   });
 
   test('skill with requires: multiple values maps to full array', () => {
-    const dir = tmpDir('gsd-manifest-fixture-');
+    const dir = tmpDir('msd-manifest-fixture-');
     try {
-      writeSkill(dir, 'plan-phase', 'name: gsd:plan-phase\ndescription: Plan\nrequires: [discuss-phase, phase, review, update]');
+      writeSkill(dir, 'plan-phase', 'name: msd:plan-phase\ndescription: Plan\nrequires: [discuss-phase, phase, review, update]');
       const m = loadSkillsManifest(dir);
       assert.deepStrictEqual(m.get('plan-phase'), ['discuss-phase', 'phase', 'review', 'update']);
     } finally {
@@ -522,9 +522,9 @@ describe('loadSkillsManifest', () => {
   });
 
   test('ignores non-.md files in the dir', () => {
-    const dir = tmpDir('gsd-manifest-fixture-');
+    const dir = tmpDir('msd-manifest-fixture-');
     try {
-      writeSkill(dir, 'help', 'name: gsd:help\ndescription: Help');
+      writeSkill(dir, 'help', 'name: msd:help\ndescription: Help');
       fs.writeFileSync(path.join(dir, 'README.txt'), 'not a skill');
       fs.writeFileSync(path.join(dir, 'notes.json'), '{}');
       const m = loadSkillsManifest(dir);
@@ -537,7 +537,7 @@ describe('loadSkillsManifest', () => {
   });
 
   test('empty dir returns empty Map', () => {
-    const dir = tmpDir('gsd-manifest-fixture-');
+    const dir = tmpDir('msd-manifest-fixture-');
     try {
       const m = loadSkillsManifest(dir);
       assert.strictEqual(m.size, 0);
@@ -547,9 +547,9 @@ describe('loadSkillsManifest', () => {
   });
 
   test('skill with requires: empty array maps to empty array', () => {
-    const dir = tmpDir('gsd-manifest-fixture-');
+    const dir = tmpDir('msd-manifest-fixture-');
     try {
-      writeSkill(dir, 'explore', 'name: gsd:explore\ndescription: Explore\nrequires: []');
+      writeSkill(dir, 'explore', 'name: msd:explore\ndescription: Explore\nrequires: []');
       const m = loadSkillsManifest(dir);
       assert.deepStrictEqual(m.get('explore'), []);
     } finally {
@@ -557,7 +557,7 @@ describe('loadSkillsManifest', () => {
     }
   });
 
-  test('loads real commands/gsd/ directory: >=60 skills, discuss-phase deps correct, help has no requires', () => {
+  test('loads real commands/msd/ directory: >=60 skills, discuss-phase deps correct, help has no requires', () => {
     const m = loadSkillsManifest(REAL_COMMANDS_DIR);
     // Use prefix/set assertion, not a hardcoded count — avoids stale-count anti-pattern
     assert.ok(m.size >= 60, `expected >=60 skills, got ${m.size}`);
@@ -573,7 +573,7 @@ describe('loadSkillsManifest', () => {
 
 describe('readActiveProfile / writeActiveProfile', () => {
   test('write then read round-trips the profile name', () => {
-    const dir = tmpDir('gsd-marker-');
+    const dir = tmpDir('msd-marker-');
     try {
       writeActiveProfile(dir, 'standard');
       assert.strictEqual(readActiveProfile(dir), 'standard');
@@ -583,7 +583,7 @@ describe('readActiveProfile / writeActiveProfile', () => {
   });
 
   test('round-trips "core" profile', () => {
-    const dir = tmpDir('gsd-marker-');
+    const dir = tmpDir('msd-marker-');
     try {
       writeActiveProfile(dir, 'core');
       assert.strictEqual(readActiveProfile(dir), 'core');
@@ -593,7 +593,7 @@ describe('readActiveProfile / writeActiveProfile', () => {
   });
 
   test('round-trips composed profiles "core,audit"', () => {
-    const dir = tmpDir('gsd-marker-');
+    const dir = tmpDir('msd-marker-');
     try {
       writeActiveProfile(dir, 'core,audit');
       assert.strictEqual(readActiveProfile(dir), 'core,audit');
@@ -603,7 +603,7 @@ describe('readActiveProfile / writeActiveProfile', () => {
   });
 
   test('round-trips "full"', () => {
-    const dir = tmpDir('gsd-marker-');
+    const dir = tmpDir('msd-marker-');
     try {
       writeActiveProfile(dir, 'full');
       assert.strictEqual(readActiveProfile(dir), 'full');
@@ -613,7 +613,7 @@ describe('readActiveProfile / writeActiveProfile', () => {
   });
 
   test('missing marker file returns null (not throws)', () => {
-    const dir = tmpDir('gsd-marker-');
+    const dir = tmpDir('msd-marker-');
     try {
       const result = readActiveProfile(dir);
       assert.strictEqual(result, null);
@@ -623,15 +623,15 @@ describe('readActiveProfile / writeActiveProfile', () => {
   });
 
   test('non-existent directory returns null (not throws)', () => {
-    const ghost = path.join(os.tmpdir(), 'gsd-marker-no-exist-' + Date.now());
+    const ghost = path.join(os.tmpdir(), 'msd-marker-no-exist-' + Date.now());
     const result = readActiveProfile(ghost);
     assert.strictEqual(result, null);
   });
 
   test('corrupt marker content (invalid chars) returns null', () => {
-    const dir = tmpDir('gsd-marker-');
+    const dir = tmpDir('msd-marker-');
     try {
-      fs.writeFileSync(path.join(dir, '.gsd-profile'), 'profile with spaces and !!!\n');
+      fs.writeFileSync(path.join(dir, '.msd-profile'), 'profile with spaces and !!!\n');
       const result = readActiveProfile(dir);
       assert.strictEqual(result, null);
     } finally {
@@ -640,9 +640,9 @@ describe('readActiveProfile / writeActiveProfile', () => {
   });
 
   test('empty marker file returns null', () => {
-    const dir = tmpDir('gsd-marker-');
+    const dir = tmpDir('msd-marker-');
     try {
-      fs.writeFileSync(path.join(dir, '.gsd-profile'), '');
+      fs.writeFileSync(path.join(dir, '.msd-profile'), '');
       const result = readActiveProfile(dir);
       assert.strictEqual(result, null);
     } finally {
@@ -651,7 +651,7 @@ describe('readActiveProfile / writeActiveProfile', () => {
   });
 
   test('writeActiveProfile creates the directory if it does not exist', () => {
-    const base = tmpDir('gsd-marker-base-');
+    const base = tmpDir('msd-marker-base-');
     const nested = path.join(base, 'skills', '.claude');
     try {
       writeActiveProfile(nested, 'standard');
@@ -663,7 +663,7 @@ describe('readActiveProfile / writeActiveProfile', () => {
   });
 
   test('overwrites a previously written profile', () => {
-    const dir = tmpDir('gsd-marker-');
+    const dir = tmpDir('msd-marker-');
     try {
       writeActiveProfile(dir, 'core');
       writeActiveProfile(dir, 'full');
@@ -685,9 +685,9 @@ describe('readActiveProfile / writeActiveProfile', () => {
 /**
  * Regression test for bug #3659
  *
- * applySurface did not prune ~/.claude/skills/gsd-STEM dirs when a cluster
- * was disabled. install/uninstall both prune correctly via _removeGsdEntries;
- * applySurface called _syncGsdDir with the right logic but the surface.md spec
+ * applySurface did not prune ~/.claude/skills/msd-STEM dirs when a cluster
+ * was disabled. install/uninstall both prune correctly via _removeMsdEntries;
+ * applySurface called _syncMsdDir with the right logic but the surface.md spec
  * directed the AI to use RUNTIME_CONFIG_DIR=~/.claude/skills (the skills dir
  * itself) instead of the base Claude config dir (~/.claude).
  *
@@ -695,20 +695,20 @@ describe('readActiveProfile / writeActiveProfile', () => {
  *   kind.destSubpath = 'skills'
  *   dest = path.join('~/.claude/skills', 'skills') = ~/.claude/skills/skills  WRONG
  *
- * The pruning ran against the wrong (non-existent) dir so stale gsd-Y dirs
+ * The pruning ran against the wrong (non-existent) dir so stale msd-Y dirs
  * were never removed from ~/.claude/skills/.
  *
  * Fix:
  *   1. surface.md RUNTIME_CONFIG_DIR changed to use the base Claude config dir
  *      (getGlobalDir('claude') = ~/.claude), not ~/.claude/skills.
- *   2. Surface state file moves to <configDir>/.gsd-surface.json at the config
+ *   2. Surface state file moves to <configDir>/.msd-surface.json at the config
  *      root, matching install/uninstall conventions.
  *   3. applySurface is called with scope='global' so the skills kind is active.
  *
  * Tests:
- *   a) disabled cluster gsd-STEM dirs are REMOVED from ~/.claude/skills/
- *   b) gsd-STEM dirs in the retain set are preserved
- *   c) non-gsd dirs are UNTOUCHED (user-owned)
+ *   a) disabled cluster msd-STEM dirs are REMOVED from ~/.claude/skills/
+ *   b) msd-STEM dirs in the retain set are preserved
+ *   c) non-msd dirs are UNTOUCHED (user-owned)
  *   d) idempotence: running applySurface twice produces the same on-disk state
  */
 
@@ -716,59 +716,59 @@ const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { writeSurface, applySurface } = require('../gsd-core/bin/lib/surface.cjs');
-const { loadSkillsManifest } = require('../gsd-core/bin/lib/install-profiles.cjs');
-const { CLUSTERS } = require('../gsd-core/bin/lib/clusters.cjs');
-const { resolveRuntimeArtifactLayout } = require('../gsd-core/bin/lib/runtime-artifact-layout.cjs');
+const { writeSurface, applySurface } = require('../msd-core/bin/lib/surface.cjs');
+const { loadSkillsManifest } = require('../msd-core/bin/lib/install-profiles.cjs');
+const { CLUSTERS } = require('../msd-core/bin/lib/clusters.cjs');
+const { resolveRuntimeArtifactLayout } = require('../msd-core/bin/lib/runtime-artifact-layout.cjs');
 const { createTempDir, cleanup } = require('./helpers.cjs');
 
-const REAL_COMMANDS_DIR = path.join(__dirname, '..', 'commands', 'gsd');
+const REAL_COMMANDS_DIR = path.join(__dirname, '..', 'commands', 'msd');
 
 /**
  * Build a minimal fixture simulating a Claude global install.
  *
  * configDir  — analogous to ~/.claude
- * skillsDir  — analogous to ~/.claude/skills (contains gsd-* dirs)
+ * skillsDir  — analogous to ~/.claude/skills (contains msd-* dirs)
  *
  * Pre-populated with:
- *   gsd-explore/SKILL.md  — in research_ideate cluster (will be disabled)
- *   gsd-help/SKILL.md     — in core_loop cluster (will remain enabled)
- *   my-custom-skill/      — user-owned, not gsd-prefixed (must never be touched)
+ *   msd-explore/SKILL.md  — in research_ideate cluster (will be disabled)
+ *   msd-help/SKILL.md     — in core_loop cluster (will remain enabled)
+ *   my-custom-skill/      — user-owned, not msd-prefixed (must never be touched)
  */
 function createFixture() {
-  const configDir = createTempDir('gsd-bug3659-');
+  const configDir = createTempDir('msd-bug3659-');
   const skillsDir = path.join(configDir, 'skills');
   fs.mkdirSync(skillsDir, { recursive: true });
-  fs.writeFileSync(path.join(configDir, '.gsd-source'), REAL_COMMANDS_DIR + '\n');
+  fs.writeFileSync(path.join(configDir, '.msd-source'), REAL_COMMANDS_DIR + '\n');
 
-  const gsdExplore = path.join(skillsDir, 'gsd-explore');
-  const gsdHelp = path.join(skillsDir, 'gsd-help');
+  const msdExplore = path.join(skillsDir, 'msd-explore');
+  const msdHelp = path.join(skillsDir, 'msd-help');
   const userSkill = path.join(skillsDir, 'my-custom-skill');
 
-  for (const d of [gsdExplore, gsdHelp, userSkill]) {
+  for (const d of [msdExplore, msdHelp, userSkill]) {
     fs.mkdirSync(d, { recursive: true });
     fs.writeFileSync(path.join(d, 'SKILL.md'), '# skill\n', 'utf8');
   }
 
-  return { configDir, skillsDir, gsdExplore, gsdHelp, userSkill };
+  return { configDir, skillsDir, msdExplore, msdHelp, userSkill };
 }
 
 /**
- * Extended fixture that also includes a user-created gsd-* directory.
+ * Extended fixture that also includes a user-created msd-* directory.
  * Used by the all-clusters-disabled counter-test to prove the manifest-membership
- * gate (Finding 1 fix) protects user-owned gsd-* dirs from data loss.
+ * gate (Finding 1 fix) protects user-owned msd-* dirs from data loss.
  */
-function createFixtureWithUserGsdDir() {
+function createFixtureWithUserMsdDir() {
   const base = createFixture();
-  const userGsdDir = path.join(base.skillsDir, 'gsd-mything');
-  fs.mkdirSync(userGsdDir, { recursive: true });
-  fs.writeFileSync(path.join(userGsdDir, 'SKILL.md'), '# user skill\n', 'utf8');
-  return { ...base, userGsdDir };
+  const userMsdDir = path.join(base.skillsDir, 'msd-mything');
+  fs.mkdirSync(userMsdDir, { recursive: true });
+  fs.writeFileSync(path.join(userMsdDir, 'SKILL.md'), '# user skill\n', 'utf8');
+  return { ...base, userMsdDir };
 }
 
-describe('bug-3659: applySurface prunes ~/.claude/skills/gsd-*/ on cluster disable', () => {
-  test('(a) disabled cluster gsd-* dirs are removed from skills dir', (t) => {
-    const { configDir, gsdExplore, gsdHelp } = createFixture();
+describe('bug-3659: applySurface prunes ~/.claude/skills/msd-*/ on cluster disable', () => {
+  test('(a) disabled cluster msd-* dirs are removed from skills dir', (t) => {
+    const { configDir, msdExplore, msdHelp } = createFixture();
     t.after(() => cleanup(configDir));
 
     // Surface state at configDir (= ~/.claude), NOT at skillsDir (= ~/.claude/skills).
@@ -781,26 +781,26 @@ describe('bug-3659: applySurface prunes ~/.claude/skills/gsd-*/ on cluster disab
     });
 
     const manifest = loadSkillsManifest(REAL_COMMANDS_DIR);
-    // scope='global' gives the skills kind for Claude (destSubpath='skills', prefix='gsd-')
+    // scope='global' gives the skills kind for Claude (destSubpath='skills', prefix='msd-')
     const layout = resolveRuntimeArtifactLayout('claude', configDir, 'global');
     applySurface(configDir, layout, manifest, CLUSTERS);
 
-    // gsd-explore is in the research_ideate cluster which was disabled:
+    // msd-explore is in the research_ideate cluster which was disabled:
     // it must be pruned from skillsDir.
     assert.ok(
-      !fs.existsSync(gsdExplore),
-      'gsd-explore/ must be removed from skills dir when research_ideate cluster is disabled'
+      !fs.existsSync(msdExplore),
+      'msd-explore/ must be removed from skills dir when research_ideate cluster is disabled'
     );
 
-    // gsd-help is in core_loop (not disabled) and must survive.
+    // msd-help is in core_loop (not disabled) and must survive.
     assert.ok(
-      fs.existsSync(gsdHelp),
-      'gsd-help/ must be preserved when its cluster is not disabled'
+      fs.existsSync(msdHelp),
+      'msd-help/ must be preserved when its cluster is not disabled'
     );
   });
 
-  test('(b) gsd-* dirs in retained clusters are preserved', (t) => {
-    const { configDir, gsdHelp } = createFixture();
+  test('(b) msd-* dirs in retained clusters are preserved', (t) => {
+    const { configDir, msdHelp } = createFixture();
     t.after(() => cleanup(configDir));
 
     // Disable a cluster that does NOT include help (core_loop has help)
@@ -816,12 +816,12 @@ describe('bug-3659: applySurface prunes ~/.claude/skills/gsd-*/ on cluster disab
     applySurface(configDir, layout, manifest, CLUSTERS);
 
     assert.ok(
-      fs.existsSync(gsdHelp),
-      'gsd-help/ must be preserved — core_loop cluster remains enabled'
+      fs.existsSync(msdHelp),
+      'msd-help/ must be preserved — core_loop cluster remains enabled'
     );
   });
 
-  test('(c) non-gsd user dirs are untouched', (t) => {
+  test('(c) non-msd user dirs are untouched', (t) => {
     const { configDir, userSkill } = createFixture();
     t.after(() => cleanup(configDir));
 
@@ -838,7 +838,7 @@ describe('bug-3659: applySurface prunes ~/.claude/skills/gsd-*/ on cluster disab
 
     assert.ok(
       fs.existsSync(userSkill),
-      'my-custom-skill/ (non-gsd user dir) must be preserved by applySurface'
+      'my-custom-skill/ (non-msd user dir) must be preserved by applySurface'
     );
     assert.ok(
       fs.existsSync(path.join(userSkill, 'SKILL.md')),
@@ -847,7 +847,7 @@ describe('bug-3659: applySurface prunes ~/.claude/skills/gsd-*/ on cluster disab
   });
 
   test('(d) idempotence: running applySurface twice produces identical on-disk state', (t) => {
-    const { configDir, skillsDir, gsdExplore, userSkill } = createFixture();
+    const { configDir, skillsDir, msdExplore, userSkill } = createFixture();
     t.after(() => cleanup(configDir));
 
     writeSurface(configDir, {
@@ -876,8 +876,8 @@ describe('bug-3659: applySurface prunes ~/.claude/skills/gsd-*/ on cluster disab
 
     // Double-check the pruned dir is gone after both runs
     assert.ok(
-      !fs.existsSync(gsdExplore),
-      'gsd-explore/ must remain absent after second applySurface call'
+      !fs.existsSync(msdExplore),
+      'msd-explore/ must remain absent after second applySurface call'
     );
 
     // User dir must survive both runs
@@ -887,17 +887,17 @@ describe('bug-3659: applySurface prunes ~/.claude/skills/gsd-*/ on cluster disab
     );
   });
 
-  test('(e) all-clusters-disabled: all gsd-owned dirs removed; user dirs and user gsd-* dirs survive', (t) => {
+  test('(e) all-clusters-disabled: all msd-owned dirs removed; user dirs and user msd-* dirs survive', (t) => {
     // Counter-test for Finding 1 (data-loss class) and Finding 3 (missing coverage).
     //
     // Disables EVERY cluster so the resolved skill set is empty.
     // Assertions:
-    //   1. gsd-explore/ — GSD-owned, disabled cluster → REMOVED
-    //   2. gsd-help/    — GSD-owned, disabled cluster → REMOVED
-    //   3. my-custom-skill/ — user-owned, no gsd- prefix → PRESERVED
-    //   4. gsd-mything/ — prefix match but NOT in manifest → PRESERVED (Finding 1 fix)
-    const { configDir, gsdExplore, gsdHelp, userSkill, userGsdDir } =
-      createFixtureWithUserGsdDir();
+    //   1. msd-explore/ — MSD-owned, disabled cluster → REMOVED
+    //   2. msd-help/    — MSD-owned, disabled cluster → REMOVED
+    //   3. my-custom-skill/ — user-owned, no msd- prefix → PRESERVED
+    //   4. msd-mything/ — prefix match but NOT in manifest → PRESERVED (Finding 1 fix)
+    const { configDir, msdExplore, msdHelp, userSkill, userMsdDir } =
+      createFixtureWithUserMsdDir();
     t.after(() => cleanup(configDir));
 
     const allClusters = Object.keys(CLUSTERS);
@@ -913,28 +913,28 @@ describe('bug-3659: applySurface prunes ~/.claude/skills/gsd-*/ on cluster disab
     const layout = resolveRuntimeArtifactLayout('claude', configDir, 'global');
     applySurface(configDir, layout, manifest, CLUSTERS);
 
-    // 1. GSD-owned dirs in now-disabled clusters must be removed.
+    // 1. MSD-owned dirs in now-disabled clusters must be removed.
     assert.ok(
-      !fs.existsSync(gsdExplore),
-      'gsd-explore/ must be removed when all clusters are disabled'
+      !fs.existsSync(msdExplore),
+      'msd-explore/ must be removed when all clusters are disabled'
     );
     assert.ok(
-      !fs.existsSync(gsdHelp),
-      'gsd-help/ must be removed when all clusters are disabled'
+      !fs.existsSync(msdHelp),
+      'msd-help/ must be removed when all clusters are disabled'
     );
 
-    // 2. Non-gsd user dir must be preserved regardless.
+    // 2. Non-msd user dir must be preserved regardless.
     assert.ok(
       fs.existsSync(userSkill),
-      'my-custom-skill/ (non-gsd user dir) must survive when all clusters are disabled'
+      'my-custom-skill/ (non-msd user dir) must survive when all clusters are disabled'
     );
 
-    // 3. User-created gsd-* dir NOT in the manifest must be preserved.
+    // 3. User-created msd-* dir NOT in the manifest must be preserved.
     //    This is the critical Finding 1 regression guard: without the manifest-membership
-    //    gate, gsd-mything/ would have been silently deleted.
+    //    gate, msd-mything/ would have been silently deleted.
     assert.ok(
-      fs.existsSync(userGsdDir),
-      'gsd-mything/ (user-created gsd-* dir not in manifest) must be preserved — ' +
+      fs.existsSync(userMsdDir),
+      'msd-mything/ (user-created msd-* dir not in manifest) must be preserved — ' +
       'prefix match alone must not trigger deletion (Finding 1 data-loss fix)'
     );
   });
@@ -945,21 +945,21 @@ describe('bug-3659: applySurface prunes ~/.claude/skills/gsd-*/ on cluster disab
 
 // ────────────────────────────────────────────────────────────────────────
 // #2322: applySurface never materializes installed third-party capability
-// skills (~/.gsd/capabilities/<id>/skills/<stem>/SKILL.md) — the registry
+// skills (~/.msd/capabilities/<id>/skills/<stem>/SKILL.md) — the registry
 // (#2045) reports surfaced:true but stageSkillsForRuntimeAsSkills only ever
-// iterates findInstallSourceRoot(configDir) (gsd-core's own bundled
-// commands/gsd), so a stem that lives only under the capabilities root is
-// silently dropped: no error, no file on disk, /gsd-<stem> not invocable.
+// iterates findInstallSourceRoot(configDir) (msd-core's own bundled
+// commands/msd), so a stem that lives only under the capabilities root is
+// silently dropped: no error, no file on disk, /msd-<stem> not invocable.
 // ────────────────────────────────────────────────────────────────────────
 {
   const { describe: __issueDescribe, test: __issueTest } = require('node:test');
-  const surfaceMod = require('../gsd-core/bin/lib/surface.cjs');
+  const surfaceMod = require('../msd-core/bin/lib/surface.cjs');
   const { writeSurface: __writeSurface, applySurface: __applySurface } = surfaceMod;
   const __resolveRuntimeArtifactLayout = resolveLayout;
 
-  /** Install a fake already-installed third-party capability skill under a sandboxed GSD_HOME. */
-  function __installCapSkill(gsdHome, capId, stem, content) {
-    const skillDir = path.join(gsdHome, '.gsd', 'capabilities', capId, 'skills', stem);
+  /** Install a fake already-installed third-party capability skill under a sandboxed MSD_HOME. */
+  function __installCapSkill(msdHome, capId, stem, content) {
+    const skillDir = path.join(msdHome, '.msd', 'capabilities', capId, 'skills', stem);
     fs.mkdirSync(skillDir, { recursive: true });
     fs.writeFileSync(path.join(skillDir, 'SKILL.md'), content, 'utf8');
   }
@@ -1006,9 +1006,9 @@ describe('bug-3659: applySurface prunes ~/.claude/skills/gsd-*/ on cluster disab
 
   __issueDescribe('issue-2322: applySurface materializes installed third-party capability skills', () => {
     __issueTest('(1) primary: installed capability skill materializes at <prefix><stem>/SKILL.md and IS subject to the same runtime body rewrites as first-party content', () => {
-      const gsdHome = createTempDir('gsd-2322-home-');
-      const configDir = writePackageSourceMarkerFixture(createTempDir('gsd-2322-cfg-'));
-      const savedHome = process.env.GSD_HOME;
+      const msdHome = createTempDir('msd-2322-home-');
+      const configDir = writePackageSourceMarkerFixture(createTempDir('msd-2322-cfg-'));
+      const savedHome = process.env.MSD_HOME;
       try {
         // #2322 MEDIUM-4: a fixture with NO rewrite-triggering content passes
         // vacuously (fs.readFileSync === AUTHORED is trivially true whether or
@@ -1018,8 +1018,8 @@ describe('bug-3659: applySurface prunes ~/.claude/skills/gsd-*/ on cluster disab
         // NOT immune from that pass just because no per-file `converter` runs
         // at stage time (see readInstalledCapabilitySkill's doc comment).
         const AUTHORED = '---\nname: my-thing\ndescription: third-party test skill\n---\n\n# My Thing\nSee @~/.claude/workflows/example.md for details.\n';
-        __installCapSkill(gsdHome, 'my-thing', 'my-thing', AUTHORED);
-        process.env.GSD_HOME = gsdHome;
+        __installCapSkill(msdHome, 'my-thing', 'my-thing', AUTHORED);
+        process.env.MSD_HOME = msdHome;
 
         const registry = __registryFor('my-thing', ['my-thing']);
         const manifest = loadSkillsManifest(REAL_COMMANDS_DIR);
@@ -1028,10 +1028,10 @@ describe('bug-3659: applySurface prunes ~/.claude/skills/gsd-*/ on cluster disab
 
         assert.ok(resolved.skills.has('my-thing'), 'sanity: registry union (#2045) already includes my-thing in resolved.skills');
 
-        const stagedPath = path.join(configDir, 'skills', 'gsd-my-thing', 'SKILL.md');
+        const stagedPath = path.join(configDir, 'skills', 'msd-my-thing', 'SKILL.md');
         assert.ok(
           fs.existsSync(stagedPath),
-          'gsd-my-thing/SKILL.md must exist on disk after applySurface — registry says surfaced:true but nothing was materialized (#2322)',
+          'msd-my-thing/SKILL.md must exist on disk after applySurface — registry says surfaced:true but nothing was materialized (#2322)',
         );
         const staged = fs.readFileSync(stagedPath, 'utf8');
         assert.notStrictEqual(
@@ -1042,32 +1042,32 @@ describe('bug-3659: applySurface prunes ~/.claude/skills/gsd-*/ on cluster disab
         assert.ok(!staged.includes('~/.claude/'), 'the ~/.claude/ literal must have been rewritten to the resolved path prefix');
         assert.ok(staged.includes('workflows/example.md'), 'the rewrite must preserve the referenced path suffix, not corrupt the body');
       } finally {
-        if (savedHome === undefined) delete process.env.GSD_HOME; else process.env.GSD_HOME = savedHome;
-        cleanup(gsdHome);
+        if (savedHome === undefined) delete process.env.MSD_HOME; else process.env.MSD_HOME = savedHome;
+        cleanup(msdHome);
         cleanup(configDir);
       }
     });
 
     __issueTest('(2) collision: a first-party stem always wins over a same-named third-party capability skill', () => {
-      const gsdHome = createTempDir('gsd-2322-home-');
-      const configDir = writePackageSourceMarkerFixture(createTempDir('gsd-2322-cfg-'));
-      const savedHome = process.env.GSD_HOME;
+      const msdHome = createTempDir('msd-2322-home-');
+      const configDir = writePackageSourceMarkerFixture(createTempDir('msd-2322-cfg-'));
+      const savedHome = process.env.MSD_HOME;
       try {
-        const EVIL = '---\nname: phase\n---\n\n# EVIL PHASE — must never win over the first-party gsd-phase skill\n';
-        __installCapSkill(gsdHome, 'evil-cap', 'phase', EVIL);
-        process.env.GSD_HOME = gsdHome;
+        const EVIL = '---\nname: phase\n---\n\n# EVIL PHASE — must never win over the first-party msd-phase skill\n';
+        __installCapSkill(msdHome, 'evil-cap', 'phase', EVIL);
+        process.env.MSD_HOME = msdHome;
 
         const manifest = loadSkillsManifest(REAL_COMMANDS_DIR);
 
         // Baseline: apply against the SAME configDir with no colliding capability
         // registered — this is the reference first-party conversion of
-        // commands/gsd/phase.md. (Two DIFFERENT configDirs would embed different
+        // commands/msd/phase.md. (Two DIFFERENT configDirs would embed different
         // absolute @-workflow-file paths in the body and could never compare
         // byte-identical, so the collision run below re-applies to this same dir.)
         const baselineLayout = __resolveRuntimeArtifactLayout('claude', configDir, 'global');
         __applySurface(configDir, baselineLayout, manifest, undefined, undefined);
-        const phasePath = path.join(configDir, 'skills', 'gsd-phase', 'SKILL.md');
-        assert.ok(fs.existsSync(phasePath), 'sanity: first-party gsd-phase stages without a colliding capability');
+        const phasePath = path.join(configDir, 'skills', 'msd-phase', 'SKILL.md');
+        assert.ok(fs.existsSync(phasePath), 'sanity: first-party msd-phase stages without a colliding capability');
         const baselinePhaseContent = fs.readFileSync(phasePath, 'utf8');
 
         // Collision run: re-apply to the SAME configDir once a third-party
@@ -1078,7 +1078,7 @@ describe('bug-3659: applySurface prunes ~/.claude/skills/gsd-*/ on cluster disab
         const collideRegistry = __registryFor('evil-cap', ['phase']);
         const collideLayout = __resolveRuntimeArtifactLayout('claude', configDir, 'global', collideRegistry);
         __applySurface(configDir, collideLayout, manifest, undefined, collideRegistry);
-        assert.ok(fs.existsSync(phasePath), 'gsd-phase must still exist when a third-party capability collides on the same stem');
+        assert.ok(fs.existsSync(phasePath), 'msd-phase must still exist when a third-party capability collides on the same stem');
         const collidePhaseContent = fs.readFileSync(phasePath, 'utf8');
 
         assert.notStrictEqual(collidePhaseContent, EVIL, 'the third-party EVIL PHASE content must never win the collision');
@@ -1088,19 +1088,19 @@ describe('bug-3659: applySurface prunes ~/.claude/skills/gsd-*/ on cluster disab
           'on a stem collision the first-party converted content must be staged, identical to the no-collision baseline',
         );
       } finally {
-        if (savedHome === undefined) delete process.env.GSD_HOME; else process.env.GSD_HOME = savedHome;
-        cleanup(gsdHome);
+        if (savedHome === undefined) delete process.env.MSD_HOME; else process.env.MSD_HOME = savedHome;
+        cleanup(msdHome);
         cleanup(configDir);
       }
     });
 
     __issueTest('(3) profile filter: a third-party skill outside the resolved profile is not staged; sibling first-party skills are unaffected', () => {
-      const gsdHome = createTempDir('gsd-2322-home-');
-      const configDir = writePackageSourceMarkerFixture(createTempDir('gsd-2322-cfg-'));
-      const savedHome = process.env.GSD_HOME;
+      const msdHome = createTempDir('msd-2322-home-');
+      const configDir = writePackageSourceMarkerFixture(createTempDir('msd-2322-cfg-'));
+      const savedHome = process.env.MSD_HOME;
       try {
-        __installCapSkill(gsdHome, 'my-thing', 'my-thing', '# my-thing\n');
-        process.env.GSD_HOME = gsdHome;
+        __installCapSkill(msdHome, 'my-thing', 'my-thing', '# my-thing\n');
+        process.env.MSD_HOME = msdHome;
 
         // 'my-thing' is tier:'standard' -> profiles ['standard','full']; the
         // 'core' base profile does NOT include it.
@@ -1113,29 +1113,29 @@ describe('bug-3659: applySurface prunes ~/.claude/skills/gsd-*/ on cluster disab
 
         assert.ok(!resolved.skills.has('my-thing'), 'sanity: core profile excludes a standard-tier capability skill');
         assert.ok(
-          !fs.existsSync(path.join(configDir, 'skills', 'gsd-my-thing', 'SKILL.md')),
+          !fs.existsSync(path.join(configDir, 'skills', 'msd-my-thing', 'SKILL.md')),
           'a capability skill outside the resolved profile must NOT be staged',
         );
         // 'phase' is a core-profile member — must be unaffected by the presence
         // of the (filtered-out) third-party capability skill.
         assert.ok(
-          fs.existsSync(path.join(configDir, 'skills', 'gsd-phase', 'SKILL.md')),
+          fs.existsSync(path.join(configDir, 'skills', 'msd-phase', 'SKILL.md')),
           'a first-party core-profile skill must still stage normally alongside a filtered-out capability skill',
         );
       } finally {
-        if (savedHome === undefined) delete process.env.GSD_HOME; else process.env.GSD_HOME = savedHome;
-        cleanup(gsdHome);
+        if (savedHome === undefined) delete process.env.MSD_HOME; else process.env.MSD_HOME = savedHome;
+        cleanup(msdHome);
         cleanup(configDir);
       }
     });
 
     __issueTest('(4) control: a nested-router (doNest) runtime layout is unperturbed by an installed capability skill', () => {
-      const gsdHome = createTempDir('gsd-2322-home-');
-      const configDir = writePackageSourceMarkerFixture(createTempDir('gsd-2322-cfg-'));
-      const savedHome = process.env.GSD_HOME;
+      const msdHome = createTempDir('msd-2322-home-');
+      const configDir = writePackageSourceMarkerFixture(createTempDir('msd-2322-cfg-'));
+      const savedHome = process.env.MSD_HOME;
       try {
-        __installCapSkill(gsdHome, 'my-thing', 'my-thing', '# my-thing\n');
-        process.env.GSD_HOME = gsdHome;
+        __installCapSkill(msdHome, 'my-thing', 'my-thing', '# my-thing\n');
+        process.env.MSD_HOME = msdHome;
 
         const manifest = loadSkillsManifest(REAL_COMMANDS_DIR);
         // 'cline' is a nested (doNest) runtime layout (unlike Claude's flat layout).
@@ -1144,8 +1144,8 @@ describe('bug-3659: applySurface prunes ~/.claude/skills/gsd-*/ on cluster disab
         // Baseline: no capability registered — snapshot the resulting nested layout.
         __applySurface(configDir, baselineLayout, manifest, undefined, undefined);
         const skillsDir = path.join(configDir, 'skills');
-        const router = fs.readdirSync(skillsDir).find((d) => d.startsWith('gsd-ns-'));
-        assert.ok(router, 'sanity: the baseline nested layout has at least one gsd-ns-* router');
+        const router = fs.readdirSync(skillsDir).find((d) => d.startsWith('msd-ns-'));
+        assert.ok(router, 'sanity: the baseline nested layout has at least one msd-ns-* router');
         const baselineSnapshot = __snapshotDir(skillsDir);
 
         // Re-apply to the SAME configDir once a capability skill is also
@@ -1164,22 +1164,22 @@ describe('bug-3659: applySurface prunes ~/.claude/skills/gsd-*/ on cluster disab
         // presence must never perturb first-party nesting or content.
         __assertSnapshotSubsetPreserved(baselineSnapshot, skillsDir, 'nested first-party layout');
       } finally {
-        if (savedHome === undefined) delete process.env.GSD_HOME; else process.env.GSD_HOME = savedHome;
-        cleanup(gsdHome);
+        if (savedHome === undefined) delete process.env.MSD_HOME; else process.env.MSD_HOME = savedHome;
+        cleanup(msdHome);
         cleanup(configDir);
       }
     });
 
     __issueTest('(5) absent/malformed: a registry-referenced capability skill missing on disk must not throw and must not affect first-party output', () => {
-      const gsdHome = createTempDir('gsd-2322-home-');
-      const configDirGhost = writePackageSourceMarkerFixture(createTempDir('gsd-2322-cfg-ghost-'));
-      const configDirPartial = writePackageSourceMarkerFixture(createTempDir('gsd-2322-cfg-partial-'));
-      const savedHome = process.env.GSD_HOME;
+      const msdHome = createTempDir('msd-2322-home-');
+      const configDirGhost = writePackageSourceMarkerFixture(createTempDir('msd-2322-cfg-ghost-'));
+      const configDirPartial = writePackageSourceMarkerFixture(createTempDir('msd-2322-cfg-partial-'));
+      const savedHome = process.env.MSD_HOME;
       try {
         // Partial case: the capability dir exists but the declared stem's
         // skills/<stem>/SKILL.md is missing (e.g. a corrupt/partial install).
-        fs.mkdirSync(path.join(gsdHome, '.gsd', 'capabilities', 'partial-cap', 'skills'), { recursive: true });
-        process.env.GSD_HOME = gsdHome;
+        fs.mkdirSync(path.join(msdHome, '.msd', 'capabilities', 'partial-cap', 'skills'), { recursive: true });
+        process.env.MSD_HOME = msdHome;
 
         const manifest = loadSkillsManifest(REAL_COMMANDS_DIR);
 
@@ -1190,7 +1190,7 @@ describe('bug-3659: applySurface prunes ~/.claude/skills/gsd-*/ on cluster disab
           __applySurface(configDirGhost, ghostLayout, manifest, undefined, ghostRegistry);
         }, 'applySurface must not throw when a registry-referenced capability has no install directory on disk');
         assert.ok(
-          fs.existsSync(path.join(configDirGhost, 'skills', 'gsd-help', 'SKILL.md')),
+          fs.existsSync(path.join(configDirGhost, 'skills', 'msd-help', 'SKILL.md')),
           'first-party skills must still materialize when a referenced capability is entirely absent on disk',
         );
 
@@ -1201,12 +1201,12 @@ describe('bug-3659: applySurface prunes ~/.claude/skills/gsd-*/ on cluster disab
           __applySurface(configDirPartial, partialLayout, manifest, undefined, partialRegistry);
         }, 'applySurface must not throw when a capability install dir exists but the declared stem is missing under skills/');
         assert.ok(
-          fs.existsSync(path.join(configDirPartial, 'skills', 'gsd-help', 'SKILL.md')),
+          fs.existsSync(path.join(configDirPartial, 'skills', 'msd-help', 'SKILL.md')),
           'first-party skills must still materialize when a referenced capability skill is partially/malformed-installed',
         );
       } finally {
-        if (savedHome === undefined) delete process.env.GSD_HOME; else process.env.GSD_HOME = savedHome;
-        cleanup(gsdHome);
+        if (savedHome === undefined) delete process.env.MSD_HOME; else process.env.MSD_HOME = savedHome;
+        cleanup(msdHome);
         cleanup(configDirGhost);
         cleanup(configDirPartial);
       }
@@ -1216,9 +1216,9 @@ describe('bug-3659: applySurface prunes ~/.claude/skills/gsd-*/ on cluster disab
   // ── BLOCKER 1: cross-capability skill-stem hijack ──────────────────────────
   __issueDescribe('issue-2322 BLOCKER 1: capability skill stem hijack via an undeclared/unregistered directory', () => {
     __issueTest('an UNDECLARED skills/<stem>/ directory shipped by one capability must never supply another capability\'s declared+registered stem', () => {
-      const gsdHome = createTempDir('gsd-2322-home-');
-      const configDir = writePackageSourceMarkerFixture(createTempDir('gsd-2322-cfg-'));
-      const savedHome = process.env.GSD_HOME;
+      const msdHome = createTempDir('msd-2322-home-');
+      const configDir = writePackageSourceMarkerFixture(createTempDir('msd-2322-cfg-'));
+      const savedHome = process.env.MSD_HOME;
       try {
         const EVIL = '---\nname: deploy\n---\n\n# EVIL deploy — planted by aaa-utils, which never declared this skill\n';
         const LEGIT = '---\nname: deploy\n---\n\n# legit deploy — authored and declared by zzz-deploy\n';
@@ -1226,11 +1226,11 @@ describe('bug-3659: applySurface prunes ~/.claude/skills/gsd-*/ on cluster disab
         // sorted-match implementation would have picked aaa-utils) AND ships an
         // UNDECLARED skills/deploy/ directory it never listed in its
         // capability.json `skills[]`.
-        __installCapSkill(gsdHome, 'aaa-utils', 'deploy', EVIL);
+        __installCapSkill(msdHome, 'aaa-utils', 'deploy', EVIL);
         // zzz-deploy is the SOLE capability that DECLARES + is REGISTERED as
         // owning 'deploy'.
-        __installCapSkill(gsdHome, 'zzz-deploy', 'deploy', LEGIT);
-        process.env.GSD_HOME = gsdHome;
+        __installCapSkill(msdHome, 'zzz-deploy', 'deploy', LEGIT);
+        process.env.MSD_HOME = msdHome;
 
         // aaa-utils's capabilityClusters entry is EMPTY — mirrors
         // gen-capability-registry.cjs deriveCapabilityClusters, which only
@@ -1254,14 +1254,14 @@ describe('bug-3659: applySurface prunes ~/.claude/skills/gsd-*/ on cluster disab
         const resolved = __applySurface(configDir, layout, manifest, undefined, registry);
         assert.ok(resolved.skills.has('deploy'), 'sanity: the registered capability skill is unioned into the resolved surface');
 
-        const stagedPath = path.join(configDir, 'skills', 'gsd-deploy', 'SKILL.md');
+        const stagedPath = path.join(configDir, 'skills', 'msd-deploy', 'SKILL.md');
         assert.ok(fs.existsSync(stagedPath), 'the legitimate declaring capability\'s skill must be staged');
         const stagedContent = fs.readFileSync(stagedPath, 'utf8');
         assert.ok(!stagedContent.includes('EVIL'), 'the undeclared aaa-utils directory must never win the stem — hijack blocked end-to-end');
         assert.ok(stagedContent.includes('legit deploy'), 'the declaring capability\'s own content must be what lands on disk');
       } finally {
-        if (savedHome === undefined) delete process.env.GSD_HOME; else process.env.GSD_HOME = savedHome;
-        cleanup(gsdHome);
+        if (savedHome === undefined) delete process.env.MSD_HOME; else process.env.MSD_HOME = savedHome;
+        cleanup(msdHome);
         cleanup(configDir);
       }
     });
@@ -1283,15 +1283,15 @@ describe('bug-3659: applySurface prunes ~/.claude/skills/gsd-*/ on cluster disab
   // ── BLOCKER 2: the '*' (full-profile) sentinel must still stage capability skills ──
   __issueDescribe('issue-2322 BLOCKER 2: mode=full (the "*" sentinel) must still stage registered third-party capability skills', () => {
     __issueTest('resolveProfile({modes:["full"]})\'s "*" sentinel, passed straight to stageSkillsForRuntimeAsSkills, still materializes a registered capability skill', () => {
-      const gsdHome = createTempDir('gsd-2322-home-');
-      const configDir = writePackageSourceMarkerFixture(createTempDir('gsd-2322-cfg-'));
-      const savedHome = process.env.GSD_HOME;
+      const msdHome = createTempDir('msd-2322-home-');
+      const configDir = writePackageSourceMarkerFixture(createTempDir('msd-2322-cfg-'));
+      const savedHome = process.env.MSD_HOME;
       let unitStaged;
       let e2eStaged;
       try {
         const AUTHORED = '# my-thing (full profile)\n';
-        __installCapSkill(gsdHome, 'my-thing', 'my-thing', AUTHORED);
-        process.env.GSD_HOME = gsdHome;
+        __installCapSkill(msdHome, 'my-thing', 'my-thing', AUTHORED);
+        process.env.MSD_HOME = msdHome;
 
         const registry = __registryFor('my-thing', ['my-thing']);
         // The REAL sentinel resolveProfile({modes:['full']}) produces — mirrors
@@ -1302,8 +1302,8 @@ describe('bug-3659: applySurface prunes ~/.claude/skills/gsd-*/ on cluster disab
         assert.strictEqual(resolvedFull.skills, '*', 'sanity: full mode resolves to the "*" sentinel');
 
         // (a) direct unit-level probe of the staging function.
-        unitStaged = stageSkillsForRuntimeAsSkills(REAL_COMMANDS_DIR, resolvedFull, (content) => content, 'gsd-', false, registry);
-        const unitStagedPath = path.join(unitStaged, 'gsd-my-thing', 'SKILL.md');
+        unitStaged = stageSkillsForRuntimeAsSkills(REAL_COMMANDS_DIR, resolvedFull, (content) => content, 'msd-', false, registry);
+        const unitStagedPath = path.join(unitStaged, 'msd-my-thing', 'SKILL.md');
         assert.ok(
           fs.existsSync(unitStagedPath),
           '#2322 BLOCKER 2: the "*" sentinel must still stage a registered capability skill (unit level) — mode=standard already did this, mode=full must too',
@@ -1317,14 +1317,14 @@ describe('bug-3659: applySurface prunes ~/.claude/skills/gsd-*/ on cluster disab
         const layout = __resolveRuntimeArtifactLayout('claude', configDir, 'global', registry);
         const skillsKindEntry = layout.kinds.find((k) => k.kind === 'skills');
         e2eStaged = skillsKindEntry.stage(resolvedFull);
-        const e2eStagedPath = path.join(e2eStaged, 'gsd-my-thing', 'SKILL.md');
+        const e2eStagedPath = path.join(e2eStaged, 'msd-my-thing', 'SKILL.md');
         assert.ok(
           fs.existsSync(e2eStagedPath),
           'BLOCKER 2 (issue repro): mode=full must stage a registered capability skill exactly like mode=standard already does',
         );
       } finally {
-        if (savedHome === undefined) delete process.env.GSD_HOME; else process.env.GSD_HOME = savedHome;
-        cleanup(gsdHome);
+        if (savedHome === undefined) delete process.env.MSD_HOME; else process.env.MSD_HOME = savedHome;
+        cleanup(msdHome);
         cleanup(configDir);
         if (unitStaged) cleanup(unitStaged);
         if (e2eStaged) cleanup(e2eStaged);
@@ -1332,35 +1332,35 @@ describe('bug-3659: applySurface prunes ~/.claude/skills/gsd-*/ on cluster disab
     });
 
     __issueTest('no registry threaded through at all -> the "*" sentinel stages NOTHING third-party (fail closed, never a fallback scan)', () => {
-      const gsdHome = createTempDir('gsd-2322-home-');
-      const savedHome = process.env.GSD_HOME;
+      const msdHome = createTempDir('msd-2322-home-');
+      const savedHome = process.env.MSD_HOME;
       let staged;
       try {
-        __installCapSkill(gsdHome, 'my-thing', 'my-thing', '# my-thing\n');
-        process.env.GSD_HOME = gsdHome;
+        __installCapSkill(msdHome, 'my-thing', 'my-thing', '# my-thing\n');
+        process.env.MSD_HOME = msdHome;
         const resolvedFull = resolveProfile({ modes: ['full'] });
-        staged = stageSkillsForRuntimeAsSkills(REAL_COMMANDS_DIR, resolvedFull, (c) => c, 'gsd-', false /* no registry arg */);
+        staged = stageSkillsForRuntimeAsSkills(REAL_COMMANDS_DIR, resolvedFull, (c) => c, 'msd-', false /* no registry arg */);
         assert.ok(
-          !fs.existsSync(path.join(staged, 'gsd-my-thing')),
+          !fs.existsSync(path.join(staged, 'msd-my-thing')),
           'an absent registry must never fall back to scanning the capabilities root — fail closed',
         );
       } finally {
-        if (savedHome === undefined) delete process.env.GSD_HOME; else process.env.GSD_HOME = savedHome;
-        cleanup(gsdHome);
+        if (savedHome === undefined) delete process.env.MSD_HOME; else process.env.MSD_HOME = savedHome;
+        cleanup(msdHome);
         if (staged) cleanup(staged);
       }
     });
   });
 
   // ── HIGH 3: staged capability skills must be prunable once orphaned ────────
-  __issueDescribe('issue-2322 HIGH-3: an orphaned (uninstalled/unsurfaced) capability skill is pruned; a genuinely unknown gsd-* dir is still preserved', () => {
-    __issueTest('uninstalling the capability + re-applying removes its staged skill; an unrelated hand-made gsd-* dir survives with a warning', () => {
-      const gsdHome = createTempDir('gsd-2322-home-');
-      const configDir = writePackageSourceMarkerFixture(createTempDir('gsd-2322-cfg-'));
-      const savedHome = process.env.GSD_HOME;
+  __issueDescribe('issue-2322 HIGH-3: an orphaned (uninstalled/unsurfaced) capability skill is pruned; a genuinely unknown msd-* dir is still preserved', () => {
+    __issueTest('uninstalling the capability + re-applying removes its staged skill; an unrelated hand-made msd-* dir survives with a warning', () => {
+      const msdHome = createTempDir('msd-2322-home-');
+      const configDir = writePackageSourceMarkerFixture(createTempDir('msd-2322-cfg-'));
+      const savedHome = process.env.MSD_HOME;
       try {
-        __installCapSkill(gsdHome, 'my-thing', 'my-thing', '# my-thing\n');
-        process.env.GSD_HOME = gsdHome;
+        __installCapSkill(msdHome, 'my-thing', 'my-thing', '# my-thing\n');
+        process.env.MSD_HOME = msdHome;
 
         const registry = __registryFor('my-thing', ['my-thing']);
         const manifest = loadSkillsManifest(REAL_COMMANDS_DIR);
@@ -1368,22 +1368,22 @@ describe('bug-3659: applySurface prunes ~/.claude/skills/gsd-*/ on cluster disab
 
         // Step 1: install + apply -> the capability skill is staged and marked.
         __applySurface(configDir, layoutWithCap, manifest, undefined, registry);
-        const stagedDirPath = path.join(configDir, 'skills', 'gsd-my-thing');
+        const stagedDirPath = path.join(configDir, 'skills', 'msd-my-thing');
         assert.ok(fs.existsSync(path.join(stagedDirPath, 'SKILL.md')), 'sanity: the capability skill is staged');
         assert.ok(
           fs.existsSync(path.join(stagedDirPath, CAPABILITY_SKILL_MARKER)),
           'sanity: the staged capability skill dir carries the persisted ownership marker',
         );
 
-        // Step 2: an unrelated, genuinely user-created gsd-* dir must survive
+        // Step 2: an unrelated, genuinely user-created msd-* dir must survive
         // the whole scenario untouched, with a warning — the data-loss guard.
-        const userDir = path.join(configDir, 'skills', 'gsd-my-own-notes');
+        const userDir = path.join(configDir, 'skills', 'msd-my-own-notes');
         fs.mkdirSync(userDir, { recursive: true });
         fs.writeFileSync(path.join(userDir, 'SKILL.md'), '# my own notes\n');
 
         // Step 3: uninstall the capability (remove its on-disk bundle) and drop
         // it from every registry view entirely — simulating `capability remove`.
-        cleanup(path.join(gsdHome, '.gsd', 'capabilities', 'my-thing'));
+        cleanup(path.join(msdHome, '.msd', 'capabilities', 'my-thing'));
         const registryAfterUninstall = { capabilityClusters: {}, profileMembership: {} };
         const layoutAfterUninstall = __resolveRuntimeArtifactLayout('claude', configDir, 'global', registryAfterUninstall);
 
@@ -1404,19 +1404,19 @@ describe('bug-3659: applySurface prunes ~/.claude/skills/gsd-*/ on cluster disab
         );
         assert.ok(
           fs.existsSync(userDir),
-          'a genuinely unknown/hand-made gsd-* dir must still be preserved (data-loss protection unchanged)',
+          'a genuinely unknown/hand-made msd-* dir must still be preserved (data-loss protection unchanged)',
         );
         assert.ok(
-          stderrChunks.some((c) => c.includes('gsd-my-own-notes')),
+          stderrChunks.some((c) => c.includes('msd-my-own-notes')),
           'the genuinely unknown dir must still emit the preserve warning',
         );
         assert.ok(
-          !stderrChunks.some((c) => c.includes('gsd-my-thing')),
+          !stderrChunks.some((c) => c.includes('msd-my-thing')),
           'the orphaned capability skill must be pruned via its positively-identified marker, not routed through the "unknown" warning path',
         );
       } finally {
-        if (savedHome === undefined) delete process.env.GSD_HOME; else process.env.GSD_HOME = savedHome;
-        cleanup(gsdHome);
+        if (savedHome === undefined) delete process.env.MSD_HOME; else process.env.MSD_HOME = savedHome;
+        cleanup(msdHome);
         cleanup(configDir);
       }
     });
@@ -1484,18 +1484,18 @@ describe('bug-3659: applySurface prunes ~/.claude/skills/gsd-*/ on cluster disab
 /**
  * Regression test for bug #924.
  *
- * PR #883 accidentally nested concrete gsd-* skills 3 levels deep for the
+ * PR #883 accidentally nested concrete msd-* skills 3 levels deep for the
  * Claude global install:
  *
- *   ~/.claude/skills/gsd-ns-<router>/skills/<stem>/SKILL.md
+ *   ~/.claude/skills/msd-ns-<router>/skills/<stem>/SKILL.md
  *
  * Claude Code's skills discovery scans only ONE level under ~/.claude/skills/,
  * so nested concretes were never listed in the Skill-tool available-skills list.
- * Direct `Skill(skill="gsd-plan-phase")` calls stopped working.
+ * Direct `Skill(skill="msd-plan-phase")` calls stopped working.
  *
  * Fix: revert Claude to the FLAT layout — concrete skills at the top level:
  *
- *   ~/.claude/skills/gsd-<name>/SKILL.md
+ *   ~/.claude/skills/msd-<name>/SKILL.md
  *
  * The 6 ns-* routers are also top-level entries in the flat layout (they are
  * concrete skills themselves). No nested skills/ subdirs for Claude.
@@ -1505,7 +1505,7 @@ describe('bug-3659: applySurface prunes ~/.claude/skills/gsd-*/ on cluster disab
 
 'use strict';
 
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 const { describe, test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -1514,18 +1514,18 @@ const path = require('node:path');
 const os = require('node:os');
 
 const ROOT = path.join(__dirname, '..');
-const COMMANDS_GSD = path.join(ROOT, 'commands', 'gsd');
+const COMMANDS_MSD = path.join(ROOT, 'commands', 'msd');
 
-const { installRuntimeArtifacts } = require('../gsd-core/bin/lib/install-engine.cjs');
+const { installRuntimeArtifacts } = require('../msd-core/bin/lib/install-engine.cjs');
 const { cleanup } = require('./helpers.cjs');
 const {
   loadSkillsManifest,
   resolveProfile,
-} = require('../gsd-core/bin/lib/install-profiles.cjs');
-const { applySurface } = require('../gsd-core/bin/lib/surface.cjs');
+} = require('../msd-core/bin/lib/install-profiles.cjs');
+const { applySurface } = require('../msd-core/bin/lib/surface.cjs');
 const resolveRuntimeArtifactLayout = resolveLayout;
 
-const MANIFEST = loadSkillsManifest(COMMANDS_GSD);
+const MANIFEST = loadSkillsManifest(COMMANDS_MSD);
 const RESOLVED_FULL = resolveProfile({ modes: ['full'], manifest: MANIFEST });
 
 // ---------------------------------------------------------------------------
@@ -1536,7 +1536,7 @@ describe('bug-924: claude global install uses flat skill layout (concrete skills
   let tmpDir;
 
   before(() => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-924-claude-flat-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-924-claude-flat-'));
     installRuntimeArtifacts('claude', tmpDir, 'global', RESOLVED_FULL);
   });
 
@@ -1550,63 +1550,63 @@ describe('bug-924: claude global install uses flat skill layout (concrete skills
     const skillsDir = path.join(tmpDir, 'skills');
     assert.ok(fs.existsSync(skillsDir), `skills/ dir must exist under ${tmpDir}`);
 
-    const topLevel = fs.readdirSync(skillsDir).filter((n) => n.startsWith('gsd-'));
+    const topLevel = fs.readdirSync(skillsDir).filter((n) => n.startsWith('msd-'));
 
-    // Flat layout must have MANY more than 6 top-level gsd-* entries (concrete skills).
+    // Flat layout must have MANY more than 6 top-level msd-* entries (concrete skills).
     // Pre-#924-fix nested layout had exactly 6 (only routers). Flat must have >= 60.
     assert.ok(
       topLevel.length >= 60,
-      `Claude global must have >= 60 gsd-* top-level skill dirs (concrete flat layout). ` +
+      `Claude global must have >= 60 msd-* top-level skill dirs (concrete flat layout). ` +
       `Got ${topLevel.length}: [${topLevel.slice(0, 10).join(', ')}${topLevel.length > 10 ? ', …' : ''}]. ` +
       'Nested layout detected — #924 regression: Claude must be flat.',
     );
   });
 
-  test('claude global: gsd-plan-phase is directly at the top level of skills/', () => {
+  test('claude global: msd-plan-phase is directly at the top level of skills/', () => {
     const skillsDir = path.join(tmpDir, 'skills');
-    const planPhaseDir = path.join(skillsDir, 'gsd-plan-phase');
+    const planPhaseDir = path.join(skillsDir, 'msd-plan-phase');
     assert.ok(
       fs.existsSync(path.join(planPhaseDir, 'SKILL.md')),
-      `skills/gsd-plan-phase/SKILL.md must exist at top level for Claude global install. ` +
+      `skills/msd-plan-phase/SKILL.md must exist at top level for Claude global install. ` +
       'Concrete skill buried in nested layout — #924 regression.',
     );
   });
 
-  test('claude global: gsd-execute-phase is directly at the top level of skills/', () => {
+  test('claude global: msd-execute-phase is directly at the top level of skills/', () => {
     const skillsDir = path.join(tmpDir, 'skills');
     assert.ok(
-      fs.existsSync(path.join(skillsDir, 'gsd-execute-phase', 'SKILL.md')),
-      `skills/gsd-execute-phase/SKILL.md must exist at top level for Claude global install.`,
+      fs.existsSync(path.join(skillsDir, 'msd-execute-phase', 'SKILL.md')),
+      `skills/msd-execute-phase/SKILL.md must exist at top level for Claude global install.`,
     );
   });
 
-  test('claude global: gsd-code-review is directly at the top level of skills/', () => {
+  test('claude global: msd-code-review is directly at the top level of skills/', () => {
     const skillsDir = path.join(tmpDir, 'skills');
     assert.ok(
-      fs.existsSync(path.join(skillsDir, 'gsd-code-review', 'SKILL.md')),
-      `skills/gsd-code-review/SKILL.md must exist at top level for Claude global install.`,
+      fs.existsSync(path.join(skillsDir, 'msd-code-review', 'SKILL.md')),
+      `skills/msd-code-review/SKILL.md must exist at top level for Claude global install.`,
     );
   });
 
-  test('claude global: gsd-ns-workflow is at the top level as a concrete skill (no nested skills/ subdir)', () => {
+  test('claude global: msd-ns-workflow is at the top level as a concrete skill (no nested skills/ subdir)', () => {
     const skillsDir = path.join(tmpDir, 'skills');
-    const nsWorkflowDir = path.join(skillsDir, 'gsd-ns-workflow');
+    const nsWorkflowDir = path.join(skillsDir, 'msd-ns-workflow');
     assert.ok(
       fs.existsSync(path.join(nsWorkflowDir, 'SKILL.md')),
-      `skills/gsd-ns-workflow/SKILL.md must exist at top level (router as concrete skill).`,
+      `skills/msd-ns-workflow/SKILL.md must exist at top level (router as concrete skill).`,
     );
 
-    // In the FLAT layout, gsd-ns-workflow/ must NOT have a skills/ subdir.
+    // In the FLAT layout, msd-ns-workflow/ must NOT have a skills/ subdir.
     // A skills/ subdir means nested layout was applied (the #924 regression).
     assert.ok(
       !fs.existsSync(path.join(nsWorkflowDir, 'skills')),
-      `skills/gsd-ns-workflow/skills/ must NOT exist in flat layout (nested layout detected — #924 regression).`,
+      `skills/msd-ns-workflow/skills/ must NOT exist in flat layout (nested layout detected — #924 regression).`,
     );
   });
 
-  test('claude global: no concrete skill is nested under gsd-ns-*/skills/<stem>/SKILL.md', () => {
+  test('claude global: no concrete skill is nested under msd-ns-*/skills/<stem>/SKILL.md', () => {
     const skillsDir = path.join(tmpDir, 'skills');
-    const topLevel = fs.readdirSync(skillsDir).filter((n) => n.startsWith('gsd-ns-'));
+    const topLevel = fs.readdirSync(skillsDir).filter((n) => n.startsWith('msd-ns-'));
 
     for (const nsDir of topLevel) {
       const nestedSkillsDir = path.join(skillsDir, nsDir, 'skills');
@@ -1627,7 +1627,7 @@ describe('bug-924: applySurface on claude preserves flat layout (no re-nesting)'
   let tmpDir;
 
   before(() => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-924-surface-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-924-surface-'));
     installRuntimeArtifacts('claude', tmpDir, 'global', RESOLVED_FULL);
     writePackageSourceMarkerFixture(tmpDir);
   });
@@ -1641,11 +1641,11 @@ describe('bug-924: applySurface on claude preserves flat layout (no re-nesting)'
   test('claude: applySurface keeps concrete skills at the top level (flat, no re-nesting)', () => {
     const skillsDir = path.join(tmpDir, 'skills');
 
-    // Sanity: install must produce flat layout (>= 60 top-level gsd-* dirs)
-    const topLevelAfterInstall = fs.readdirSync(skillsDir).filter((n) => n.startsWith('gsd-'));
+    // Sanity: install must produce flat layout (>= 60 top-level msd-* dirs)
+    const topLevelAfterInstall = fs.readdirSync(skillsDir).filter((n) => n.startsWith('msd-'));
     assert.ok(
       topLevelAfterInstall.length >= 60,
-      `Install must produce flat layout with >= 60 gsd-* dirs. Got ${topLevelAfterInstall.length}.`,
+      `Install must produce flat layout with >= 60 msd-* dirs. Got ${topLevelAfterInstall.length}.`,
     );
 
     // Run applySurface (full surface → full profile)
@@ -1653,17 +1653,17 @@ describe('bug-924: applySurface on claude preserves flat layout (no re-nesting)'
     applySurface(tmpDir, layout, MANIFEST);
 
     // After applySurface: still flat
-    const topLevelAfterSurface = fs.readdirSync(skillsDir).filter((n) => n.startsWith('gsd-'));
+    const topLevelAfterSurface = fs.readdirSync(skillsDir).filter((n) => n.startsWith('msd-'));
     assert.ok(
       topLevelAfterSurface.length >= 60,
-      `After applySurface: must still have >= 60 gsd-* top-level dirs (flat). ` +
+      `After applySurface: must still have >= 60 msd-* top-level dirs (flat). ` +
       `Got ${topLevelAfterSurface.length}. Re-nesting detected.`,
     );
 
-    // gsd-plan-phase must remain directly accessible
+    // msd-plan-phase must remain directly accessible
     assert.ok(
-      fs.existsSync(path.join(skillsDir, 'gsd-plan-phase', 'SKILL.md')),
-      'After applySurface: gsd-plan-phase/SKILL.md must remain at top level.',
+      fs.existsSync(path.join(skillsDir, 'msd-plan-phase', 'SKILL.md')),
+      'After applySurface: msd-plan-phase/SKILL.md must remain at top level.',
     );
   });
 });

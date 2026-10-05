@@ -2,7 +2,7 @@
 // docs-guard-exempt: isDocsFile('docs/...') calls below spot-check a pure
 // path-classifier predicate with string literals — no real docs/ file is
 // ever read or asserted on for content.
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
@@ -283,7 +283,7 @@ describe('docs-required lint: helpers', () => {
 
 describe('docs-required lint: readFragmentsFromDisk', () => {
   function withTempRepo(fn) {
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-docs-lint-'));
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-docs-lint-'));
     try {
       fs.mkdirSync(path.join(tmp, '.changeset'), { recursive: true });
       fn(tmp);

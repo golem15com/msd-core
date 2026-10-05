@@ -16,7 +16,7 @@ const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fc = require('./helpers/fast-check-setup.cjs');
 
-const { classifyConfidence } = require('../gsd-core/bin/lib/research-provider.cjs');
+const { classifyConfidence } = require('../msd-core/bin/lib/research-provider.cjs');
 
 // ---------------------------------------------------------------------------
 // (a) Robustness property: classifyConfidence never throws + always valid type

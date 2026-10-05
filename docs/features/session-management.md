@@ -4,7 +4,7 @@ title: Session Management
 group: Context Engineering Features
 ---
 
-**Commands:** `/gsd-pause-work`, `/gsd-resume-work`, `/gsd-progress`
+**Commands:** `/msd-pause-work`, `/msd-resume-work`, `/msd-progress`
 
 **Purpose:** Maintain project continuity across context resets and sessions.
 

@@ -19,7 +19,7 @@
 |-------|-----------|----------------|
 | Normal | > 35% | 경고 없음 |
 | WARNING | <= 35% | 현재 작업 마무리, 새로운 복잡한 작업 시작 금지 |
-| CRITICAL | <= 25% | 즉시 중단 후 상태 저장 (`/gsd-pause-work`) |
+| CRITICAL | <= 25% | 즉시 중단 후 상태 저장 (`/msd-pause-work`) |
 
 ## Debounce
 
@@ -31,13 +31,13 @@
 ## 아키텍처
 
 ```
-Statusline Hook (gsd-statusline.js)
+Statusline Hook (msd-statusline.js)
     | 기록
     v
 /tmp/claude-ctx-{session_id}.json
     ^ 읽기
     |
-Context Monitor (gsd-context-monitor.js, PostToolUse/AfterTool)
+Context Monitor (msd-context-monitor.js, PostToolUse/AfterTool)
     | 주입
     v
 additionalContext -> 에이전트가 경고를 받음
@@ -54,15 +54,15 @@ additionalContext -> 에이전트가 경고를 받음
 }
 ```
 
-## GSD와의 통합
+## MSD와의 통합
 
-GSD의 `/gsd-pause-work` 명령어는 실행 상태를 저장한다. WARNING 메시지는 해당 명령어 사용을 권장하며 CRITICAL 메시지는 즉각적인 상태 저장을 지시한다.
+MSD의 `/msd-pause-work` 명령어는 실행 상태를 저장한다. WARNING 메시지는 해당 명령어 사용을 권장하며 CRITICAL 메시지는 즉각적인 상태 저장을 지시한다.
 
 ## 설정
 
-두 훅 모두 `npx @opengsd/gsd-core` 설치 중에 자동으로 등록된다 — 정상적인 상황에서는 수동 단계가 필요하지 않다. 훅 설정 상세, 임계값 재정의, 수동 등록 예시는 [설정](CONFIGURATION.md)을 참조하라.
+두 훅 모두 `npx @golem15/msd-core` 설치 중에 자동으로 등록된다 — 정상적인 상황에서는 수동 단계가 필요하지 않다. 훅 설정 상세, 임계값 재정의, 수동 등록 예시는 [설정](CONFIGURATION.md)을 참조하라.
 
-간략한 참고: statusline 훅은 `settings.json`에 `statusLine`으로 등록된다; context monitor(`gsd-context-monitor.js`)는 `PostToolUse` 훅으로 등록된다(Antigravity CLI의 경우 `AfterTool`). 두 항목 모두 설치 프로그램을 실행한 절대 Node 실행 경로를 사용한다. Windows PowerShell에서는 인용된 실행 경로 앞에 `&`를 붙인다.
+간략한 참고: statusline 훅은 `settings.json`에 `statusLine`으로 등록된다; context monitor(`msd-context-monitor.js`)는 `PostToolUse` 훅으로 등록된다(Antigravity CLI의 경우 `AfterTool`). 두 항목 모두 설치 프로그램을 실행한 절대 Node 실행 경로를 사용한다. Windows PowerShell에서는 인용된 실행 경로 앞에 `&`를 붙인다.
 
 ## 안전성
 

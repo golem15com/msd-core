@@ -24,7 +24,7 @@ import configLoader = require('./config-loader.cjs');
 const { loadConfig } = configLoader;
 import { platformReadSync as safeReadFile, platformWriteSync, platformEnsureDir } from './shell-command-projection.cjs';
 import { getGlobalSkillDir, getGlobalConfigDir } from './runtime-homes.cjs';
-import { formatGsdSlash, resolveRuntime } from './runtime-slash.cjs';
+import { formatMsdSlash, resolveRuntime } from './runtime-slash.cjs';
 import { resolveRuntimeNameFromCandidates, getProjectInstructionFile } from './runtime-name-policy.cjs';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -102,7 +102,7 @@ interface CmdGenerateClaudeProfileOptions {
 interface CmdGenerateClaudeMdOptions {
   output?: string;
   auto?: boolean;
-  // #1098: overwrite an existing instruction file that has no GSD section
+  // #1098: overwrite an existing instruction file that has no MSD section
   // markers (a hand-crafted CLAUDE.md/AGENTS.md). Without it, such a file is
   // left untouched rather than clobbered.
   force?: boolean;
@@ -272,7 +272,7 @@ const CLAUDE_INSTRUCTIONS: Record<string, Record<string, string>> = {
 // depends on the runtime resolved from the project's config/env.
 function buildClaudeMdFallbacks(runtime: unknown): Record<string, string> {
   return {
-    project: `Project not yet initialized. Run ${String(formatGsdSlash('new-project', runtime))} to set up.`,
+    project: `Project not yet initialized. Run ${String(formatMsdSlash('new-project', runtime))} to set up.`,
     stack: 'Technology stack not yet documented. Will populate after codebase mapping or first phase.',
     conventions: 'Conventions not yet established. Will populate as patterns emerge during development.',
     architecture: 'Architecture not yet mapped. Follow existing patterns found in the codebase.',
@@ -285,25 +285,25 @@ const SKILL_SEARCH_DIRS = ['.claude/skills', '.agents/skills', '.cursor/skills',
 
 function buildClaudeMdWorkflowEnforcement(runtime: unknown): string {
   return [
-    'Before using Edit, Write, or other file-changing tools, start work through a GSD command so planning artifacts and execution context stay in sync.',
+    'Before using Edit, Write, or other file-changing tools, start work through a MSD command so planning artifacts and execution context stay in sync.',
     '',
     'Use these entry points:',
-    `- \`${String(formatGsdSlash('quick', runtime))}\` for small fixes, doc updates, and ad-hoc tasks`,
-    `- \`${String(formatGsdSlash('debug', runtime))}\` for investigation and bug fixing`,
-    `- \`${String(formatGsdSlash('execute-phase', runtime))}\` for planned phase work`,
+    `- \`${String(formatMsdSlash('quick', runtime))}\` for small fixes, doc updates, and ad-hoc tasks`,
+    `- \`${String(formatMsdSlash('debug', runtime))}\` for investigation and bug fixing`,
+    `- \`${String(formatMsdSlash('execute-phase', runtime))}\` for planned phase work`,
     '',
-    'Do not make direct repo edits outside a GSD workflow unless the user explicitly asks to bypass it.',
+    'Do not make direct repo edits outside a MSD workflow unless the user explicitly asks to bypass it.',
   ].join('\n');
 }
 
 function buildClaudeMdProfilePlaceholder(runtime: unknown): string {
   return [
-    '<!-- GSD:profile-start -->',
+    '<!-- MSD:profile-start -->',
     '## Developer Profile',
     '',
-    `> Profile not yet configured. Run \`${String(formatGsdSlash('profile-user', runtime))}\` to generate your developer profile.`,
+    `> Profile not yet configured. Run \`${String(formatMsdSlash('profile-user', runtime))}\` to generate your developer profile.`,
     '> This section is managed by `generate-claude-profile` -- do not edit manually.',
-    '<!-- GSD:profile-end -->',
+    '<!-- MSD:profile-end -->',
   ].join('\n');
 }
 
@@ -327,8 +327,8 @@ function generateClaudeInstruction(dimension: string, rating: string): string {
 }
 
 function extractSectionContent(fileContent: string, sectionName: string): string | null {
-  const startMarker = `<!-- GSD:${sectionName}-start`;
-  const endMarker = `<!-- GSD:${sectionName}-end -->`;
+  const startMarker = `<!-- MSD:${sectionName}-start`;
+  const endMarker = `<!-- MSD:${sectionName}-end -->`;
   const startIdx = fileContent.indexOf(startMarker);
   const endIdx = fileContent.indexOf(endMarker);
   if (startIdx === -1 || endIdx === -1) return null;
@@ -339,15 +339,15 @@ function extractSectionContent(fileContent: string, sectionName: string): string
 
 function buildSection(sectionName: string, sourceFile: string, content: string): string {
   return [
-    `<!-- GSD:${sectionName}-start source:${sourceFile} -->`,
+    `<!-- MSD:${sectionName}-start source:${sourceFile} -->`,
     content,
-    `<!-- GSD:${sectionName}-end -->`,
+    `<!-- MSD:${sectionName}-end -->`,
   ].join('\n');
 }
 
 function updateSection(fileContent: string, sectionName: string, newContent: string): { content: string; action: string } {
-  const startMarker = `<!-- GSD:${sectionName}-start`;
-  const endMarker = `<!-- GSD:${sectionName}-end -->`;
+  const startMarker = `<!-- MSD:${sectionName}-start`;
+  const endMarker = `<!-- MSD:${sectionName}-end -->`;
   const startIdx = fileContent.indexOf(startMarker);
   const endIdx = fileContent.indexOf(endMarker);
   if (startIdx !== -1 && endIdx !== -1) {
@@ -484,7 +484,7 @@ function generateArchitectureSection(cwd: string): SectionResult {
 function generateWorkflowSection(cwd: string): SectionResult {
   return {
     content: buildClaudeMdWorkflowEnforcement(resolveRuntime(cwd)),
-    source: 'GSD defaults',
+    source: 'MSD defaults',
     linkPath: null,
     hasFallback: false,
   };
@@ -512,8 +512,8 @@ function generateSkillsSection(cwd: string): SectionResult {
 
     for (const entry of entries) {
       if (!entry.isDirectory()) continue;
-      // Skip GSD's own installed skills — only surface project-specific skills
-      if (entry.name.startsWith('gsd-')) continue;
+      // Skip MSD's own installed skills — only surface project-specific skills
+      if (entry.name.startsWith('msd-')) continue;
 
       const skillMdPath = path.join(absDir, entry.name, 'SKILL.md');
       if (!fs.existsSync(skillMdPath)) continue;
@@ -745,18 +745,18 @@ function cmdWriteProfile(cwd: string, options: CmdWriteProfileOptions, raw: bool
     try {
       const config = loadConfig(cwd);
       effectiveRuntime = resolveRuntimeNameFromCandidates(
-        process.env['GSD_RUNTIME'],
+        process.env['MSD_RUNTIME'],
         config['runtime'],
         'claude'
       ) || 'claude';
     } catch {
       effectiveRuntime = resolveRuntimeNameFromCandidates(
-        process.env['GSD_RUNTIME'],
+        process.env['MSD_RUNTIME'],
         'claude'
       ) || 'claude';
     }
     // path.join (not a string literal) keeps the cline-install leaked-path lint quiet.
-    outputPath = path.join(getGlobalConfigDir(effectiveRuntime), 'gsd-core', 'USER-PROFILE.md');
+    outputPath = path.join(getGlobalConfigDir(effectiveRuntime), 'msd-core', 'USER-PROFILE.md');
   } else if (!path.isAbsolute(outputPath)) {
     outputPath = path.join(cwd, outputPath);
   }
@@ -901,7 +901,7 @@ function cmdGenerateDevPreferences(cwd: string, options: CmdGenerateDevPreferenc
 
   let stackBlock: string;
   if (analysis!.data_source === 'questionnaire') {
-    stackBlock = `Stack preferences not available (questionnaire-only profile). Run \`${String(formatGsdSlash('profile-user', resolveRuntime(cwd)))} --refresh\` with session data to populate.`;
+    stackBlock = `Stack preferences not available (questionnaire-only profile). Run \`${String(formatMsdSlash('profile-user', resolveRuntime(cwd)))} --refresh\` with session data to populate.`;
   } else if (options.stack) {
     stackBlock = options.stack;
   } else {
@@ -910,11 +910,11 @@ function cmdGenerateDevPreferences(cwd: string, options: CmdGenerateDevPreferenc
   template = template.replace(/\{\{stack_preferences\}\}/g, stackBlock);
 
   // #2973: v1.39.0's skills-only migration removed the legacy
-  // commands/gsd subdirectory in favor of skills/<skill>/SKILL.md under
+  // commands/msd subdirectory in favor of skills/<skill>/SKILL.md under
   // the runtime config dir. This writer was missed in the migration
-  // (PR #1540 targeted GSD-shipped command files; dev-preferences is a
+  // (PR #1540 targeted MSD-shipped command files; dev-preferences is a
   // runtime-generated user artifact). Default now points at the skills/
-  // location so /gsd:profile-user --refresh stops re-creating the legacy
+  // location so /msd:profile-user --refresh stops re-creating the legacy
   // directory. The path is constructed via path.join (not a literal
   // string) so the cline-install leaked-path lint does not flag it.
   let outputPath = options.output;
@@ -923,17 +923,17 @@ function cmdGenerateDevPreferences(cwd: string, options: CmdGenerateDevPreferenc
     try {
       const config = loadConfig(cwd);
       effectiveRuntime = resolveRuntimeNameFromCandidates(
-        process.env['GSD_RUNTIME'],
+        process.env['MSD_RUNTIME'],
         config['runtime'],
         'claude'
       ) || 'claude';
     } catch {
       effectiveRuntime = resolveRuntimeNameFromCandidates(
-        process.env['GSD_RUNTIME'],
+        process.env['MSD_RUNTIME'],
         'claude'
       ) || 'claude';
     }
-    const skillDir = getGlobalSkillDir(effectiveRuntime, 'gsd-dev-preferences');
+    const skillDir = getGlobalSkillDir(effectiveRuntime, 'msd-dev-preferences');
     if (!skillDir) {
       error(`Runtime "${effectiveRuntime}" does not use a skills directory; pass --output to choose a path explicitly.`);
     }
@@ -947,7 +947,7 @@ function cmdGenerateDevPreferences(cwd: string, options: CmdGenerateDevPreferenc
 
   const result = {
     command_path: outputPath,
-    command_name: formatGsdSlash('dev-preferences', resolveRuntime(cwd)),
+    command_name: formatMsdSlash('dev-preferences', resolveRuntime(cwd)),
     dimensions_included: dimensionsIncluded,
     source: analysis!.data_source || 'session_analysis',
   };
@@ -1012,10 +1012,10 @@ function cmdGenerateClaudeProfile(cwd: string, options: CmdGenerateClaudeProfile
   }
 
   const sectionLines = [
-    '<!-- GSD:profile-start -->',
+    '<!-- MSD:profile-start -->',
     '## Developer Profile',
     '',
-    `> Generated by GSD from ${dataSource}. Run \`${String(formatGsdSlash('profile-user', resolveRuntime(cwd)))}\` to update.`,
+    `> Generated by MSD from ${dataSource}. Run \`${String(formatMsdSlash('profile-user', resolveRuntime(cwd)))}\` to update.`,
     '',
     '| Dimension | Rating | Confidence |',
     '|-----------|--------|------------|',
@@ -1023,7 +1023,7 @@ function cmdGenerateClaudeProfile(cwd: string, options: CmdGenerateClaudeProfile
     '',
     '**Directives:**',
     ...directiveLines,
-    '<!-- GSD:profile-end -->',
+    '<!-- MSD:profile-end -->',
   ];
 
   const sectionContent = sectionLines.join('\n');
@@ -1031,7 +1031,7 @@ function cmdGenerateClaudeProfile(cwd: string, options: CmdGenerateClaudeProfile
   // #2565: resolve target through effective runtime policy instead of
   // hardcoded .claude/CLAUDE.md. Mirrors the #3163 fix applied to
   // cmdGenerateClaudeMd above; that fix diverged when it didn't propagate
-  // here, leaving /gsd-profile-user writing Claude files on Codex installs.
+  // here, leaving /msd-profile-user writing Claude files on Codex installs.
   // - Project scope: getProjectInstructionFile(runtime) is the single source
   //   of truth (AGENTS.md for codex/opencode/kilo/kimi/unknown; GEMINI.md for
   //   antigravity; .github/copilot-instructions.md for copilot).
@@ -1039,7 +1039,7 @@ function cmdGenerateClaudeProfile(cwd: string, options: CmdGenerateClaudeProfile
   //   getGlobalConfigDir + basename(getProjectInstructionFile), so codex lands
   //   at ~/.codex/AGENTS.md. Claude global is preserved byte-for-byte (no
   //   env-var drift beyond the prior hardcoded path).
-  // - GSD_RUNTIME env var takes precedence over config.runtime (mirrors the
+  // - MSD_RUNTIME env var takes precedence over config.runtime (mirrors the
   //   #3163 env-precedence contract). Non-claude always wins over a stale
   //   claude_md_path (#3163 rationale: an AGENTS-native project must never
   //   write to CLAUDE.md even if a prior Claude setup left claude_md_path).
@@ -1048,7 +1048,7 @@ function cmdGenerateClaudeProfile(cwd: string, options: CmdGenerateClaudeProfile
     config = loadConfig(cwd);
   } catch { /* use defaults */ }
   const effectiveRuntime = resolveRuntimeNameFromCandidates(
-    process.env['GSD_RUNTIME'],
+    process.env['MSD_RUNTIME'],
     config['runtime'],
   );
   const isClaudeRuntime = !effectiveRuntime || effectiveRuntime === 'claude';
@@ -1081,8 +1081,8 @@ function cmdGenerateClaudeProfile(cwd: string, options: CmdGenerateClaudeProfile
 
   let existingContent = safeReadFile(targetPath);
   if (existingContent !== null) {
-    const startMarker = '<!-- GSD:profile-start -->';
-    const endMarker = '<!-- GSD:profile-end -->';
+    const startMarker = '<!-- MSD:profile-start -->';
+    const endMarker = '<!-- MSD:profile-end -->';
     const startIdx = existingContent.indexOf(startMarker);
     const endIdx = existingContent.indexOf(endMarker);
 
@@ -1128,7 +1128,7 @@ function cmdGenerateClaudeMd(cwd: string, options: CmdGenerateClaudeMdOptions, r
     conventions: '## Conventions',
     architecture: '## Architecture',
     skills: '## Project Skills',
-    workflow: '## GSD Workflow Enforcement',
+    workflow: '## MSD Workflow Enforcement',
   };
 
   const generated: Record<string, SectionResult> = {};
@@ -1149,7 +1149,7 @@ function cmdGenerateClaudeMd(cwd: string, options: CmdGenerateClaudeMdOptions, r
   let assemblyConfig: Record<string, unknown> = {};
   // #1098: default the Claude-family instruction file to the project-scoped
   // `.claude/CLAUDE.md` (a valid auto-loaded memory location) rather than a
-  // repo-root `CLAUDE.md`, so generated GSD content does not land next to — or
+  // repo-root `CLAUDE.md`, so generated MSD content does not land next to — or
   // pollute — a hand-crafted repo-root CLAUDE.md. An explicit `claude_md_path`
   // config value or `--output` still wins.
   let configClaudeMdPath = '.claude/CLAUDE.md';
@@ -1160,11 +1160,11 @@ function cmdGenerateClaudeMd(cwd: string, options: CmdGenerateClaudeMdOptions, r
     // #1529: When no explicit --output is provided, derive the instruction
     // file from the runtime via the shared `getProjectInstructionFile` policy
     // (single source of truth in runtime-name-policy.cjs, shared with the
-    // new-project.md bash workflow via `gsd-tools query
+    // new-project.md bash workflow via `msd-tools query
     // project-instruction-file`). Previously this was a codex-only override
     // (#3163) that left AGENTS-native runtimes (opencode/kilo/kimi) emitting
     // CLAUDE.md; copilot now resolves to .github/copilot-instructions.md, and
-    // antigravity to GEMINI.md. GSD_RUNTIME env var takes precedence
+    // antigravity to GEMINI.md. MSD_RUNTIME env var takes precedence
     // over config.runtime, mirroring detectRuntime().
     //
     // Non-claude runtimes always win over a stale `claude_md_path` (the #3163
@@ -1173,7 +1173,7 @@ function cmdGenerateClaudeMd(cwd: string, options: CmdGenerateClaudeMdOptions, r
     // claude runtime, `claude_md_path` config is honored — it IS the
     // Claude-specific output setting (per #1098 and the #3163 non-codex test).
     const effectiveRuntime = resolveRuntimeNameFromCandidates(
-      process.env['GSD_RUNTIME'],
+      process.env['MSD_RUNTIME'],
       config['runtime']
     );
     if (!options.output && effectiveRuntime && effectiveRuntime !== 'claude') {
@@ -1218,23 +1218,23 @@ function cmdGenerateClaudeMd(cwd: string, options: CmdGenerateClaudeMdOptions, r
     action = 'created';
     platformEnsureDir(path.dirname(outputPath));
     platformWriteSync(outputPath, existingContent);
-  } else if (!/<!-- GSD:[a-z]+-start/.test(existingContent) && !options.force) {
-    // #1098: the target instruction file already exists and contains NO GSD
+  } else if (!/<!-- MSD:[a-z]+-start/.test(existingContent) && !options.force) {
+    // #1098: the target instruction file already exists and contains NO MSD
     // section markers — it is a hand-crafted CLAUDE.md/AGENTS.md, not a
-    // GSD-managed one. Do NOT clobber it with generated project documentation
-    // (broad project detail belongs in PROJECT.md / REQUIREMENTS.md, which GSD
+    // MSD-managed one. Do NOT clobber it with generated project documentation
+    // (broad project detail belongs in PROJECT.md / REQUIREMENTS.md, which MSD
     // already owns). Leave the file untouched and report a skip; `--force`
     // overwrites intentionally.
     output({
       claude_md_path: outputPath,
       action: 'skipped',
-      reason: 'existing instruction file has no GSD markers (hand-crafted); not overwriting. Pass --force to overwrite.',
+      reason: 'existing instruction file has no MSD markers (hand-crafted); not overwriting. Pass --force to overwrite.',
       sections_generated: [],
       sections_fallback: [],
       sections_skipped: MANAGED_SECTIONS,
       sections_total: MANAGED_SECTIONS.length,
       profile_status: 'skipped',
-      message: `Left existing ${path.basename(outputPath)} untouched (no GSD markers found). Broad project context lives in PROJECT.md / REQUIREMENTS.md; pass --force to overwrite this file with GSD-managed sections.`,
+      message: `Left existing ${path.basename(outputPath)} untouched (no MSD markers found). Broad project context lives in PROJECT.md / REQUIREMENTS.md; pass --force to overwrite this file with MSD-managed sections.`,
     }, raw, undefined);
     return;
   } else {
@@ -1245,7 +1245,7 @@ function cmdGenerateClaudeMd(cwd: string, options: CmdGenerateClaudeMdOptions, r
       const gen = generated[name];
       const heading = sectionHeadings[name];
       const fullSection = buildSectionContent(name, gen, heading);
-      const hasMarkers = fileContent.indexOf(`<!-- GSD:${name}-start`) !== -1;
+      const hasMarkers = fileContent.indexOf(`<!-- MSD:${name}-start`) !== -1;
 
       if (hasMarkers) {
         if (options.auto) {
@@ -1270,7 +1270,7 @@ function cmdGenerateClaudeMd(cwd: string, options: CmdGenerateClaudeMdOptions, r
       }
     }
 
-    if (!options.auto && fileContent.indexOf('<!-- GSD:profile-start') === -1) {
+    if (!options.auto && fileContent.indexOf('<!-- MSD:profile-start') === -1) {
       fileContent = fileContent.trimEnd() + '\n\n' + buildClaudeMdProfilePlaceholder(resolveRuntime(cwd)) + '\n';
     }
 
@@ -1279,8 +1279,8 @@ function cmdGenerateClaudeMd(cwd: string, options: CmdGenerateClaudeMdOptions, r
 
   const finalContent = safeReadFile(outputPath);
   let profileStatus: string;
-  if (finalContent && finalContent.indexOf('<!-- GSD:profile-start') !== -1) {
-    if (action === 'created' || existingContent.indexOf('<!-- GSD:profile-start') === -1) {
+  if (finalContent && finalContent.indexOf('<!-- MSD:profile-start') !== -1) {
+    if (action === 'created' || existingContent.indexOf('<!-- MSD:profile-start') === -1) {
       profileStatus = 'placeholder_added';
     } else {
       profileStatus = 'exists';
@@ -1294,7 +1294,7 @@ function cmdGenerateClaudeMd(cwd: string, options: CmdGenerateClaudeMdOptions, r
   let message = `Generated ${genCount}/${totalManaged} sections.`;
   if (sectionsFallback.length > 0) message += ` Fallback: ${sectionsFallback.join(', ')}.`;
   if (sectionsSkipped.length > 0) message += ` Skipped (manually edited): ${sectionsSkipped.join(', ')}.`;
-  if (profileStatus === 'placeholder_added') message += ` Run ${String(formatGsdSlash('profile-user', resolveRuntime(cwd)))} to unlock Developer Profile.`;
+  if (profileStatus === 'placeholder_added') message += ` Run ${String(formatMsdSlash('profile-user', resolveRuntime(cwd)))} to unlock Developer Profile.`;
 
   const result = {
     claude_md_path: outputPath,

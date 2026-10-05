@@ -3,12 +3,12 @@
 /**
  * Tests for `src/text-lines.cts` — the line-terminator seam (#3212 Phase 2, #3413).
  *
- * Design:       .gsd/phase/chore-3413-text-lines-seam/40-design.md
- * Test matrix:  .gsd/phase/chore-3413-text-lines-seam/50-test-matrix.md
+ * Design:       .msd/phase/chore-3413-text-lines-seam/40-design.md
+ * Test matrix:  .msd/phase/chore-3413-text-lines-seam/50-test-matrix.md
  * ADR:          docs/adr/3212-lexical-seam-consolidation.md §3, §6, §7
  *
  * TDD RED: `src/text-lines.cts` does not exist yet — this file's
- * `require('../gsd-core/bin/lib/text-lines.cjs')` throws MODULE_NOT_FOUND until
+ * `require('../msd-core/bin/lib/text-lines.cjs')` throws MODULE_NOT_FOUND until
  * the implementing phase adds it. That is the intended starting state (mirrors
  * tests/pattern.test.cjs's RED convention from Phase 1, #3412).
  *
@@ -21,10 +21,10 @@ const assert = require('node:assert/strict');
 // Seeded fast-check convention: require the shared setup helper (NOT
 // 'fast-check' directly) so numRuns/seed are configured globally before any
 // fc.assert() call — mirrors tests/pattern.test.cjs. seed: 42, overridable
-// via GSD_FC_SEED.
+// via MSD_FC_SEED.
 const fc = require('./helpers/fast-check-setup.cjs');
 
-const { splitLines, normalizeEol, detectEol, joinLines } = require('../gsd-core/bin/lib/text-lines.cjs');
+const { splitLines, normalizeEol, detectEol, joinLines } = require('../msd-core/bin/lib/text-lines.cjs');
 
 // ─── splitLines — rows 1-7 ─────────────────────────────────────────────────
 

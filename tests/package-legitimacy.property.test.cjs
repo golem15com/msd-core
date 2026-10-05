@@ -13,7 +13,7 @@ const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fc = require('./helpers/fast-check-setup.cjs');
 
-const { classifyPackage } = require('../gsd-core/bin/lib/package-legitimacy.cjs');
+const { classifyPackage } = require('../msd-core/bin/lib/package-legitimacy.cjs');
 
 const FIXED_MS = Date.UTC(2024, 0, 1, 0, 0, 0, 0);
 const fixedClock = { now: () => FIXED_MS };

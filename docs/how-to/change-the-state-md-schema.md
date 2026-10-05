@@ -36,14 +36,14 @@ npm run regen:derived
 ```
 
 **The order matters and getting it wrong fails quietly.** The generator reads the *compiled*
-`gsd-core/bin/lib/state-md-schema.cjs`, not the TypeScript source. Regenerating before building
+`msd-core/bin/lib/state-md-schema.cjs`, not the TypeScript source. Regenerating before building
 regenerates against the previous schema, produces artifacts that look plausible, and commits a
 document that disagrees with the code you just wrote. If you are ever unsure whether the build is
 current, run `npm run build:lib` again — it is cheap and idempotent.
 
 **3. Commit the regenerated artifacts.** They are generated *and committed*:
 
-- `gsd-core/templates/state.md`
+- `msd-core/templates/state.md`
 - `docs/reference/state-md.md` and its `ja-JP`, `zh-CN`, `ko-KR`, `pt-BR` siblings
 
 **4. Add the human-facing rows by hand.** Two tables in the reference documents are deliberately

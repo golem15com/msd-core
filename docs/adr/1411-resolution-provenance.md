@@ -5,7 +5,7 @@
 
 ## Context
 
-A verb resolves config (or a skill set, or a planning path) from the invoking **cwd / `GSD_WORKSTREAM` / stored workstream pointer**. When that ambient context is "off" — a descendant subdirectory with no `.planning/`, or a workstream with no scoped config — resolution **silently falls open to bare defaults**, the verb **succeeds with empty output and no signal**, and a downstream subagent plans or verifies without its configured context. The gap is invisible: output is still produced.
+A verb resolves config (or a skill set, or a planning path) from the invoking **cwd / `MSD_WORKSTREAM` / stored workstream pointer**. When that ambient context is "off" — a descendant subdirectory with no `.planning/`, or a workstream with no scoped config — resolution **silently falls open to bare defaults**, the verb **succeeds with empty output and no signal**, and a downstream subagent plans or verifies without its configured context. The gap is invisible: output is still produced.
 
 We have shipped the **same fix-shape ≈11 times** between April and June 2026 — *anchor to the project root* / *fall back to the root config instead of defaults* / *bolt a diagnostic onto one verb*. The recurrence is concentrated, not scattered:
 
@@ -16,7 +16,7 @@ We have shipped the **same fix-shape ≈11 times** between April and June 2026 �
 
 ### The #1366 trigger
 
-`gsd-tools query agent-skills <agent>` resolved a configured agent's `<agent_skills>` block to **empty** with no diagnostic under two invocation-context drifts: (1) invoked from a descendant subdirectory with no `.planning/`, config fell through to bare defaults → `agent_skills` was `{}`; (2) `GSD_WORKSTREAM` pointed at a workstream with no scoped config → the same fall-through. In both cases the verb exited 0 and emitted an empty block, so a planner/checker subagent planned or verified without its configured skill/rule context, invisibly.
+`msd-tools query agent-skills <agent>` resolved a configured agent's `<agent_skills>` block to **empty** with no diagnostic under two invocation-context drifts: (1) invoked from a descendant subdirectory with no `.planning/`, config fell through to bare defaults → `agent_skills` was `{}`; (2) `MSD_WORKSTREAM` pointed at a workstream with no scoped config → the same fall-through. In both cases the verb exited 0 and emitted an empty block, so a planner/checker subagent planned or verified without its configured skill/rule context, invisibly.
 
 ### The generalizing precedent
 
@@ -118,7 +118,7 @@ Both mechanisms below preserve every current return value. Neither changes a ret
 - **In-band, where the result already carries provenance.** A read whose result is a provenance envelope names the cause in that envelope. `loadConfigResolved`'s `ConfigResolution { config, source, degraded }` is the first adopter (#1880): genuine absence keeps `degraded:false`; an unusable config sets `degraded:true` and adds a `reason`. `Resolution<T>` (`src/resolution.cts`) has **no** value for this case today — its documented vocabulary is `resolved` / `not_configured` / `configured_empty` / `configured_unresolved`, all of which describe a miss. #1880 introduces the unusable-input values and is responsible for documenting them alongside the existing four.
 - **Out-of-band, where the return is a bare value that cannot carry provenance.** A read that returns a bare sentinel or a plausible default keeps returning exactly that, and emits a **deduplicated `stderr` diagnostic** naming the file and the errno. This covers `getRoadmapPhaseInternal` (#1881), `findContextMdIn` / `listMilestoneArchiveDirs` (#1883), `getMilestoneInfo` (#1881) — whose fallback is a populated `{ version: 'v1.0', name: 'milestone' }` rather than an empty sentinel, and a plausible-looking default is *more* in need of a diagnostic than an empty one, not less — and `extractFrontmatter` (#1882), which returns `{}`. The repo's existing seam is `config-loader.cts`'s `_warnedUnknownConfigKeys` guard around `process.stderr.write`.
 
-  **This is unconditional, and that is a deliberate divergence from ADR-227.** ADR-227's Tradeoff proposes mitigating silent coercion with *"an opt-in debug log (`process.env.GSD_DEBUG`)"*; that env var has never been implemented, and an opt-in nobody sets is indistinguishable from the silence #1879 is about. This ADR's own Decision is the stronger rule and the one that governs here — degradation must be **visible**, not discoverable-on-request. The `_warnedUnknownConfigKeys` precedent is likewise unconditional. Appliers follow this ADR, not ADR-227's tradeoff, on that point.
+  **This is unconditional, and that is a deliberate divergence from ADR-227.** ADR-227's Tradeoff proposes mitigating silent coercion with *"an opt-in debug log (`process.env.MSD_DEBUG`)"*; that env var has never been implemented, and an opt-in nobody sets is indistinguishable from the silence #1879 is about. This ADR's own Decision is the stronger rule and the one that governs here — degradation must be **visible**, not discoverable-on-request. The `_warnedUnknownConfigKeys` precedent is likewise unconditional. Appliers follow this ADR, not ADR-227's tradeoff, on that point.
 
   **Dedup key.** Key the guard on the *resolved absolute path plus the errno*, not on the message text or the bare errno. Keying too coarsely suppresses a genuine second failure in a different file; keying on prose couples the guard to wording.
 
@@ -159,7 +159,7 @@ places, and the corrections make the seam argument stronger, not weaker.
 
 | Absorbed | Claim | Measured on `next` |
 |---|---|---|
-| #4071 | `~/.gsd/defaults.json` is dropped wholesale when a project config exists | **Live.** With a project config, `research:false` / `model_profile:"quality"` from the global file do not survive (`research:true`, `model_profile:"balanced"`); the file is only read by Branch D, which requires no `.planning/` at all. `_warnShadowedGlobalDefaults` (#3532) prints that this happened — the defect is announced, not fixed |
+| #4071 | `~/.msd/defaults.json` is dropped wholesale when a project config exists | **Live.** With a project config, `research:false` / `model_profile:"quality"` from the global file do not survive (`research:true`, `model_profile:"balanced"`); the file is only read by Branch D, which requires no `.planning/` at all. `_warnShadowedGlobalDefaults` (#3532) prints that this happened — the defect is announced, not fixed |
 | #4090 | The evaluator discards which layer produced `worktree.baseRef` | **Live.** `resolveEffectiveBaseRef` returns `string \| null`. A user/global `head` reaches `evaluateWorktreeBaseDegrade` as the bare string `"head"`, indistinguishable from a project-local one |
 | #4262 | `config-get --default` emits a JSON string, not the JSON value | **Live.** `--default '[]'` → `"[]"`, `--default 5` → `"5"`, `--default true` → `"true"`, `--default null` → `"null"` |
 | #4382 | `config-get` without `--raw` double-encodes an already-JSON value | **Not reproducible as stated.** A *present* array emits a real JSON array, not a string containing JSON text. #4382's own reproduction uses `--default`, so it reports the same defect as #4262 from the consumer side. There is **one** encoding defect, on the `--default` arm only |
@@ -228,11 +228,11 @@ a precedence nobody decided.
 
 | Family | Layers (highest first) | Read from |
 |---|---|---|
-| **A — GSD project configuration** | `workstream` → `root` → `global-defaults` → `schema-default` → `builtin-default` | `planningDir(cwd)/config.json`, `planningRoot(cwd)/config.json`, `~/.gsd/defaults.json`, federated/capability `configSchema` default, `CONFIG_DEFAULTS` |
+| **A — MSD project configuration** | `workstream` → `root` → `global-defaults` → `schema-default` → `builtin-default` | `planningDir(cwd)/config.json`, `planningRoot(cwd)/config.json`, `~/.msd/defaults.json`, federated/capability `configSchema` default, `CONFIG_DEFAULTS` |
 | **B — runtime harness settings** | `runtime-local` → `runtime-shared` → `runtime-user` | `<cwd>/.claude/settings.local.json`, `<cwd>/.claude/settings.json`, `<userClaudeDir>/settings.json` |
 
 A key belongs to **exactly one** family, declared in one table in the resolver. `worktree.baseRef` is
-family B despite its dotted, GSD-looking name — the value #4090 is about never appears in
+family B despite its dotted, MSD-looking name — the value #4090 is about never appears in
 `.planning/config.json`. No ordering is declared between A and B; a caller that needs both asks
 twice and composes the answer itself, visibly.
 
@@ -288,7 +288,7 @@ Extracted, not copied — a second copy would be the defect this epic exists to 
   yields a string and is encoded as one; the encoder never sees the plaintext. `emitResolvedDefault`
   already established this for the schema-default arm and it becomes the rule for all of them.
 - **Both consumer kinds are audited by the children, not assumed.** Structured consumers:
-  `gsd-core/workflows/code-review.md` (`workflow.code_review_depth_overrides --default '[]'`),
+  `msd-core/workflows/code-review.md` (`workflow.code_review_depth_overrides --default '[]'`),
   `ship.md` (`ship.pr_body_sections --default '[]'`), `plan-review-convergence.md`
   (`review.default_reviewers`), `pr-branch.md` (`planning.sub_repos`). Shell-string consumers:
   `src/review-lane-invocation.cts`'s `configString()`, which treats the literal four characters
@@ -328,8 +328,8 @@ found by path-construction search over `src/`, `bin/`, `hooks/`, `scripts/` at `
 |---|---|
 | `src/capability-activation.cts` `resolveConfigKey` | A full four-level walk (loadConfig result → workstream file → root file → schema default) returning `{found, value}` with **no layer**. The closest thing to the epic's owner that already exists, and the reason the owner must absorb these rather than become another walk beside them |
 | `src/config.cts` `resolveFromRootConfig` + `resolveSchemaDefault` | `cmdConfigGet`'s own workstream→root→schema cascade (#2702, #2256) |
-| `src/config-loader.cts` `_globalBaseCfg` (Branch D) | The 26-key `??` / `\|\|` projection of `~/.gsd/defaults.json` — #4071's site |
-| `src/config.cts` `buildNewProjectConfig` | A project-creation merge of `~/.gsd/defaults.json` |
+| `src/config-loader.cts` `_globalBaseCfg` (Branch D) | The 26-key `??` / `\|\|` projection of `~/.msd/defaults.json` — #4071's site |
+| `src/config.cts` `buildNewProjectConfig` | A project-creation merge of `~/.msd/defaults.json` |
 | `src/install-model-override-resolver.cts` | Install-time global+project merges (`model_overrides`, `agent_tools`, runtime/profile) |
 | `src/install-effort-resolver.cts` | Install-time `effort` merge, deep per sub-field |
 | `src/worktree-base-ref.cts` `resolveEffectiveBaseRef` | Family B's three-layer cascade, returning a bare `string \| null` — #4090's site |
@@ -340,8 +340,8 @@ ignores root inheritance, global defaults and schema defaults): `src/estimate-cl
 (`workflow.smart_zone_tokens`), `src/gap-checker.cts` (`workflow.post_planning_gaps`),
 `src/check-command-router.cts` (`readWorkflowConfig`), `src/runtime-slash.cts` (`runtime`),
 `src/verify.cts` (`workflow.drift_threshold`), `src/phase.cts` (`workflow.auto_prune_state`),
-`hooks/gsd-agent-isolation-guard.js` and `hooks/gsd-cursor-subagent-start.js` (both read
-`~/.gsd/defaults.json` directly), `src/init.cts`'s `readConfigJsonBoolean`/`readConfigJsonValue`
+`hooks/msd-agent-isolation-guard.js` and `hooks/msd-cursor-subagent-start.js` (both read
+`~/.msd/defaults.json` directly), `src/init.cts`'s `readConfigJsonBoolean`/`readConfigJsonValue`
 (single-layer reads of the workstream-aware planning dir only — no root fallback, no schema
 default). `runtime-slash.cts` records its reason for bypassing `loadConfig` —
 the normalize-and-write-back side effect — and that reason expired when `persist:false` shipped
@@ -349,7 +349,7 @@ the normalize-and-write-back side effect — and that reason expired when `persi
 
 *Excluded, with reasons:* `src/config.cts` setters, `src/capability-writer.cts`'s pre-write parse
 check and `src/planning-snapshot.cts`'s snapshot field are **writes and probes**, not resolutions;
-`hooks/gsd-config-reload.js` and `hooks/gsd-context-monitor.js` watch the file for **change
+`hooks/msd-config-reload.js` and `hooks/msd-context-monitor.js` watch the file for **change
 detection and display**. None of them may grow a merge or a precedence branch; the guard below still
 watches them.
 
@@ -359,7 +359,7 @@ watches them.
 | Child | Scope | Epic criterion it closes |
 |---|---|---|
 | **C1** | Introduce the owner: module, typed result, family declarations, `fast-check` layer × type matrix over (absent/present) × (array, object, number, boolean, string, null) asserting **value and layer**; register the verb in `scripts/lint-resolution-provenance.cjs`'s `REGISTRY`. No call sites change | "resolver's return type carries the producing layer"; "layer × type matrix" |
-| **C2** | The encoding boundary: extract `parseConfigArgValue`, share it with `--default`, route every `cmdConfigGet` arm through one encoder, freeze raw. Failing-first regressions for #4262 and #4382 | "one encoder owns `--raw` / `--default` / default output"; "encoder round-trip property"; "`/gsd-code-review` runs in a project that has set no config keys at all" |
+| **C2** | The encoding boundary: extract `parseConfigArgValue`, share it with `--default`, route every `cmdConfigGet` arm through one encoder, freeze raw. Failing-first regressions for #4262 and #4382 | "one encoder owns `--raw` / `--default` / default output"; "encoder round-trip property"; "`/msd-code-review` runs in a project that has set no config keys at all" |
 | **C3** | Family A adoption + deletion: the six family-A precedence implementations above reduced to delegation or deleted, then the single-layer readers. Failing-first regression for #4071 | "one implementation of layer precedence; the other merge paths deleted" |
 | **C4** | Family B adoption: `resolveEffectiveBaseRef` returns a resolution, `evaluateWorktreeBaseDegrade` branches on `layer` instead of on the bare value. Failing-first regression for #4090 | "consumers that branch on it read it rather than re-infer it" |
 | **C5** | The ratchet: `local/no-adhoc-config-merge`, allowlist drained to empty, and a deliberately reintroduced copy demonstrated going red | "`local/no-adhoc-config-merge` runs with an empty allowlist" |
@@ -371,7 +371,7 @@ first, watches it fail on the unfixed tree, and says so in its PR.
 **The guard (`eslint-rules/no-adhoc-config-merge.cjs`).** Follows the `no-adhoc-markdown-parsing` /
 `no-unconfined-path-join` pattern already in the tree: a rule plus a JSON allowlist validated by
 `scripts/lib/allowlist-ratchet.cjs`, which fails on stale entries so the list can only shrink. It
-flags two shapes: (a) constructing a layer-file path — `path.join(…, '.gsd', 'defaults.json')`,
+flags two shapes: (a) constructing a layer-file path — `path.join(…, '.msd', 'defaults.json')`,
 `path.join(planningDir(…)|planningRoot(…), 'config.json')`, `path.join(…, '.claude', 'settings*.json')`
 — outside the resolver boundary; (b) spread-merging two parsed config objects.
 
@@ -385,7 +385,7 @@ Two exemption kinds, kept apart in the file and not interchangeable:
   rather than by allowlist entry, so the list is not padded with entries that can never drain.
 
 **Validation.** Hermetic fixtures with a redirected `HOME` and an authored `.planning/` tree, plus
-the real published entry points (`gsd-core/bin/gsd-tools.cjs`, `bin/install.js` — the installer
+the real published entry points (`msd-core/bin/msd-tools.cjs`, `bin/install.js` — the installer
 already imports both install-time resolvers), never a mocked CLI. C5 additionally demonstrates the
 guard **failing**: reintroduce one deleted merge, watch the rule go red, remove it again. A guard
 that has never been observed red is an assumption.

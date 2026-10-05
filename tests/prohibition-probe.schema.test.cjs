@@ -3,21 +3,21 @@
 // RED-first schema contract for the `must_haves.prohibitions:` SIBLING block (ADR-550 Decision 3 —
 // NOT a `polarity` field on `truths`; Decision 2 leaves `truths` untouched). Mirrors the round-trip
 // discipline of tests/probe-core.test.cjs and the frontmatter callers. The parser under assertion is
-// the block-name-generic parseMustHavesBlock @ src/frontmatter.cts:207 (built to gsd-core/bin/lib/
+// the block-name-generic parseMustHavesBlock @ src/frontmatter.cts:207 (built to msd-core/bin/lib/
 // frontmatter.cjs by `npm run build:lib`) and spliceFrontmatter @ src/frontmatter.cts:198.
 //
 // EXPECTED RED until plan 01-02 builds the schema callers + projectProhibitions and plan 01-04 adds
 // the test-tier fail-closed disposition. No `polarity` key appears anywhere. No LLM judgment is
 // asserted (ADR-550 Decision 5) — only parse / round-trip / projection determinism.
 'use strict';
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 
-const FRONTMATTER_LIB = path.join(__dirname, '..', 'gsd-core', 'bin', 'lib', 'frontmatter.cjs');
-const PROBE_CORE_LIB = path.join(__dirname, '..', 'gsd-core', 'bin', 'lib', 'probe-core.cjs');
+const FRONTMATTER_LIB = path.join(__dirname, '..', 'msd-core', 'bin', 'lib', 'frontmatter.cjs');
+const PROBE_CORE_LIB = path.join(__dirname, '..', 'msd-core', 'bin', 'lib', 'probe-core.cjs');
 
 // A must_haves block carrying a prohibitions: sibling list. ADR-550 D7a axes:
 // status ∈ {resolved, dismissed, unresolved}; verification ∈ {test, judgment} (NOT the retired

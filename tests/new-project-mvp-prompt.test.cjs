@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 
-const WORKFLOW = path.join(__dirname, '..', 'gsd-core', 'workflows', 'new-project.md');
+const WORKFLOW = path.join(__dirname, '..', 'msd-core', 'workflows', 'new-project.md');
 
 function parseNewProjectContract(content) {
   const lines = content.split(/\r?\n/);
@@ -47,20 +47,20 @@ describe('new-project — MVP mode prompt', () => {
 });
 
 // Bug #1516 — folded into the new-project owning module test (new top-level bug-NNNN
-// files are banned by lint-regression-test-names). /gsd-new-project's two AI Models
+// files are banned by lint-regression-test-names). /msd-new-project's two AI Models
 // prompts (Step 2a auto-mode + Step 5 interactive) enumerated only 4 profiles
 // (Balanced/Quality/Budget/Inherit), omitting `adaptive` even though the model catalog
 // (model-catalog.json profiles) and docs/CONFIGURATION.md register 5. The fix mirrors
-// the #3784 two-question split already shipped for /gsd:settings. new-project.md has no
+// the #3784 two-question split already shipped for /msd:settings. new-project.md has no
 // <step> tags, so blocks are located by the `header: "AI Models"` marker.
 
 // #2994 fragmentization moved the Step 2a "AI Models" auto-mode prompt (and its
 // config-new-project example payload) out of new-project.md into
-// gsd-core/workflows/new-project/steps/auto-mode-config.md behind a section
+// msd-core/workflows/new-project/steps/auto-mode-config.md behind a section
 // marker (Step 5's interactive prompt stays in the host). Read host + every
 // step file combined so the "at least two AI Models prompts" / "both example
 // payloads" counts are preserved across the split rather than reduced.
-const NEW_PROJECT_STEPS_DIR = path.join(__dirname, '..', 'gsd-core', 'workflows', 'new-project', 'steps');
+const NEW_PROJECT_STEPS_DIR = path.join(__dirname, '..', 'msd-core', 'workflows', 'new-project', 'steps');
 function readNewProjectCombined() {
   let combined = fs.readFileSync(WORKFLOW, 'utf8');
   if (fs.existsSync(NEW_PROJECT_STEPS_DIR)) {

@@ -16,7 +16,7 @@
  * src/shell-command-projection.cts) -- same `timedOut` (error.code ===
  * 'ETIMEDOUT') semantics -- but check-env.cjs computes that shape inline
  * rather than importing the seam itself: that seam's compiled output
- * (gsd-core/bin/lib/*.cjs) does not exist yet when check-env.cjs runs as
+ * (msd-core/bin/lib/*.cjs) does not exist yet when check-env.cjs runs as
  * its own standalone pre-`npm ci` CI step (an earlier version of this fix
  * imported it directly and crashed every real CI job with
  * MODULE_NOT_FOUND). Kept in scripts/lib/ (not scripts/check-env.cjs

@@ -9,13 +9,13 @@
  *
  * Settings:
  *   numRuns: 200  — enough to catch boundary bugs without slow CI
- *   seed: 42      — deterministic across CI runs; set GSD_FC_SEED=<n> to
+ *   seed: 42      — deterministic across CI runs; set MSD_FC_SEED=<n> to
  *                   override locally for exploration
  */
 
 const fc = require('fast-check');
 
-const seed = process.env.GSD_FC_SEED ? Number(process.env.GSD_FC_SEED) : 42;
+const seed = process.env.MSD_FC_SEED ? Number(process.env.MSD_FC_SEED) : 42;
 
 fc.configureGlobal({
   numRuns: 200,

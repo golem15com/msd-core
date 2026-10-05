@@ -8,7 +8,7 @@
 //
 // Pattern mirrors tests/code-review-pipeline-regression.test.cjs: a behavioral
 // run of the inline parser body (via process-seam) PLUS docs-parity on the
-// workflow text. See .gsd/bug/fix-3190-code-review-fix-auto-rewrite-review/.
+// workflow text. See .msd/bug/fix-3190-code-review-fix-auto-rewrite-review/.
 
 'use strict';
 
@@ -41,7 +41,7 @@ function stepFence(src, name) {
 const { createTempDir, cleanup } = require('./helpers.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
-const WORKFLOW_PATH = path.join(ROOT, 'gsd-core', 'workflows', 'code-review-fix.md');
+const WORKFLOW_PATH = path.join(ROOT, 'msd-core', 'workflows', 'code-review-fix.md');
 
 // ---------------------------------------------------------------------------
 // The FIX_REPORT frontmatter validator body, mirrored from code-review-fix.md's
@@ -232,7 +232,7 @@ describe('#3190 — code-review-fix --auto REVIEW.md commit + FIX_REPORT_PATH en
     const fence = stepFence(src, 'cleanup_iteration_backups');
 
     const drive = (status) => {
-      const dir = createTempDir('gsd-3861-cleanup-');
+      const dir = createTempDir('msd-3861-cleanup-');
       try {
         fs.writeFileSync(path.join(dir, '01-REVIEW.md'), ['---', 'status: ' + status, '---'].join('\n'));
         fs.writeFileSync(path.join(dir, '01-REVIEW.iter2.md'), 'scratch');

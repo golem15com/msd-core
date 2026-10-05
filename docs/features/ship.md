@@ -4,7 +4,7 @@ title: Ship
 group: Core Features
 ---
 
-**Command:** `/gsd-ship [N] [--draft]`
+**Command:** `/msd-ship [N] [--draft]`
 
 **Purpose:** Bridge local completion → merged PR. After verification passes, push branch, create PR with auto-generated body from planning artifacts, optionally trigger review, and track in STATE.md.
 

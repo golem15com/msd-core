@@ -9,7 +9,7 @@ input must not be absorbed into an output that reads as authoritative. A
 routine that drops data it could not read or could not resolve, and then
 reports a clean result anyway, turns a diagnosable gap into a confidently
 wrong answer. This closes four instances of that collapse found across
-`gsd-tools`.
+`msd-tools`.
 
 **`intel query` no longer crashes past ~12000 levels of nesting (#3427).**
 `searchJsonEntries` / `matchesInValue` recursed with no depth bound at all —

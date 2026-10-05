@@ -4,7 +4,7 @@ title: Autonomous Mode
 group: Planning Features
 ---
 
-**Command:** `/gsd-autonomous [--from N]`
+**Command:** `/msd-autonomous [--from N]`
 
 **Purpose:** Run all remaining phases autonomously — discuss → plan → execute per phase.
 

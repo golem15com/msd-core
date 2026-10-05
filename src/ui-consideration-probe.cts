@@ -17,7 +17,7 @@
  *
  * Authored as strict TypeScript (`src/ui-consideration-probe.cts`) and compiled by
  * `tsc -p tsconfig.build.json` to the gitignored runtime artifact
- * `gsd-core/bin/lib/ui-consideration-probe.cjs`. Do NOT hand-write the `.cjs`; it is emitted.
+ * `msd-core/bin/lib/ui-consideration-probe.cjs`. Do NOT hand-write the `.cjs`; it is emitted.
  * Tests `require()` the built artifact; `pretest` runs `build:lib` first.
  */
 

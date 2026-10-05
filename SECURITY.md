@@ -25,7 +25,7 @@ Include:
 
 ## Scope
 
-Security issues in the GSD codebase that could:
+Security issues in the MSD codebase that could:
 - Execute arbitrary code on user machines
 - Expose sensitive data (API keys, credentials)
 - Compromise the integrity of generated plans/code
@@ -74,7 +74,7 @@ If `--strict` finds findings that default mode does not, those findings represen
 
 ### Exit codes
 
-`secret-scan.sh`, `base64-scan.sh`, and `prompt-injection-scan.sh` share one contract, registered in `gsd-core/bin/shared/exit-codes.json` (ADR-3889):
+`secret-scan.sh`, `base64-scan.sh`, and `prompt-injection-scan.sh` share one contract, registered in `msd-core/bin/shared/exit-codes.json` (ADR-3889):
 
 | Code | Meaning |
 |--:|---|

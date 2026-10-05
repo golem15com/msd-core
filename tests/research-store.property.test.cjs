@@ -19,7 +19,7 @@ const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fc = require('./helpers/fast-check-setup.cjs');
 
-const { researchKey } = require('../gsd-core/bin/lib/research-store.cjs');
+const { researchKey } = require('../msd-core/bin/lib/research-store.cjs');
 
 // ---------------------------------------------------------------------------
 // Arbitrary helpers

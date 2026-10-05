@@ -13,14 +13,14 @@ const { createTempProject, cleanup, captureFdSync } = require('./helpers.cjs');
 describe('workflow.discuss_mode config', () => {
   test('config template includes discuss_mode default', () => {
     const template = JSON.parse(
-      fs.readFileSync(path.join(__dirname, '..', 'gsd-core', 'templates', 'config.json'), 'utf8')
+      fs.readFileSync(path.join(__dirname, '..', 'msd-core', 'templates', 'config.json'), 'utf8')
     );
     assert.strictEqual(template.workflow.discuss_mode, 'discuss');
   });
 
   test('discuss-phase command references both workflow files', () => {
     const command = fs.readFileSync(
-      path.join(__dirname, '..', 'commands', 'gsd', 'discuss-phase.md'), 'utf8'
+      path.join(__dirname, '..', 'commands', 'msd', 'discuss-phase.md'), 'utf8'
     );
     assert.ok(command.includes('discuss-phase-assumptions.md'), 'should reference assumptions workflow');
     assert.ok(command.includes('discuss-phase.md'), 'should reference discuss workflow');
@@ -29,7 +29,7 @@ describe('workflow.discuss_mode config', () => {
 
   test('discuss-phase command process block defers to workflow file (not inline instructions)', () => {
     const command = fs.readFileSync(
-      path.join(__dirname, '..', 'commands', 'gsd', 'discuss-phase.md'), 'utf8'
+      path.join(__dirname, '..', 'commands', 'msd', 'discuss-phase.md'), 'utf8'
     );
     // Extract the <process> block
     // eslint-disable-next-line local/no-unbounded-quantifier -- parses this repo's own command .md content, fixed-size author-controlled content
@@ -65,14 +65,14 @@ describe('workflow.discuss_mode config', () => {
 
   test('discuss-phase command argument-hint includes --text', () => {
     const command = fs.readFileSync(
-      path.join(__dirname, '..', 'commands', 'gsd', 'discuss-phase.md'), 'utf8'
+      path.join(__dirname, '..', 'commands', 'msd', 'discuss-phase.md'), 'utf8'
     );
     assert.ok(command.includes('--text'), 'argument-hint should include --text');
   });
 
   test('assumptions workflow file exists and has required steps', () => {
     const workflow = fs.readFileSync(
-      path.join(__dirname, '..', 'gsd-core', 'workflows', 'discuss-phase-assumptions.md'), 'utf8'
+      path.join(__dirname, '..', 'msd-core', 'workflows', 'discuss-phase-assumptions.md'), 'utf8'
     );
     const requiredSteps = [
       'initialize', 'check_existing', 'load_prior_context',
@@ -86,7 +86,7 @@ describe('workflow.discuss_mode config', () => {
 
   test('assumptions workflow produces same CONTEXT.md sections', () => {
     const workflow = fs.readFileSync(
-      path.join(__dirname, '..', 'gsd-core', 'workflows', 'discuss-phase-assumptions.md'), 'utf8'
+      path.join(__dirname, '..', 'msd-core', 'workflows', 'discuss-phase-assumptions.md'), 'utf8'
     );
     const sections = ['<domain>', '<decisions>', '<canonical_refs>', '<code_context>', '<specifics>', '<deferred>'];
     for (const section of sections) {
@@ -96,7 +96,7 @@ describe('workflow.discuss_mode config', () => {
 
   test('plan-phase gate references discuss_mode config', () => {
     const planPhase = fs.readFileSync(
-      path.join(__dirname, '..', 'gsd-core', 'workflows', 'plan-phase.md'), 'utf8'
+      path.join(__dirname, '..', 'msd-core', 'workflows', 'plan-phase.md'), 'utf8'
     );
     assert.ok(planPhase.includes('workflow.discuss_mode'), 'should reference config key');
     assert.ok(planPhase.includes('assumptions mode'), 'should mention assumptions mode');
@@ -104,7 +104,7 @@ describe('workflow.discuss_mode config', () => {
 
   test('assumptions workflow handles --auto flag', () => {
     const workflow = fs.readFileSync(
-      path.join(__dirname, '..', 'gsd-core', 'workflows', 'discuss-phase-assumptions.md'), 'utf8'
+      path.join(__dirname, '..', 'msd-core', 'workflows', 'discuss-phase-assumptions.md'), 'utf8'
     );
     assert.ok(workflow.includes('--auto'), 'should handle --auto');
     assert.ok(workflow.includes('auto-select'), 'should auto-select in --auto mode');
@@ -113,7 +113,7 @@ describe('workflow.discuss_mode config', () => {
 
   test('assumptions workflow handles --text flag', () => {
     const workflow = fs.readFileSync(
-      path.join(__dirname, '..', 'gsd-core', 'workflows', 'discuss-phase-assumptions.md'), 'utf8'
+      path.join(__dirname, '..', 'msd-core', 'workflows', 'discuss-phase-assumptions.md'), 'utf8'
     );
     assert.ok(workflow.includes('text_mode'), 'should reference text_mode config');
     assert.ok(workflow.includes('--text'), 'should handle --text flag');
@@ -121,7 +121,7 @@ describe('workflow.discuss_mode config', () => {
 
   test('plan-phase workflow references text_mode', () => {
     const planPhase = fs.readFileSync(
-      path.join(__dirname, '..', 'gsd-core', 'workflows', 'plan-phase.md'), 'utf8'
+      path.join(__dirname, '..', 'msd-core', 'workflows', 'plan-phase.md'), 'utf8'
     );
     assert.ok(planPhase.includes('text_mode'), 'plan-phase workflow should reference text_mode');
     assert.ok(planPhase.includes('TEXT_MODE'), 'plan-phase workflow should use TEXT_MODE variable');
@@ -130,7 +130,7 @@ describe('workflow.discuss_mode config', () => {
 
   test('plan-phase command argument-hint includes --text', () => {
     const command = fs.readFileSync(
-      path.join(__dirname, '..', 'commands', 'gsd', 'plan-phase.md'), 'utf8'
+      path.join(__dirname, '..', 'commands', 'msd', 'plan-phase.md'), 'utf8'
     );
     assert.ok(command.includes('--text'), 'argument-hint should include --text flag');
   });
@@ -142,9 +142,9 @@ describe('workflow.discuss_mode config', () => {
     // reaches the JSON result cmdInitPlanPhase emits — rather than grepping
     // init.cjs's source text for the propagation line.
     const { cmdInitPlanPhase } = require(
-      path.join(__dirname, '..', 'gsd-core', 'bin', 'lib', 'init.cjs')
+      path.join(__dirname, '..', 'msd-core', 'bin', 'lib', 'init.cjs')
     );
-    const cwd = createTempProject('gsd-text-mode-propagation-');
+    const cwd = createTempProject('msd-text-mode-propagation-');
     try {
       fs.writeFileSync(
         path.join(cwd, '.planning', 'config.json'),
@@ -168,7 +168,7 @@ describe('workflow.discuss_mode config', () => {
 
   test('progress workflow references discuss_mode', () => {
     const progress = fs.readFileSync(
-      path.join(__dirname, '..', 'gsd-core', 'workflows', 'progress.md'), 'utf8'
+      path.join(__dirname, '..', 'msd-core', 'workflows', 'progress.md'), 'utf8'
     );
     assert.ok(progress.includes('workflow.discuss_mode'), 'should read discuss_mode config');
     assert.ok(progress.includes('Discuss mode'), 'should display discuss mode');
@@ -183,24 +183,24 @@ describe('workflow.discuss_mode config', () => {
     assert.ok(doc.includes('config-set'), 'doc should show how to configure');
   });
 
-  test('discuss-phase command mode-routing uses gsd_run (shim-safe) not bare gsd-tools', () => {
+  test('discuss-phase command mode-routing uses msd_run (shim-safe) not bare msd-tools', () => {
     const command = fs.readFileSync(
-      path.join(__dirname, '..', 'commands', 'gsd', 'discuss-phase.md'), 'utf8'
+      path.join(__dirname, '..', 'commands', 'msd', 'discuss-phase.md'), 'utf8'
     );
     // Must contain the canonical shim probe marker
     assert.ok(
-      command.includes('_GSD_SHIM_NAME'),
-      'discuss-phase.md must define _GSD_SHIM_NAME shim probe before mode routing'
+      command.includes('_MSD_SHIM_NAME'),
+      'discuss-phase.md must define _MSD_SHIM_NAME shim probe before mode routing'
     );
-    // Must use gsd_run for the config lookup
+    // Must use msd_run for the config lookup
     assert.ok(
-      command.includes('gsd_run query config-get workflow.discuss_mode'),
-      'discuss-phase.md must use gsd_run (not bare gsd-tools) for discuss_mode lookup'
+      command.includes('msd_run query config-get workflow.discuss_mode'),
+      'discuss-phase.md must use msd_run (not bare msd-tools) for discuss_mode lookup'
     );
-    // Must NOT contain the bare footgun pattern: gsd-tools immediately before the silent default
+    // Must NOT contain the bare footgun pattern: msd-tools immediately before the silent default
     assert.ok(
-      !command.includes('gsd-tools query config-get workflow.discuss_mode 2>/dev/null || echo'),
-      'discuss-phase.md must NOT use bare gsd-tools binary for discuss_mode lookup (shim-only install footgun)'
+      !command.includes('msd-tools query config-get workflow.discuss_mode 2>/dev/null || echo'),
+      'discuss-phase.md must NOT use bare msd-tools binary for discuss_mode lookup (shim-only install footgun)'
     );
   });
 });
@@ -232,12 +232,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const DISCUSS_PHASE = path.join(
-  __dirname, '..', 'gsd-core', 'workflows', 'discuss-phase.md',
+  __dirname, '..', 'msd-core', 'workflows', 'discuss-phase.md',
 );
 // After the discuss-phase progressive-disclosure split (#717), the scout_codebase phase-type
 // table and split-reads warning live in references/scout-codebase.md.
 const SCOUT_REF = path.join(
-  __dirname, '..', 'gsd-core', 'references', 'scout-codebase.md',
+  __dirname, '..', 'msd-core', 'references', 'scout-codebase.md',
 );
 
 function readDiscussContext() {

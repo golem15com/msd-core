@@ -1,7 +1,7 @@
 /**
  * Markdown Table Model — canonical GFM table parsing + schema registry seam
  * (ADR-2143, epic #2143). Pure functions, Node built-ins only, string-in/value-out,
- * no I/O. Compiled by tsc to gsd-core/bin/lib/markdown-table.cjs.
+ * no I/O. Compiled by tsc to msd-core/bin/lib/markdown-table.cjs.
  *
  * NOTE: the `Result<T>` here is the ADR-2143 §5 parse-result shape {ok,value|reason},
  * now defined once in `./write-set.cjs` (the shared fail-loud + write-set seam) and
@@ -32,7 +32,7 @@ export interface CanonicalTableVariant {
 // ─── Schema registry ──────────────────────────────────────────────────────────
 
 /**
- * Canonical column-header shapes for every GFM table GSD parses or generates.
+ * Canonical column-header shapes for every GFM table MSD parses or generates.
  * Each entry in `TABLE_SCHEMAS[id]` is one accepted variant (exact column names,
  * in order); `matchTableSchema` resolves a parsed header back to `{id, label}`.
  *
@@ -140,7 +140,7 @@ export function isDelimiterRow(cells: string[]): boolean {
  * `{ok:false, reason}` instead of silently coercing or dropping data
  * (ADR-2143 §3 — ragged rows are errors, not silent).
  *
- * Scope note: GSD planning tables (STATE.md/ROADMAP.md/requirements.md/
+ * Scope note: MSD planning tables (STATE.md/ROADMAP.md/requirements.md/
  * SECURITY.md) are always fully-piped (leading + trailing `|` on every row)
  * and non-indented — this parser targets THAT shape, not arbitrary
  * CommonMark (which also allows non-piped rows and up to 3 leading spaces).
@@ -725,8 +725,8 @@ export function escapeCell(value: string): string {
  * Shared sentinel `reason` returned by both `appendQuickTaskRow` and
  * `resetQuickTaskRows` when the "Quick Tasks Completed" heading is absent
  * from `stateContent` (#2142). The section is created lazily by
- * `gsd-core/workflows/quick.md` Step 7b and is absent from
- * `gsd-core/templates/state.md`, so an absent section is the common case,
+ * `msd-core/workflows/quick.md` Step 7b and is absent from
+ * `msd-core/templates/state.md`, so an absent section is the common case,
  * not an anomaly — callers compare against this constant rather than
  * matching on the free-form reason string (CONTRIBUTING.md "Prohibited:
  * Raw Text Matching").
@@ -796,7 +796,7 @@ export interface QuickTaskFields {
    * cell renders this value verbatim instead of the positional ordinal
    * `rows.length + 1` — matching `workflows/quick.md`'s Step 7c row shape for
    * callers that actually have a quick id and task directory (e.g. a
-   * `--quick-id`-bearing `gsd-tools quick-tasks-append` invocation). Omitted
+   * `--quick-id`-bearing `msd-tools quick-tasks-append` invocation). Omitted
    * (the `fast.md` caller, which has neither a quick id nor a task
    * directory — #2133) falls back to the ordinal exactly as before; this is
    * a pure widening, never a behavior change for existing callers.
@@ -809,7 +809,7 @@ export interface QuickTaskFields {
  *
  * Pure, schema-driven replacement for fast.md's inline `awk NF-2` column-count
  * guess (#2133, ADR-2143 §3 schema registry / §7 fail-loud unrecognized-schema
- * guard). Never touches disk, git, or the clock — callers (the `gsd-tools
+ * guard). Never touches disk, git, or the clock — callers (the `msd-tools
  * quick-tasks-append` subcommand) compute `date`/`commit` and pass them in.
  *
  * Fails loud (`{ok:false, reason}`, never a silent skip) when:
@@ -908,10 +908,10 @@ const QUICK_TASKS_COLUMN_ALIASES: Record<string, string> = {
  * Migrate STATE.md's "Quick Tasks Completed" table onto the canonical
  * `with-status` schema (#3730, maintainer decision 2026-09-02: option b).
  *
- * The pre-registry prose template licensed arbitrary column shapes GSD itself
+ * The pre-registry prose template licensed arbitrary column shapes MSD itself
  * emitted, and `appendQuickTaskRow` fails loud on every one of them — leaving a
  * project permanently unappendable. This is the supported repair path: the
- * `gsd-tools quick-tasks-migrate` subcommand, plus an automatic check on the
+ * `msd-tools quick-tasks-migrate` subcommand, plus an automatic check on the
  * first `quick`/`fast` run (the workflow calls this before appending), which is
  * a silent no-op when the section is absent, the table is already canonical, or
  * the user never runs quick at all.
@@ -1104,5 +1104,5 @@ export function resetQuickTaskRows(
   return { ok: true, value: { content, cleared, variant: match.label } };
 }
 
-// Consumers: require('../gsd-core/bin/lib/markdown-table.cjs')
+// Consumers: require('../msd-core/bin/lib/markdown-table.cjs')
 // Named CJS exports are the canonical surface (ADR-457 .cts → .cjs build-at-publish).

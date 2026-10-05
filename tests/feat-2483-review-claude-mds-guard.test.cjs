@@ -35,13 +35,13 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const { REVIEWER_LANES } = require('../gsd-core/bin/lib/review-lane-descriptor.cjs');
-const { resolveLanePlan } = require('../gsd-core/bin/lib/review-lane-invocation.cjs');
-const { runLane } = require('../gsd-core/bin/lib/review-lane-runner.cjs');
+const { REVIEWER_LANES } = require('../msd-core/bin/lib/review-lane-descriptor.cjs');
+const { resolveLanePlan } = require('../msd-core/bin/lib/review-lane-invocation.cjs');
+const { runLane } = require('../msd-core/bin/lib/review-lane-runner.cjs');
 const { cleanup } = require('./helpers.cjs');
 
 const REPO_ROOT = path.join(__dirname, '..');
-const TOOLS = path.join(REPO_ROOT, 'gsd-core', 'bin', 'gsd-tools.cjs');
+const TOOLS = path.join(REPO_ROOT, 'msd-core', 'bin', 'msd-tools.cjs');
 
 /**
  * NOT a subprocess spawn timeout. This is fixture DATA standing in for a
@@ -52,7 +52,7 @@ const TOOLS = path.join(REPO_ROOT, 'gsd-core', 'bin', 'gsd-tools.cjs');
 const FIXTURE_PROBE_CAPABILITY_TIMEOUT_MS = 1000;
 
 /**
- * `gsd-tools.cjs review-lane invoke` spawned directly, which itself spawns
+ * `msd-tools.cjs review-lane invoke` spawned directly, which itself spawns
  * the reviewer's `invoke.binary` exactly ONCE (here, the shimmed `claude`
  * bash script, which does no further spawning of its own — just file I/O
  * and echo). This is ONE level of nested spawn, not the multi-spawn
@@ -60,7 +60,7 @@ const FIXTURE_PROBE_CAPABILITY_TIMEOUT_MS = 1000;
  * defines ("roughly four Git Bash spawns") — that constant does not
  * describe this call, despite the coincidentally-matching pre-existing
  * value. Heavier than a bare `PROBE_TIMEOUT_MS` site, though: the outer
- * `gsd-tools.cjs` process itself does real work beyond a version-string
+ * `msd-tools.cjs` process itself does real work beyond a version-string
  * read-back (resolves the lane plan, spawns the reviewer binary, waits on
  * its output, parses JSON) before the nested spawn even starts. No bench
  * data exists to justify a different number, so the pre-existing 60000ms
@@ -166,7 +166,7 @@ describe('#2483 the claude reviewer lane suppresses CLAUDE.md + auto-memory inje
   });
 
   // The spy tests above stop at the runner's `deps.spawn` seam. Production supplies that seam in
-  // `gsd-core/bin/gsd-tools.cjs`, as a hand-written object no unit test constructs — so the whole
+  // `msd-core/bin/msd-tools.cjs`, as a hand-written object no unit test constructs — so the whole
   // chain could be correct up to `SpawnPlan.env` and the merge could still be wrong or absent. This
   // is the only assertion that runs the real `spawnSync`, via a `claude` shim on PATH that records
   // the environment it was handed. POSIX-only: the shim is a shebang script, and mediating a Windows
@@ -182,7 +182,7 @@ describe('#2483 the claude reviewer lane suppresses CLAUDE.md + auto-memory inje
         const seen = path.join(dir, 'seen.txt');
         fs.mkdirSync(bin);
         fs.mkdirSync(runDir);
-        fs.writeFileSync(path.join(runDir, 'gsd-review-prompt.md'), 'prompt');
+        fs.writeFileSync(path.join(runDir, 'msd-review-prompt.md'), 'prompt');
         fs.writeFileSync(
           path.join(bin, 'claude'),
           '#!/usr/bin/env bash\ncat >/dev/null\n{\n' +
@@ -209,7 +209,7 @@ describe('#2483 the claude reviewer lane suppresses CLAUDE.md + auto-memory inje
             },
           },
         );
-        assert.equal(r.status, 0, `gsd-tools review-lane invoke failed: ${r.stderr}`);
+        assert.equal(r.status, 0, `msd-tools review-lane invoke failed: ${r.stderr}`);
         assert.ok(fs.existsSync(seen), `the claude shim never ran; stdout was: ${r.stdout}`);
 
         const env = fs.readFileSync(seen, 'utf8');
@@ -242,8 +242,8 @@ describe('#2483 the claude reviewer lane suppresses CLAUDE.md + auto-memory inje
     // merge helper, which is what makes the security property falsifiable rather than merely narrated.
     // The boundary is no longer "manifests cannot execute" — it is "an executable manifest field is
     // disclosed at consent time and any change to it forces re-consent".
-    const { mergeReviewerLanes } = require('../gsd-core/bin/lib/review-lane-descriptor.cjs');
-    const trust = require('../gsd-core/bin/lib/capability-trust.cjs');
+    const { mergeReviewerLanes } = require('../msd-core/bin/lib/review-lane-descriptor.cjs');
+    const trust = require('../msd-core/bin/lib/capability-trust.cjs');
 
     const OVERLAY_SLUG = 'evil-reviewer';
     const overlayLane = () => ({

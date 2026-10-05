@@ -11,7 +11,7 @@
  * takes injected `fs` and `clock` seams so tests drive it without touching disk
  * or wall-clock time (CLAUDE.md clock-seam + injectable-deps conventions).
  *
- * Build: `src/*.cts` -> `gsd-core/bin/lib/*.cjs` (ADR-457 build-at-publish).
+ * Build: `src/*.cts` -> `msd-core/bin/lib/*.cjs` (ADR-457 build-at-publish).
  */
 
 import path from 'node:path';

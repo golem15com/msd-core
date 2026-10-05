@@ -8,7 +8,7 @@
  *
  * Issue #247 — phase uat-passed predicate
  *
- * ADR-457 build-at-publish: compiled by tsc to gsd-core/bin/lib/uat-predicate.cjs.
+ * ADR-457 build-at-publish: compiled by tsc to msd-core/bin/lib/uat-predicate.cjs.
  */
 
 import fs from 'node:fs';
@@ -103,7 +103,7 @@ const PASSING_RESULTS = new Set(['passed', 'pass']);
 // deferred follow-up: non-blocking. Quote-tolerant (the writer wraps the value
 // in double quotes) and case-insensitive (human-edited files vary). Anything
 // else — a reasonless skip, a non-deferral reason — still blocks. PARITY: this
-// matcher and the writer template in gsd-core/workflows/verify-work.md
+// matcher and the writer template in msd-core/workflows/verify-work.md
 // (process_response) are two halves of one contract, pinned together by
 // tests/verify-work-deferred-promotion.test.cjs.
 const DEFERRED_REASON_RE = /^["']?deferred follow-up\b/i;

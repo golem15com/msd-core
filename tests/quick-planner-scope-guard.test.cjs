@@ -1,7 +1,7 @@
 'use strict';
 
 // ─────────────────────────────────────────────────────────────────────────────
-// #3786 — the /gsd-quick planner constraints must carry a mutable-scope
+// #3786 — the /msd-quick planner constraints must carry a mutable-scope
 // AUTHORITY rule.
 //
 // A minimized planner probe committed HISTORICAL scope as authorized edit /
@@ -19,7 +19,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const QUICK_MD = path.join(__dirname, '..', 'gsd-core', 'workflows', 'quick.md');
+const QUICK_MD = path.join(__dirname, '..', 'msd-core', 'workflows', 'quick.md');
 
 // quick.md is shipped workflow text — the bytes ARE what the runtime loads,
 // so a structural scan over it tests the deployed contract (same shape as
@@ -31,8 +31,8 @@ function plannerConstraints() {
   // ~479). Anchor to the PLANNER's: the last block opening before its
   // subagent_type declaration — step reordering can never silently redirect
   // the guard to another agent's block.
-  const plannerDispatch = md.indexOf('subagent_type="gsd-planner"');
-  assert.ok(plannerDispatch > 0, 'quick.md must dispatch the gsd-planner agent');
+  const plannerDispatch = md.indexOf('subagent_type="msd-planner"');
+  assert.ok(plannerDispatch > 0, 'quick.md must dispatch the msd-planner agent');
   const start = md.lastIndexOf('<constraints>', plannerDispatch);
   const end = md.indexOf('</constraints>', start);
   assert.ok(start > 0 && end > start, 'quick.md must contain the planner <constraints> block');

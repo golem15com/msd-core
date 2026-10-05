@@ -1,4 +1,4 @@
-name = "gsd-reviewer"
+name = "msd-reviewer"
 description = "Reviews pull requests for policy compliance"
 # model = "sonnet"
 developer_instructions = '''

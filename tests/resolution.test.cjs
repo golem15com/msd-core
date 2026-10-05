@@ -1,5 +1,5 @@
 /**
- * Unit tests for src/resolution.cts → gsd-core/bin/lib/resolution.cjs
+ * Unit tests for src/resolution.cts → msd-core/bin/lib/resolution.cjs
  *
  * Tests the `makeResolution` builder and the `Resolution<T>` envelope shape
  * introduced for ADR-1411 P3 (Resolution Provenance, #1416).
@@ -11,7 +11,7 @@ const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('path');
 
-const RESOLUTION_PATH = path.join(__dirname, '../gsd-core/bin/lib/resolution.cjs');
+const RESOLUTION_PATH = path.join(__dirname, '../msd-core/bin/lib/resolution.cjs');
 
 describe('resolution module — makeResolution builder', () => {
   test('module loads and exports makeResolution', () => {

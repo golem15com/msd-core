@@ -4,7 +4,7 @@ Answer: "What do I need to know to PLAN this phase well?"
 </objective>
 
 <required_reading>
-- {context_path} (USER DECISIONS from /gsd:discuss-phase)
+- {context_path} (USER DECISIONS from /msd:discuss-phase)
 - {requirements_path} (Project requirements)
 - {state_path} (Project decisions and history)
 </required_reading>

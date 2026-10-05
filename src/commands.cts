@@ -74,7 +74,7 @@ const { extractFrontmatter, agentScalarNeedsDoubleQuoting, escapeDoubleQuotedSca
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 import modelProfiles = require('./model-profiles.cjs');
 const { MODEL_PROFILES, VALID_PHASE_TYPES } = modelProfiles;
-import { formatGsdSlash, resolveRuntime } from './runtime-slash.cjs';
+import { formatMsdSlash, resolveRuntime } from './runtime-slash.cjs';
 import { realClock } from './clock.cjs';
 import { clampPercent, renderProgressBar } from './phase-lifecycle.cjs';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -177,7 +177,7 @@ interface EffortSyncChange {
  * `cmdStats` builds `phasesByNumber` by scanning on-disk phase directories.
  * When two directories normalize to the same phase key (e.g. `05-real/` and
  * `05-real-stray/`), the status field must be folded by precedence rather
- * than overwritten last-write-wins — otherwise `/gsd-stats` reports whatever
+ * than overwritten last-write-wins — otherwise `/msd-stats` reports whatever
  * directory `fs.readdirSync` happened to yield last, which is non-deterministic
  * across platforms and can silently call a `Complete` phase `Not Started`.
  */
@@ -927,13 +927,13 @@ function removeEffortFrontmatter(content: string): string {
 }
 
 /**
- * #488 — Re-sync effort: frontmatter in all installed gsd-*.md agent files to
+ * #488 — Re-sync effort: frontmatter in all installed msd-*.md agent files to
  * match the current effort config, without requiring a full reinstall.
  *
- * Uses install-time resolution (readGsdEffectiveEffortConfig + resolveInstallTimeEffort
+ * Uses install-time resolution (readMsdEffectiveEffortConfig + resolveInstallTimeEffort
  * from bin/install.js) rather than the runtime resolver (resolveEffortInternal), because
  * the sync must mirror what install actually wrote: home defaults merged with project config.
- * The runtime resolver (loadConfig) does not merge ~/.gsd/defaults.json when a project
+ * The runtime resolver (loadConfig) does not merge ~/.msd/defaults.json when a project
  * .planning/config.json exists, so it would silently ignore home-level effort changes.
  */
 function cmdEffortSync(cwd: string, raw: boolean, opts?: { dryRun?: boolean; configDir?: string; runtime?: string }): void {
@@ -968,16 +968,16 @@ function cmdEffortSync(cwd: string, raw: boolean, opts?: { dryRun?: boolean; con
 
   // eslint-disable-next-line @typescript-eslint/no-require-imports, @typescript-eslint/unbound-method
   const { getGlobalConfigDir } = require('./runtime-homes.cjs') as { getGlobalConfigDir(runtime: string, explicitDir?: string | null): string };
-  // Use install-time resolvers: they merge ~/.gsd/defaults.json with project config,
+  // Use install-time resolvers: they merge ~/.msd/defaults.json with project config,
   // matching the exact logic used when agents were originally installed. #2071: these
   // live in the shipped sibling install-effort-resolver.cjs (extracted from the
   // package-root bin/install.js, which the installer never copies into a runtime home).
   // eslint-disable-next-line @typescript-eslint/no-require-imports, @typescript-eslint/unbound-method
-  const { readGsdEffectiveEffortConfig, resolveInstallTimeEffort } = require('./install-effort-resolver.cjs') as {
-    readGsdEffectiveEffortConfig(cwd: string): Record<string, unknown> | null;
+  const { readMsdEffectiveEffortConfig, resolveInstallTimeEffort } = require('./install-effort-resolver.cjs') as {
+    readMsdEffectiveEffortConfig(cwd: string): Record<string, unknown> | null;
     resolveInstallTimeEffort(cfg: Record<string, unknown> | null, agentName: string): string;
   };
-  const effortCfg = readGsdEffectiveEffortConfig(cwd);
+  const effortCfg = readMsdEffectiveEffortConfig(cwd);
 
   const agentsDir = path.join(opts.configDir || getGlobalConfigDir(runtime), 'agents');
 
@@ -988,7 +988,7 @@ function cmdEffortSync(cwd: string, raw: boolean, opts?: { dryRun?: boolean; con
 
   // Skip symlinks — only write regular files to avoid clobbering symlink targets.
   const files = fs.readdirSync(agentsDir).filter(f => {
-    if (!f.startsWith('gsd-') || !f.endsWith('.md')) return false;
+    if (!f.startsWith('msd-') || !f.endsWith('.md')) return false;
     try { return fs.lstatSync(path.join(agentsDir, f)).isFile(); } catch { return false; }
   }).sort(); // #3706: sorted like the codex and
   // opencode branches — readdir order is platform-dependent, so leaving it unsorted makes the
@@ -1354,7 +1354,7 @@ function cmdEffortSyncCodex(raw: boolean, dryRun: boolean, configDir?: string): 
 /**
  * #3706 — the OpenCode branch of `cmdEffortSync`. Maintains the `variant:`
  * frontmatter key install now bakes into every `~/.config/opencode/agents/
- * gsd-*.md` (or configDir-relative equivalent), mirroring exactly what
+ * msd-*.md` (or configDir-relative equivalent), mirroring exactly what
  * install writes: a resolved universal effort clamped through
  * `clampEffortForHost('opencode', ...)`. Null means the key must be ABSENT —
  * #3533 (10d): an absent key is the correct state under `inherit`, and a
@@ -1378,20 +1378,20 @@ function cmdEffortSyncOpencode(cwd: string, raw: boolean, dryRun: boolean, confi
   const files = fs
     .readdirSync(agentsDir)
     .filter(f => {
-      if (!f.startsWith('gsd-') || !f.endsWith('.md')) return false;
+      if (!f.startsWith('msd-') || !f.endsWith('.md')) return false;
       try { return fs.lstatSync(path.join(agentsDir, f)).isFile(); } catch { return false; }
     })
     .sort();
 
-  // Use install-time resolvers: they merge ~/.gsd/defaults.json with project
+  // Use install-time resolvers: they merge ~/.msd/defaults.json with project
   // config, matching the exact logic used when agents were originally
   // installed. Resolved once, outside the loop, like the claude branch.
   // eslint-disable-next-line @typescript-eslint/no-require-imports, @typescript-eslint/unbound-method
-  const { readGsdEffectiveEffortConfig, resolveInstallTimeEffort } = require('./install-effort-resolver.cjs') as {
-    readGsdEffectiveEffortConfig(cwd: string): Record<string, unknown> | null;
+  const { readMsdEffectiveEffortConfig, resolveInstallTimeEffort } = require('./install-effort-resolver.cjs') as {
+    readMsdEffectiveEffortConfig(cwd: string): Record<string, unknown> | null;
     resolveInstallTimeEffort(cfg: Record<string, unknown> | null, agentName: string): string;
   };
-  const effortCfg = readGsdEffectiveEffortConfig(cwd);
+  const effortCfg = readMsdEffectiveEffortConfig(cwd);
 
   // eslint-disable-next-line @typescript-eslint/no-require-imports, @typescript-eslint/unbound-method
   const { clampEffortForHost } = require('./model-catalog.cjs') as { clampEffortForHost(host: string, effort: string): string | null };
@@ -1513,7 +1513,7 @@ function cmdEffortSyncOpencode(cwd: string, raw: boolean, dryRun: boolean, confi
   //
   // Known limitation, deliberately not fixed here: `output()` only honors its
   // third argument when `raw === true`, and this command's process always
-  // exits 0 regardless of the summary string — so `if gsd-tools effort sync;
+  // exits 0 regardless of the summary string — so `if msd-tools effort sync;
   // then` reads success in a shell even on a run where every write failed.
   // Making the exit code reflect failure would be a CLI-contract change
   // affecting all three cmdEffortSync* branches (claude, codex, opencode) and
@@ -1657,7 +1657,7 @@ function resolveCommitDocsPolicy(
 // rather than reusing `skipped_commit_docs_false` — telling a user "commit_docs
 // is false" when their project setting is actually `true` would be actively
 // misleading (design "Rejected" §3). `config` keeps the pre-existing string
-// unchanged: `agents/gsd-executor.md` pattern-matches on it (D2).
+// unchanged: `agents/msd-executor.md` pattern-matches on it (D2).
 const COMMIT_DOCS_SKIP_REASON: Record<Exclude<CommitDocsSource, 'default'>, string> = {
   phase: 'skipped_commit_docs_phase_false',
   config: 'skipped_commit_docs_false',
@@ -3277,7 +3277,7 @@ async function cmdWebsearch(query: string | undefined, options: WebsearchOptions
     params.set('freshness', options.freshness);
   }
 
-  const rawTimeout = parseInt(process.env['GSD_WEBSEARCH_TIMEOUT_MS'] as string, 10);
+  const rawTimeout = parseInt(process.env['MSD_WEBSEARCH_TIMEOUT_MS'] as string, 10);
   const timeoutMs = (Number.isInteger(rawTimeout) && rawTimeout > 0) ? rawTimeout : 10000;
 
   const MAX_RETRIES = 2;
@@ -3759,7 +3759,7 @@ function cmdScaffold(cwd: string, type: string, options: ScaffoldOptions, raw: b
   switch (type) {
     case 'context': {
       filePath = path.join(phaseDir as string, `${padded}-CONTEXT.md`);
-      content = `---\nphase: "${padded}"\nname: "${name || (phaseInfo?.['phase_name'] as string | undefined) || 'Unnamed'}"\ncreated: ${today}\n---\n\n# Phase ${phase}: ${name || (phaseInfo?.['phase_name'] as string | undefined) || 'Unnamed'} — Context\n\n## Decisions\n\n_Decisions will be captured during ${String(formatGsdSlash('discuss-phase', resolveRuntime(cwd)))} ${phase}_\n\n## Discretion Areas\n\n_Areas where the executor can use judgment_\n\n## Deferred Ideas\n\n_Ideas to consider later_\n`;
+      content = `---\nphase: "${padded}"\nname: "${name || (phaseInfo?.['phase_name'] as string | undefined) || 'Unnamed'}"\ncreated: ${today}\n---\n\n# Phase ${phase}: ${name || (phaseInfo?.['phase_name'] as string | undefined) || 'Unnamed'} — Context\n\n## Decisions\n\n_Decisions will be captured during ${String(formatMsdSlash('discuss-phase', resolveRuntime(cwd)))} ${phase}_\n\n## Discretion Areas\n\n_Areas where the executor can use judgment_\n\n## Deferred Ideas\n\n_Ideas to consider later_\n`;
       break;
     }
     case 'uat': {
@@ -4068,7 +4068,7 @@ function cmdStats(cwd: string, format: string | undefined, raw: boolean): void {
  * detection or precedence, so it cannot diverge from `cmdCommit`'s decision
  * for the same staged tree (#3588 Part 1: this guard was previously
  * phase-blind, reading only project-level `commit_docs` and directly
- * contradicting `gsd-tools query commit`'s phase-aware resolution).
+ * contradicting `msd-tools query commit`'s phase-aware resolution).
  *
  * Staged paths are read via `git diff --cached --name-only -z`, NUL-
  * delimited, rather than the LF-delimited default. Without `-z`, git
@@ -4121,15 +4121,15 @@ function cmdCheckCommit(cwd: string, raw: boolean): void {
 /**
  * Stable sentinel line identifying a `.git/hooks/pre-commit` file as ours.
  * Detection is by PRESENCE of this line, not byte-equality (design "Identifying
- * 'our' hook") — a user who appends a line to a GSD-written hook must not make
+ * 'our' hook") — a user who appends a line to a MSD-written hook must not make
  * it unrecognizable, and a hook lacking this line must never be overwritten or
  * deleted by `commit-docs-guard enable`/`disable`.
  */
-const COMMIT_DOCS_GUARD_MARKER = '# gsd-core:commit-docs-guard';
+const COMMIT_DOCS_GUARD_MARKER = '# msd-core:commit-docs-guard';
 
 /**
- * Locate `gsd-core/workflows/_runtime-launcher.snippet.sh` — the SAME
- * gsd-tools-resolution chain every shipped workflow/agent bash block uses
+ * Locate `msd-core/workflows/_runtime-launcher.snippet.sh` — the SAME
+ * msd-tools-resolution chain every shipped workflow/agent bash block uses
  * (scripts/sync-runtime-launcher.cjs) — by walking up from this module's own
  * compiled location rather than a fixed literal `../..` join, so the walk
  * tolerates the module living at a different depth under an alternate build
@@ -4150,9 +4150,9 @@ function findRuntimeLauncherSnippet(): string {
 
 /**
  * Build the literal `.git/hooks/pre-commit` content `commit-docs-guard enable`
- * writes. Reuses the canonical gsd_run resolution preamble byte-for-byte
+ * writes. Reuses the canonical msd_run resolution preamble byte-for-byte
  * (read from disk, never hand-copied — see findRuntimeLauncherSnippet) so this
- * hook resolves `gsd-tools` exactly the way every other shipped workflow bash
+ * hook resolves `msd-tools` exactly the way every other shipped workflow bash
  * block does, and cannot drift from it.
  *
  * LF-only (#3588 A2): the snippet file and every literal line here are joined
@@ -4167,14 +4167,14 @@ function buildCommitDocsGuardHookScript(): string {
     COMMIT_DOCS_GUARD_MARKER,
     '# Refuses a commit that stages .planning/ files when `commit_docs` resolves',
     '# false (honoring any per-phase override). Installed by',
-    '# `gsd-tools commit-docs-guard enable`; remove with',
-    '# `gsd-tools commit-docs-guard disable`. See',
+    '# `msd-tools commit-docs-guard enable`; remove with',
+    '# `msd-tools commit-docs-guard disable`. See',
     '# docs/how-to/keep-planning-docs-private.md.',
     'set -euo pipefail',
     '',
     preamble,
     '',
-    'gsd_run check-commit --raw',
+    'msd_run check-commit --raw',
   ];
   return lines.join('\n') + '\n';
 }
@@ -4245,7 +4245,7 @@ function isCommitDocsGuardHook(content: string): boolean {
 }
 
 /**
- * `gsd-tools commit-docs-guard enable` — write `.git/hooks/pre-commit`.
+ * `msd-tools commit-docs-guard enable` — write `.git/hooks/pre-commit`.
  * Behavior table (40-design.md rows 1-3, 8-9): refuses to clobber a foreign
  * hook, refuses when `core.hooksPath` would make our own write inert, and is
  * idempotent when already enabled.
@@ -4276,7 +4276,7 @@ function cmdCommitDocsGuardEnable(cwd: string, raw: boolean): void {
   if (existing !== null) {
     if (!isCommitDocsGuardHook(existing)) {
       error(
-        `refusing to overwrite an existing pre-commit hook at ${hookPath} that GSD did not write. ` +
+        `refusing to overwrite an existing pre-commit hook at ${hookPath} that MSD did not write. ` +
         `Remove or rename it, or wire commit-docs-guard into it by hand.`,
         ERROR_REASON.COMMIT_DOCS_GUARD_FOREIGN_HOOK,
       );
@@ -4294,7 +4294,7 @@ function cmdCommitDocsGuardEnable(cwd: string, raw: boolean): void {
 }
 
 /**
- * `gsd-tools commit-docs-guard disable` — remove `.git/hooks/pre-commit`
+ * `msd-tools commit-docs-guard disable` — remove `.git/hooks/pre-commit`
  * ONLY when it is the hook we wrote (marker presence). Never deletes a
  * foreign hook (design row 5); a missing hook is a no-op success, not an
  * error (row 6).
@@ -4315,7 +4315,7 @@ function cmdCommitDocsGuardDisable(cwd: string, raw: boolean): void {
   if (!isCommitDocsGuardHook(existing)) {
     error(
       `refusing to remove the pre-commit hook at ${hookPath}: it does not carry the ` +
-      `${COMMIT_DOCS_GUARD_MARKER} marker, so GSD did not write it.`,
+      `${COMMIT_DOCS_GUARD_MARKER} marker, so MSD did not write it.`,
       ERROR_REASON.COMMIT_DOCS_GUARD_FOREIGN_HOOK,
     );
   }

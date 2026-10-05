@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
 const {
   CLUSTERS,
   allClusteredSkills,
-} = require('../gsd-core/bin/lib/clusters.cjs');
+} = require('../msd-core/bin/lib/clusters.cjs');
 
 describe('CLUSTERS', () => {
   test('is a frozen object', () => {

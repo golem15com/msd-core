@@ -18,11 +18,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const { createTempDir, cleanup } = require('./helpers.cjs');
-const { atomicWriteFileSync } = require('../gsd-core/bin/lib/runtime-hooks-surface.cjs');
+const { atomicWriteFileSync } = require('../msd-core/bin/lib/runtime-hooks-surface.cjs');
 
 describe('#1874 F5: atomicWriteFileSync rename-failure fault injection', () => {
   test('a renameSync failure mid-swap removes the temp file, leaves an existing target untouched, and rethrows', (t) => {
-    const dir = createTempDir('gsd-1874-f5-rename-fail-');
+    const dir = createTempDir('msd-1874-f5-rename-fail-');
     t.after(() => cleanup(dir));
 
     const target = path.join(dir, 'hooks.json');
@@ -58,7 +58,7 @@ describe('#1874 F5: atomicWriteFileSync rename-failure fault injection', () => {
   });
 
   test('a renameSync failure when no target pre-exists leaves no target and no temp residue', (t) => {
-    const dir = createTempDir('gsd-1874-f5-rename-fail-new-');
+    const dir = createTempDir('msd-1874-f5-rename-fail-new-');
     t.after(() => cleanup(dir));
 
     const target = path.join(dir, 'hooks.json');

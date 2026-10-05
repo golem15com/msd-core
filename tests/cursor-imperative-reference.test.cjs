@@ -19,14 +19,14 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { createImperativeAdapter } = require('../gsd-core/bin/lib/adapter-imperative.cjs');
+const { createImperativeAdapter } = require('../msd-core/bin/lib/adapter-imperative.cjs');
 const {
   profileOf,
   negotiateHostCapabilities,
   shouldFlattenDispatch,
   PROFILE_BASELINES,
   UNDOCUMENTED,
-} = require('../gsd-core/bin/lib/host-integration.cjs');
+} = require('../msd-core/bin/lib/host-integration.cjs');
 
 const CUR_CAP = JSON.parse(
   fs.readFileSync(path.join(__dirname, '..', 'capabilities', 'cursor', 'capability.json'), 'utf8'),
@@ -78,7 +78,7 @@ test('cursor descriptor declares background dispatch true/true + nested + maxDep
 
 test('dispatch UPGRADE changes shouldFlattenDispatch: false now (may background), true for pre-upgrade axes', () => {
   assert.equal(shouldFlattenDispatch(CUR_AXES.dispatch), false,
-    'with background:true+backgroundDispatch:true, GSD must NOT force-flatten cursor dispatch');
+    'with background:true+backgroundDispatch:true, MSD must NOT force-flatten cursor dispatch');
   const preUpgrade = { ...CUR_AXES.dispatch, background: false, backgroundDispatch: 'undocumented' };
   assert.equal(shouldFlattenDispatch(preUpgrade), true,
     'pre-upgrade (background:false) cursor was force-flattened — this is the behavioral change #2089 lands');
@@ -105,12 +105,12 @@ test('a partial/empty cursor descriptor degrades to the safe floor, not the prog
 test('cursor descriptor declares runtime.hostBehaviors (the folded-in behaviors)', () => {
   const hb = CUR_CAP.runtime.hostBehaviors;
   assert.ok(hb && typeof hb === 'object');
-  assert.equal(hb.reapplyCommand, 'gsd-update --reapply (mention the skill name)');
+  assert.equal(hb.reapplyCommand, 'msd-update --reapply (mention the skill name)');
   assert.equal(hb.frontmatterDialect, 'cursor');
   assert.equal(hb.hooksJsonSurface, true);
   assert.equal(hb.skipSharedHooksInstall, true);
   assert.deepEqual(hb.retiredArtifacts, [
-    { destSubpath: 'commands', prefix: 'gsd-', suffix: '.md' },
+    { destSubpath: 'commands', prefix: 'msd-', suffix: '.md' },
   ]);
   assert.equal(hb.reportCommandsDir, undefined,
     'Cursor no longer installs a parallel commands/ surface (#2644)');

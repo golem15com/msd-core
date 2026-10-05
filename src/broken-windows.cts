@@ -3,7 +3,7 @@
  *
  * Manages `.planning/WINDOWS.md`: a cross-phase ledger of small defects (stubs,
  * TODOs, skipped tests, lint warnings, unrun verifies, unmet truths, deviations).
- * When `workflow.windows_enforce` is true, `/gsd-ship` blocks while any entry is
+ * When `workflow.windows_enforce` is true, `/msd-ship` blocks while any entry is
  * `open`; an entry can be `waived` only with a recorded reason or `fixed`.
  *
  * LEAF MODULE — imports node:fs + node:path, plus two compiled sibling lib
@@ -40,7 +40,7 @@
  * Reasoning shape — every cmd* function returns JSON suitable for `--raw`:
  *   success: { ok: true,  ledger: <Ledger>, ... }
  *   failure: { ok: false, reason: <REASON.*>, message: <string> }
- * Failure throws an ExitError-shaped error carrying REASON so the gsd-tools
+ * Failure throws an ExitError-shaped error carrying REASON so the msd-tools
  * dispatcher's `--json-errors` mode emits it as a structured code (CONTRIBUTING.md
  * "Prohibited: Raw Text Matching"). The frozen REASON enum is the typed surface
  * tests assert against.
@@ -158,7 +158,7 @@ export interface Ledger {
 // ─── Errors ────────────────────────────────────────────────────────────────
 
 /**
- * Error carrying a REASON code. gsd-tools.cjs's `--json-errors` mode catches
+ * Error carrying a REASON code. msd-tools.cjs's `--json-errors` mode catches
  * this and emits `{ ok: false, reason: err.reason, message: err.message }` to
  * stderr; otherwise the message goes to stderr as plain text and the exit
  * code is non-zero.
@@ -727,9 +727,9 @@ export function renderLedger(ledger: Ledger): string {
   const header = [
     '# Broken Windows Ledger',
     '',
-    '> Cross-phase defect register. With `workflow.windows_enforce` enabled, `/gsd-ship` blocks while `open_count > 0`.',
-    '> Waive with `gsd-tools windows waive <id> "<reason>"` (reason required).',
-    '> Mark fixed with `gsd-tools windows fixed <id>`.',
+    '> Cross-phase defect register. With `workflow.windows_enforce` enabled, `/msd-ship` blocks while `open_count > 0`.',
+    '> Waive with `msd-tools windows waive <id> "<reason>"` (reason required).',
+    '> Mark fixed with `msd-tools windows fixed <id>`.',
     '',
   ].join('\n');
 
@@ -906,7 +906,7 @@ interface LockModule {
  * diverge). Required LAZILY: capability-lock captures the process start time
  * at module load — a `ps` subprocess on macOS, PowerShell on win32 — and
  * this module is loaded by lock-free readers (`windows status`, the
- * /gsd-ship gate) that must not pay that per-invocation cost (#3780
+ * /msd-ship gate) that must not pay that per-invocation cost (#3780
  * review). `require` is cached, so writers pay it once per process.
  */
 let _lockMod: LockModule | null = null;
@@ -1158,7 +1158,7 @@ function writeLedgerAtomic(cwd: string, ledger: Ledger): void {
         REASON.WINDOWS_LEDGER_TABLE_DRIFT,
         `Ledger table region could not be located in ${p}; refusing to write. Edit the ` +
           'fenced JSON block directly — the sole source of truth — or delete the corrupted ' +
-          'table region and let gsd-tools regenerate it; never hand-edit the rendered table.',
+          'table region and let msd-tools regenerate it; never hand-edit the rendered table.',
       );
     }
     if (actualTable !== expectedTable) {
@@ -1174,7 +1174,7 @@ function writeLedgerAtomic(cwd: string, ledger: Ledger): void {
         REASON.WINDOWS_LEDGER_TABLE_DRIFT,
         `Ledger table in ${p} disagrees with the fenced JSON entries (the sole source of ` +
           `truth) ${driftDescription}. Edit the fenced JSON block ` +
-          'directly, or discard the table edit and re-run the command so gsd-tools ' +
+          'directly, or discard the table edit and re-run the command so msd-tools ' +
           'regenerates the table; never hand-edit the rendered table.',
       );
     }
@@ -1203,7 +1203,7 @@ function emit(obj: unknown): void {
   process.stdout.write(JSON.stringify(obj, null, 2));
 }
 
-/** `gsd-tools windows status [--raw]`. */
+/** `msd-tools windows status [--raw]`. */
 export function cmdWindowsStatus(cwd: string, opts: { raw?: boolean } = {}): void {
   let ledger: Ledger;
   try {
@@ -1219,7 +1219,7 @@ export function cmdWindowsStatus(cwd: string, opts: { raw?: boolean } = {}): voi
   emit({ ok: true, ledger });
 }
 
-/** `gsd-tools windows append --kind K --phase N [--file F] [--line L] --description D`. */
+/** `msd-tools windows append --kind K --phase N [--file F] [--line L] --description D`. */
 export function cmdWindowsAppend(
   cwd: string,
   args: string[],
@@ -1270,7 +1270,7 @@ export function cmdWindowsAppend(
   });
 }
 
-/** `gsd-tools windows waive <id> "<reason>"`. */
+/** `msd-tools windows waive <id> "<reason>"`. */
 export function cmdWindowsWaive(
   cwd: string,
   args: string[],
@@ -1300,7 +1300,7 @@ export function cmdWindowsWaive(
   });
 }
 
-/** `gsd-tools windows fixed <id>`. */
+/** `msd-tools windows fixed <id>`. */
 export function cmdWindowsMarkFixed(
   cwd: string,
   args: string[],

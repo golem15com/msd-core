@@ -178,7 +178,7 @@ function buildDiscordReleasePayload({ release, packageName = loadPackageName(), 
 
   const content = [...lines, '', footer].join('\n');
   return {
-    username: 'GSD Releases',
+    username: 'MSD Releases',
     content,
     embeds: [
       {

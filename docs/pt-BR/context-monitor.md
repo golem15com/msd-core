@@ -19,7 +19,7 @@ A barra de status exibe o uso de contexto para o **usuário**, mas o **agente** 
 |-------|----------|-------------------------|
 | Normal | > 35% | Sem aviso |
 | ALERTA | <= 35% | Encerrar a tarefa atual, evitar iniciar trabalhos complexos novos |
-| CRÍTICO | <= 25% | Parar imediatamente, salvar estado (`/gsd-pause-work`) |
+| CRÍTICO | <= 25% | Parar imediatamente, salvar estado (`/msd-pause-work`) |
 
 ## Debounce
 
@@ -31,13 +31,13 @@ Para evitar sobrecarregar o agente com avisos repetidos:
 ## Arquitetura
 
 ```
-Hook da Barra de Status (gsd-statusline.js)
+Hook da Barra de Status (msd-statusline.js)
     | escreve
     v
 /tmp/claude-ctx-{session_id}.json
     ^ lê
     |
-Monitor de Contexto (gsd-context-monitor.js, PostToolUse/AfterTool)
+Monitor de Contexto (msd-context-monitor.js, PostToolUse/AfterTool)
     | injeta
     v
 additionalContext -> Agente recebe o aviso
@@ -54,15 +54,15 @@ O arquivo de ponte é um objeto JSON simples:
 }
 ```
 
-## Integração com o GSD
+## Integração com o MSD
 
-O comando `/gsd-pause-work` do GSD salva o estado de execução. A mensagem de ALERTA sugere utilizá-lo. A mensagem CRÍTICA instrui o salvamento imediato do estado.
+O comando `/msd-pause-work` do MSD salva o estado de execução. A mensagem de ALERTA sugere utilizá-lo. A mensagem CRÍTICA instrui o salvamento imediato do estado.
 
 ## Configuração
 
-Ambos os hooks são registrados automaticamente durante a instalação do `npx @opengsd/gsd-core` — nenhuma etapa manual é necessária em circunstâncias normais. Para detalhes de configuração de hooks, substituições de limiares e exemplos de registro manual, consulte [Configuração](CONFIGURATION.md).
+Ambos os hooks são registrados automaticamente durante a instalação do `npx @golem15/msd-core` — nenhuma etapa manual é necessária em circunstâncias normais. Para detalhes de configuração de hooks, substituições de limiares e exemplos de registro manual, consulte [Configuração](CONFIGURATION.md).
 
-Como referência rápida: o hook da barra de status se registra como `statusLine` em `settings.json`; o monitor de contexto (`gsd-context-monitor.js`) se registra como um hook `PostToolUse` (ou `AfterTool` para o Antigravity CLI). Ambas as entradas utilizam o caminho absoluto do executável Node que executou o instalador. No Windows PowerShell, prefixe caminhos de executáveis entre aspas com `&`.
+Como referência rápida: o hook da barra de status se registra como `statusLine` em `settings.json`; o monitor de contexto (`msd-context-monitor.js`) se registra como um hook `PostToolUse` (ou `AfterTool` para o Antigravity CLI). Ambas as entradas utilizam o caminho absoluto do executável Node que executou o instalador. No Windows PowerShell, prefixe caminhos de executáveis entre aspas com `&`.
 
 ## Segurança
 

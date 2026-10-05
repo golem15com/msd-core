@@ -3,7 +3,7 @@
 /**
  * `reapOrphanWorktrees` — fault-injected verdict coverage (#3057, wave 3).
  *
- * Seam: gsd-core/bin/lib/worktree-safety.cjs
+ * Seam: msd-core/bin/lib/worktree-safety.cjs
  * Interface: reapOrphanWorktrees, cmdWorktreeReapOrphans, pruneOrphanedWorktrees
  *
  * WHY A SECOND FILE FOR THIS MODULE
@@ -42,7 +42,7 @@ const {
   reapOrphanWorktrees,
   cmdWorktreeReapOrphans,
   pruneOrphanedWorktrees,
-} = require('../gsd-core/bin/lib/worktree-safety.cjs');
+} = require('../msd-core/bin/lib/worktree-safety.cjs');
 
 // ─── Fixed clock values (ADR-456 clock seam) ─────────────────────────────────
 
@@ -183,7 +183,7 @@ describe('#3057 reapOrphanWorktrees: default-branch discovery verdicts', () => {
   let tmpBase;
 
   beforeEach(() => {
-    tmpBase = fs.mkdtempSync(path.join(resolvedTmpDir(), 'gsd-3057-reap-disc-'));
+    tmpBase = fs.mkdtempSync(path.join(resolvedTmpDir(), 'msd-3057-reap-disc-'));
   });
 
   afterEach(() => {
@@ -336,7 +336,7 @@ describe('#3057 reapOrphanWorktrees: canonical-index degradation verdicts', () =
   let tmpBase;
 
   beforeEach(() => {
-    tmpBase = fs.mkdtempSync(path.join(resolvedTmpDir(), 'gsd-3057-reap-idx-'));
+    tmpBase = fs.mkdtempSync(path.join(resolvedTmpDir(), 'msd-3057-reap-idx-'));
   });
 
   afterEach(() => {
@@ -408,7 +408,7 @@ describe('#3057 reapOrphanWorktrees: admin-entry verdicts', () => {
   let tmpBase;
 
   beforeEach(() => {
-    tmpBase = fs.mkdtempSync(path.join(resolvedTmpDir(), 'gsd-3057-reap-admin-'));
+    tmpBase = fs.mkdtempSync(path.join(resolvedTmpDir(), 'msd-3057-reap-admin-'));
   });
 
   afterEach(() => {
@@ -555,7 +555,7 @@ describe('#3057 reapOrphanWorktrees: liveness and ancestry verdicts', () => {
   let tmpBase;
 
   beforeEach(() => {
-    tmpBase = fs.mkdtempSync(path.join(resolvedTmpDir(), 'gsd-3057-reap-live-'));
+    tmpBase = fs.mkdtempSync(path.join(resolvedTmpDir(), 'msd-3057-reap-live-'));
   });
 
   afterEach(() => {
@@ -876,7 +876,7 @@ describe('#3057 cmdWorktreeReapOrphans / pruneOrphanedWorktrees output verdicts'
   let tmpBase;
 
   beforeEach(() => {
-    tmpBase = fs.mkdtempSync(path.join(resolvedTmpDir(), 'gsd-3057-reap-cli-'));
+    tmpBase = fs.mkdtempSync(path.join(resolvedTmpDir(), 'msd-3057-reap-cli-'));
   });
 
   afterEach(() => {
@@ -893,7 +893,7 @@ describe('#3057 cmdWorktreeReapOrphans / pruneOrphanedWorktrees output verdicts'
       execGit: () => { throw new Error('boom'); },
     });
 
-    assert.deepStrictEqual(err, ['[gsd] worktree.reap-orphans failed: boom\n']);
+    assert.deepStrictEqual(err, ['[msd] worktree.reap-orphans failed: boom\n']);
     assert.deepStrictEqual(JSON.parse(out.join('')), { ok: true, reaped: 0, entries: [] });
   });
 
@@ -909,7 +909,7 @@ describe('#3057 cmdWorktreeReapOrphans / pruneOrphanedWorktrees output verdicts'
     });
 
     assert.deepStrictEqual(err, [
-      '[gsd] worktree.reap-orphans: 1 orphan(s) skipped (run with DEBUG=1 for details)\n',
+      '[msd] worktree.reap-orphans: 1 orphan(s) skipped (run with DEBUG=1 for details)\n',
     ]);
     const payload = JSON.parse(out.join(''));
     assert.strictEqual(payload.ok, true);
@@ -951,7 +951,7 @@ describe('#3057 cmdWorktreeReapOrphans / pruneOrphanedWorktrees output verdicts'
 
     assert.deepStrictEqual(removed, []);
     assert.deepStrictEqual(err, [
-      '[gsd-tools] WARNING: worktree health check degraded' +
+      '[msd-tools] WARNING: worktree health check degraded' +
       ' — git worktree prune timed out after 10s.' +
       ' Orphaned worktree metadata may remain until the next successful run.\n',
     ]);

@@ -18,7 +18,7 @@ const path = require('path');
 const WORKFLOW_PATH = path.join(
   __dirname,
   '..',
-  'gsd-core',
+  'msd-core',
   'workflows',
   'execute-phase.md',
 );
@@ -182,7 +182,7 @@ describe('execute-phase step 5.5: cross-wave-deviation cleanup documentation (#3
  *
  * The correct design:
  *   - human_needed branch creates a {phase_num}-UAT.md file (not {phase_num}-HUMAN-UAT.md)
- *   - directs the user to /gsd:verify-work to complete verification
+ *   - directs the user to /msd:verify-work to complete verification
  *   - does NOT call update_roadmap directly (phase completion goes through verify-work)
  *   - does NOT offer "approved" → continue as a bypass
  */
@@ -195,7 +195,7 @@ const path = require('path');
 const EXECUTE_PHASE = path.join(
   __dirname,
   '..',
-  'gsd-core',
+  'msd-core',
   'workflows',
   'execute-phase.md'
 );
@@ -254,7 +254,7 @@ describe('execute-phase.md human_needed branch — issue #38', () => {
     );
   });
 
-  test('human_needed branch directs user to /gsd:verify-work', () => {
+  test('human_needed branch directs user to /msd:verify-work', () => {
     if (!content) content = fs.readFileSync(EXECUTE_PHASE, 'utf-8');
     const humanNeededIdx = content.indexOf('**If human_needed:**');
     const gapsFoundIdx = content.indexOf('**If gaps_found:**');
@@ -266,7 +266,7 @@ describe('execute-phase.md human_needed branch — issue #38', () => {
     );
     assert.ok(
       humanNeededSection.includes('verify-work'),
-      'human_needed branch must direct the user to /gsd:verify-work to complete verification'
+      'human_needed branch must direct the user to /msd:verify-work to complete verification'
     );
   });
 

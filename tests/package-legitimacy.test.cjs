@@ -16,7 +16,7 @@ const {
   classifyPackage,
   checkPackages,
   _setHttpGet,
-} = require('../gsd-core/bin/lib/package-legitimacy.cjs');
+} = require('../msd-core/bin/lib/package-legitimacy.cjs');
 
 // ---------------------------------------------------------------------------
 // Helpers

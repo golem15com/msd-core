@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Release monitor for open-gsd/gsd-core
+# Release monitor for golem15com/msd-core
 # Checks every 15 minutes, writes new release info to a signal file
 
-REPO="open-gsd/gsd-core"
-SIGNAL_FILE="/tmp/gsd-new-release.json"
-STATE_FILE="/tmp/gsd-monitor-last-tag"
-LOG_FILE="/tmp/gsd-monitor.log"
+REPO="golem15com/msd-core"
+SIGNAL_FILE="/tmp/msd-new-release.json"
+STATE_FILE="/tmp/msd-monitor-last-tag"
+LOG_FILE="/tmp/msd-monitor.log"
 
 # Initialize with current latest
 echo "v1.25.1" > "$STATE_FILE"

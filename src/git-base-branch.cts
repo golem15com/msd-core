@@ -80,7 +80,7 @@ interface EffectiveGitConfig {
   /**
    * `git.allow_default_branch_commits` escape hatch (#3819). When `true`, the
    * resolved base branch is no longer auto-added to `protectedBranches` — for
-   * a project that legitimately runs GSD directly on its default branch.
+   * a project that legitimately runs MSD directly on its default branch.
    * Explicitly configured `protected_branches` entries are unaffected: this
    * flag narrows only the automatic base-branch protection, never a name the
    * project named on purpose.
@@ -138,7 +138,7 @@ export function _readGitKey(config: Record<string, unknown>, field: string): unk
  * it is deliberately narrower than `loadConfig`. It covers exactly two of
  * production's steps — `normalizeLegacyKeys`, then the flat-then-nested lookup
  * — over a single `<cwd>/.planning/config.json`. It does NOT apply
- * root/workstream `_deepMergeConfig`, builtin or `~/.gsd/defaults.json`
+ * root/workstream `_deepMergeConfig`, builtin or `~/.msd/defaults.json`
  * defaults, or `mergeFederatedConfig`. Tests that assert on any of those must
  * drive `loadConfig` instead; the seam's own tests are scoped to normalization
  * and shape validation, which is all it reproduces (#3648 review Major 3).
@@ -458,7 +458,7 @@ export function gitWorktreeInfoInternal(
 
 /**
  * Resolve the commit that ADDED `<phaseDir>/*-PLAN.md` — the anchor commit
- * marking when the phase began (see `.gsd/phase/feat-1953-complexity-triggered-
+ * marking when the phase began (see `.msd/phase/feat-1953-complexity-triggered-
  * refactor/42-router-contract.md`, "Touched-file anchor"). `phaseDir` is a
  * project-relative path (backslashes are normalized unconditionally before
  * building the pathspec, never via `path.sep` — matches the repo's
@@ -564,9 +564,9 @@ export function changedFilesSince(
 // ─── CLI entry point ──────────────────────────────────────────────────────────
 
 /**
- * CLI command: `gsd-tools git base-branch`
+ * CLI command: `msd-tools git base-branch`
  * Resolves the default branch and writes it to stdout (raw string, newline-terminated).
- * Called by workflows via `gsd_run query git.base-branch`.
+ * Called by workflows via `msd_run query git.base-branch`.
  */
 export function cmdGitBaseBranch(
   cwd: string,

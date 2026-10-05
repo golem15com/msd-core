@@ -1,12 +1,12 @@
 # The live-DOM UAT capability
 
-Why GSD can drive a browser during execution, and why it does that from a purpose-built agent
+Why MSD can drive a browser during execution, and why it does that from a purpose-built agent
 instead of from the plan executor.
 
 ## The problem
 
 A phase with a live-UI acceptance criterion could not be finished by the agent that executed
-it. `gsd-executor` carries no browser tools, so it did the correct thing — returned a
+it. `msd-executor` carries no browser tools, so it did the correct thing — returned a
 `checkpoint:human-action` at the gate — even though the work was not actually human-only. An
 orchestrator with a browser MCP server could do it unattended.
 
@@ -18,7 +18,7 @@ own `autonomous: false` marker could not distinguish **"a human must judge this"
 
 ## The shape that was not taken
 
-The obvious fix is to add browser globs to `agents/gsd-executor.md`'s `tools:` line. It is one
+The obvious fix is to add browser globs to `agents/msd-executor.md`'s `tools:` line. It is one
 line, and an absent MCP server simply means the tool is not offered, so it is inert for anyone
 without one.
 
@@ -37,7 +37,7 @@ is the only control that exists:
   integrity + reversibility are the barrier."* There is no domain allowlist and no gate that
   inspects what a browser call fetched.
 
-The codebase already reflected this instinct. `gsd-ui-auditor` — the one subagent that produces
+The codebase already reflected this instinct. `msd-ui-auditor` — the one subagent that produces
 UI screenshots — captures via CLI rather than taking an MCP tool grant. The executor carrying
 only `mcp__context7__*` while the researcher agents carry the full web-reaching set is a
 deliberate separation, not an oversight.
@@ -53,14 +53,14 @@ One default-off capability owns everything:
   capability's `activationKey`. With it off the capability resolves **inactive**, and
   `resolveLoopHooks` is fail-closed on `state.active === true` — the hook does not render at
   all. The step's own `when` guard is a second, independent gate.
-- **The agent.** `gsd-dom-verifier` carries `mcp__chrome-devtools__*` and
+- **The agent.** `msd-dom-verifier` carries `mcp__chrome-devtools__*` and
   `mcp__claude-in-chrome__*` in **its own** `tools:` line, and carries no `Bash`. Browser reach
   is confined to one agent that only exists to look at a DOM.
 - **The step.** Registered at `execute:wave:post` as a `step` hook with `onError: skip`. A step
   is additive by construction — it never halts the host. Blocking preconditions are `gate`s,
   and this capability declares none.
 
-`gsd-executor`'s tool surface is unchanged in every configuration. That is a tested invariant,
+`msd-executor`'s tool surface is unchanged in every configuration. That is a tested invariant,
 asserted as an absence, because that is the only way it is observable.
 
 ## Why the existing Playwright path was left alone
@@ -79,7 +79,7 @@ new families the same two-condition shape Playwright already possessed.
 `chrome-devtools-mcp` holds an exclusive lock on its browser profile, so parallel execution
 waves will collide. The tempting design is a lease or queue around the profile.
 
-GSD cannot enforce one. `--isolated` is a flag on the **user's** MCP server registration; GSD
+MSD cannot enforce one. `--isolated` is a flag on the **user's** MCP server registration; MSD
 neither launches that server nor passes its arguments. Coordination over a resource you do not
 own is theatre — it adds machinery, and the lock still happens.
 

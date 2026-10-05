@@ -6,8 +6,8 @@
  * `health-diagnostic.cts`'s `CONSISTENCY_RULES`/`evaluateConsistencyRules`
  * composition (W006/W007 reuse proof).
  *
- * Design: .gsd/phase/feat-3310-enhance-3180-the-sibling-validators-shar/40-design.md
- * Test matrix: .gsd/phase/feat-3310-enhance-3180-the-sibling-validators-shar/50-test-matrix.md
+ * Design: .msd/phase/feat-3310-enhance-3180-the-sibling-validators-shar/40-design.md
+ * Test matrix: .msd/phase/feat-3310-enhance-3180-the-sibling-validators-shar/50-test-matrix.md
  *   section 2 (rows 9-11), section 3 (C001-C004)
  *
  * Fixture provenance (§8.5 + CONTRIBUTING "Fixture provenance (#2371)"):
@@ -32,8 +32,8 @@ const path = require('node:path');
 
 const { createTempDir, cleanup } = require('../helpers.cjs');
 
-const { buildPlanningSnapshot } = require('../../gsd-core/bin/lib/planning-snapshot.cjs');
-const consistencyMod = require('../../gsd-core/bin/lib/health-diagnostic-rules/consistency.cjs');
+const { buildPlanningSnapshot } = require('../../msd-core/bin/lib/planning-snapshot.cjs');
+const consistencyMod = require('../../msd-core/bin/lib/health-diagnostic-rules/consistency.cjs');
 const { RULES } = consistencyMod;
 const {
   SEVERITY,
@@ -42,7 +42,7 @@ const {
   CONSISTENCY_RULES,
   evaluateConsistencyRules,
   evaluateRules,
-} = require('../../gsd-core/bin/lib/health-diagnostic.cjs');
+} = require('../../msd-core/bin/lib/health-diagnostic.cjs');
 
 function ruleFor(code) {
   const rule = RULES.find((r) => r.code === code);
@@ -95,7 +95,7 @@ describe('RULES (consistency group)', () => {
 
 describe('C001 — gap in disk phase numbering', () => {
   test('MECHANICAL MUTATION: phases 1, 2, 4 on disk (3 missing) fires C001', (t) => {
-    const cwd = createTempDir('gsd-3310-c001-');
+    const cwd = createTempDir('msd-3310-c001-');
     t.after(() => cleanup(cwd));
     writeRoadmap(cwd, ['## v1.0 Current 🚧', ''].join('\n'));
     makePhaseDir(cwd, '01-foo');
@@ -119,7 +119,7 @@ describe('C001 — gap in disk phase numbering', () => {
   });
 
   test('baseline: a sequential integer run produces no diagnostics', (t) => {
-    const cwd = createTempDir('gsd-3310-c001-neg-');
+    const cwd = createTempDir('msd-3310-c001-neg-');
     t.after(() => cleanup(cwd));
     makePhaseDir(cwd, '01-foo');
     makePhaseDir(cwd, '02-bar');
@@ -130,7 +130,7 @@ describe('C001 — gap in disk phase numbering', () => {
   });
 
   test('boundary: phase_naming "custom" skips the integer-sequence gap check entirely', (t) => {
-    const cwd = createTempDir('gsd-3310-c001-custom-');
+    const cwd = createTempDir('msd-3310-c001-custom-');
     t.after(() => cleanup(cwd));
     fs.mkdirSync(planningDirOf(cwd), { recursive: true });
     fs.writeFileSync(
@@ -146,7 +146,7 @@ describe('C001 — gap in disk phase numbering', () => {
   });
 
   test('a sentinel phase dir (999-interim) does not produce a spurious gap', (t) => {
-    const cwd = createTempDir('gsd-3310-c001-sentinel-');
+    const cwd = createTempDir('msd-3310-c001-sentinel-');
     t.after(() => cleanup(cwd));
     makePhaseDir(cwd, '01-foo');
     makePhaseDir(cwd, '02-bar');
@@ -161,7 +161,7 @@ describe('C001 — gap in disk phase numbering', () => {
 
 describe('C002 — gap in plan numbering within a phase', () => {
   test('MECHANICAL MUTATION: 01-PLAN.md, 03-PLAN.md in one phase dir fires C002', (t) => {
-    const cwd = createTempDir('gsd-3310-c002-');
+    const cwd = createTempDir('msd-3310-c002-');
     t.after(() => cleanup(cwd));
     writePlan(cwd, '.planning/phases/01-foo', '01-01-PLAN.md');
     writePlan(cwd, '.planning/phases/01-foo', '01-03-PLAN.md');
@@ -183,7 +183,7 @@ describe('C002 — gap in plan numbering within a phase', () => {
   });
 
   test('boundary: a gap of exactly one (01, 02) still reports the same C002 subject', (t) => {
-    const cwd = createTempDir('gsd-3310-c002-gap1-');
+    const cwd = createTempDir('msd-3310-c002-gap1-');
     t.after(() => cleanup(cwd));
     writePlan(cwd, '.planning/phases/01-foo', '01-01-PLAN.md');
     writePlan(cwd, '.planning/phases/01-foo', '01-02-PLAN.md');
@@ -195,7 +195,7 @@ describe('C002 — gap in plan numbering within a phase', () => {
   });
 
   test('baseline: sequential plans (01, 02, 03) produce no diagnostics', (t) => {
-    const cwd = createTempDir('gsd-3310-c002-neg-');
+    const cwd = createTempDir('msd-3310-c002-neg-');
     t.after(() => cleanup(cwd));
     writePlan(cwd, '.planning/phases/01-foo', '01-01-PLAN.md');
     writePlan(cwd, '.planning/phases/01-foo', '01-02-PLAN.md');
@@ -211,7 +211,7 @@ describe('C002 — gap in plan numbering within a phase', () => {
 
 describe('C003 — orphan SUMMARY with no matching live PLAN', () => {
   test('REUSED (I001 family, inverted): a SUMMARY.md with no matching PLAN.md fires C003', (t) => {
-    const cwd = createTempDir('gsd-3310-c003-');
+    const cwd = createTempDir('msd-3310-c003-');
     t.after(() => cleanup(cwd));
     writeFile(cwd, '.planning/phases/01-foo/01-01-SUMMARY.md', '# Summary\n');
 
@@ -232,7 +232,7 @@ describe('C003 — orphan SUMMARY with no matching live PLAN', () => {
   });
 
   test('boundary: a summary paired only to a superseded plan is still an orphan', (t) => {
-    const cwd = createTempDir('gsd-3310-c003-superseded-');
+    const cwd = createTempDir('msd-3310-c003-superseded-');
     t.after(() => cleanup(cwd));
     writePlan(cwd, '.planning/phases/01-foo', '01-01-PLAN.md', ['status: superseded']);
     writeFile(cwd, '.planning/phases/01-foo/01-01-SUMMARY.md', '# Summary\n');
@@ -244,7 +244,7 @@ describe('C003 — orphan SUMMARY with no matching live PLAN', () => {
   });
 
   test('baseline: a paired plan+summary produces no diagnostics', (t) => {
-    const cwd = createTempDir('gsd-3310-c003-neg-');
+    const cwd = createTempDir('msd-3310-c003-neg-');
     t.after(() => cleanup(cwd));
     writePlan(cwd, '.planning/phases/01-foo', '01-01-PLAN.md');
     writeFile(cwd, '.planning/phases/01-foo/01-01-SUMMARY.md', '# Summary\n');
@@ -258,7 +258,7 @@ describe('C003 — orphan SUMMARY with no matching live PLAN', () => {
 
 describe("C004 — PLAN missing 'wave' in frontmatter", () => {
   test('MECHANICAL MUTATION: a shipped PLAN template with wave: stripped fires C004', (t) => {
-    const cwd = createTempDir('gsd-3310-c004-');
+    const cwd = createTempDir('msd-3310-c004-');
     t.after(() => cleanup(cwd));
     writePlan(cwd, '.planning/phases/01-foo', '01-01-PLAN.md');
 
@@ -279,7 +279,7 @@ describe("C004 — PLAN missing 'wave' in frontmatter", () => {
   });
 
   test('baseline: a plan with wave: in frontmatter produces no diagnostics', (t) => {
-    const cwd = createTempDir('gsd-3310-c004-neg-');
+    const cwd = createTempDir('msd-3310-c004-neg-');
     t.after(() => cleanup(cwd));
     writePlan(cwd, '.planning/phases/01-foo', '01-01-PLAN.md', ['wave: 1']);
 
@@ -288,7 +288,7 @@ describe("C004 — PLAN missing 'wave' in frontmatter", () => {
   });
 
   test('a superseded plan with no wave is not flagged (superseded plans are excluded from the live set)', (t) => {
-    const cwd = createTempDir('gsd-3310-c004-superseded-');
+    const cwd = createTempDir('msd-3310-c004-superseded-');
     t.after(() => cleanup(cwd));
     writePlan(cwd, '.planning/phases/01-foo', '01-01-PLAN.md', ['status: superseded']);
 
@@ -309,7 +309,7 @@ describe('CONSISTENCY_RULES composition (matrix row 9)', () => {
 
 describe('evaluateConsistencyRules', () => {
   test('matrix row 10: an all-clean snapshot produces zero diagnostics', (t) => {
-    const cwd = createTempDir('gsd-3310-ecr-clean-');
+    const cwd = createTempDir('msd-3310-ecr-clean-');
     t.after(() => cleanup(cwd));
     writeRoadmap(cwd, ['## v1.0 Current 🚧', '', '### Phase 1: Foo'].join('\n'));
     writePlan(cwd, '.planning/phases/01-foo', '01-01-PLAN.md', ['wave: 1']);
@@ -320,7 +320,7 @@ describe('evaluateConsistencyRules', () => {
   });
 
   test('matrix row 11 (W006 reuse proof): evaluateConsistencyRules produces the IDENTICAL Diagnostic evaluateRules would for the same W006 fixture', (t) => {
-    const cwd = createTempDir('gsd-3310-ecr-w006-');
+    const cwd = createTempDir('msd-3310-ecr-w006-');
     t.after(() => cleanup(cwd));
     writeRoadmap(
       cwd,

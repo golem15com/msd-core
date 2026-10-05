@@ -8,13 +8,13 @@
  */
 
 const PHASE_ID_CARD = [
-  '[GSD.02] 05.03-01',
+  '[MSD.02] 05.03-01',
   ' │   │   │  │   │',
   ' │   │   │  │   └── plan        01',
   ' │   │   │  └────── subphase    03',
   ' │   │   └───────── phase       05',
   ' │   └───────────── milestone   02',
-  ' └───────────────── project     GSD',
+  ' └───────────────── project     MSD',
 ].join('\n');
 
 const PHASE_ID_LEGEND =

@@ -9,7 +9,7 @@
  * ## What this enforces
  *
  * 1. (§8.2 rule 1 — 1:1 code invariant) Every `rule.code` in RULES (exported
- *    from the compiled `gsd-core/bin/lib/health-diagnostic.cjs`) is unique,
+ *    from the compiled `msd-core/bin/lib/health-diagnostic.cjs`) is unique,
  *    and every rule's `severity` is one of `SEVERITY`'s values. The severity
  *    check exists only to confirm the compiled artifact was not hand-edited
  *    to bypass the `Rule.severity` required field TypeScript already
@@ -45,7 +45,7 @@
  *    mirroring the C0NN pass's structure, just with a hardcoded list
  *    instead of a `Rule[]` array as the code source.
  *
- * Design: .gsd/phase/refactor-3309-health-diagnostic-rule-table/40-design.md
+ * Design: .msd/phase/refactor-3309-health-diagnostic-rule-table/40-design.md
  * ("The lint guard (§8.2 1:1 invariant + §8.5 fixture proof)").
  *
  * ## Deviation from the design doc's original plan
@@ -68,7 +68,7 @@ const path = require('node:path');
 const { ExitError, runMain } = require('./lib/cli-exit.cjs');
 
 const REPO_ROOT = path.join(__dirname, '..');
-const COMPILED_MODULE_REL = 'gsd-core/bin/lib/health-diagnostic.cjs';
+const COMPILED_MODULE_REL = 'msd-core/bin/lib/health-diagnostic.cjs';
 const COMPILED_MODULE_PATH = path.join(REPO_ROOT, COMPILED_MODULE_REL);
 const TEST_GROUP_DIR = path.join(REPO_ROOT, 'tests', 'health-diagnostic-rules');
 const SKELETON_TEST_FILE = path.join(REPO_ROOT, 'tests', 'health-diagnostic.test.cjs');

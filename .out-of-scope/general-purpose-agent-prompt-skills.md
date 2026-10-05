@@ -4,10 +4,10 @@
 **Decision:** wontfix — routed to the capability ecosystem, closed on scope ownership
 **Date:** 2026-07-24
 
-GSD core does not accept standalone, general-purpose agent-discipline prompt
+MSD core does not accept standalone, general-purpose agent-discipline prompt
 modules — prose instructing an agent *how to think* (epistemic hygiene,
 confidence framing, assumption surfacing, reasoning style) that is not attached
-to a specific GSD command or loop step. These belong in the capability
+to a specific MSD command or loop step. These belong in the capability
 ecosystem, authored and distributed by their authors, not in the core skill
 layer.
 
@@ -18,7 +18,7 @@ Read this scope boundary before applying the entry — the keyword surface below
 decision deliberately does **not** deny:
 
 - **Fixing an existing first-party agent's own language at a specific loop
-  step** — e.g. "`gsd-verifier` overstates confidence at `verify:post`, tighten
+  step** — e.g. "`msd-verifier` overstates confidence at `verify:post`, tighten
   its prompt". That is command/loop-step-attached and is ordinary bug-fix or
   enhancement work. This entry denies *standalone, unattached* modules only.
 - **Objectively-measured or externally-triggered calibration** — anything
@@ -37,7 +37,7 @@ apply to it.
 
 ### 1. `skills/` is a generated projection, not an authoring surface
 
-`skills/` is build-generated from `commands/gsd/*.md` by
+`skills/` is build-generated from `commands/msd/*.md` by
 `scripts/gen-plugin-skills.cjs` — 71 commands to 71 skills, identical
 membership — and `npm run lint:generated-sync` runs `gen-plugin-skills.cjs
 --check`, which fails whenever the committed tree diverges from generator
@@ -82,7 +82,7 @@ PR. The author retains ownership, versioning, and release cadence.
 ### 3. Delivering it as a flag on existing commands is strictly worse
 
 Evaluated and rejected as the alternative. Flag-gated prose injection is an
-established idiom (`gsd-core/workflows/plan-phase.md:792-796` injects a whole
+established idiom (`msd-core/workflows/plan-phase.md:792-796` injects a whole
 instruction block under `${MVP_MODE === 'true' ? … : ''}`), but the cost
 multiplies by subset size: each command needs frontmatter `argument-hint`, a
 workflow parse-and-branch, a `help/modes/full.md` entry, a `docs/COMMANDS.md`
@@ -96,7 +96,7 @@ surfaces" natively, declared once.
 
 Self-judged confidence reporting — the usual centerpiece of these proposals —
 was measured in this project and found weak.
-`gsd-core/references/honest-verifier.md:25-29`: *"Asking the verifier to
+`msd-core/references/honest-verifier.md:25-29`: *"Asking the verifier to
 'abstain if unsure' barely moves the number (100% → 67%) and only on ambiguity
 it already notices; on a true blind spot it stays confidently wrong."* That
 result is why `honest-verifier.md` routes on an exogenous upstream tag and
@@ -118,7 +118,7 @@ judgment calls:
    Self-reported improvement, anecdotes, or gains only on
    already-noticed ambiguity do not meet this bar — that is precisely the
    result the existing evidence already produced.
-2. `skills/` stops being a 1:1 projection of `commands/gsd/` — i.e.
+2. `skills/` stops being a 1:1 projection of `commands/msd/` — i.e.
    `scripts/gen-plugin-skills.cjs` no longer generates the tree, or an ADR
    ratifies hand-authored skills. At that point reason 1 lapses on its own and
    this entry must be re-derived from reasons 2-4 alone.

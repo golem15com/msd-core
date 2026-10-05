@@ -160,7 +160,7 @@ const FIXTURE_HOOK_TIMEOUT_SECONDS = 5;
 const STAGED_HOOK_SCRIPT_TIMEOUT_MS = 20000;
 
 /**
- * A single `gsd-tools.cjs` CLI subcommand invocation, spawned directly (never
+ * A single `msd-tools.cjs` CLI subcommand invocation, spawned directly (never
  * via an intermediate shell script), used by a loop/hook-point e2e test. The
  * command does real in-process work -- capability/config resolution, project
  * scaffolding, or (for the `check` verbs that inspect git-tracked state) real
@@ -170,12 +170,12 @@ const STAGED_HOOK_SCRIPT_TIMEOUT_MS = 20000;
  * norm's 7 sites: `loop render-hooks <point>`, `check <check-id>`,
  * `execute <hook-point>`, and `init new-project` (tests/loop-walk.qa.test.cjs's
  * concurrency test) -- the norm describes the CALL SHAPE (single direct
- * gsd-tools.cjs spawn, no fan-out), not one specific verb family, so this list
+ * msd-tools.cjs spawn, no fan-out), not one specific verb family, so this list
  * is illustrative, not exhaustive.
  *
  * Distinct from `HOOK_FANOUT_TIMEOUT_MS` (a bash-hosted script that itself
  * shells out to further subprocesses) despite the coincidentally-matching
- * value: this norm's sites spawn `gsd-tools.cjs` and nothing beneath it.
+ * value: this norm's sites spawn `msd-tools.cjs` and nothing beneath it.
  * Distinct from `PROBE_TIMEOUT_MS`: the same underlying `loop render-hooks`
  * command is ALSO called at `PROBE_TIMEOUT_MS` (15000ms) elsewhere in the
  * suite against lighter temp-project fixtures -- the two bounds are kept
@@ -211,7 +211,7 @@ const LOOP_HOOK_POINT_CLI_TIMEOUT_MS = 60000;
 const SCAN_USAGE_ERROR_TIMEOUT_MS = 5000;
 
 /**
- * A Node hook script (gsd-prompt-guard-hook.js, gsd-read-injection-scanner.js)
+ * A Node hook script (msd-prompt-guard-hook.js, msd-read-injection-scanner.js)
  * spawned directly and fed malformed JSON on stdin -- expected to fail closed
  * gracefully, no subprocess fan-out, no real scan work. A different operation
  * family from `SCAN_USAGE_ERROR_TIMEOUT_MS` (a bash scan script given no
@@ -282,7 +282,7 @@ const REAL_REPO_GIT_TIMEOUT_MS = 30000;
 const PATHOLOGICAL_INPUT_TEST_TIMEOUT_MS = 60000;
 
 /**
- * A single `gsd-tools.cjs` CLI subcommand invocation, spawned directly
+ * A single `msd-tools.cjs` CLI subcommand invocation, spawned directly
  * (execFileSync/spawnSync, or the process seam's runNode wrapping the same
  * shape -- never via an intermediate shell script), with no confirmed
  * nested-subprocess fan-out. A distinct, heavier tier than
@@ -298,7 +298,7 @@ const PATHOLOGICAL_INPUT_TEST_TIMEOUT_MS = 60000;
  * migration, epic #4445 -- every site independently arrived at this exact
  * value -- that is why it lives here rather than as a file-local constant.
  */
-const GSD_TOOLS_CLI_MODERATE_TIMEOUT_MS = 30000;
+const MSD_TOOLS_CLI_MODERATE_TIMEOUT_MS = 30000;
 
 /**
  * NOT a subprocess spawn timeout. Fixture DATA -- the default, plausible-
@@ -348,7 +348,7 @@ module.exports = {
   GENERATOR_SCRIPT_TIMEOUT_MS,
   REAL_REPO_GIT_TIMEOUT_MS,
   PATHOLOGICAL_INPUT_TEST_TIMEOUT_MS,
-  GSD_TOOLS_CLI_MODERATE_TIMEOUT_MS,
+  MSD_TOOLS_CLI_MODERATE_TIMEOUT_MS,
   TASK_RESOLVER_INVOKE_TIMEOUT_MS,
   HTTP_REACHABLE_PROBE_TIMEOUT_FIXTURE_MS,
 };

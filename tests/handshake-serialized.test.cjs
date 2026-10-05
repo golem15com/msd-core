@@ -15,12 +15,12 @@ const assert = require('node:assert/strict');
 const {
   negotiateHostCapabilities,
   PROTOCOL_VERSION,
-} = require('../gsd-core/bin/lib/host-integration.cjs');
+} = require('../msd-core/bin/lib/host-integration.cjs');
 const {
   buildHandshakeRequest,
   handleHandshakeRequest,
   HANDSHAKE_METHOD,
-} = require('../gsd-core/bin/lib/handshake-serialized.cjs');
+} = require('../msd-core/bin/lib/handshake-serialized.cjs');
 
 test('HANDSHAKE_METHOD is a non-empty initialize-style wire method name', () => {
   assert.equal(typeof HANDSHAKE_METHOD, 'string');

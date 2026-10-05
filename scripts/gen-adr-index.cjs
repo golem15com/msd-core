@@ -30,8 +30,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const { ExitError, runMain } = require('./lib/cli-exit.cjs');
-const { escapeRegex: escapeRegExp } = require('../gsd-core/bin/lib/pattern.cjs');
-const { isContainedIn } = require('../gsd-core/bin/lib/security.cjs');
+const { escapeRegex: escapeRegExp } = require('../msd-core/bin/lib/pattern.cjs');
+const { isContainedIn } = require('../msd-core/bin/lib/security.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 const ADR_DIR = path.join(ROOT, 'docs', 'adr');

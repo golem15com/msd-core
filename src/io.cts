@@ -22,14 +22,14 @@ const {
 // ─── Temp-file helpers (needed by output()) ──────────────────────────────────
 
 /**
- * Dedicated GSD temp directory: path.join(os.tmpdir(), 'gsd').
- * Created on first use. Keeps GSD temp files isolated from the system
- * temp directory so reap scans only GSD files (#1975).
+ * Dedicated MSD temp directory: path.join(os.tmpdir(), 'msd').
+ * Created on first use. Keeps MSD temp files isolated from the system
+ * temp directory so reap scans only MSD files (#1975).
  */
-const GSD_TEMP_DIR = path.join(os.tmpdir(), 'gsd');
+const MSD_TEMP_DIR = path.join(os.tmpdir(), 'msd');
 
-function ensureGsdTempDir(): void {
-  platformEnsureDir(GSD_TEMP_DIR);
+function ensureMsdTempDir(): void {
+  platformEnsureDir(MSD_TEMP_DIR);
 }
 
 interface ReapOptions {
@@ -38,21 +38,21 @@ interface ReapOptions {
 }
 
 /**
- * Remove stale gsd-* temp files/dirs older than maxAgeMs (default: 5 minutes).
+ * Remove stale msd-* temp files/dirs older than maxAgeMs (default: 5 minutes).
  * Runs opportunistically before each new temp file write to prevent unbounded accumulation.
- * @param prefix - filename prefix to match (e.g., 'gsd-')
+ * @param prefix - filename prefix to match (e.g., 'msd-')
  * @param opts
  * @param opts.maxAgeMs - max age in ms before removal (default: 5 min)
  * @param opts.dirsOnly - if true, only remove directories (default: false)
  */
-function reapStaleTempFiles(prefix = 'gsd-', { maxAgeMs = 5 * 60 * 1000, dirsOnly = false }: ReapOptions = {}): void {
+function reapStaleTempFiles(prefix = 'msd-', { maxAgeMs = 5 * 60 * 1000, dirsOnly = false }: ReapOptions = {}): void {
   try {
-    ensureGsdTempDir();
+    ensureMsdTempDir();
     const now = Date.now();
-    const entries = fs.readdirSync(GSD_TEMP_DIR);
+    const entries = fs.readdirSync(MSD_TEMP_DIR);
     for (const entry of entries) {
       if (!entry.startsWith(prefix)) continue;
-      const fullPath = path.join(GSD_TEMP_DIR, entry);
+      const fullPath = path.join(MSD_TEMP_DIR, entry);
       try {
         const stat = fs.statSync(fullPath);
         if (now - stat.mtimeMs > maxAgeMs) {
@@ -199,8 +199,8 @@ function output(result: unknown, raw: boolean, rawValue?: unknown): void {
     // Write to tmpfile and output the path prefixed with @file: so callers can detect it.
     if (json.length > 50000) {
       reapStaleTempFiles();
-      ensureGsdTempDir();
-      const tmpPath = path.join(GSD_TEMP_DIR, `gsd-${Date.now()}.json`);
+      ensureMsdTempDir();
+      const tmpPath = path.join(MSD_TEMP_DIR, `msd-${Date.now()}.json`);
       platformWriteSync(tmpPath, json);
       data = '@file:' + tmpPath;
     } else {
@@ -216,13 +216,13 @@ function output(result: unknown, raw: boolean, rawValue?: unknown): void {
 
 /**
  * Single owner of the "a no-op decline reports the real condition" pairing:
- * a `[gsd-tools] WARNING:` stderr disclosure plus the matching
+ * a `[msd-tools] WARNING:` stderr disclosure plus the matching
  * `{ [flagKey]: false, ...computed, reason }` JSON payload (#3957, epic
  * #3473 B9). Before this helper, each CLI command's no-op arm hand-wrote
  * both halves independently, and #3957's own sweep found sites where one
  * half drifted: a decline that discarded values it had already computed, a
  * `reason` string naming a condition that hadn't actually fired, or no
- * stderr disclosure at all (missing the `[gsd-tools] WARNING:` convention
+ * stderr disclosure at all (missing the `[msd-tools] WARNING:` convention
  * #3217, ADR-3180 §7.6 rule 4, established for exactly this situation —
  * a JSON `reason` field alone is easy for a caller piping stdout through
  * `--json` to never read). Routing every no-op decline through one call
@@ -237,7 +237,7 @@ function output(result: unknown, raw: boolean, rawValue?: unknown): void {
  * blocker/session-field string, an argv token) into `disclosure` MUST pass
  * that substring through `formatDiagnosticToken` first. Skipping that step
  * lets an embedded `\n` forge a second, attacker-authored
- * `[gsd-tools] WARNING:` line — the same risk `error()`'s doc comment
+ * `[msd-tools] WARNING:` line — the same risk `error()`'s doc comment
  * documents for its own stderr write.
  */
 function declineNoOp(
@@ -247,11 +247,11 @@ function declineNoOp(
   disclosure: string,
   computed: Record<string, unknown> = {},
 ): void {
-  // `process.stderr.write`, matching the `[gsd-tools] WARNING:` call sites
+  // `process.stderr.write`, matching the `[msd-tools] WARNING:` call sites
   // this helper replaces (state.cts's stateReplaceFieldWithFallback and the
   // cmdStateUpdateProgress decline arms) — not the `writeAllSync(2, …)`
   // primitive `error()` uses, which is reserved for the fatal-exit path.
-  process.stderr.write(`[gsd-tools] WARNING: ${disclosure}\n`);
+  process.stderr.write(`[msd-tools] WARNING: ${disclosure}\n`);
   output({ [flagKey]: false, ...computed, reason }, raw, 'false');
 }
 
@@ -271,7 +271,7 @@ const ERROR_REASON = Object.freeze({
   CONFIG_NO_FILE: 'config_no_file',
   CONFIG_PARSE_FAILED: 'config_parse_failed',
   CONFIG_INVALID_KEY: 'config_invalid_key',
-  // SDK / gsd-tools dispatch
+  // SDK / msd-tools dispatch
   SDK_FAIL_FAST: EXIT_ENVELOPE_REASON,
   SDK_UNKNOWN_COMMAND: 'sdk_unknown_command',
   SDK_MISSING_ARG: 'sdk_missing_arg',
@@ -303,7 +303,7 @@ const ERROR_REASON = Object.freeze({
   SECURITY_SCAN_FAILED: 'security_scan_failed',
   // --pick (#3365 / #3358, ADR-3473 §8.4): an absent field or non-JSON
   // command output is a failure, never a demotion to an empty answer at
-  // exit 0. See .gsd/phase/feat-3884-failure-is-a-value/40-design.md.
+  // exit 0. See .msd/phase/feat-3884-failure-is-a-value/40-design.md.
   PICK_FIELD_ABSENT: 'pick_field_absent',
   PICK_OUTPUT_NOT_JSON: 'pick_output_not_json',
   // generic
@@ -449,8 +449,8 @@ function error(message: string, reason: ErrorReasonValue = ERROR_REASON.UNKNOWN,
 }
 
 export = {
-  GSD_TEMP_DIR,
-  ensureGsdTempDir,
+  MSD_TEMP_DIR,
+  ensureMsdTempDir,
   reapStaleTempFiles,
   output,
   declineNoOp,

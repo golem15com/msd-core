@@ -1,6 +1,6 @@
 /**
  * Manifest-backed roadmap subcommand router.
- * Keeps gsd-tools.cjs thin while preserving existing command semantics.
+ * Keeps msd-tools.cjs thin while preserving existing command semantics.
  *
  * ADR-457 build-at-publish: the hand-written bin/lib/roadmap-command-router.cjs
  * collapsed to a TypeScript source of truth. Behaviour is preserved byte-for-behaviour
@@ -72,9 +72,9 @@ function checkW021(content: string): W021Warning[] {
 
   // Sentinel milestone integers exempt from W021
   const SENTINELS = new Set([0, 999]);
-  const MIGRATION_CMD = 'gsd-tools roadmap upgrade --convention milestone-prefixed';
+  const MIGRATION_CMD = 'msd-tools roadmap upgrade --convention milestone-prefixed';
 
-  // Milestone section heading: ## [GSD] v2.0 — Label  OR  ## v2.0: Label  OR  ## Roadmap v2.0
+  // Milestone section heading: ## [MSD] v2.0 — Label  OR  ## v2.0: Label  OR  ## Roadmap v2.0
   //   OR  ## ✅ v2.0  OR  ## 🚧 v2.0  (emoji-prefixed variants used by roadmap templates)
   // Capture the major integer.
   const MILESTONE_RE = /^#{1,3}\s+(?:\[[^\]]{1,200}\]\s+|Roadmap\s+|[✅🚧]\s*)?v(\d+)\.\d+(?:\s|:|\s*—)/iu;
@@ -223,7 +223,7 @@ function routeRoadmapCommand({ roadmap, args, cwd, raw, error }: RouteRoadmapCom
         // #3577 table rows) instead of a private inline heading regex, so the
         // document-level check and the V005 scope axis below can never
         // disagree about what a phase entry is — and so a bracket-convention
-        // project's `### [GSD.04] 01:` entries are entries here too.
+        // project's `### [MSD.04] 01:` entries are entries here too.
         const hasPhaseEntry = hasPhaseEntries(roadmapContent, convention);
         if (!hasPhaseEntry && !warnings.some((w) => w.code === 'V002')) {
           warnings.push({ code: 'V004', message: 'ROADMAP.md contains no recognizable phase entries (no phase headings, bullet entries, or table rows)' });

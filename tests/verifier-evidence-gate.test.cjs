@@ -2,7 +2,7 @@
 
 // Issue #3304 — re-verification convergence: an out-of-contract, unevidenced
 // blocker must not revert a completed gap-closure round or trigger another
-// --gaps cycle. Content-assertion contract for the gsd-verifier agent (same
+// --gaps cycle. Content-assertion contract for the msd-verifier agent (same
 // basis as tests/verifier-behavior-unverified.test.cjs and
 // tests/verifier-deferred-items.test.cjs — the agent .md file IS the deployed
 // product; testing its text tests the shipped contract).
@@ -19,20 +19,20 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
-const verifierPath = path.join(ROOT, 'agents', 'gsd-verifier.md');
+const verifierPath = path.join(ROOT, 'agents', 'msd-verifier.md');
 const verifier = fs.readFileSync(verifierPath, 'utf-8');
-const gatePath = path.join(ROOT, 'gsd-core', 'references', 'verifier-evidence-gate.md');
+const gatePath = path.join(ROOT, 'msd-core', 'references', 'verifier-evidence-gate.md');
 const gate = fs.readFileSync(gatePath, 'utf-8');
 
-test('gsd-verifier.md required_reading loads the evidence-gate reference', () => {
+test('msd-verifier.md required_reading loads the evidence-gate reference', () => {
   assert.match(
     verifier,
-    /<required_reading>[\s\S]*?@~\/\.claude\/gsd-core\/references\/verifier-evidence-gate\.md[\s\S]*?<\/required_reading>/,
+    /<required_reading>[\s\S]*?@~\/\.claude\/msd-core\/references\/verifier-evidence-gate\.md[\s\S]*?<\/required_reading>/,
   );
 });
 
 test('verifier-evidence-gate.md reference file exists and is non-trivial', () => {
-  assert.ok(fs.existsSync(gatePath), 'gsd-core/references/verifier-evidence-gate.md should exist');
+  assert.ok(fs.existsSync(gatePath), 'msd-core/references/verifier-evidence-gate.md should exist');
   assert.ok(gate.length > 500, 'reference file should contain the full algorithm, not a stub');
 });
 
@@ -141,7 +141,7 @@ test('PARITY: advisory never leaks into the overall-status vocabulary', () => {
 });
 
 test('PARITY: overall-status enum in verification.cts does not gain an "advisory" status', () => {
-  const verificationLib = require(path.join(ROOT, 'gsd-core', 'bin', 'lib', 'verification.cjs'));
+  const verificationLib = require(path.join(ROOT, 'msd-core', 'bin', 'lib', 'verification.cjs'));
   const { VERIFIER_STATUSES } = verificationLib;
   assert.ok(Array.isArray(VERIFIER_STATUSES), 'VERIFIER_STATUSES array must be present');
   assert.ok(

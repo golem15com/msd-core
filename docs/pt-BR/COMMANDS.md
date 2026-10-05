@@ -1,13 +1,13 @@
-# Referência de Comandos do GSD Core
+# Referência de Comandos do MSD Core
 
-> Referência de comandos do GSD Core — sintaxe, flags, opções e exemplos para cada comando estável. Para detalhes sobre funcionalidades, consulte a [Referência de Funcionalidades](FEATURES.md); para tutoriais de fluxo de trabalho, consulte o [Guia do Usuário](USER-GUIDE.md); para o índice de documentação, consulte o [README](README.md).
+> Referência de comandos do MSD Core — sintaxe, flags, opções e exemplos para cada comando estável. Para detalhes sobre funcionalidades, consulte a [Referência de Funcionalidades](FEATURES.md); para tutoriais de fluxo de trabalho, consulte o [Guia do Usuário](USER-GUIDE.md); para o índice de documentação, consulte o [README](README.md).
 
 ---
 
 ## Sintaxe de Comandos
 
-- **Claude Code / Copilot / OpenCode / Kilo:** `/gsd-command-name [args]` (forma com hífen)
-- **Codex:** `$gsd-command-name [args]`
+- **Claude Code / Copilot / OpenCode / Kilo:** `/msd-command-name [args]` (forma com hífen)
+- **Codex:** `$msd-command-name [args]`
 
 Independente do runtime utilizado, o instalador escreve a forma correta no diretório de comandos do seu runtime.
 
@@ -19,20 +19,20 @@ Seis roteadores de namespace são incluídos como pontos de entrada de primeiro 
 
 | Comando | Roteia para |
 |---------|-------------|
-| `/gsd-workflow` | Pipeline de fases — discuss / plan / execute / verify / phase / progress |
-| `/gsd-project` | Ciclo de vida do projeto — milestones, auditorias, resumo |
-| `/gsd-quality` | Portões de qualidade — revisão de código, debug, auditoria, segurança, eval, ui |
-| `/gsd-context` | Inteligência da base de código — map, graphify, docs, learnings |
-| `/gsd-manage` | Gerenciamento — config, workspace, workstreams, thread, update, ship, inbox |
-| `/gsd-ideate` | Exploração e captura — explore, sketch, spike, spec, capture |
+| `/msd-workflow` | Pipeline de fases — discuss / plan / execute / verify / phase / progress |
+| `/msd-project` | Ciclo de vida do projeto — milestones, auditorias, resumo |
+| `/msd-quality` | Portões de qualidade — revisão de código, debug, auditoria, segurança, eval, ui |
+| `/msd-context` | Inteligência da base de código — map, graphify, docs, learnings |
+| `/msd-manage` | Gerenciamento — config, workspace, workstreams, thread, update, ship, inbox |
+| `/msd-ideate` | Exploração e captura — explore, sketch, spike, spec, capture |
 
-Os skills de namespace são **aditivos** — todo comando concreto existente (por exemplo, `/gsd-plan-phase`, `/gsd-code-review --fix`) ainda pode ser invocado diretamente.
+Os skills de namespace são **aditivos** — todo comando concreto existente (por exemplo, `/msd-plan-phase`, `/msd-code-review --fix`) ainda pode ser invocado diretamente.
 
 ---
 
 ## Comandos Principais de Fluxo de Trabalho
 
-### `/gsd-new-project`
+### `/msd-new-project`
 
 Inicializa um novo projeto com coleta aprofundada de contexto.
 
@@ -44,63 +44,63 @@ Inicializa um novo projeto com coleta aprofundada de contexto.
 **Produz:** `PROJECT.md`, `REQUIREMENTS.md`, `ROADMAP.md`, `STATE.md`, `config.json`, `research/`, `CLAUDE.md`
 
 ```bash
-/gsd-new-project                    # Modo interativo
-/gsd-new-project --auto @prd.md     # Extração automática a partir de PRD
+/msd-new-project                    # Modo interativo
+/msd-new-project --auto @prd.md     # Extração automática a partir de PRD
 ```
 
 ---
 
-### `/gsd-onboard`
+### `/msd-onboard`
 
-Guia o onboarding inicial de um código existente no GSD. O comando verifica o estado do repositório, encaminha com segurança por mapeamento da base de código, ingestão opcional de documentos, inicialização do projeto e cria um onboarding summary quando o planejamento existe.
+Guia o onboarding inicial de um código existente no MSD. O comando verifica o estado do repositório, encaminha com segurança por mapeamento da base de código, ingestão opcional de documentos, inicialização do projeto e cria um onboarding summary quando o planejamento existe.
 
 | Flag | Descrição |
 |------|-----------|
-| `--fast` | Prefere o handoff leve `/gsd-map-codebase --fast`; um mapa completo ainda é necessário antes de `/gsd-new-project` |
+| `--fast` | Prefere o handoff leve `/msd-map-codebase --fast`; um mapa completo ainda é necessário antes de `/msd-new-project` |
 | `--text` | Usa gates numerados em texto puro em vez de menus TUI |
 
-**Pré-requisitos:** Repositório existente ou documentos de planejamento. Para projetos greenfield vazios, use `/gsd-new-project`.
+**Pré-requisitos:** Repositório existente ou documentos de planejamento. Para projetos greenfield vazios, use `/msd-new-project`.
 **Produz:** `.planning/codebase/` via map-codebase, `.planning/` via new-project ou ingest-docs, e `.planning/onboarding/SUMMARY.md` após a configuração do projeto.
 
 ```bash
-/gsd-onboard           # Onboarding brownfield guiado
-/gsd-onboard --fast    # Usa primeiro o mapa leve e depois completa o mapa antes do setup do projeto
+/msd-onboard           # Onboarding brownfield guiado
+/msd-onboard --fast    # Usa primeiro o mapa leve e depois completa o mapa antes do setup do projeto
 ```
 
 ---
 
-### `/gsd-workspace`
+### `/msd-workspace`
 
-Gerencia workspaces do GSD — cria, lista ou remove ambientes de workspace isolados com cópias de repositório e diretórios `.planning/` independentes.
+Gerencia workspaces do MSD — cria, lista ou remove ambientes de workspace isolados com cópias de repositório e diretórios `.planning/` independentes.
 
 | Flag | Descrição |
 |------|-----------|
 | `--new` | Cria um novo workspace (use com `--name`, `--repos`, etc.) |
-| `--list` | Lista os workspaces GSD ativos e seus status |
+| `--list` | Lista os workspaces MSD ativos e seus status |
 | `--remove <name>` | Remove um workspace e limpa as worktrees do git |
 | `--name <name>` | Nome do workspace (usado com `--new`) |
 | `--repos repo1,repo2` | Caminhos ou nomes de repositórios separados por vírgula (usado com `--new`) |
-| `--path /target` | Diretório de destino (padrão: `~/gsd-workspaces/<name>`) |
+| `--path /target` | Diretório de destino (padrão: `~/msd-workspaces/<name>`) |
 | `--strategy worktree\|clone` | Estratégia de cópia (padrão: `worktree`) |
 | `--branch <name>` | Branch para checkout (padrão: `workspace/<name>`) |
 | `--auto` | Ignora perguntas interativas |
 
 **Casos de uso:**
-- Multi-repositório: trabalha em um subconjunto de repositórios com estado GSD isolado
+- Multi-repositório: trabalha em um subconjunto de repositórios com estado MSD isolado
 - Isolamento de funcionalidade: `--repos .` cria uma worktree do repositório atual
 
 **Produz:** `WORKSPACE.md`, `.planning/`, cópias de repositórios (worktrees ou clones)
 
 ```bash
-/gsd-workspace --new --name feature-b --repos hr-ui,ZeymoAPI
-/gsd-workspace --new --name feature-b --repos . --strategy worktree  # Isolamento no mesmo repositório
-/gsd-workspace --list
-/gsd-workspace --remove feature-b
+/msd-workspace --new --name feature-b --repos hr-ui,ZeymoAPI
+/msd-workspace --new --name feature-b --repos . --strategy worktree  # Isolamento no mesmo repositório
+/msd-workspace --list
+/msd-workspace --remove feature-b
 ```
 
 ---
 
-### `/gsd-discuss-phase`
+### `/msd-discuss-phase`
 
 Coleta contexto da fase por meio de perguntas adaptativas antes do planejamento.
 
@@ -121,18 +121,18 @@ Coleta contexto da fase por meio de perguntas adaptativas antes do planejamento.
 **Produz:** `{phase}-CONTEXT.md`, `{phase}-DISCUSSION-LOG.md` (trilha de auditoria)
 
 ```bash
-/gsd-discuss-phase 1                # Discussão interativa para a fase 1
-/gsd-discuss-phase 1 --all          # Discute todas as áreas cinzentas sem etapa de seleção
-/gsd-discuss-phase 3 --auto         # Seleciona padrões automaticamente para a fase 3
-/gsd-discuss-phase --batch          # Modo em lote para a fase atual
-/gsd-discuss-phase 2 --analyze      # Discussão com análise de trade-offs
-/gsd-discuss-phase 1 --power        # Respostas em massa a partir de arquivo
-/gsd-discuss-phase 3 --assumptions  # Expõe as suposições do Claude antes do planejamento
+/msd-discuss-phase 1                # Discussão interativa para a fase 1
+/msd-discuss-phase 1 --all          # Discute todas as áreas cinzentas sem etapa de seleção
+/msd-discuss-phase 3 --auto         # Seleciona padrões automaticamente para a fase 3
+/msd-discuss-phase --batch          # Modo em lote para a fase atual
+/msd-discuss-phase 2 --analyze      # Discussão com análise de trade-offs
+/msd-discuss-phase 1 --power        # Respostas em massa a partir de arquivo
+/msd-discuss-phase 3 --assumptions  # Expõe as suposições do Claude antes do planejamento
 ```
 
 ---
 
-### `/gsd-ui-phase`
+### `/msd-ui-phase`
 
 Gera contrato de design de UI para fases frontend.
 
@@ -144,12 +144,12 @@ Gera contrato de design de UI para fases frontend.
 **Produz:** `{phase}-UI-SPEC.md`
 
 ```bash
-/gsd-ui-phase 2                     # Contrato de design para a fase 2
+/msd-ui-phase 2                     # Contrato de design para a fase 2
 ```
 
 ---
 
-### `/gsd-plan-phase`
+### `/msd-plan-phase`
 
 Pesquisa, planeja e verifica uma fase.
 
@@ -184,7 +184,7 @@ Pesquisa, planeja e verifica uma fase.
 - Com `--view`: imprime o RESEARCH.md existente no stdout, sem criar agente. Apresenta erro se RESEARCH.md estiver ausente.
 
 **Portão de Legitimidade de Pacotes (v1.42.1):**
-Quando o pesquisador recomenda pacotes externos, executa `gsd-tools query package-legitimacy check --ecosystem <npm|pypi|crates> <pkg>` em cada um e escreve uma tabela `## Package Legitimacy Audit` no RESEARCH.md com os campos Registry, Age, Downloads, Source Repo e veredicto de legitimidade. Veredictos:
+Quando o pesquisador recomenda pacotes externos, executa `msd-tools query package-legitimacy check --ecosystem <npm|pypi|crates> <pkg>` em cada um e escreve uma tabela `## Package Legitimacy Audit` no RESEARCH.md com os campos Registry, Age, Downloads, Source Repo e veredicto de legitimidade. Veredictos:
 
 - `[SLOP]` — pacote removido do RESEARCH.md completamente; nunca chega ao planejador
 - `[SUS]` — pacote sinalizado; o planejador insere `checkpoint:human-verify` antes da tarefa de instalação
@@ -195,22 +195,22 @@ Pacotes obtidos via WebSearch são marcados como `[ASSUMED]` (não `[VERIFIED]`)
 Consulte o [Portão de Legitimidade de Pacotes no Guia do Usuário](USER-GUIDE.md#package-legitimacy-gate-v1421) para o formato completo do checkpoint, tabela de veredictos e solução de problemas.
 
 ```bash
-/gsd-plan-phase 1                              # Pesquisa + plano + verificação da fase 1
-/gsd-plan-phase 3 --skip-research              # Planejar sem pesquisa (domínio familiar)
-/gsd-plan-phase --auto                         # Planejamento não interativo
-/gsd-plan-phase 1 --bounce                     # Plano + validação de bounce externo
-/gsd-plan-phase 2 --ingest docs/adr/0010.md   # Caminho expresso via ADR para síntese de contexto
-/gsd-plan-phase 2 --ingest 'docs/adr/00*.md' --ingest-format auto
-/gsd-plan-phase --research-phase 4             # Somente pesquisa na fase 4 (solicita se RESEARCH.md existir)
-/gsd-plan-phase --research-phase 4 --view      # Imprime RESEARCH.md existente, sem criar agente
-/gsd-plan-phase --research-phase 4 --research  # Força atualização da pesquisa, sem prompt
-/gsd-plan-phase 1 --mvp                        # Plano em fatias verticais para a fase 1
-/gsd-plan-phase 1 --mvp --tdd                  # Fatias verticais + teste falho por tarefa que adiciona comportamento
+/msd-plan-phase 1                              # Pesquisa + plano + verificação da fase 1
+/msd-plan-phase 3 --skip-research              # Planejar sem pesquisa (domínio familiar)
+/msd-plan-phase --auto                         # Planejamento não interativo
+/msd-plan-phase 1 --bounce                     # Plano + validação de bounce externo
+/msd-plan-phase 2 --ingest docs/adr/0010.md   # Caminho expresso via ADR para síntese de contexto
+/msd-plan-phase 2 --ingest 'docs/adr/00*.md' --ingest-format auto
+/msd-plan-phase --research-phase 4             # Somente pesquisa na fase 4 (solicita se RESEARCH.md existir)
+/msd-plan-phase --research-phase 4 --view      # Imprime RESEARCH.md existente, sem criar agente
+/msd-plan-phase --research-phase 4 --research  # Força atualização da pesquisa, sem prompt
+/msd-plan-phase 1 --mvp                        # Plano em fatias verticais para a fase 1
+/msd-plan-phase 1 --mvp --tdd                  # Fatias verticais + teste falho por tarefa que adiciona comportamento
 ```
 
 ---
 
-### `/gsd-plan-review-convergence`
+### `/msd-plan-review-convergence`
 
 Loop de convergência de planos cross-AI — replaneja com feedback de revisão até que não restem preocupações de nível HIGH. Executa ciclos `plan-phase → review → replan → re-review` (máximo de 3 ciclos por padrão). Cria agentes isolados para planejamento e revisão; o orquestrador controla o loop, contagem de preocupações HIGH, detecção de estagnação e escalação.
 
@@ -224,30 +224,30 @@ Loop de convergência de planos cross-AI — replaneja com feedback de revisão 
 **Comportamento de saída:** O loop termina quando a contagem HIGH chega a zero. A detecção de estagnação avisa quando a contagem HIGH não diminui entre ciclos. O portão de escalação solicita ao usuário que prossiga ou revise manualmente quando `--max-cycles` é atingido com preocupações HIGH ainda em aberto.
 
 ```bash
-/gsd-plan-review-convergence 3                    # Revisores padrão, 3 ciclos
-/gsd-plan-review-convergence 3 --codex            # Revisão somente com Codex
-/gsd-plan-review-convergence 3 --all --max-cycles 5
+/msd-plan-review-convergence 3                    # Revisores padrão, 3 ciclos
+/msd-plan-review-convergence 3 --codex            # Revisão somente com Codex
+/msd-plan-review-convergence 3 --all --max-cycles 5
 ```
 
 ---
 
-### `/gsd-ultraplan-phase`
+### `/msd-ultraplan-phase`
 
-**[BETA]** Delega o planejamento da fase para o ultraplan em nuvem do Claude Code; revise no navegador e importe de volta. O rascunho do plano é feito remotamente, liberando o terminal; revise comentários inline no navegador e importe o plano finalizado de volta para `.planning/` via `/gsd-import`.
+**[BETA]** Delega o planejamento da fase para o ultraplan em nuvem do Claude Code; revise no navegador e importe de volta. O rascunho do plano é feito remotamente, liberando o terminal; revise comentários inline no navegador e importe o plano finalizado de volta para `.planning/` via `/msd-import`.
 
 | Flag | Obrigatório | Descrição |
 |------|-------------|-----------|
 | `N` | **Sim** | Número da fase a planejar remotamente |
 
-**Isolamento:** Intencionalmente separado de `/gsd-plan-phase` para que mudanças upstream no ultraplan não afetem o pipeline de planejamento principal.
+**Isolamento:** Intencionalmente separado de `/msd-plan-phase` para que mudanças upstream no ultraplan não afetem o pipeline de planejamento principal.
 
 ```bash
-/gsd-ultraplan-phase 4                  # Delega planejamento para a fase 4
+/msd-ultraplan-phase 4                  # Delega planejamento para a fase 4
 ```
 
 ---
 
-### `/gsd-execute-phase`
+### `/msd-execute-phase`
 
 Executa todos os planos de uma fase com paralelização baseada em waves, ou executa uma wave específica.
 
@@ -264,14 +264,14 @@ Executa todos os planos de uma fase com paralelização baseada em waves, ou exe
 **Falhas de instalação de pacotes (v1.42.1):** Se a etapa de instalação de um plano falhar, o executor exibe um `checkpoint:human-verify` e para. Não instala automaticamente uma alternativa com nome similar. Isso é intencional — substituir nomes de pacotes silenciosamente é como o slopsquatting se propaga. Responda ao checkpoint após verificar o pacote na página do seu registro.
 
 ```bash
-/gsd-execute-phase 1                # Executa a fase 1
-/gsd-execute-phase 1 --wave 2       # Executa somente a Wave 2
-/gsd-execute-phase 2 --cross-ai     # Delega a fase 2 para CLI de IA externa
+/msd-execute-phase 1                # Executa a fase 1
+/msd-execute-phase 1 --wave 2       # Executa somente a Wave 2
+/msd-execute-phase 2 --cross-ai     # Delega a fase 2 para CLI de IA externa
 ```
 
 ---
 
-### `/gsd-verify-work`
+### `/msd-verify-work`
 
 Testes de aceitação do usuário com autodiagnóstico.
 
@@ -282,17 +282,17 @@ Testes de aceitação do usuário com autodiagnóstico.
 **Pré-requisitos:** A fase foi executada
 **Produz:** `{phase}-UAT.md`, planos de correção caso problemas sejam encontrados
 
-Para UAT com suporte a navegador, use um servidor MCP de navegador configurado. O companheiro Open GSD atual é `gsd-browser` (`gsd-browser mcp`), que fornece navegação determinística, refs versionadas, asserções, capturas de tela, diffs visuais, gravações e controle humano. Servidores Playwright MCP legados continuam utilizáveis quando já configurados.
+Para UAT com suporte a navegador, use um servidor MCP de navegador configurado. O companheiro Open GSD atual é `msd-browser` (`msd-browser mcp`), que fornece navegação determinística, refs versionadas, asserções, capturas de tela, diffs visuais, gravações e controle humano. Servidores Playwright MCP legados continuam utilizáveis quando já configurados.
 
 ```bash
-/gsd-verify-work 1                  # UAT para a fase 1
+/msd-verify-work 1                  # UAT para a fase 1
 ```
 
 ---
 
 ---
 
-### `/gsd-ship`
+### `/msd-ship`
 
 Cria PR a partir do trabalho concluído em uma fase com body gerado automaticamente.
 
@@ -301,12 +301,12 @@ Cria PR a partir do trabalho concluído em uma fase com body gerado automaticame
 | `N` | Não | Número da fase ou versão do milestone (por exemplo, `4` ou `v1.0`) |
 | `--draft` | Não | Cria como PR rascunho |
 
-**Pré-requisitos:** Fase verificada (`/gsd-verify-work` concluído), CLI `gh` instalada e autenticada
+**Pré-requisitos:** Fase verificada (`/msd-verify-work` concluído), CLI `gh` instalada e autenticada
 **Produz:** PR no GitHub com body rico gerado a partir dos artefatos de planejamento, STATE.md atualizado
 
 ```bash
-/gsd-ship 4                         # Publica a fase 4
-/gsd-ship 4 --draft                 # Publica como PR rascunho
+/msd-ship 4                         # Publica a fase 4
+/msd-ship 4 --draft                 # Publica como PR rascunho
 ```
 
 **O body do PR inclui:**
@@ -321,7 +321,7 @@ Consulte [Seções Personalizadas do Body do PR](../ship-pr-body-sections.md) pa
 
 ---
 
-### `/gsd-ui-review`
+### `/msd-ui-review`
 
 Auditoria visual retroativa de 6 pilares do frontend implementado.
 
@@ -329,19 +329,19 @@ Auditoria visual retroativa de 6 pilares do frontend implementado.
 |-----------|-------------|-----------|
 | `N` | Não | Número da fase (padrão: última fase executada) |
 
-**Pré-requisitos:** O projeto tem código frontend (funciona de forma autônoma, sem necessidade de projeto GSD)
+**Pré-requisitos:** O projeto tem código frontend (funciona de forma autônoma, sem necessidade de projeto MSD)
 **Produz:** `{phase}-UI-REVIEW.md`, capturas de tela em `.planning/ui-reviews/`
 
-Para evidência visual mais rica, combine com `gsd-browser` ou outro servidor MCP de navegador, para que a auditoria possa capturar capturas de tela, estado, contexto de console/rede e etapas de interação reproduzíveis.
+Para evidência visual mais rica, combine com `msd-browser` ou outro servidor MCP de navegador, para que a auditoria possa capturar capturas de tela, estado, contexto de console/rede e etapas de interação reproduzíveis.
 
 ```bash
-/gsd-ui-review                      # Audita a fase atual
-/gsd-ui-review 3                    # Audita a fase 3
+/msd-ui-review                      # Audita a fase atual
+/msd-ui-review 3                    # Audita a fase 3
 ```
 
 ---
 
-### `/gsd-audit-uat`
+### `/msd-audit-uat`
 
 Auditoria entre fases de todos os itens pendentes de UAT e verificação.
 
@@ -349,12 +349,12 @@ Auditoria entre fases de todos os itens pendentes de UAT e verificação.
 **Produz:** Relatório de auditoria categorizado com plano de testes humanos
 
 ```bash
-/gsd-audit-uat
+/msd-audit-uat
 ```
 
 ---
 
-### `/gsd-audit-milestone`
+### `/msd-audit-milestone`
 
 Verifica se o milestone atingiu sua definição de pronto.
 
@@ -362,12 +362,12 @@ Verifica se o milestone atingiu sua definição de pronto.
 **Produz:** Relatório de auditoria com análise de lacunas
 
 ```bash
-/gsd-audit-milestone
+/msd-audit-milestone
 ```
 
 ---
 
-### `/gsd-complete-milestone`
+### `/msd-complete-milestone`
 
 Arquiva o milestone e cria tag de release.
 
@@ -375,12 +375,12 @@ Arquiva o milestone e cria tag de release.
 **Produz:** Entrada em `MILESTONES.md`, tag no git
 
 ```bash
-/gsd-complete-milestone
+/msd-complete-milestone
 ```
 
 ---
 
-### `/gsd-milestone-summary`
+### `/msd-milestone-summary`
 
 Gera resumo abrangente do projeto a partir dos artefatos do milestone para onboarding e revisão da equipe.
 
@@ -400,13 +400,13 @@ Gera resumo abrangente do projeto a partir dos artefatos do milestone para onboa
 - Q&A interativo oferecido após a geração
 
 ```bash
-/gsd-milestone-summary                # Resume o milestone atual
-/gsd-milestone-summary v1.0           # Resume um milestone específico
+/msd-milestone-summary                # Resume o milestone atual
+/msd-milestone-summary v1.0           # Resume um milestone específico
 ```
 
 ---
 
-### `/gsd-new-milestone`
+### `/msd-new-milestone`
 
 Inicia o próximo ciclo de versão.
 
@@ -419,16 +419,16 @@ Inicia o próximo ciclo de versão.
 **Produz:** `PROJECT.md` atualizado, novo `REQUIREMENTS.md`, novo `ROADMAP.md`
 
 ```bash
-/gsd-new-milestone                  # Interativo
-/gsd-new-milestone "v2.0 Mobile"    # Milestone nomeado
-/gsd-new-milestone --reset-phase-numbers "v2.0 Mobile"  # Reinicia numeração de milestone na fase 1
+/msd-new-milestone                  # Interativo
+/msd-new-milestone "v2.0 Mobile"    # Milestone nomeado
+/msd-new-milestone --reset-phase-numbers "v2.0 Mobile"  # Reinicia numeração de milestone na fase 1
 ```
 
 ---
 
 ## Comandos de Gerenciamento de Fases
 
-### `/gsd-phase`
+### `/msd-phase`
 
 CRUD para fases no ROADMAP.md — adiciona, insere, remove ou edita fases com um único comando consolidado.
 
@@ -444,18 +444,18 @@ CRUD para fases no ROADMAP.md — adiciona, insere, remove ou edita fases com um
 **Produz:** ROADMAP.md atualizado
 
 ```bash
-/gsd-phase "Add authentication system"          # Acrescenta nova fase com descrição
-/gsd-phase --insert 3 "Fix auth race condition" # Insere entre a fase 3 e 4 → cria 3.1
-/gsd-phase --remove 7               # Remove a fase 7, renumera 8→7, 9→8, etc.
-/gsd-phase --edit 5                 # Edita qualquer campo da fase 5
-/gsd-phase --edit 5 --force         # Edita a fase 5 mesmo se em andamento ou concluída
+/msd-phase "Add authentication system"          # Acrescenta nova fase com descrição
+/msd-phase --insert 3 "Fix auth race condition" # Insere entre a fase 3 e 4 → cria 3.1
+/msd-phase --remove 7               # Remove a fase 7, renumera 8→7, 9→8, etc.
+/msd-phase --edit 5                 # Edita qualquer campo da fase 5
+/msd-phase --edit 5 --force         # Edita a fase 5 mesmo se em andamento ou concluída
 ```
 
 ---
 
-### `/gsd-mvp-phase`
+### `/msd-mvp-phase`
 
-Planejamento MVP guiado para uma fase — solicita uma história de usuário, executa verificação de divisão SPIDR, escreve `**Mode:** mvp` no ROADMAP.md e então delega para `/gsd-plan-phase` (que detecta o modo MVP automaticamente pelo campo do roadmap).
+Planejamento MVP guiado para uma fase — solicita uma história de usuário, executa verificação de divisão SPIDR, escreve `**Mode:** mvp` no ROADMAP.md e então delega para `/msd-plan-phase` (que detecta o modo MVP automaticamente pelo campo do roadmap).
 
 | Argumento | Obrigatório | Descrição |
 |-----------|-------------|-----------|
@@ -465,23 +465,23 @@ Planejamento MVP guiado para uma fase — solicita uma história de usuário, ex
 |------|-----------|
 | `--force` | Permite converter uma fase `in_progress` ou `completed` |
 
-**Pré-requisitos:** A fase já deve existir no ROADMAP.md (criada via `/gsd-new-project`, `/gsd-phase` ou `/gsd-phase --insert`). O comando não cria novas fases — ele converte uma fase existente.
+**Pré-requisitos:** A fase já deve existir no ROADMAP.md (criada via `/msd-new-project`, `/msd-phase` ou `/msd-phase --insert`). O comando não cria novas fases — ele converte uma fase existente.
 
-**Comportamento:** Coleta uma história de usuário estruturada, valida o formato, executa uma verificação de divisão SPIDR, escreve `**Goal:**` e `**Mode:** mvp` na seção da fase no ROADMAP.md e então delega para `/gsd-plan-phase <N>`. Consulte [Como planejar uma fase MVP](USER-GUIDE.md#mvp-phase-planning) para um tutorial.
+**Comportamento:** Coleta uma história de usuário estruturada, valida o formato, executa uma verificação de divisão SPIDR, escreve `**Goal:**` e `**Mode:** mvp` na seção da fase no ROADMAP.md e então delega para `/msd-plan-phase <N>`. Consulte [Como planejar uma fase MVP](USER-GUIDE.md#mvp-phase-planning) para um tutorial.
 
 **Walking Skeleton:** Ativado automaticamente quando `--mvp` (ou `mode: mvp`) é usado na Fase 1 de um novo projeto sem resumos de fases anteriores. O planejador produz `SKELETON.md` junto com `PLAN.md`.
 
-**Produz:** ROADMAP.md atualizado, e então todos os artefatos de `/gsd-plan-phase`; `SKELETON.md` quando o modo Walking Skeleton é ativado.
+**Produz:** ROADMAP.md atualizado, e então todos os artefatos de `/msd-plan-phase`; `SKELETON.md` quando o modo Walking Skeleton é ativado.
 
 ```bash
-/gsd-mvp-phase 1                    # Planejamento MVP para a fase 1
-/gsd-mvp-phase 2.1                  # Planejamento MVP para uma fase decimal
-/gsd-mvp-phase 3 --force            # Converte a fase 3 mesmo se em andamento
+/msd-mvp-phase 1                    # Planejamento MVP para a fase 1
+/msd-mvp-phase 2.1                  # Planejamento MVP para uma fase decimal
+/msd-mvp-phase 3 --force            # Converte a fase 3 mesmo se em andamento
 ```
 
 ---
 
-### `/gsd-validate-phase`
+### `/msd-validate-phase`
 
 Audita e preenche retroativamente lacunas de validação Nyquist.
 
@@ -490,47 +490,47 @@ Audita e preenche retroativamente lacunas de validação Nyquist.
 | `N` | Não | Número da fase |
 
 ```bash
-/gsd-validate-phase 2               # Audita a cobertura de testes para a fase 2
+/msd-validate-phase 2               # Audita a cobertura de testes para a fase 2
 ```
 
 ---
 
 ## Comandos de Navegação
 
-### `/gsd-progress`
+### `/msd-progress`
 
 Exibe status, próximos passos e avança automaticamente para a próxima etapa lógica do fluxo de trabalho. Lê o estado do projeto e determina a ação adequada.
 
 | Flag | Descrição |
 |------|-----------|
 | `--next` | Avança automaticamente para a próxima etapa lógica do fluxo de trabalho sem seleção manual de rota |
-| `--do "task description"` | Analisa intenção em texto livre e despacha para o comando GSD mais adequado |
+| `--do "task description"` | Analisa intenção em texto livre e despacha para o comando MSD mais adequado |
 | `--forensic` | Acrescenta uma auditoria de integridade de 6 verificações após o relatório padrão (consistência de STATE, handoffs órfãos, desvio de escopo adiado, trabalho pendente com flag de memória, todos bloqueantes, código sem commit) |
 
 **Comportamento de roteamento automático (`--next`):**
-- Sem projeto → sugere `/gsd-new-project`
-- Fase precisa de discussão → executa `/gsd-discuss-phase`
-- Fase precisa de planejamento → executa `/gsd-plan-phase`
-- Fase precisa de execução → executa `/gsd-execute-phase`
-- Fase precisa de verificação → executa `/gsd-verify-work`
-- Todas as fases concluídas → sugere `/gsd-complete-milestone`
+- Sem projeto → sugere `/msd-new-project`
+- Fase precisa de discussão → executa `/msd-discuss-phase`
+- Fase precisa de planejamento → executa `/msd-plan-phase`
+- Fase precisa de execução → executa `/msd-execute-phase`
+- Fase precisa de verificação → executa `/msd-verify-work`
+- Todas as fases concluídas → sugere `/msd-complete-milestone`
 
 ```bash
-/gsd-progress                       # "Onde estou? O que vem a seguir?" com roteamento automático
-/gsd-progress --next                # Avança automaticamente para a próxima etapa
-/gsd-progress --do "fix the auth bug"  # Despacha intenção em texto livre para o melhor comando GSD
-/gsd-progress --forensic            # Relatório padrão + auditoria de integridade
+/msd-progress                       # "Onde estou? O que vem a seguir?" com roteamento automático
+/msd-progress --next                # Avança automaticamente para a próxima etapa
+/msd-progress --do "fix the auth bug"  # Despacha intenção em texto livre para o melhor comando MSD
+/msd-progress --forensic            # Relatório padrão + auditoria de integridade
 ```
 
-### `/gsd-resume-work`
+### `/msd-resume-work`
 
 Restaura o contexto completo da última sessão.
 
 ```bash
-/gsd-resume-work                    # Após redefinição de contexto ou nova sessão
+/msd-resume-work                    # Após redefinição de contexto ou nova sessão
 ```
 
-### `/gsd-pause-work`
+### `/msd-pause-work`
 
 Salva handoff de contexto ao parar no meio de uma fase.
 
@@ -539,11 +539,11 @@ Salva handoff de contexto ao parar no meio de uma fase.
 | `--report` | Gera um resumo pós-sessão em `.planning/reports/` com commits, mudanças de arquivos e progresso da fase |
 
 ```bash
-/gsd-pause-work                     # Cria continue-here.md
-/gsd-pause-work --report            # Cria continue-here.md + relatório de sessão
+/msd-pause-work                     # Cria continue-here.md
+/msd-pause-work --report            # Cria continue-here.md + relatório de sessão
 ```
 
-### `/gsd-manager`
+### `/msd-manager`
 
 Central de comando interativa para gerenciar múltiplas fases a partir de um único terminal.
 
@@ -556,8 +556,8 @@ Central de comando interativa para gerenciar múltiplas fases a partir de um ún
 - Suporta flags de passagem por etapa via configuração `manager.flags` (consulte [Configuração](CONFIGURATION.md#manager-passthrough-flags))
 
 ```bash
-/gsd-manager                        # Abre o painel da central de comando
-/gsd-manager --analyze-deps         # Analisa as fases do ROADMAP em busca de relações de dependência antes da execução paralela
+/msd-manager                        # Abre o painel da central de comando
+/msd-manager --analyze-deps         # Analisa as fases do ROADMAP em busca de relações de dependência antes da execução paralela
 ```
 
 **Heartbeats de Checkpoint (#2410):**
@@ -593,82 +593,82 @@ Configure flags por etapa em `.planning/config.json` sob `manager.flags`. Essas 
 
 ---
 
-### `/gsd-help`
+### `/msd-help`
 
-Exibe os comandos GSD no nível solicitado. O padrão cabe em uma tela; `--full` é a referência completa; `<topic>` pula diretamente para uma seção.
+Exibe os comandos MSD no nível solicitado. O padrão cabe em uma tela; `--full` é a referência completa; `<topic>` pula diretamente para uma seção.
 
 ```bash
-/gsd-help                           # Tour de uma página (padrão)
-/gsd-help --brief                   # Recapitulação resumida em ~10 linhas dos principais comandos
-/gsd-help --full                    # Referência completa (todos os comandos, todas as flags)
-/gsd-help <topic>                   # Somente uma seção (por exemplo /gsd-help debug)
-/gsd-help --brief <topic>           # Consulta resumida com escopo — assinatura + resumo em uma linha
+/msd-help                           # Tour de uma página (padrão)
+/msd-help --brief                   # Recapitulação resumida em ~10 linhas dos principais comandos
+/msd-help --full                    # Referência completa (todos os comandos, todas as flags)
+/msd-help <topic>                   # Somente uma seção (por exemplo /msd-help debug)
+/msd-help --brief <topic>           # Consulta resumida com escopo — assinatura + resumo em uma linha
 ```
 
-Consulte `gsd-core/workflows/help/modes/topic.md` para a tabela completa de aliases. Tópicos desconhecidos exibem a lista reconhecida.
+Consulte `msd-core/workflows/help/modes/topic.md` para a tabela completa de aliases. Tópicos desconhecidos exibem a lista reconhecida.
 
 ---
 
 ## Comandos Utilitários
 
-### `/gsd-explore`
+### `/msd-explore`
 
-Sessão de ideação socrática — guia uma ideia por meio de perguntas investigativas, opcionalmente cria pesquisa, e então roteia a saída para o artefato GSD adequado (notas, todos, seeds, perguntas de pesquisa, requisitos ou uma nova fase).
+Sessão de ideação socrática — guia uma ideia por meio de perguntas investigativas, opcionalmente cria pesquisa, e então roteia a saída para o artefato MSD adequado (notas, todos, seeds, perguntas de pesquisa, requisitos ou uma nova fase).
 
 | Argumento | Obrigatório | Descrição |
 |-----------|-------------|-----------|
-| `topic` | Não | Tópico a explorar (por exemplo, `/gsd-explore authentication strategy`) |
+| `topic` | Não | Tópico a explorar (por exemplo, `/msd-explore authentication strategy`) |
 
 ```bash
-/gsd-explore                        # Sessão de ideação aberta
-/gsd-explore authentication strategy  # Explora um tópico específico
+/msd-explore                        # Sessão de ideação aberta
+/msd-explore authentication strategy  # Explora um tópico específico
 ```
 
 ---
 
-### `/gsd-undo`
+### `/msd-undo`
 
-Reversão segura no git — reverte commits de fase ou plano do GSD usando o manifesto da fase com verificações de dependências e um portão de confirmação.
+Reversão segura no git — reverte commits de fase ou plano do MSD usando o manifesto da fase com verificações de dependências e um portão de confirmação.
 
 | Flag | Obrigatório | Descrição |
 |------|-------------|-----------|
-| `--last N` | (um dos três obrigatórios) | Exibe commits GSD recentes para seleção interativa |
+| `--last N` | (um dos três obrigatórios) | Exibe commits MSD recentes para seleção interativa |
 | `--phase NN` | (um dos três obrigatórios) | Reverte todos os commits de uma fase |
 | `--plan NN-MM` | (um dos três obrigatórios) | Reverte todos os commits de um plano específico |
 
 **Segurança:** Verifica fases/planos dependentes antes de reverter; sempre exibe um portão de confirmação.
 
 ```bash
-/gsd-undo --last 5                  # Escolhe entre os 5 commits GSD mais recentes
-/gsd-undo --phase 03                # Reverte todos os commits da fase 3
-/gsd-undo --plan 03-02              # Reverte commits do plano 02 da fase 3
+/msd-undo --last 5                  # Escolhe entre os 5 commits MSD mais recentes
+/msd-undo --phase 03                # Reverte todos os commits da fase 3
+/msd-undo --plan 03-02              # Reverte commits do plano 02 da fase 3
 ```
 
 ---
 
-### `/gsd-import`
+### `/msd-import`
 
-Ingere um arquivo de plano externo no sistema de planejamento do GSD com detecção de conflitos contra as decisões do `PROJECT.md` antes de escrever qualquer coisa.
+Ingere um arquivo de plano externo no sistema de planejamento do MSD com detecção de conflitos contra as decisões do `PROJECT.md` antes de escrever qualquer coisa.
 
 | Flag | Obrigatório | Descrição |
 |------|-------------|----------|
 | `--from <filepath>` | Sim (ou `--from-gsd2`) | Caminho para o arquivo de plano externo a importar |
-| `--from-gsd2` | Sim (ou `--from`) | Migração reversa de um projeto GSD-2 (`.gsd/`) de volta para o formato GSD v1 (`.planning/`) |
+| `--from-gsd2` | Sim (ou `--from`) | Migração reversa de um projeto GSD-2 (`.gsd/`) de volta para o formato MSD v1 (`.planning/`) |
 | `--path <dir>` | Não | Com `--from-gsd2`: caminho para o diretório do projeto GSD-2 (padrão: diretório atual) |
 
-**Processo:** Detecta conflitos → solicita resolução → escreve como GSD PLAN.md → valida via `gsd-plan-checker`
+**Processo:** Detecta conflitos → solicita resolução → escreve como MSD PLAN.md → valida via `msd-plan-checker`
 
 ```bash
-/gsd-import --from /tmp/team-plan.md    # Importa e valida um plano externo
-/gsd-import --from-gsd2                # Migra do GSD-2 de volta para v1 (diretório atual)
-/gsd-import --from-gsd2 --path ~/old-project  # Migra a partir de um caminho diferente
+/msd-import --from /tmp/team-plan.md    # Importa e valida um plano externo
+/msd-import --from-gsd2                # Migra do GSD-2 de volta para v1 (diretório atual)
+/msd-import --from-gsd2 --path ~/old-project  # Migra a partir de um caminho diferente
 ```
 
 ---
 
-### `/gsd-ingest-docs`
+### `/msd-ingest-docs`
 
-Inicializa ou mescla uma configuração `.planning/` a partir de ADRs, PRDs, SPECs e documentos existentes em um repositório. Executa classificação paralela (`gsd-doc-classifier`) mais síntese com regras de precedência e detecção de ciclos (`gsd-doc-synthesizer`). Produz um relatório de conflitos em três categorias (`INGEST-CONFLICTS.md`: auto-resolvidos, variantes-concorrentes, bloqueadores-não-resolvidos) e bloqueia completamente em contradições ADR LOCKED-vs-LOCKED.
+Inicializa ou mescla uma configuração `.planning/` a partir de ADRs, PRDs, SPECs e documentos existentes em um repositório. Executa classificação paralela (`msd-doc-classifier`) mais síntese com regras de precedência e detecção de ciclos (`msd-doc-synthesizer`). Produz um relatório de conflitos em três categorias (`INGEST-CONFLICTS.md`: auto-resolvidos, variantes-concorrentes, bloqueadores-não-resolvidos) e bloqueia completamente em contradições ADR LOCKED-vs-LOCKED.
 
 | Argumento / Flag | Obrigatório | Descrição |
 |-----------------|-------------|-----------|
@@ -677,19 +677,19 @@ Inicializa ou mescla uma configuração `.planning/` a partir de ADRs, PRDs, SPE
 | `--manifest <file>` | Não | Arquivo YAML listando `{path, type, precedence?}` por documento; substitui a classificação heurística |
 | `--resolve auto` | Não | Modo de resolução de conflitos (v1: somente `auto`; `interactive` está reservado) |
 
-**Limites:** v1 suporta no máximo 50 documentos por invocação. Extrai o contrato compartilhado de detecção de conflitos em `references/doc-conflict-engine.md`, que `/gsd-import` também consome.
+**Limites:** v1 suporta no máximo 50 documentos por invocação. Extrai o contrato compartilhado de detecção de conflitos em `references/doc-conflict-engine.md`, que `/msd-import` também consome.
 
 ```bash
-/gsd-ingest-docs                            # Varre a raiz do repositório, detecção automática de modo
-/gsd-ingest-docs docs/                      # Ingere somente sob docs/
-/gsd-ingest-docs --manifest ingest.yaml     # Manifesto explícito de precedência
+/msd-ingest-docs                            # Varre a raiz do repositório, detecção automática de modo
+/msd-ingest-docs docs/                      # Ingere somente sob docs/
+/msd-ingest-docs --manifest ingest.yaml     # Manifesto explícito de precedência
 ```
 
 ---
 
-### `/gsd-quick`
+### `/msd-quick`
 
-Executa tarefa ad-hoc com garantias do GSD.
+Executa tarefa ad-hoc com garantias do MSD.
 
 | Flag | Descrição |
 |------|-----------|
@@ -707,16 +707,16 @@ Flags granulares são combináveis: `--discuss --research --validate` é equival
 | `resume <slug>` | Retoma uma tarefa quick específica pelo slug |
 
 ```bash
-/gsd-quick                          # Tarefa quick básica
-/gsd-quick --discuss --research     # Discussão + pesquisa + planejamento
-/gsd-quick --validate               # Somente verificação de plano + verificação
-/gsd-quick --full                   # Pipeline completo de qualidade
-/gsd-quick list                     # Lista todas as tarefas quick
-/gsd-quick status my-task-slug      # Exibe status de uma tarefa quick
-/gsd-quick resume my-task-slug      # Retoma uma tarefa quick
+/msd-quick                          # Tarefa quick básica
+/msd-quick --discuss --research     # Discussão + pesquisa + planejamento
+/msd-quick --validate               # Somente verificação de plano + verificação
+/msd-quick --full                   # Pipeline completo de qualidade
+/msd-quick list                     # Lista todas as tarefas quick
+/msd-quick status my-task-slug      # Exibe status de uma tarefa quick
+/msd-quick resume my-task-slug      # Retoma uma tarefa quick
 ```
 
-### `/gsd-autonomous`
+### `/msd-autonomous`
 
 Executa todas as fases restantes de forma autônoma.
 
@@ -727,13 +727,13 @@ Executa todas as fases restantes de forma autônoma.
 | `--interactive` | Contexto enxuto com entrada do usuário |
 
 ```bash
-/gsd-autonomous                     # Executa todas as fases restantes
-/gsd-autonomous --from 3            # Inicia a partir da fase 3
-/gsd-autonomous --to 5              # Executa até a fase 5, inclusive
-/gsd-autonomous --from 3 --to 5     # Executa as fases 3 a 5
+/msd-autonomous                     # Executa todas as fases restantes
+/msd-autonomous --from 3            # Inicia a partir da fase 3
+/msd-autonomous --to 5              # Executa até a fase 5, inclusive
+/msd-autonomous --from 3 --to 5     # Executa as fases 3 a 5
 ```
 
-### `/gsd-debug`
+### `/msd-debug`
 
 Depuração sistemática com estado persistente.
 
@@ -746,22 +746,22 @@ Depuração sistemática com estado persistente.
 | `--diagnose` | Modo somente diagnóstico — investiga sem tentar correções |
 
 **Subcomandos:**
-- `/gsd-debug list` — Lista todas as sessões de debug ativas com status, hipótese e próxima ação
-- `/gsd-debug status <slug>` — Imprime resumo completo de uma sessão (contagem de Evidências, Eliminadas, Resolução, checkpoint TDD) sem criar um agente
-- `/gsd-debug continue <slug>` — Retoma uma sessão específica pelo slug (exibe Foco Atual e então cria agente de continuação)
-- `/gsd-debug [--diagnose] <description>` — Inicia nova sessão de debug (comportamento existente; `--diagnose` para na causa raiz sem aplicar correção)
+- `/msd-debug list` — Lista todas as sessões de debug ativas com status, hipótese e próxima ação
+- `/msd-debug status <slug>` — Imprime resumo completo de uma sessão (contagem de Evidências, Eliminadas, Resolução, checkpoint TDD) sem criar um agente
+- `/msd-debug continue <slug>` — Retoma uma sessão específica pelo slug (exibe Foco Atual e então cria agente de continuação)
+- `/msd-debug [--diagnose] <description>` — Inicia nova sessão de debug (comportamento existente; `--diagnose` para na causa raiz sem aplicar correção)
 
 **Modo TDD:** Quando `tdd_mode: true` em `.planning/config.json`, sessões de debug exigem que um teste falho seja escrito e verificado antes que qualquer correção seja aplicada (vermelho → verde → concluído).
 
 ```bash
-/gsd-debug "Login button not responding on mobile Safari"
-/gsd-debug --diagnose "Intermittent 500 errors on /api/users"
-/gsd-debug list
-/gsd-debug status auth-token-null
-/gsd-debug continue form-submit-500
+/msd-debug "Login button not responding on mobile Safari"
+/msd-debug --diagnose "Intermittent 500 errors on /api/users"
+/msd-debug list
+/msd-debug status auth-token-null
+/msd-debug continue form-submit-500
 ```
 
-### `/gsd-add-tests`
+### `/msd-add-tests`
 
 Gera testes para uma fase concluída.
 
@@ -770,18 +770,18 @@ Gera testes para uma fase concluída.
 | `N` | Não | Número da fase |
 
 ```bash
-/gsd-add-tests 2                    # Gera testes para a fase 2
+/msd-add-tests 2                    # Gera testes para a fase 2
 ```
 
-### `/gsd-stats`
+### `/msd-stats`
 
 Exibe estatísticas do projeto.
 
 ```bash
-/gsd-stats                          # Painel de métricas do projeto
+/msd-stats                          # Painel de métricas do projeto
 ```
 
-### `/gsd-profile-user`
+### `/msd-profile-user`
 
 Gera um perfil comportamental do desenvolvedor a partir da análise de sessões do Claude Code em 8 dimensões (estilo de comunicação, padrões de decisão, abordagem de depuração, preferências de UX, escolhas de fornecedores, gatilhos de frustração, estilo de aprendizado, profundidade de explicação). Produz artefatos que personalizam as respostas do Claude.
 
@@ -795,12 +795,12 @@ Gera um perfil comportamental do desenvolvedor a partir da análise de sessões 
 - Seção de perfil `CLAUDE.md` — Descoberta automaticamente pelo Claude Code
 
 ```bash
-/gsd-profile-user                   # Analisa sessões e constrói perfil
-/gsd-profile-user --questionnaire   # Alternativa com questionário interativo
-/gsd-profile-user --refresh         # Regenera a partir de nova análise
+/msd-profile-user                   # Analisa sessões e constrói perfil
+/msd-profile-user --questionnaire   # Alternativa com questionário interativo
+/msd-profile-user --refresh         # Regenera a partir de nova análise
 ```
 
-### `/gsd-health`
+### `/msd-health`
 
 Valida a integridade do diretório `.planning/`. Com `--context`, verifica a guarda de utilização da janela de contexto em relação aos limiares de 60% / 70% (adicionado na
 v1.40.0, [#2792](https://github.com/open-gsd/gsd-core/issues/2792)).
@@ -811,28 +811,28 @@ v1.40.0, [#2792](https://github.com/open-gsd/gsd-core/issues/2792)).
 | `--context` | Verifica utilização da janela de contexto; avisa em 60%, crítico em 70% |
 
 ```bash
-/gsd-health                         # Verifica integridade
-/gsd-health --repair                # Verifica e corrige
-/gsd-health --context               # Triagem de utilização de contexto
+/msd-health                         # Verifica integridade
+/msd-health --repair                # Verifica e corrige
+/msd-health --context               # Triagem de utilização de contexto
 ```
 
-**Sombreamento de instalação entre escopos (`W028`).** Quando um runtime é instalado em ambos os escopos `global` e `local` e as regras de resolução de gatilhos do host tornam a superfície `/gsd-*` de um dos escopos inalcançável — o caso do Claude Code: a skill pessoal sempre vence o comando de projeto — a checagem de integridade adiciona um aviso de severidade WARNING nomeando os gatilhos sombreados, o escopo vencedor e o escopo perdedor. Isso nunca altera o status de aprovação/reprovação e nunca é corrigido automaticamente (não existe um único escopo correto a remover), então `--repair` nunca o toca. É idêntico ao mesmo aviso que o GSD Core imprime no momento da instalação.
+**Sombreamento de instalação entre escopos (`W028`).** Quando um runtime é instalado em ambos os escopos `global` e `local` e as regras de resolução de gatilhos do host tornam a superfície `/msd-*` de um dos escopos inalcançável — o caso do Claude Code: a skill pessoal sempre vence o comando de projeto — a checagem de integridade adiciona um aviso de severidade WARNING nomeando os gatilhos sombreados, o escopo vencedor e o escopo perdedor. Isso nunca altera o status de aprovação/reprovação e nunca é corrigido automaticamente (não existe um único escopo correto a remover), então `--repair` nunca o toca. É idêntico ao mesmo aviso que o MSD Core imprime no momento da instalação.
 
-### `/gsd-cleanup`
+### `/msd-cleanup`
 
 Arquiva diretórios de fases acumulados de milestones concluídos e poda branches locais cujo upstream foi excluído.
 
 **Comportamento:** Apresenta um resumo em modo dry-run dos diretórios de fases a arquivar (movidos de `.planning/phases/` para `.planning/milestones/v{X.Y}-phases/`) e branches locais cujo upstream não existe mais (podados via `git fetch --prune`). Requer confirmação antes de escrever quaisquer mudanças. O branch atualmente com checkout nunca é podado.
 
 ```bash
-/gsd-cleanup
+/msd-cleanup
 ```
 
 ---
 
 ## Comandos de Spiking e Sketching
 
-### `/gsd-spike`
+### `/msd-spike`
 
 Executa 2–5 experimentos focados de viabilidade antes de se comprometer com uma abordagem de implementação. Cada experimento usa o enquadramento Given/When/Then, produz código executável e retorna um veredicto VALIDATED / INVALIDATED / PARTIAL.
 
@@ -846,15 +846,15 @@ Executa 2–5 experimentos focados de viabilidade antes de se comprometer com um
 **`--wrap-up` produz:** arquivo de skill `.claude/skills/spike-findings-[project]/`
 
 ```bash
-/gsd-spike                              # Intake interativo
-/gsd-spike "can we stream LLM tokens through SSE"
-/gsd-spike --quick websocket-vs-polling
-/gsd-spike --wrap-up                    # Empacota descobertas em uma skill reutilizável
+/msd-spike                              # Intake interativo
+/msd-spike "can we stream LLM tokens through SSE"
+/msd-spike --quick websocket-vs-polling
+/msd-spike --wrap-up                    # Empacota descobertas em uma skill reutilizável
 ```
 
 ---
 
-### `/gsd-sketch`
+### `/msd-sketch`
 
 Explora direções de design por meio de mockups HTML descartáveis antes de se comprometer com a implementação. Produz 2–3 variantes por questão de design para comparação direta no navegador.
 
@@ -869,20 +869,20 @@ Explora direções de design por meio de mockups HTML descartáveis antes de se 
 **`--wrap-up` produz:** arquivo de skill `.claude/skills/sketch-findings-[project]/`
 
 ```bash
-/gsd-sketch                             # Intake interativo de mood
-/gsd-sketch "dashboard layout"
-/gsd-sketch --quick "sidebar navigation"
-/gsd-sketch --text "onboarding flow"    # Runtime que não é o Claude
-/gsd-sketch --wrap-up                   # Empacota o sketch vencedor em uma skill
+/msd-sketch                             # Intake interativo de mood
+/msd-sketch "dashboard layout"
+/msd-sketch --quick "sidebar navigation"
+/msd-sketch --text "onboarding flow"    # Runtime que não é o Claude
+/msd-sketch --wrap-up                   # Empacota o sketch vencedor em uma skill
 ```
 
 ---
 
 ## Comandos de Diagnósticos
 
-### `/gsd-forensics`
+### `/msd-forensics`
 
-Investigação pós-mortem para fluxos de trabalho GSD com falha — diagnostica o que deu errado.
+Investigação pós-mortem para fluxos de trabalho MSD com falha — diagnostica o que deu errado.
 
 | Argumento | Obrigatório | Descrição |
 |-----------|-------------|-----------|
@@ -900,13 +900,13 @@ Investigação pós-mortem para fluxos de trabalho GSD com falha — diagnostica
 - Criação de issue no GitHub oferecida se descobertas acionáveis existirem
 
 ```bash
-/gsd-forensics                              # Interativo — solicitação de problema
-/gsd-forensics "Phase 3 execution stalled"  # Com descrição do problema
+/msd-forensics                              # Interativo — solicitação de problema
+/msd-forensics "Phase 3 execution stalled"  # Com descrição do problema
 ```
 
 ---
 
-### `/gsd-extract-learnings`
+### `/msd-extract-learnings`
 
 Extrai padrões reutilizáveis, antipadrões e decisões arquiteturais do trabalho concluído de uma fase.
 
@@ -930,15 +930,15 @@ Extrai padrões reutilizáveis, antipadrões e decisões arquiteturais do trabal
 - Observações de performance e testes
 
 ```bash
-/gsd-extract-learnings 3                    # Extrai aprendizados da fase 3
-/gsd-extract-learnings --all                # Extrai de todas as fases concluídas
+/msd-extract-learnings 3                    # Extrai aprendizados da fase 3
+/msd-extract-learnings --all                # Extrai de todas as fases concluídas
 ```
 
 ---
 
 ## Gerenciamento de Workstreams
 
-### `/gsd-workstreams`
+### `/msd-workstreams`
 
 Gerencia workstreams paralelos para trabalho simultâneo em diferentes áreas do milestone.
 
@@ -954,24 +954,24 @@ Gerencia workstreams paralelos para trabalho simultâneo em diferentes áreas do
 | `complete <name>` | Arquiva um workstream concluído |
 | `resume <name>` | Retoma trabalho em um workstream |
 
-**Pré-requisitos:** Projeto GSD ativo
+**Pré-requisitos:** Projeto MSD ativo
 **Produz:** Diretórios de workstream sob `.planning/`, rastreamento de estado por workstream
 
 ```bash
-/gsd-workstreams                    # Lista todos os workstreams
-/gsd-workstreams create backend-api # Cria novo workstream
-/gsd-workstreams switch backend-api # Define workstream ativo
-/gsd-workstreams status backend-api # Status detalhado
-/gsd-workstreams progress           # Visão geral de progresso entre workstreams
-/gsd-workstreams complete backend-api  # Arquiva workstream concluído
-/gsd-workstreams resume backend-api    # Retoma trabalho no workstream
+/msd-workstreams                    # Lista todos os workstreams
+/msd-workstreams create backend-api # Cria novo workstream
+/msd-workstreams switch backend-api # Define workstream ativo
+/msd-workstreams status backend-api # Status detalhado
+/msd-workstreams progress           # Visão geral de progresso entre workstreams
+/msd-workstreams complete backend-api  # Arquiva workstream concluído
+/msd-workstreams resume backend-api    # Retoma trabalho no workstream
 ```
 
 ---
 
 ## Comandos de Configuração
 
-### `/gsd-settings`
+### `/msd-settings`
 
 Configuração interativa de toggles de fluxo de trabalho e perfil de modelo. As perguntas são agrupadas em seis seções visuais:
 
@@ -982,15 +982,15 @@ Configuração interativa de toggles de fluxo de trabalho e perfil de modelo. As
 - **Model & Pipeline** — Model Profile, Auto-Advance, Branching
 - **Misc** — Context Warnings, Research Qs
 
-Todas as respostas são mescladas via `gsd-tools query config-set` no caminho de configuração do projeto resolvido (`.planning/config.json` para uma instalação padrão, ou `.planning/workstreams/<active>/config.json` quando um workstream está ativo), preservando chaves não relacionadas. Após a confirmação, o usuário pode salvar o objeto de configurações completo em `~/.gsd/defaults.json` para que execuções futuras de `/gsd-new-project` comecem da mesma linha de base.
+Todas as respostas são mescladas via `msd-tools query config-set` no caminho de configuração do projeto resolvido (`.planning/config.json` para uma instalação padrão, ou `.planning/workstreams/<active>/config.json` quando um workstream está ativo), preservando chaves não relacionadas. Após a confirmação, o usuário pode salvar o objeto de configurações completo em `~/.msd/defaults.json` para que execuções futuras de `/msd-new-project` comecem da mesma linha de base.
 
 ```bash
-/gsd-settings                       # Configuração interativa
+/msd-settings                       # Configuração interativa
 ```
 
-### `/gsd-config`
+### `/msd-config`
 
-Configura as definições do GSD interativamente — toggles de fluxo de trabalho, controles avançados, integrações e perfil de modelo — com um único comando consolidado.
+Configura as definições do MSD interativamente — toggles de fluxo de trabalho, controles avançados, integrações e perfil de modelo — com um único comando consolidado.
 
 | Flag | Descrição |
 |------|-----------|
@@ -1010,19 +1010,19 @@ Configura as definições do GSD interativamente — toggles de fluxo de trabalh
 | Git Customization | `git.base_branch`, `git.phase_branch_template`, `git.milestone_branch_template` |
 | Runtime / Output | `response_language`, `context_window`, `search_gitignored`, `graphify.build_timeout` |
 
-Todas as respostas são mescladas via `gsd-tools query config-set`, preservando chaves não relacionadas. Chaves de API são mascaradas (`****<últimos-4>`) em todas as saídas.
+Todas as respostas são mescladas via `msd-tools query config-set`, preservando chaves não relacionadas. Chaves de API são mascaradas (`****<últimos-4>`) em todas as saídas.
 
 ```bash
-/gsd-config                         # Configuração interativa de caso comum
-/gsd-config --advanced              # Controles para usuários avançados (prompt de seis seções)
-/gsd-config --integrations          # Chaves de API, roteamento de CLI de revisão, skills de agente
-/gsd-config --profile budget        # Troca para o perfil budget
-/gsd-config --profile quality       # Troca para o perfil quality
+/msd-config                         # Configuração interativa de caso comum
+/msd-config --advanced              # Controles para usuários avançados (prompt de seis seções)
+/msd-config --integrations          # Chaves de API, roteamento de CLI de revisão, skills de agente
+/msd-config --profile budget        # Troca para o perfil budget
+/msd-config --profile quality       # Troca para o perfil quality
 ```
 
 Consulte [CONFIGURATION.md](CONFIGURATION.md) para o esquema completo e valores padrão.
 
-### `/gsd-surface`
+### `/msd-surface`
 
 Alterna quais skills são expostas — aplica um perfil, lista ou desativa um cluster sem reinstalação.
 
@@ -1036,17 +1036,17 @@ Alterna quais skills são expostas — aplica um perfil, lista ou desativa um cl
 | `reset` | Exclui o delta de superfície; retorna ao perfil do momento da instalação |
 
 ```bash
-/gsd-surface list                   # Exibe a superfície atual
-/gsd-surface profile standard       # Troca para o perfil standard
-/gsd-surface disable utility        # Desativa o cluster utility
-/gsd-surface reset                  # Restaura o perfil do momento da instalação
+/msd-surface list                   # Exibe a superfície atual
+/msd-surface profile standard       # Troca para o perfil standard
+/msd-surface disable utility        # Desativa o cluster utility
+/msd-surface reset                  # Restaura o perfil do momento da instalação
 ```
 
 ---
 
 ## Comandos para Brownfield
 
-### `/gsd-map-codebase`
+### `/msd-map-codebase`
 
 Analisa a base de código existente com agentes mapeadores paralelos. Use `--fast` para uma varredura rápida de agente único, ou `--query` para pesquisar intel existente.
 
@@ -1063,14 +1063,14 @@ Analisa a base de código existente com agentes mapeadores paralelos. Use `--fas
 **Produz:** Documentos de análise `.planning/codebase/` (modo completo); documento(s) direcionado(s) em `.planning/codebase/` (`--fast`); resultados de consulta intel (`--query`)
 
 ```bash
-/gsd-map-codebase                   # Análise completa da base de código (4 agentes paralelos)
-/gsd-map-codebase auth              # Foca na área de autenticação
-/gsd-map-codebase --fast            # Visão geral rápida de tech + arch (1 agente)
-/gsd-map-codebase --fast --focus quality  # Somente qualidade e saúde do código
-/gsd-map-codebase --query authentication  # Pesquisa intel por um termo
+/msd-map-codebase                   # Análise completa da base de código (4 agentes paralelos)
+/msd-map-codebase auth              # Foca na área de autenticação
+/msd-map-codebase --fast            # Visão geral rápida de tech + arch (1 agente)
+/msd-map-codebase --fast --focus quality  # Somente qualidade e saúde do código
+/msd-map-codebase --query authentication  # Pesquisa intel por um termo
 ```
 
-### `/gsd-graphify`
+### `/msd-graphify`
 
 Constrói, consulta e inspeciona o grafo de conhecimento do projeto armazenado em `.planning/graphs/`. Ativação opt-in via `graphify.enabled: true` em `config.json` (consulte [Referência de Configuração](CONFIGURATION.md#graphify-settings)); quando desabilitado, o comando imprime uma dica de ativação e para.
 
@@ -1084,22 +1084,22 @@ Constrói, consulta e inspeciona o grafo de conhecimento do projeto armazenado e
 **Produz:** Artefatos do grafo `.planning/graphs/` (nós, arestas, snapshots)
 
 ```bash
-/gsd-graphify build                 # Constrói ou reconstrói o grafo de conhecimento
-/gsd-graphify query authentication  # Pesquisa o grafo por um termo
-/gsd-graphify status                # Exibe frescor e estatísticas
-/gsd-graphify diff                  # Exibe mudanças desde a última construção
+/msd-graphify build                 # Constrói ou reconstrói o grafo de conhecimento
+/msd-graphify query authentication  # Pesquisa o grafo por um termo
+/msd-graphify status                # Exibe frescor e estatísticas
+/msd-graphify diff                  # Exibe mudanças desde a última construção
 ```
 
-**Acesso programático:** `node gsd-tools.cjs graphify <build|query|status|diff|snapshot>` — consulte a [Referência de Ferramentas CLI](CLI-TOOLS.md).
+**Acesso programático:** `node msd-tools.cjs graphify <build|query|status|diff|snapshot>` — consulte a [Referência de Ferramentas CLI](CLI-TOOLS.md).
 
-### `gsd-tools intel api-surface`
+### `msd-tools intel api-surface`
 
-Renderiza o índice `.planning/intel/api-map.json` (construído por `/gsd-map-codebase`) em um `API-SURFACE.md` legível por humanos em `.planning/intel/`. Requer `intel.enabled: true` em `config.json`; quando Intel está desabilitado, o comando imprime uma dica de ativação e sai. O caminho de saída é sempre `.planning/intel/API-SURFACE.md` — não há flag `--out` ou `--format`. Quando `api-map.json` está ausente ou vazio, o comando ainda escreve o arquivo com um banner explícito de "incompleto" para que os consumidores nunca confundam silêncio com "nada existe".
+Renderiza o índice `.planning/intel/api-map.json` (construído por `/msd-map-codebase`) em um `API-SURFACE.md` legível por humanos em `.planning/intel/`. Requer `intel.enabled: true` em `config.json`; quando Intel está desabilitado, o comando imprime uma dica de ativação e sai. O caminho de saída é sempre `.planning/intel/API-SURFACE.md` — não há flag `--out` ou `--format`. Quando `api-map.json` está ausente ou vazio, o comando ainda escreve o arquivo com um banner explícito de "incompleto" para que os consumidores nunca confundam silêncio com "nada existe".
 
 **Produz:** `.planning/intel/API-SURFACE.md`
 
 ```bash
-node gsd-tools.cjs intel api-surface              # Renderiza api-map.json → API-SURFACE.md
+node msd-tools.cjs intel api-surface              # Renderiza api-map.json → API-SURFACE.md
 ```
 
 A saída de `API-SURFACE.md` lista símbolos exportados (funções, classes, decoradores, constantes) agrupados por arquivo de origem com suas assinaturas e visibilidade detectada. Quando `plan_review.source_grounding_authority` está definido como `intel`, a guarda de desvio de plano lê `api-map.json` diretamente em vez de invocar o renderizador `api-surface`.
@@ -1108,7 +1108,7 @@ A saída de `API-SURFACE.md` lista símbolos exportados (funções, classes, dec
 
 ## Comandos de Integração com IA
 
-### `/gsd-ai-integration-phase`
+### `/msd-ai-integration-phase`
 
 Gera um contrato de design AI-SPEC.md para fases que envolvem a construção de sistemas de IA. Apresenta uma matriz de decisão interativa, expõe modos de falha específicos do domínio e critérios de avaliação, e produz `AI-SPEC.md` com recomendação de framework, orientação de implementação e estratégia de avaliação.
 
@@ -1117,48 +1117,48 @@ Gera um contrato de design AI-SPEC.md para fases que envolvem a construção de 
 **Cria:** 3 agentes especialistas paralelos: domain-researcher, framework-selector, ai-researcher e eval-planner
 
 ```bash
-/gsd-ai-integration-phase              # Assistente para a fase atual
-/gsd-ai-integration-phase 3           # Assistente para uma fase específica
+/msd-ai-integration-phase              # Assistente para a fase atual
+/msd-ai-integration-phase 3           # Assistente para uma fase específica
 ```
 
 ---
 
-### `/gsd-eval-review`
+### `/msd-eval-review`
 
-Audita a cobertura de avaliação de uma fase de IA executada e produz um plano de remediação EVAL-REVIEW.md. Verifica a implementação em relação ao plano de avaliação `AI-SPEC.md` produzido por `/gsd-ai-integration-phase`. Classifica cada dimensão de avaliação como COVERED/PARTIAL/MISSING.
+Audita a cobertura de avaliação de uma fase de IA executada e produz um plano de remediação EVAL-REVIEW.md. Verifica a implementação em relação ao plano de avaliação `AI-SPEC.md` produzido por `/msd-ai-integration-phase`. Classifica cada dimensão de avaliação como COVERED/PARTIAL/MISSING.
 
 **Pré-requisitos:** A fase foi executada e possui um `AI-SPEC.md`
 **Produz:** `{phase}-EVAL-REVIEW.md` com descobertas, lacunas e orientações de remediação
 
 ```bash
-/gsd-eval-review                       # Audita a fase atual
-/gsd-eval-review 3                     # Audita uma fase específica
+/msd-eval-review                       # Audita a fase atual
+/msd-eval-review 3                     # Audita uma fase específica
 ```
 
 ---
 
 ## Comandos de Atualização
 
-### `/gsd-update`
+### `/msd-update`
 
-Atualiza o GSD com prévia do changelog, e opcionalmente sincroniza skills ou reaplicar patches locais.
+Atualiza o MSD com prévia do changelog, e opcionalmente sincroniza skills ou reaplicar patches locais.
 
 | Flag | Descrição |
 |------|-----------|
-| `--sync` | Sincroniza skills do registro GSD após a atualização |
+| `--sync` | Sincroniza skills do registro MSD após a atualização |
 | `--reapply` | Restaura modificações locais (patches) após a atualização |
 
 ```bash
-/gsd-update                         # Verifica atualizações e instala
-/gsd-update --sync                  # Atualiza e sincroniza skills
-/gsd-update --reapply               # Atualiza e reaplicar patches locais
+/msd-update                         # Verifica atualizações e instala
+/msd-update --sync                  # Atualiza e sincroniza skills
+/msd-update --reapply               # Atualiza e reaplicar patches locais
 ```
 
 ---
 
 ## Comandos de Qualidade de Código
 
-### `/gsd-code-review`
+### `/msd-code-review`
 
 Revisa arquivos de código-fonte alterados durante uma fase em busca de bugs, vulnerabilidades de segurança e problemas de qualidade de código. Use `--fix` para corrigir automaticamente os problemas encontrados após a revisão.
 
@@ -1173,22 +1173,22 @@ Revisa arquivos de código-fonte alterados durante uma fase em busca de bugs, vu
 
 **Pré-requisitos:** A fase foi executada e tem SUMMARY.md ou histórico no git
 **Produz:** `{phase}-REVIEW.md` com descobertas classificadas por gravidade; `{phase}-REVIEW-FIX.md` quando `--fix` é usado
-**Cria:** agente `gsd-code-reviewer`; agente `gsd-code-fixer` (com `--fix`)
+**Cria:** agente `msd-code-reviewer`; agente `msd-code-fixer` (com `--fix`)
 
-**Pré-passagem estrutural opcional:** Defina `code_quality.fallow.enabled` como `true` para executar fallow antes da revisão pelo agente. O GSD escreve `{phase}/FALLOW.json` e incorpora uma seção `Structural Findings (fallow)` em `REVIEW.md`. Configure escopo e perfil com `code_quality.fallow.scope` e `code_quality.fallow.profile`.
+**Pré-passagem estrutural opcional:** Defina `code_quality.fallow.enabled` como `true` para executar fallow antes da revisão pelo agente. O MSD escreve `{phase}/FALLOW.json` e incorpora uma seção `Structural Findings (fallow)` em `REVIEW.md`. Configure escopo e perfil com `code_quality.fallow.scope` e `code_quality.fallow.profile`.
 
 ```bash
-/gsd-code-review 3                          # Revisão padrão para a fase 3
-/gsd-code-review 2 --depth=deep             # Revisão profunda entre arquivos
-/gsd-code-review 4 --files src/auth.ts,src/token.ts  # Lista explícita de arquivos
-/gsd-code-review 3 --fix                    # Revisa e corrige descobertas Critical + Warning
-/gsd-code-review 3 --fix --all             # Revisa e corrige todas as descobertas incluindo Info
-/gsd-code-review 3 --fix --auto            # Revisa, corrige e revisita até estar limpo (máx. 3 iterações)
+/msd-code-review 3                          # Revisão padrão para a fase 3
+/msd-code-review 2 --depth=deep             # Revisão profunda entre arquivos
+/msd-code-review 4 --files src/auth.ts,src/token.ts  # Lista explícita de arquivos
+/msd-code-review 3 --fix                    # Revisa e corrige descobertas Critical + Warning
+/msd-code-review 3 --fix --all             # Revisa e corrige todas as descobertas incluindo Info
+/msd-code-review 3 --fix --auto            # Revisa, corrige e revisita até estar limpo (máx. 3 iterações)
 ```
 
 ---
 
-### `/gsd-audit-fix`
+### `/msd-audit-fix`
 
 Pipeline autônomo de auditoria para correção — executa uma auditoria, classifica descobertas, corrige problemas corrigíveis automaticamente com verificação de testes e faz commit de cada correção atomicamente.
 
@@ -1203,17 +1203,17 @@ Pipeline autônomo de auditoria para correção — executa uma auditoria, class
 **Produz:** Commits de correção com verificação de testes; relatório de classificação
 
 ```bash
-/gsd-audit-fix                              # Executa audit-uat, corrige problemas medium+ (máx. 5)
-/gsd-audit-fix --severity high             # Corrige somente problemas de alta gravidade
-/gsd-audit-fix --dry-run                   # Prévia de classificação sem correção
-/gsd-audit-fix --max 10 --severity all     # Corrige até 10 problemas de qualquer gravidade
+/msd-audit-fix                              # Executa audit-uat, corrige problemas medium+ (máx. 5)
+/msd-audit-fix --severity high             # Corrige somente problemas de alta gravidade
+/msd-audit-fix --dry-run                   # Prévia de classificação sem correção
+/msd-audit-fix --max 10 --severity all     # Corrige até 10 problemas de qualquer gravidade
 ```
 
 ---
 
 ## Comandos Rápidos e Inline
 
-### `/gsd-fast`
+### `/msd-fast`
 
 Executa uma tarefa trivial inline — sem subagentes, sem overhead de planejamento. Para correções de tipografia, mudanças de configuração, refatorações pequenas, commits esquecidos.
 
@@ -1221,16 +1221,16 @@ Executa uma tarefa trivial inline — sem subagentes, sem overhead de planejamen
 |-----------|-------------|-----------|
 | `task description` | Não | O que fazer (solicitado se omitido) |
 
-**Não substitui `/gsd-quick`** — use `/gsd-quick` para qualquer coisa que precise de pesquisa, planejamento em múltiplas etapas ou verificação.
+**Não substitui `/msd-quick`** — use `/msd-quick` para qualquer coisa que precise de pesquisa, planejamento em múltiplas etapas ou verificação.
 
 ```bash
-/gsd-fast "fix typo in README"
-/gsd-fast "add .env to gitignore"
+/msd-fast "fix typo in README"
+/msd-fast "add .env to gitignore"
 ```
 
 ---
 
-### `/gsd-review`
+### `/msd-review`
 
 Revisão por pares cross-AI de planos de fase a partir de CLIs de IA externas.
 
@@ -1254,26 +1254,26 @@ Revisão por pares cross-AI de planos de fase a partir de CLIs de IA externas.
 | `--all` | Inclui todos os revisores disponíveis (CLI + servidores de modelos locais) |
 
 **Comportamento do revisor padrão (sem flags):**
-- Se `review.default_reviewers` estiver **não definido**, `/gsd-review` executa todos os revisores detectados (comportamento padrão atual).
-- Se `review.default_reviewers` estiver **definido**, `/gsd-review` executa somente esse subconjunto (por exemplo `["codex","claude"]`).
+- Se `review.default_reviewers` estiver **não definido**, `/msd-review` executa todos os revisores detectados (comportamento padrão atual).
+- Se `review.default_reviewers` estiver **definido**, `/msd-review` executa somente esse subconjunto (por exemplo `["codex","claude"]`).
 - `--all` sempre substitui a configuração e executa o conjunto detectado completo.
 - Flags explícitas (por exemplo `--cursor`) substituem tanto `--all` quanto os padrões de configuração para aquela execução.
 
-**Produz:** `{phase}-REVIEWS.md` — consumível por `/gsd-plan-phase --reviews`
+**Produz:** `{phase}-REVIEWS.md` — consumível por `/msd-plan-phase --reviews`
 
 ```bash
-# define revisores padrão do projeto para execuções de /gsd-review sem flag
-gsd config-set review.default_reviewers '["codex","claude"]'
+# define revisores padrão do projeto para execuções de /msd-review sem flag
+msd config-set review.default_reviewers '["codex","claude"]'
 
-/gsd-review --phase 2             # executa codex+claude da configuração
-/gsd-review --phase 3 --all
-/gsd-review --phase 2 --codex
-/gsd-review --phase 2 --cursor    # substituição avulsa
+/msd-review --phase 2             # executa codex+claude da configuração
+/msd-review --phase 3 --all
+/msd-review --phase 2 --codex
+/msd-review --phase 2 --cursor    # substituição avulsa
 ```
 
 ---
 
-### `/gsd-pr-branch`
+### `/msd-pr-branch`
 
 Cria um branch limpo para PR filtrando commits de `.planning/`.
 
@@ -1281,16 +1281,16 @@ Cria um branch limpo para PR filtrando commits de `.planning/`.
 |-----------|-------------|-----------|
 | `target branch` | Não | Branch base (padrão: `main`) |
 
-**Objetivo:** Revisores veem somente mudanças de código, não artefatos de planejamento do GSD.
+**Objetivo:** Revisores veem somente mudanças de código, não artefatos de planejamento do MSD.
 
 ```bash
-/gsd-pr-branch                     # Filtra em relação ao main
-/gsd-pr-branch develop             # Filtra em relação ao develop
+/msd-pr-branch                     # Filtra em relação ao main
+/msd-pr-branch develop             # Filtra em relação ao develop
 ```
 
 ---
 
-### `/gsd-secure-phase`
+### `/msd-secure-phase`
 
 Verifica retroativamente as mitigações de ameaças para uma fase concluída.
 
@@ -1300,7 +1300,7 @@ Verifica retroativamente as mitigações de ameaças para uma fase concluída.
 
 **Pré-requisitos:** A fase deve ter sido executada. Funciona com ou sem SECURITY.md existente.
 **Produz:** `{phase}-SECURITY.md` com resultados de verificação de ameaças
-**Cria:** agente `gsd-security-auditor`
+**Cria:** agente `msd-security-auditor`
 
 Três modos de operação:
 1. SECURITY.md existe — audita e verifica mitigações existentes
@@ -1308,13 +1308,13 @@ Três modos de operação:
 3. Fase não executada — sai com orientações
 
 ```bash
-/gsd-secure-phase                   # Audita a última fase concluída
-/gsd-secure-phase 5                 # Audita uma fase específica
+/msd-secure-phase                   # Audita a última fase concluída
+/msd-secure-phase 5                 # Audita uma fase específica
 ```
 
 ---
 
-### `/gsd-docs-update`
+### `/msd-docs-update`
 
 Gera ou atualiza a documentação do projeto verificada em relação à base de código.
 
@@ -1324,21 +1324,21 @@ Gera ou atualiza a documentação do projeto verificada em relação à base de 
 | `--verify-only` | Não | Verifica a precisão dos documentos existentes, sem geração |
 
 **Produz:** Até 9 arquivos de documentação (README, arquitetura, API, introdução, desenvolvimento, testes, configuração, implantação, contribuição)
-**Cria:** agentes `gsd-doc-writer` (um por tipo de documento), e então agentes `gsd-doc-verifier` para verificação factual
+**Cria:** agentes `msd-doc-writer` (um por tipo de documento), e então agentes `msd-doc-verifier` para verificação factual
 
 Cada escritor de documentos explora a base de código diretamente — sem caminhos alucinados ou assinaturas desatualizadas. O verificador de documentos confere afirmações em relação ao sistema de arquivos real.
 
 ```bash
-/gsd-docs-update                    # Gera/atualiza documentos interativamente
-/gsd-docs-update --force            # Regenera todos os documentos
-/gsd-docs-update --verify-only      # Somente verifica documentos existentes
+/msd-docs-update                    # Gera/atualiza documentos interativamente
+/msd-docs-update --force            # Regenera todos os documentos
+/msd-docs-update --verify-only      # Somente verifica documentos existentes
 ```
 
 ---
 
 ## Comandos de Captura de Tarefas e Backlog
 
-### `/gsd-capture`
+### `/msd-capture`
 
 Captura ideias, tarefas, notas e seeds para seu destino adequado. O modo padrão adiciona um todo estruturado; flags roteiam para fluxos de trabalho de captura especializados.
 
@@ -1351,36 +1351,36 @@ Captura ideias, tarefas, notas e seeds para seu destino adequado. O modo padrão
 | `--list` | Lista todos os todos pendentes e seleciona um para trabalhar |
 | `--global` | Usa escopo global (para operações de nota) |
 
-**Backlog:** A numeração 999.x mantém itens fora da sequência de fases ativas; os diretórios de fases são criados imediatamente para que `/gsd-discuss-phase` e `/gsd-plan-phase` funcionem neles.
-**Seeds:** Preservam o POR QUÊ completo, QUANDO expor e rastros de contexto — consumidos por `/gsd-new-milestone`.
+**Backlog:** A numeração 999.x mantém itens fora da sequência de fases ativas; os diretórios de fases são criados imediatamente para que `/msd-discuss-phase` e `/msd-plan-phase` funcionem neles.
+**Seeds:** Preservam o POR QUÊ completo, QUANDO expor e rastros de contexto — consumidos por `/msd-new-milestone`.
 
 **Produz:** `.planning/todos/` (padrão), arquivos de notas (--note), seção de backlog do ROADMAP.md (--backlog), `.planning/seeds/SEED-NNN-slug.md` (--seed)
 
 ```bash
-/gsd-capture "Consider adding dark mode support"   # Adiciona todo
-/gsd-capture --note "Caching strategy idea"        # Nota rápida
-/gsd-capture --note list                           # Lista todas as notas
-/gsd-capture --note promote 3                      # Promove nota 3 para todo
-/gsd-capture --backlog "GraphQL API layer"         # Adiciona ao backlog
-/gsd-capture --seed "Add real-time collaboration when WebSocket infra is in place"
-/gsd-capture --list                                # Navega e age sobre todos
+/msd-capture "Consider adding dark mode support"   # Adiciona todo
+/msd-capture --note "Caching strategy idea"        # Nota rápida
+/msd-capture --note list                           # Lista todas as notas
+/msd-capture --note promote 3                      # Promove nota 3 para todo
+/msd-capture --backlog "GraphQL API layer"         # Adiciona ao backlog
+/msd-capture --seed "Add real-time collaboration when WebSocket infra is in place"
+/msd-capture --list                                # Navega e age sobre todos
 ```
 
 ---
 
-### `/gsd-review-backlog`
+### `/msd-review-backlog`
 
 Revisa e promove itens de backlog para o milestone ativo.
 
 **Ações por item:** Promover (mover para a sequência ativa), Manter (deixar no backlog), Remover (excluir).
 
 ```bash
-/gsd-review-backlog
+/msd-review-backlog
 ```
 
 ---
 
-### `/gsd-thread`
+### `/msd-thread`
 
 Gerencia threads de contexto persistentes para trabalho entre sessões.
 
@@ -1394,16 +1394,16 @@ Gerencia threads de contexto persistentes para trabalho entre sessões.
 | `name` | — | Retoma thread existente pelo nome |
 | `description` | — | Cria nova thread |
 
-Threads são armazenamentos de conhecimento leves entre sessões para trabalho que abrange múltiplas sessões, mas não pertence a nenhuma fase específica. Mais leve que `/gsd-pause-work`.
+Threads são armazenamentos de conhecimento leves entre sessões para trabalho que abrange múltiplas sessões, mas não pertence a nenhuma fase específica. Mais leve que `/msd-pause-work`.
 
 ```bash
-/gsd-thread                         # Lista todas as threads
-/gsd-thread list --open             # Lista somente threads abertas/em andamento
-/gsd-thread list --resolved         # Lista somente threads resolvidas
-/gsd-thread status fix-deploy-key   # Exibe status da thread
-/gsd-thread close fix-deploy-key    # Marca thread como resolvida
-/gsd-thread fix-deploy-key-auth     # Retoma thread
-/gsd-thread "Investigate TCP timeout in pasta service"  # Cria nova
+/msd-thread                         # Lista todas as threads
+/msd-thread list --open             # Lista somente threads abertas/em andamento
+/msd-thread list --resolved         # Lista somente threads resolvidas
+/msd-thread status fix-deploy-key   # Exibe status da thread
+/msd-thread close fix-deploy-key    # Marca thread como resolvida
+/msd-thread fix-deploy-key-auth     # Retoma thread
+/msd-thread "Investigate TCP timeout in pasta service"  # Cria nova
 ```
 
 ---
@@ -1418,7 +1418,7 @@ Valida o ROADMAP.md quanto à integridade estrutural, incluindo consistência de
 **Produz:** Relatório de validação; sai com código não-zero em qualquer erro ou aviso
 
 ```bash
-node gsd-tools.cjs roadmap validate
+node msd-tools.cjs roadmap validate
 ```
 
 ---
@@ -1436,8 +1436,8 @@ Migra IDs legados `Phase N` para a convenção de prefixo de milestone `Phase M-
 **Produz:** Diff de dry-run (padrão) ou reescrita in-place do ROADMAP.md (`--apply`)
 
 ```bash
-node gsd-tools.cjs roadmap upgrade --convention milestone-prefixed         # dry-run
-node gsd-tools.cjs roadmap upgrade --convention milestone-prefixed --apply  # aplicar
+node msd-tools.cjs roadmap upgrade --convention milestone-prefixed         # dry-run
+node msd-tools.cjs roadmap upgrade --convention milestone-prefixed --apply  # aplicar
 ```
 
 ---
@@ -1452,7 +1452,7 @@ Detecta desvio entre STATE.md e o sistema de arquivos real.
 **Produz:** Relatório de validação mostrando qualquer desvio entre os campos do STATE.md e a realidade do sistema de arquivos
 
 ```bash
-node gsd-tools.cjs state validate
+node msd-tools.cjs state validate
 ```
 
 ---
@@ -1469,8 +1469,8 @@ Reconstrói STATE.md a partir do estado real do projeto no disco.
 **Produz:** `STATE.md` atualizado refletindo a realidade do sistema de arquivos
 
 ```bash
-node gsd-tools.cjs state sync             # Reconstrói STATE.md a partir do disco
-node gsd-tools.cjs state sync --verify    # Dry-run: exibe mudanças sem escrever
+node msd-tools.cjs state sync             # Reconstrói STATE.md a partir do disco
+node msd-tools.cjs state sync --verify    # Dry-run: exibe mudanças sem escrever
 ```
 
 ---
@@ -1488,7 +1488,7 @@ Registra transição de estado após a conclusão de plan-phase (Planejado/Pront
 **Produz:** `STATE.md` atualizado com estado pós-planejamento
 
 ```bash
-node gsd-tools.cjs state planned-phase --phase 3 --plans 2
+node msd-tools.cjs state planned-phase --phase 3 --plans 2
 ```
 
 ---
@@ -1501,9 +1501,9 @@ Hooks opcionais de git e sessão disponíveis mediante `hooks.community: true` e
 
 | Hook | Finalidade |
 |------|-----------|
-| `gsd-validate-commit.sh` | Impõe o formato Conventional Commits nas mensagens de commit do git |
-| `gsd-session-state.sh` | Rastreia transições de estado de sessão |
-| `gsd-phase-boundary.sh` | Impõe verificações de limite de fase |
+| `msd-validate-commit.sh` | Impõe o formato Conventional Commits nas mensagens de commit do git |
+| `msd-session-state.sh` | Rastreia transições de estado de sessão |
+| `msd-phase-boundary.sh` | Impõe verificações de limite de fase |
 
 Habilite com:
 ```json
@@ -1514,13 +1514,13 @@ Habilite com:
 
 ### Convite da Comunidade
 
-Para participar da comunidade GSD no Discord, visite o link no README do GSD ou execute `/gsd-help` e siga o link do Discord exibido lá.
+Para participar da comunidade MSD no Discord, visite o link no README do MSD ou execute `/msd-help` e siga o link do Discord exibido lá.
 
 ---
 
 ## Contribuindo: Padrões de Descrição de Skills
 
-As descrições de skills (o campo `description:` no frontmatter de cada `commands/gsd/*.md`) são
+As descrições de skills (o campo `description:` no frontmatter de cada `commands/msd/*.md`) são
 injetadas no prompt de sistema de cada sessão. Para manter o overhead por sessão baixo, as descrições
 devem ter no máximo 100 caracteres e não devem duplicar a documentação de flags já em `argument-hint:`.
 

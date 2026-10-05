@@ -19,7 +19,7 @@
  *
  * Everything here is PURE — no fs, no spawn, no clock — so the executor can
  * persist the record (command, exit code, failing test, expected, actual) and
- * validate it via `gsd_run check tdd-red-evidence <record.json>`.
+ * validate it via `msd_run check tdd-red-evidence <record.json>`.
  *
  * TAP parsing reuses the proven primitives from prohibition-enforcement
  * (`parseNodeTestSummary`, `tapFailedTestNames`) — the same contract the

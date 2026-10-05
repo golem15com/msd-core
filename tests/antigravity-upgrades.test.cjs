@@ -12,19 +12,19 @@
  *   UPGRADE 1 — permission-writer: `configureAntigravityPermissions` writes
  *   Antigravity's native `{"permissions":{"allow":[...]}}` schema
  *   (antigravity.google/docs/cli/permissions) into the SAME settings.json
- *   GSD's own hook registration writes, non-destructively appending GSD's own
+ *   MSD's own hook registration writes, non-destructively appending MSD's own
  *   read_file/command allow rules while preserving any existing user
- *   permissions (allow/deny/ask). Uninstall removes only the GSD-owned rules.
+ *   permissions (allow/deny/ask). Uninstall removes only the MSD-owned rules.
  *
  *   UPGRADE 2 — MCP companion config: `configureAntigravityMcpConfig` writes
  *   a standalone `mcp_config.json` (antigravity.google/docs/cli/gcli-migration)
- *   registering the `gsd` MCP server (`bin/gsd-mcp-server.js`, the SAME
+ *   registering the `msd` MCP server (`bin/msd-mcp-server.js`, the SAME
  *   companion OpenCode/Kilo document/wire), non-destructively preserving any
  *   other user-configured `mcpServers` entries. Uninstall removes only the
- *   `gsd` entry.
+ *   `msd` entry.
  *
- * Both writers are NOT GSD_TEST_MODE-gated (mirrors Kilo's dispatch, not
- * OpenCode's) — runMinimalInstall strips GSD_TEST_MODE from the spawned
+ * Both writers are NOT MSD_TEST_MODE-gated (mirrors Kilo's dispatch, not
+ * OpenCode's) — runMinimalInstall strips MSD_TEST_MODE from the spawned
  * installer's env, so both fire during a "minimal" install too.
  */
 
@@ -44,10 +44,10 @@ const {
   configureAntigravityPermissions,
   configureAntigravityMcpConfig,
 } = require('../bin/install.js');
-const { PROTOCOL_VERSION } = require('../gsd-core/bin/lib/mcp-server.cjs');
-const { PACKAGE_NAME } = require('../gsd-core/bin/lib/package-identity.cjs');
+const { PROTOCOL_VERSION } = require('../msd-core/bin/lib/mcp-server.cjs');
+const { PACKAGE_NAME } = require('../msd-core/bin/lib/package-identity.cjs');
 
-const MCP_SERVER_BIN = path.join(__dirname, '..', 'bin', 'gsd-mcp-server.js');
+const MCP_SERVER_BIN = path.join(__dirname, '..', 'bin', 'msd-mcp-server.js');
 
 const ANTIGRAVITY_CAP = JSON.parse(
   fs.readFileSync(path.join(__dirname, '..', 'capabilities', 'antigravity', 'capability.json'), 'utf8'),
@@ -77,9 +77,9 @@ test('toTildePosixPath leaves a non-homedir path as an absolute posix path', () 
 test('buildAntigravityAllowRules emits the 4 documented "action(target)" rule strings', () => {
   const rules = buildAntigravityAllowRules('/tmp/ag-config');
   assert.deepEqual(rules, [
-    'read_file(/tmp/ag-config/gsd-core/*)',
-    'read_file(/tmp/ag-config/agents/gsd-*)',
-    'read_file(/tmp/ag-config/skills/gsd-*)',
+    'read_file(/tmp/ag-config/msd-core/*)',
+    'read_file(/tmp/ag-config/agents/msd-*)',
+    'read_file(/tmp/ag-config/skills/msd-*)',
     'command(node /tmp/ag-config/hooks/*)',
   ]);
 });
@@ -89,7 +89,7 @@ test('buildAntigravityAllowRules emits the 4 documented "action(target)" rule st
 // ---------------------------------------------------------------------------
 
 for (const scope of ['global', 'local']) {
-  test(`antigravity --${scope}: settings.json permissions.allow contains GSD's rules (UPGRADE 1)`, (t) => {
+  test(`antigravity --${scope}: settings.json permissions.allow contains MSD's rules (UPGRADE 1)`, (t) => {
     const { configDir, root } = runMinimalInstall({ runtime: 'antigravity', scope });
     t.after(() => cleanup(root));
 
@@ -110,23 +110,23 @@ for (const scope of ['global', 'local']) {
     // SHAPE (action + path suffix) instead, which holds regardless of
     // whether the prefix collapsed to `~` or stayed a full absolute path.
     const expectedShapes = [
-      { action: 'read_file(', suffix: '/gsd-core/*)' },
-      { action: 'read_file(', suffix: '/agents/gsd-*)' },
-      { action: 'read_file(', suffix: '/skills/gsd-*)' },
+      { action: 'read_file(', suffix: '/msd-core/*)' },
+      { action: 'read_file(', suffix: '/agents/msd-*)' },
+      { action: 'read_file(', suffix: '/skills/msd-*)' },
       { action: 'command(node ', suffix: '/hooks/*)' },
     ];
     for (const { action, suffix } of expectedShapes) {
       const found = settings.permissions.allow.some((rule) => rule.startsWith(action) && rule.endsWith(suffix));
       assert.ok(found, `permissions.allow must include a rule shaped like "${action}...${suffix}" — got ${JSON.stringify(settings.permissions.allow)}`);
     }
-    // Priority-scoping (deny/ask) is a user-owned decision — GSD never writes it.
-    assert.equal(settings.permissions.deny, undefined, 'GSD must never write permissions.deny');
-    assert.equal(settings.permissions.ask, undefined, 'GSD must never write permissions.ask');
+    // Priority-scoping (deny/ask) is a user-owned decision — MSD never writes it.
+    assert.equal(settings.permissions.deny, undefined, 'MSD must never write permissions.deny');
+    assert.equal(settings.permissions.ask, undefined, 'MSD must never write permissions.ask');
   });
 }
 
 test('configureAntigravityPermissions is idempotent — a second call adds no duplicate rules', (t) => {
-  const root = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'gsd-ag-perm-idem-'));
+  const root = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'msd-ag-perm-idem-'));
   t.after(() => cleanup(root));
 
   configureAntigravityPermissions(true, root);
@@ -137,7 +137,7 @@ test('configureAntigravityPermissions is idempotent — a second call adds no du
 });
 
 test('configureAntigravityPermissions preserves a pre-existing user permissions block (allow/deny/ask)', (t) => {
-  const root = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'gsd-ag-perm-preserve-'));
+  const root = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'msd-ag-perm-preserve-'));
   t.after(() => cleanup(root));
 
   fs.writeFileSync(path.join(root, 'settings.json'), JSON.stringify({
@@ -166,7 +166,7 @@ test('configureAntigravityPermissions preserves a pre-existing user permissions 
 // ---------------------------------------------------------------------------
 
 for (const scope of ['global', 'local']) {
-  test(`antigravity --${scope}: mcp_config.json registers the gsd MCP companion (UPGRADE 2)`, (t) => {
+  test(`antigravity --${scope}: mcp_config.json registers the msd MCP companion (UPGRADE 2)`, (t) => {
     const { configDir, root } = runMinimalInstall({ runtime: 'antigravity', scope });
     t.after(() => cleanup(root));
 
@@ -174,31 +174,31 @@ for (const scope of ['global', 'local']) {
     assert.ok(fs.existsSync(mcpConfigPath), `${mcpConfigPath} must exist`);
 
     const mcpConfig = JSON.parse(fs.readFileSync(mcpConfigPath, 'utf8'));
-    assert.ok(mcpConfig.mcpServers && mcpConfig.mcpServers.gsd, 'mcpServers.gsd must be present');
-    assert.equal(mcpConfig.mcpServers.gsd.command, 'npx');
-    assert.deepEqual(mcpConfig.mcpServers.gsd.args, ['-y', '-p', PACKAGE_NAME, 'gsd-mcp-server']);
+    assert.ok(mcpConfig.mcpServers && mcpConfig.mcpServers.msd, 'mcpServers.msd must be present');
+    assert.equal(mcpConfig.mcpServers.msd.command, 'npx');
+    assert.deepEqual(mcpConfig.mcpServers.msd.args, ['-y', '-p', PACKAGE_NAME, 'msd-mcp-server']);
   });
 }
 
-test('configureAntigravityMcpConfig is idempotent — a second call does not clobber an existing gsd entry', (t) => {
-  const root = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'gsd-ag-mcp-idem-'));
+test('configureAntigravityMcpConfig is idempotent — a second call does not clobber an existing msd entry', (t) => {
+  const root = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'msd-ag-mcp-idem-'));
   t.after(() => cleanup(root));
 
   configureAntigravityMcpConfig(true, root);
-  // Simulate a user hand-edit of the gsd entry after install.
+  // Simulate a user hand-edit of the msd entry after install.
   const configPath = path.join(root, 'mcp_config.json');
   const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
-  config.mcpServers.gsd.args.push('--custom-flag');
+  config.mcpServers.msd.args.push('--custom-flag');
   fs.writeFileSync(configPath, JSON.stringify(config, null, 2) + '\n');
 
   configureAntigravityMcpConfig(true, root);
 
   const after = JSON.parse(fs.readFileSync(configPath, 'utf8'));
-  assert.ok(after.mcpServers.gsd.args.includes('--custom-flag'), 'a user-owned gsd override is never clobbered (Hyrum\'s Law)');
+  assert.ok(after.mcpServers.msd.args.includes('--custom-flag'), 'a user-owned msd override is never clobbered (Hyrum\'s Law)');
 });
 
 test('configureAntigravityMcpConfig preserves a pre-existing unrelated mcpServers entry', (t) => {
-  const root = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'gsd-ag-mcp-preserve-'));
+  const root = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'msd-ag-mcp-preserve-'));
   t.after(() => cleanup(root));
 
   fs.writeFileSync(path.join(root, 'mcp_config.json'), JSON.stringify({
@@ -211,13 +211,13 @@ test('configureAntigravityMcpConfig preserves a pre-existing unrelated mcpServer
 
   const config = JSON.parse(fs.readFileSync(path.join(root, 'mcp_config.json'), 'utf8'));
   assert.deepEqual(config.mcpServers['my-own-server'], { command: 'my-tool', args: ['--flag'] });
-  assert.ok(config.mcpServers.gsd);
+  assert.ok(config.mcpServers.msd);
 });
 
-// AC-style proof: the companion mcp_config.json points at (bin/gsd-mcp-server.js)
-// is actually reachable, not just documented. Mirrors tests/gsd-mcp-server-bin.test.cjs
+// AC-style proof: the companion mcp_config.json points at (bin/msd-mcp-server.js)
+// is actually reachable, not just documented. Mirrors tests/msd-mcp-server-bin.test.cjs
 // exactly (same shim, same line-delimited JSON-RPC over stdio).
-test('UPGRADE 2: gsd-mcp-server companion is reachable — spawn, initialize, tools/list over stdio', () => {
+test('UPGRADE 2: msd-mcp-server companion is reachable — spawn, initialize, tools/list over stdio', () => {
   const stdin = [
     JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize' }),
     JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list' }),
@@ -227,18 +227,18 @@ test('UPGRADE 2: gsd-mcp-server companion is reachable — spawn, initialize, to
     input: stdin,
     encoding: 'utf-8',
     timeout: PROBE_TIMEOUT_MS,
-    env: { ...process.env, GSD_TEST_MODE: '1' },
+    env: { ...process.env, MSD_TEST_MODE: '1' },
   });
 
-  assert.strictEqual(res.status, 0, `gsd-mcp-server must exit cleanly on stdin EOF; stderr: ${res.stderr}`);
+  assert.strictEqual(res.status, 0, `msd-mcp-server must exit cleanly on stdin EOF; stderr: ${res.stderr}`);
   const lines = res.stdout.trim().split('\n').map((l) => JSON.parse(l));
   assert.strictEqual(lines.length, 2, 'one response per request');
   assert.strictEqual(lines[0].result.protocolVersion, PROTOCOL_VERSION, 'initialize handshake succeeds');
   const toolNames = lines[1].result.tools.map((t) => t.name).sort();
   assert.deepStrictEqual(
     toolNames,
-    ['gsd_invoke_command', 'gsd_read_state', 'gsd_write_state'],
-    'the companion the mcp_config.json entry connects to advertises the real GSD tool surface',
+    ['msd_invoke_command', 'msd_read_state', 'msd_write_state'],
+    'the companion the mcp_config.json entry connects to advertises the real MSD tool surface',
   );
 });
 
@@ -246,8 +246,8 @@ test('UPGRADE 2: gsd-mcp-server companion is reachable — spawn, initialize, to
 // Uninstall — symmetric cleanup for both upgrades
 // ---------------------------------------------------------------------------
 
-test('antigravity --global uninstall removes only GSD-owned permissions.allow rules + mcpServers.gsd, preserving user data', (t) => {
-  const root = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'gsd-ag-uninstall-'));
+test('antigravity --global uninstall removes only MSD-owned permissions.allow rules + mcpServers.msd, preserving user data', (t) => {
+  const root = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'msd-ag-uninstall-'));
   t.after(() => cleanup(root));
 
   const args = [INSTALL_SCRIPT, '--antigravity', '--global', '--config-dir', root];
@@ -257,7 +257,7 @@ test('antigravity --global uninstall removes only GSD-owned permissions.allow ru
   });
   assert.strictEqual(installResult.exitCode, 0, `install failed: ${installResult.stderr}`);
 
-  // Seed user-owned data alongside GSD's contributions, post-install.
+  // Seed user-owned data alongside MSD's contributions, post-install.
   const settingsPath = path.join(root, 'settings.json');
   const settings = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
   settings.permissions.allow.push('command(git)');
@@ -277,10 +277,10 @@ test('antigravity --global uninstall removes only GSD-owned permissions.allow ru
   assert.strictEqual(uninstallResult.exitCode, 0, `uninstall failed: ${uninstallResult.stderr}`);
 
   const settingsAfter = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
-  assert.deepEqual(settingsAfter.permissions.allow, ['command(git)'], 'GSD allow rules removed, user rule preserved');
+  assert.deepEqual(settingsAfter.permissions.allow, ['command(git)'], 'MSD allow rules removed, user rule preserved');
   assert.deepEqual(settingsAfter.permissions.deny, ['command(rm -rf)'], 'user deny rule preserved');
 
   const mcpConfigAfter = JSON.parse(fs.readFileSync(mcpConfigPath, 'utf8'));
-  assert.equal(mcpConfigAfter.mcpServers.gsd, undefined, 'gsd MCP entry removed');
+  assert.equal(mcpConfigAfter.mcpServers.msd, undefined, 'msd MCP entry removed');
   assert.deepEqual(mcpConfigAfter.mcpServers['my-own-server'], { command: 'my-tool', args: [] }, 'user MCP server preserved');
 });

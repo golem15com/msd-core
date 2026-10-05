@@ -1,6 +1,6 @@
 # Adding a cross-platform portability lint rule
 
-GSD must run correctly on Windows as well as macOS/Linux. The `DEFECT.WINDOWS-*`
+MSD must run correctly on Windows as well as macOS/Linux. The `DEFECT.WINDOWS-*`
 taxonomy in [`CONTEXT.md`](../../CONTEXT.md) names the recurring failure shapes; a family of
 AST-based ESLint rules (the `local/*` plugin) enforces them **at write-time (in your editor)
 and in CI**, so a Windows-only defect is caught before it ships — not after it reaches the

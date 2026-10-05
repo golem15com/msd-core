@@ -17,7 +17,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { createTempProject, cleanup, runGsdTools } = require('./helpers.cjs');
+const { createTempProject, cleanup, runMsdTools } = require('./helpers.cjs');
 
 function seedPhaseArtifact(dir, kind) {
   fs.mkdirSync(dir, { recursive: true });
@@ -48,14 +48,14 @@ function seedPhaseArtifact(dir, kind) {
 }
 
 function runAudit(cwd, extraArgs = []) {
-  const r = runGsdTools(['query', 'audit-uat', ...extraArgs], cwd);
+  const r = runMsdTools(['query', 'audit-uat', ...extraArgs], cwd);
   assert.ok(r.success, r.error);
   return JSON.parse(r.output);
 }
 
 describe('#3804: audit-uat sees all three phase layouts', () => {
   test('#3804: archived workstream milestones surface in audit-uat', (t) => {
-    const tmpDir = createTempProject('gsd-3804-wsarch-');
+    const tmpDir = createTempProject('msd-3804-wsarch-');
     t.after(() => cleanup(tmpDir));
     const wsArchive = path.join(tmpDir, '.planning', 'milestones',
       'ws-v7-3-catalog-models-2026-08-23', 'phases', '185-catalog-admin');
@@ -70,7 +70,7 @@ describe('#3804: audit-uat sees all three phase layouts', () => {
   });
 
   test('#3804: active workstream milestones surface in audit-uat (and --ws does not empty the report)', (t) => {
-    const tmpDir = createTempProject('gsd-3804-wsact-');
+    const tmpDir = createTempProject('msd-3804-wsact-');
     t.after(() => cleanup(tmpDir));
     const wsMilestone = path.join(tmpDir, '.planning', 'workstreams', 'v7-2-boot-obs',
       'milestones', 'v1.0-phases', '176-boot-flow');
@@ -92,7 +92,7 @@ describe('#3804: audit-uat sees all three phase layouts', () => {
   });
 
   test('#3804 control: the flat archive layout still surfaces', (t) => {
-    const tmpDir = createTempProject('gsd-3804-flat-');
+    const tmpDir = createTempProject('msd-3804-flat-');
     t.after(() => cleanup(tmpDir));
     seedPhaseArtifact(path.join(tmpDir, '.planning', 'milestones', 'v1.0-phases', '09-old'), 'deferred');
 
@@ -108,7 +108,7 @@ describe('#3804: audit-uat sees all three phase layouts', () => {
     // audit acknowledge resolves --archived-milestone by strict label
     // equality, first-wins, so an ambiguous label can write the marker into
     // the wrong root's phase dir (#2237 class).
-    const tmpDir = createTempProject('gsd-3804-labels-');
+    const tmpDir = createTempProject('msd-3804-labels-');
     t.after(() => cleanup(tmpDir));
     seedPhaseArtifact(path.join(tmpDir, '.planning', 'milestones', 'v1.0-phases', '42-root'), 'deferred');
     fs.mkdirSync(path.join(tmpDir, '.planning', 'workstreams', 'alpha'), { recursive: true });

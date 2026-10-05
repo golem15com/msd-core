@@ -1,7 +1,7 @@
 /**
  * Path-scoped code-review depth resolution for #2554 (ADR-457 build-at-publish:
  * a pure TypeScript source of truth compiled to
- * gsd-core/bin/lib/code-review-depth.cjs).
+ * msd-core/bin/lib/code-review-depth.cjs).
  *
  * Zero I/O, zero clock, zero deps. Resolves the effective review depth
  * (`quick` | `standard` | `deep`) from, in priority order: the `--depth=`
@@ -10,7 +10,7 @@
  * config value, and finally the `standard` default — then applies the
  * pre-existing large-scope `deep` → `standard` downgrade.
  *
- * See .gsd/phase/feat-2554-support-path-scoped-code-review-depth-ov/40-design.md
+ * See .msd/phase/feat-2554-support-path-scoped-code-review-depth-ov/40-design.md
  * for the full behavior table and negative-space notes this module encodes.
  */
 
@@ -52,7 +52,7 @@ export const DEPTH_TIERS: readonly DepthTier[] = Object.freeze(['quick', 'standa
 
 /**
  * A `deep` resolution over more than this many changed files downgrades to
- * `standard` (pre-existing scope guard; see gsd-core/workflows/code-review.md).
+ * `standard` (pre-existing scope guard; see msd-core/workflows/code-review.md).
  */
 export const LARGE_SCOPE_THRESHOLD = 50;
 

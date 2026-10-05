@@ -4,7 +4,7 @@ title: Structured JSON Error Mode
 group: v1.42.1 Features
 ---
 
-**CLI:** `gsd-tools --json-errors`
+**CLI:** `msd-tools --json-errors`
 
 **Purpose:** Give automation callers stable machine-readable error envelopes.
 

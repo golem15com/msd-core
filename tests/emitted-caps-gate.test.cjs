@@ -2,7 +2,7 @@
 
 /**
  * emitted-caps-gate.test.cjs — the cap gate integration test (issue #2931,
- * epic #1671, Phase 4, section A of `.gsd/phase/chore-2931-emitted-byte-caps/
+ * epic #1671, Phase 4, section A of `.msd/phase/chore-2931-emitted-byte-caps/
  * 50-test-matrix.md`).
  *
  * `evaluateEmittedCaps` (tests/helpers/emitted-caps.cjs) is a PURE decision
@@ -11,7 +11,7 @@
  * guards something rather than passing vacuously.
  *
  * ── Scope note (A15) ────────────────────────────────────────────────────────
- * `.gsd/phase/chore-2931-emitted-byte-caps/40-design.md` "Scope resolution
+ * `.msd/phase/chore-2931-emitted-byte-caps/40-design.md` "Scope resolution
  * (A15, made concrete during implementation)": `capabilities/windsurf/
  * capability.json` declares `commands -> destSubpath "workflows"` ONLY under
  * `artifactLayout.local`. The committed GLOBAL fixture

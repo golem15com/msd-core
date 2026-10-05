@@ -41,11 +41,11 @@ const { cleanup } = require('./helpers.cjs');
 // ─────────────────────────────────────────────────────────────────────────────
 
 const PLANNING_WORKSPACE_CJS_PATH = path.join(
-  __dirname, '..', 'gsd-core', 'bin', 'lib', 'planning-workspace.cjs'
+  __dirname, '..', 'msd-core', 'bin', 'lib', 'planning-workspace.cjs'
 );
 
 const CLOCK_CJS_PATH = path.join(
-  __dirname, '..', 'gsd-core', 'bin', 'lib', 'clock.cjs'
+  __dirname, '..', 'msd-core', 'bin', 'lib', 'clock.cjs'
 );
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -53,7 +53,7 @@ const CLOCK_CJS_PATH = path.join(
 // ─────────────────────────────────────────────────────────────────────────────
 
 function makeTempDir() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-407-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-407-'));
   fs.mkdirSync(path.join(dir, '.planning'), { recursive: true });
   return dir;
 }

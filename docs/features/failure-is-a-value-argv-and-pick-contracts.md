@@ -6,7 +6,7 @@ group: v1.7.0 Features
 
 **Purpose:** ADR-3473 §8.4 states the rule directly: absence, emptiness, and
 failure are three different things, and a routine that cannot tell them
-apart eventually reports the wrong one. Before this change, `gsd-tools` had
+apart eventually reports the wrong one. Before this change, `msd-tools` had
 two silent instances of exactly that collapse.
 
 **Half one — a stray positional corrupted state, silently (#3358).**
@@ -68,10 +68,10 @@ nullglob hazard) is untouched. See
   escape was added.
 - `--pick` still cannot distinguish an absent field from a `null` one *on
   stdout alone* — the distinction is carried entirely by exit code.
-- The ~10 `gsd-tools.cjs` call sites of `parseNamedArgs` get no
+- The ~10 `msd-tools.cjs` call sites of `parseNamedArgs` get no
   compile-time check (that file is hand-written JavaScript, not `.cts`);
   enforcement there is the runtime throw on a stale legacy call shape plus
   behavioral tests.
-- This phase does not sweep every routine in `gsd-core` for `Result`
+- This phase does not sweep every routine in `msd-core` for `Result`
   conformance — it applies the rule to the argument-projection seam and the
   `--pick` extractor it names, not the whole codebase.

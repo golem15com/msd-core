@@ -1,6 +1,6 @@
 # Product Requirements Documents
 
-This directory contains Product Requirements Documents (PRDs) for GSD.
+This directory contains Product Requirements Documents (PRDs) for MSD.
 
 A PRD captures the **what** and **why** of a feature before implementation begins. ADRs (in `docs/adr/`) capture the **how** of architectural decisions. The two complement each other: a PRD makes the case for a feature and defines acceptance criteria; an ADR records the architectural mechanism chosen to deliver it.
 

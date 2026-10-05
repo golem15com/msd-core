@@ -1,7 +1,7 @@
 /**
- * Regression test for #2119: /gsd-secure-phase dual SECURITY.md writers.
+ * Regression test for #2119: /msd-secure-phase dual SECURITY.md writers.
  *
- * The gsd-security-auditor agent must NOT have Write/Edit tools — the
+ * The msd-security-auditor agent must NOT have Write/Edit tools — the
  * orchestrator (secure-phase.md Step 6) is the sole SECURITY.md writer.
  * The auditor returns a structured verdict; it never writes files.
  */
@@ -11,7 +11,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 
-const AGENT_PATH = path.join(__dirname, '..', 'agents', 'gsd-security-auditor.md');
+const AGENT_PATH = path.join(__dirname, '..', 'agents', 'msd-security-auditor.md');
 
 function parseYamlTools(content) {
   const lines = content.split(/\r?\n/);

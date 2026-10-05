@@ -27,7 +27,7 @@
  * ONE hop back to its `VariableDeclarator` initializer before classification,
  * so a path built once and passed by reference is recognized the same as an
  * inline path expression; `hooks` is also a recognized source directory
- * alongside `bin`/`lib`/`gsd-core`/`src` (#3545 / epic #3464 phase 7).
+ * alongside `bin`/`lib`/`msd-core`/`src` (#3545 / epic #3464 phase 7).
  */
 
 // How many derivation hops from the original readFileSync() binding to
@@ -353,7 +353,7 @@ const rule = {
 
     // Detect if a node represents a readFileSync call on a source file
     // (.cjs/.cts/.js/.mjs/.mts/.ts) that lives in a source directory
-    // (bin, lib, gsd-core, hooks, src).
+    // (bin, lib, msd-core, hooks, src).
     function isSourceReadFileSync(node) {
       if (!node || node.type !== 'CallExpression') return false;
 
@@ -385,8 +385,8 @@ const rule = {
       if (!hasSourceExt) return false;
 
       // Must reference a source directory indicator somewhere in the
-      // expression (bin, lib, gsd-core, hooks, src).
-      const hasSourceDir = /['"](?:bin|lib|gsd-core|hooks|src)['"]/i.test(src);
+      // expression (bin, lib, msd-core, hooks, src).
+      const hasSourceDir = /['"](?:bin|lib|msd-core|hooks|src)['"]/i.test(src);
       return hasSourceDir;
     }
 

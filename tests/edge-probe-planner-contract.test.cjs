@@ -6,15 +6,15 @@
 
 'use strict';
 
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const PLAN_PHASE_PATH = path.join(__dirname, '..', 'gsd-core', 'workflows', 'plan-phase.md');
-const PROMPT_PATH = path.join(__dirname, '..', 'gsd-core', 'templates', 'planner-subagent-prompt.md');
+const PLAN_PHASE_PATH = path.join(__dirname, '..', 'msd-core', 'workflows', 'plan-phase.md');
+const PROMPT_PATH = path.join(__dirname, '..', 'msd-core', 'templates', 'planner-subagent-prompt.md');
 
 function readPlanPhase() {
   return fs.readFileSync(PLAN_PHASE_PATH, 'utf8');
@@ -23,7 +23,7 @@ function readPlanPhase() {
 // Extract the planner <downstream_consumer> block from plan-phase.md. The runtime planner is
 // spawned from plan-phase.md's own inline <planning_context>/<downstream_consumer>, so the
 // load-bearing lift instruction must live here — NOT in templates/planner-subagent-prompt.md,
-// which nothing loads at runtime (no @-import in agents/gsd-planner.md, no read in plan-phase.md).
+// which nothing loads at runtime (no @-import in agents/msd-planner.md, no read in plan-phase.md).
 function extractDownstreamConsumerBlock(content) {
   const start = content.indexOf('<downstream_consumer>');
   if (start === -1) return '';

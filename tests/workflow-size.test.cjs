@@ -22,7 +22,7 @@ const { cleanup } = require('./helpers.cjs');
 describe('lfByteCount', () => {
   let dir;
   beforeEach(() => {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-wfsize-'));
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-wfsize-'));
   });
   afterEach(() => cleanup(dir));
 
@@ -63,7 +63,7 @@ describe('lfByteCount', () => {
 describe('listWorkflowStems / measureWorkflows', () => {
   let dir;
   beforeEach(() => {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-wfmeasure-'));
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-wfmeasure-'));
   });
   afterEach(() => cleanup(dir));
 

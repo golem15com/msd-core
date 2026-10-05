@@ -4,11 +4,11 @@ title: Custom Ship PR Body Sections
 group: v1.42.1 Features
 ---
 
-**Command:** `/gsd-ship`
+**Command:** `/msd-ship`
 
 **Config key:** `ship.pr_body_sections`
 
-**Purpose:** Add project-specific PRD-style sections to generated PR bodies without editing GSD workflow files.
+**Purpose:** Add project-specific PRD-style sections to generated PR bodies without editing MSD workflow files.
 
 **Behavior:** Configured sections append after the required `Summary`, `Changes`, `Requirements Addressed`, `Verification`, and `Key Decisions` sections. They can copy from artifact headings, render templates, or fall back to static text.
 

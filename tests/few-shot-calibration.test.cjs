@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 
-const REFS_DIR = path.join(__dirname, '..', 'gsd-core', 'references', 'few-shot-examples');
+const REFS_DIR = path.join(__dirname, '..', 'msd-core', 'references', 'few-shot-examples');
 const AGENTS_DIR = path.join(__dirname, '..', 'agents');
 
 // ── Helpers ────────────────────────────────────────────────────────
@@ -107,14 +107,14 @@ describe('few-shot calibration examples', () => {
 
   // ── Agent reference lines ──────────────────────────────────────
   describe('agent files reference few-shot examples', () => {
-    test('gsd-plan-checker.md contains reference to plan-checker few-shot examples', () => {
-      const content = readFile(path.join(AGENTS_DIR, 'gsd-plan-checker.md'));
-      assert.match(content, /@~\/\.claude\/gsd-core\/references\/few-shot-examples\/plan-checker\.md/);
+    test('msd-plan-checker.md contains reference to plan-checker few-shot examples', () => {
+      const content = readFile(path.join(AGENTS_DIR, 'msd-plan-checker.md'));
+      assert.match(content, /@~\/\.claude\/msd-core\/references\/few-shot-examples\/plan-checker\.md/);
     });
 
-    test('gsd-verifier.md contains reference to verifier few-shot examples', () => {
-      const content = readFile(path.join(AGENTS_DIR, 'gsd-verifier.md'));
-      assert.match(content, /@~\/\.claude\/gsd-core\/references\/few-shot-examples\/verifier\.md/);
+    test('msd-verifier.md contains reference to verifier few-shot examples', () => {
+      const content = readFile(path.join(AGENTS_DIR, 'msd-verifier.md'));
+      assert.match(content, /@~\/\.claude\/msd-core\/references\/few-shot-examples\/verifier\.md/);
     });
   });
 

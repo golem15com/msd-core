@@ -32,8 +32,8 @@ function runLint({ files, allowlist, args = [] }) {
     timeoutMs: PROBE_TIMEOUT_MS,
     env: {
       ...process.env,
-      GSD_LINT_REGRESSION_TESTS_DIR: testsDir,
-      GSD_LINT_REGRESSION_ALLOWLIST: allowlistPath,
+      MSD_LINT_REGRESSION_TESTS_DIR: testsDir,
+      MSD_LINT_REGRESSION_ALLOWLIST: allowlistPath,
     },
   });
   // Composes toLegacyResult with the site-specific allowlistPath rather than
@@ -44,7 +44,7 @@ function runLint({ files, allowlist, args = [] }) {
 
 describe('lint-regression-test-names', () => {
   before(() => {
-    sandbox = createTempDir('gsd-lint-regression-');
+    sandbox = createTempDir('msd-lint-regression-');
   });
 
   after(() => {

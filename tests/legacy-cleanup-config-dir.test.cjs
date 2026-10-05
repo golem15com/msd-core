@@ -3,7 +3,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // #3799 — legacy cleanup must honor the install's resolved destination.
 //
-// `install()` called `cleanupLegacyGsdCc({ dryRun: false })` with no
+// `install()` called `cleanupLegacyMsdCc({ dryRun: false })` with no
 // arguments, so the scan always ran against `os.homedir()` +
 // `_LEGACY_SCAN_SUBDIR_NAMES` — an install redirected with `--config-dir
 // ~/.sandbox` planned removals of a LIVE legacy install under the DEFAULT
@@ -18,11 +18,11 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 const REPO_ROOT = path.join(__dirname, '..');
 const INSTALL_BIN = path.join(REPO_ROOT, 'bin', 'install.js');
-const { cleanupLegacyGsdCc } = require(INSTALL_BIN);
+const { cleanupLegacyMsdCc } = require(INSTALL_BIN);
 const { createTempDir, cleanup } = require('./helpers.cjs');
 const { runNode } = require('./helpers/process-seam.cjs');
 
@@ -30,25 +30,25 @@ const LEGACY_PKG_SIGNAL = 'get-shit-done-cc';
 
 function seedLegacySkill(configDir) {
   // configDir is a CONFIG DIR root (like ~/.claude): artifacts live at
-  // <configDir>/skills/gsd-*/SKILL.md. The scan's content signal is a stale
-  // '/get-shit-done/' PATH reference (legacy-cleanup.cjs  // gsd-allow-legacy-name
+  // <configDir>/skills/msd-*/SKILL.md. The scan's content signal is a stale
+  // '/get-shit-done/' PATH reference (legacy-cleanup.cjs  // msd-allow-legacy-name
   // LEGACY_SKILL_PATH_SIGNAL), not the bare package name.
-  const skillDir = path.join(configDir, 'skills', 'gsd-add-tests');
+  const skillDir = path.join(configDir, 'skills', 'msd-add-tests');
   fs.mkdirSync(skillDir, { recursive: true });
   fs.writeFileSync(
     path.join(skillDir, 'SKILL.md'),
-    `<!-- installed via ${LEGACY_PKG_SIGNAL} -->\nSee ~/.claude/get-shit-done/skills/gsd-add-tests/SKILL.md\n`, // gsd-allow-legacy-name
+    `<!-- installed via ${LEGACY_PKG_SIGNAL} -->\nSee ~/.claude/get-shit-done/skills/msd-add-tests/SKILL.md\n`, // msd-allow-legacy-name
   );
   return path.join(skillDir, 'SKILL.md');
 }
 
-describe('#3799: cleanupLegacyGsdCc honors an explicit configDirs scope', () => {
+describe('#3799: cleanupLegacyMsdCc honors an explicit configDirs scope', () => {
   let tmpRoot;
   let defaultHome;
   let sandboxDir;
 
   beforeEach(() => {
-    tmpRoot = createTempDir('gsd-3799-cleanup-');
+    tmpRoot = createTempDir('msd-3799-cleanup-');
     defaultHome = path.join(tmpRoot, 'home');
     sandboxDir = path.join(tmpRoot, 'pilot-sandbox');
     fs.mkdirSync(defaultHome, { recursive: true });
@@ -66,7 +66,7 @@ describe('#3799: cleanupLegacyGsdCc honors an explicit configDirs scope', () => 
     // …and one stale artifact inside the redirected sandbox.
     const sandboxArtifact = seedLegacySkill(sandboxDir);
 
-    const { plan } = cleanupLegacyGsdCc({
+    const { plan } = cleanupLegacyMsdCc({
       homeDir: defaultHome,
       configDirs: [sandboxDir],
       dryRun: true,
@@ -91,7 +91,7 @@ describe('#3799: cleanupLegacyGsdCc honors an explicit configDirs scope', () => 
 
   test('#3799 control: without the override, the home scan is unchanged', () => {
     const liveArtifact = seedLegacySkill(path.join(defaultHome, '.claude'));
-    const { plan } = cleanupLegacyGsdCc({
+    const { plan } = cleanupLegacyMsdCc({
       homeDir: defaultHome,
       dryRun: true,
       logger: { log: () => {} },
@@ -115,7 +115,7 @@ describe('#3799: --no-legacy-cleanup and --config-dir CLI flags', () => {
 
   test('the install() call site threads the config-dir scope and the skip flag', () => {
     // allow-test-rule: structural-implementation-guard (#3545) — structural assertion
-    // on install()'s internal wiring (that its cleanupLegacyGsdCc call site threads configDirs/
+    // on install()'s internal wiring (that its cleanupLegacyMsdCc call site threads configDirs/
     // skipNoLegacyCleanup) — install() is a ~2500-line, side-effect-heavy
     // top-level installer routine, so exercising this specific plumbing
     // behaviorally would require a full install() run; the source-slice
@@ -125,8 +125,8 @@ describe('#3799: --no-legacy-cleanup and --config-dir CLI flags', () => {
     // Slice the install() body up to its cleanup call so the conditional
     // spread's braces cannot defeat a single-regex match.
     const fnStart = src.indexOf('function install(isGlobal, runtime = DEFAULT_RUNTIME');
-    const callIdx = src.indexOf('cleanupLegacyGsdCc({ dryRun: false', fnStart);
-    assert.ok(fnStart > 0 && callIdx > fnStart, 'install() still calls cleanupLegacyGsdCc');
+    const callIdx = src.indexOf('cleanupLegacyMsdCc({ dryRun: false', fnStart);
+    assert.ok(fnStart > 0 && callIdx > fnStart, 'install() still calls cleanupLegacyMsdCc');
     const callSite = src.slice(callIdx, callIdx + 240);
     assert.ok(
       /configDirs/.test(callSite),

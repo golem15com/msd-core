@@ -1,4 +1,4 @@
-# GSD 機能リファレンス
+# MSD 機能リファレンス
 
 > 全機能と要件の完全なドキュメントです。アーキテクチャの詳細については[アーキテクチャ](ARCHITECTURE.md)を、コマンド構文については[コマンドリファレンス](COMMANDS.md)をご覧ください。
 
@@ -119,7 +119,7 @@
   - [自律監査から修正](#98-自律監査から修正)
   - [改善されたプロンプトインジェクションスキャナー](#99-改善されたプロンプトインジェクションスキャナー)
   - [プランフェーズのストール検出](#100-プランフェーズのストール検出)
-  - [/gsd-progress --next のハードストップ安全ゲート](#101-gsd-progress---next-のハードストップ安全ゲート)
+  - [/msd-progress --next のハードストップ安全ゲート](#101-msd-progress---next-のハードストップ安全ゲート)
   - [アダプティブモデルプリセット](#102-アダプティブモデルプリセット)
   - [ポストマージハンク検証](#103-ポストマージハンク検証)
 - [v1.35.0 の機能](#v1350-の機能)
@@ -172,7 +172,7 @@
 
 ### 1. プロジェクト初期化
 
-**コマンド:** `/gsd-new-project [--auto @file.md]`
+**コマンド:** `/msd-new-project [--auto @file.md]`
 
 **目的:** ユーザーのアイデアを、リサーチ、スコープ化された要件、フェーズ分けされたロードマップを持つ完全に構造化されたプロジェクトに変換します。
 
@@ -211,13 +211,13 @@
 - リサーチエージェントは最新のエコシステム情報を取得するための Web 検索機能を持つ
 - 粒度設定によりフェーズ数を制御: `coarse`（3-5）、`standard`（5-8）、`fine`（8-12）
 - `--auto` モードではインタラクティブな質問なしで提供されたドキュメントからすべての情報を抽出
-- 既存のコードベースコンテキスト（`/gsd-map-codebase` から取得）がある場合は読み込む
+- 既存のコードベースコンテキスト（`/msd-map-codebase` から取得）がある場合は読み込む
 
 ---
 
 ### 2. フェーズディスカッション
 
-**コマンド:** `/gsd-discuss-phase [N] [--auto] [--batch]`
+**コマンド:** `/msd-discuss-phase [N] [--auto] [--batch]`
 
 **目的:** リサーチとプランニング開始前に、ユーザーの実装に関する要望や決定事項を収集します。AI が推測する原因となるグレーゾーンを排除します。
 
@@ -246,7 +246,7 @@
 
 ### 3. UI デザインコントラクト
 
-**コマンド:** `/gsd-ui-phase [N]`
+**コマンド:** `/msd-ui-phase [N]`
 
 **目的:** プランニング前にデザインの決定事項を確定し、フェーズ内のすべてのコンポーネントが一貫したビジュアル基準を共有できるようにします。
 
@@ -279,7 +279,7 @@
 
 ### 4. フェーズプランニング
 
-**コマンド:** `/gsd-plan-phase [N] [--auto] [--skip-research] [--skip-verify]`
+**コマンド:** `/msd-plan-phase [N] [--auto] [--skip-research] [--skip-verify]`
 
 **目的:** 実装ドメインをリサーチし、検証済みのアトミックな実行プランを作成します。
 
@@ -290,7 +290,7 @@
 - REQ-PLAN-04: システムはすべてのプランに `read_first` と `acceptance_criteria` セクションを含めなければならない
 - REQ-PLAN-05: `--skip-verify` が設定されていない限り、システムはプランチェッカー検証ループ（最大3回の反復）を実行しなければならない
 - REQ-PLAN-06: システムはリサーチフェーズをバイパスする `--skip-research` フラグをサポートしなければならない
-- REQ-PLAN-07: フロントエンドフェーズが検出され UI-SPEC.md が存在しない場合、システムはユーザーに `/gsd-ui-phase` の実行を促さなければならない（UI セーフティゲート）
+- REQ-PLAN-07: フロントエンドフェーズが検出され UI-SPEC.md が存在しない場合、システムはユーザーに `/msd-ui-phase` の実行を促さなければならない（UI セーフティゲート）
 - REQ-PLAN-08: `workflow.nyquist_validation` が有効な場合、システムは Nyquist バリデーションマッピングを含めなければならない
 - REQ-PLAN-09: プランニング完了前に、すべてのフェーズ要件が少なくとも1つのプランでカバーされていることをシステムは検証しなければならない（要件カバレッジゲート）
 
@@ -329,7 +329,7 @@
 
 ### 5. フェーズ実行
 
-**コマンド:** `/gsd-execute-phase <N>`
+**コマンド:** `/msd-execute-phase <N>`
 
 **目的:** ウェーブベースの並列化を使用して、フェーズ内のすべてのプランを実行します。各エグゼキューターにはフレッシュなコンテキストウィンドウが割り当てられます。
 
@@ -373,7 +373,7 @@
 
 ### 6. 作業検証
 
-**コマンド:** `/gsd-verify-work [N]`
+**コマンド:** `/msd-verify-work [N]`
 
 **目的:** ユーザー受け入れテスト — 各成果物のテストをユーザーに順に案内し、失敗を自動診断します。
 
@@ -391,7 +391,7 @@
 
 ### 6.5. Ship
 
-**コマンド:** `/gsd-ship [N] [--draft]`
+**コマンド:** `/msd-ship [N] [--draft]`
 
 **目的:** ローカル完了からマージ済み PR への橋渡し。検証通過後、ブランチをプッシュし、プランニング成果物から自動生成された本文で PR を作成します。オプションでレビューをトリガーし、STATE.md で追跡します。
 
@@ -411,7 +411,7 @@
 
 ### 7. UI レビュー
 
-**コマンド:** `/gsd-ui-review [N]`
+**コマンド:** `/msd-ui-review [N]`
 
 **目的:** 実装済みフロントエンドコードに対する遡及的な6本柱のビジュアル監査。任意のプロジェクトでスタンドアロンで動作します。
 
@@ -436,7 +436,7 @@
 
 ### 8. マイルストーン管理
 
-**コマンド:** `/gsd-audit-milestone`、`/gsd-complete-milestone`、`/gsd-new-milestone [name]`
+**コマンド:** `/msd-audit-milestone`、`/msd-complete-milestone`、`/msd-new-milestone [name]`
 
 **目的:** マイルストーンの完了を検証し、アーカイブし、リリースにタグを付け、次の開発サイクルを開始します。
 
@@ -458,7 +458,7 @@
 
 ### 9. フェーズ管理
 
-**コマンド:** `/gsd-phase`、`/gsd-phase --insert [N]`、`/gsd-phase --remove [N]`
+**コマンド:** `/msd-phase`、`/msd-phase --insert [N]`、`/msd-phase --remove [N]`
 
 **目的:** 開発中のロードマップの動的な変更。
 
@@ -473,9 +473,9 @@
 
 ### 10. Quick モード
 
-**コマンド:** `/gsd-quick [--full] [--discuss] [--research]`
+**コマンド:** `/msd-quick [--full] [--discuss] [--research]`
 
-**目的:** GSD の保証を維持しながら、より高速なパスでアドホックなタスクを実行します。
+**目的:** MSD の保証を維持しながら、より高速なパスでアドホックなタスクを実行します。
 
 **要件:**
 - REQ-QUICK-01: システムは自由形式のタスク説明を受け付けなければならない
@@ -492,7 +492,7 @@
 
 ### 11. 自律モード
 
-**コマンド:** `/gsd-autonomous [--from N]`
+**コマンド:** `/msd-autonomous [--from N]`
 
 **目的:** 残りのすべてのフェーズを自律的に実行します — フェーズごとにディスカッション → プラン → 実行を行います。
 
@@ -507,13 +507,13 @@
 
 ### 12. フリーフォームルーティング
 
-**コマンド:** `/gsd-fast`
+**コマンド:** `/msd-fast`
 
-**目的:** 自由形式のテキストを分析し、適切な GSD コマンドにルーティングします。
+**目的:** 自由形式のテキストを分析し、適切な MSD コマンドにルーティングします。
 
 **要件:**
 - REQ-DO-01: システムは自然言語入力からユーザーの意図を解析しなければならない
-- REQ-DO-02: システムは意図を最も適切な GSD コマンドにマッピングしなければならない
+- REQ-DO-02: システムは意図を最も適切な MSD コマンドにマッピングしなければならない
 - REQ-DO-03: システムは実行前にルーティング結果をユーザーに確認しなければならない
 - REQ-DO-04: システムはプロジェクト既存 vs プロジェクト未作成のコンテキストを区別して処理しなければならない
 
@@ -521,7 +521,7 @@
 
 ### 13. ノートキャプチャ
 
-**コマンド:** `/gsd-capture`
+**コマンド:** `/msd-capture`
 
 **目的:** ワークフローを中断することなくアイデアを記録する、摩擦ゼロのメモ機能。タイムスタンプ付きメモの追加、全メモの一覧表示、または構造化された Todo へのプロモーションが可能です。
 
@@ -536,7 +536,7 @@
 
 ### 14. 自動進行（Next）
 
-**コマンド:** `/gsd-progress --next`
+**コマンド:** `/msd-progress --next`
 
 **目的:** 現在のプロジェクト状態を自動検出し、次の論理的なワークフローステップに進めます。どのフェーズ/ステップにいるかを覚えておく必要がなくなります。
 
@@ -544,18 +544,18 @@
 - REQ-NEXT-01: システムは STATE.md、ROADMAP.md、フェーズディレクトリを読み取り、現在のポジションを判定しなければならない
 - REQ-NEXT-02: システムはディスカッション、プラン、実行、検証のいずれが必要かを検出しなければならない
 - REQ-NEXT-03: システムは適切なコマンドを自動的に呼び出さなければならない
-- REQ-NEXT-04: プロジェクトが存在しない場合、システムは `/gsd-new-project` を提案しなければならない
-- REQ-NEXT-05: すべてのフェーズが完了している場合、システムは `/gsd-complete-milestone` を提案しなければならない
+- REQ-NEXT-04: プロジェクトが存在しない場合、システムは `/msd-new-project` を提案しなければならない
+- REQ-NEXT-05: すべてのフェーズが完了している場合、システムは `/msd-complete-milestone` を提案しなければならない
 
 **状態検出ロジック:**
 | 状態 | アクション |
 |------|----------|
-| `.planning/` ディレクトリなし | `/gsd-new-project` を提案 |
-| フェーズに CONTEXT.md がない | `/gsd-discuss-phase` を実行 |
-| フェーズに PLAN.md ファイルがない | `/gsd-plan-phase` を実行 |
-| プランはあるが SUMMARY.md がない | `/gsd-execute-phase` を実行 |
-| 実行済みだが VERIFICATION.md がない | `/gsd-verify-work` を実行 |
-| すべてのフェーズが完了 | `/gsd-complete-milestone` を提案 |
+| `.planning/` ディレクトリなし | `/msd-new-project` を提案 |
+| フェーズに CONTEXT.md がない | `/msd-discuss-phase` を実行 |
+| フェーズに PLAN.md ファイルがない | `/msd-plan-phase` を実行 |
+| プランはあるが SUMMARY.md がない | `/msd-execute-phase` を実行 |
+| 実行済みだが VERIFICATION.md がない | `/msd-verify-work` を実行 |
+| すべてのフェーズが完了 | `/msd-complete-milestone` を提案 |
 
 ---
 
@@ -570,12 +570,12 @@
 - REQ-NYQ-02: システムは各要件を特定のテストコマンドにマッピングしなければならない
 - REQ-NYQ-03: システムはウェーブ 0 タスク（実装前に必要なテストスキャフォールディング）を特定しなければならない
 - REQ-NYQ-04: プランチェッカーは Nyquist 準拠を8番目の検証次元として適用しなければならない
-- REQ-NYQ-05: システムは `/gsd-validate-phase` による遡及的バリデーションをサポートしなければならない
+- REQ-NYQ-05: システムは `/msd-validate-phase` による遡及的バリデーションをサポートしなければならない
 - REQ-NYQ-06: システムは `workflow.nyquist_validation: false` で無効化可能でなければならない
 
 **生成物:** `{phase}-VALIDATION.md` — テストカバレッジコントラクト
 
-**遡及的バリデーション（`/gsd-validate-phase [N]`）:**
+**遡及的バリデーション（`/msd-validate-phase [N]`）:**
 - 実装をスキャンし、要件をテストにマッピング
 - 自動検証がない要件のギャップを特定
 - テストを生成するオーディターを起動（最大3回試行）
@@ -603,7 +603,7 @@
 **要件:**
 - REQ-POSTVER-01: システムはタスク完了だけでなく、フェーズ目標に対してチェックしなければならない
 - REQ-POSTVER-02: システムは合否分析を含む VERIFICATION.md を生成しなければならない
-- REQ-POSTVER-03: システムは `/gsd-verify-work` が対処すべき問題をログに記録しなければならない
+- REQ-POSTVER-03: システムは `/msd-verify-work` が対処すべき問題をログに記録しなければならない
 - REQ-POSTVER-04: システムは `workflow.verifier: false` で無効化可能でなければならない
 
 ---
@@ -624,7 +624,7 @@
 
 ### 19. ヘルスバリデーション
 
-**コマンド:** `/gsd-health [--repair]`
+**コマンド:** `/msd-health [--repair]`
 
 **目的:** `.planning/` ディレクトリの整合性を検証し、問題を自動修復します。
 
@@ -647,7 +647,7 @@
 - REQ-REGR-03: 回帰は実行後検証の前に表面化されなければならない
 - REQ-REGR-04: システムはどの過去フェーズのテストが壊れたかを特定しなければならない
 
-**実行タイミング:** `/gsd-execute-phase` の検証ステップの前に自動実行されます。
+**実行タイミング:** `/msd-execute-phase` の検証ステップの前に自動実行されます。
 
 ---
 
@@ -661,7 +661,7 @@
 - REQ-COVGATE-03: カバーされていない要件はプランニング完了をブロックしなければならない
 - REQ-COVGATE-04: システムはどの特定の要件にプランカバレッジがないかを報告しなければならない
 
-**実行タイミング:** `/gsd-plan-phase` の末尾、プランチェッカーループの後に自動実行されます。
+**実行タイミング:** `/msd-plan-phase` の末尾、プランチェッカーループの後に自動実行されます。
 
 ---
 
@@ -677,7 +677,7 @@
 - REQ-CTX-03: コンテキストモニターは残量 25% 以下で（CRITICAL）エージェント向け警告を注入しなければならない
 - REQ-CTX-04: 警告はデバウンスされなければならない（繰り返し警告間に5回のツール使用）
 - REQ-CTX-05: 重大度のエスカレーション（WARNING→CRITICAL）はデバウンスをバイパスしなければならない
-- REQ-CTX-06: コンテキストモニターは GSD アクティブ vs 非 GSD アクティブプロジェクトを区別しなければならない
+- REQ-CTX-06: コンテキストモニターは MSD アクティブ vs 非 MSD アクティブプロジェクトを区別しなければならない
 - REQ-CTX-07: 警告はアドバイザリーであり、ユーザーの意向を上書きする命令的なコマンドであってはならない
 - REQ-CTX-08: すべてのフックはサイレントに失敗し、ツール実行をブロックしてはならない
 
@@ -689,7 +689,7 @@
 
 ### 23. セッション管理
 
-**コマンド:** `/gsd-pause-work`、`/gsd-resume-work`、`/gsd-progress`
+**コマンド:** `/msd-pause-work`、`/msd-resume-work`、`/msd-progress`
 
 **目的:** コンテキストリセットやセッション間でのプロジェクトの継続性を維持します。
 
@@ -706,7 +706,7 @@
 
 ### 24. セッションレポート
 
-**コマンド:** `/gsd-pause-work --report`
+**コマンド:** `/msd-pause-work --report`
 
 **目的:** 実施した作業、達成した成果、推定リソース使用量をキャプチャした、構造化されたセッション後のサマリードキュメントを生成します。
 
@@ -745,7 +745,7 @@
 
 ### 26. モデルプロファイル
 
-**コマンド:** `/gsd-config --profile <quality|balanced|budget|inherit>`
+**コマンド:** `/msd-config --profile <quality|balanced|budget|inherit>`
 
 **目的:** 各エージェントが使用する AI モデルを制御し、品質とコストのバランスを取ります。
 
@@ -762,18 +762,18 @@
 
 | エージェント | `quality` | `balanced` | `budget` | `inherit` |
 |-------------|-----------|------------|----------|-----------|
-| gsd-planner | Opus | Opus | Sonnet | Inherit |
-| gsd-roadmapper | Opus | Sonnet | Sonnet | Inherit |
-| gsd-executor | Opus | Sonnet | Sonnet | Inherit |
-| gsd-phase-researcher | Opus | Sonnet | Haiku | Inherit |
-| gsd-project-researcher | Opus | Sonnet | Haiku | Inherit |
-| gsd-research-synthesizer | Sonnet | Sonnet | Haiku | Inherit |
-| gsd-debugger | Opus | Sonnet | Sonnet | Inherit |
-| gsd-codebase-mapper | Sonnet | Haiku | Haiku | Inherit |
-| gsd-verifier | Sonnet | Sonnet | Haiku | Inherit |
-| gsd-plan-checker | Sonnet | Sonnet | Haiku | Inherit |
-| gsd-integration-checker | Sonnet | Sonnet | Haiku | Inherit |
-| gsd-nyquist-auditor | Sonnet | Sonnet | Haiku | Inherit |
+| msd-planner | Opus | Opus | Sonnet | Inherit |
+| msd-roadmapper | Opus | Sonnet | Sonnet | Inherit |
+| msd-executor | Opus | Sonnet | Sonnet | Inherit |
+| msd-phase-researcher | Opus | Sonnet | Haiku | Inherit |
+| msd-project-researcher | Opus | Sonnet | Haiku | Inherit |
+| msd-research-synthesizer | Sonnet | Sonnet | Haiku | Inherit |
+| msd-debugger | Opus | Sonnet | Sonnet | Inherit |
+| msd-codebase-mapper | Sonnet | Haiku | Haiku | Inherit |
+| msd-verifier | Sonnet | Sonnet | Haiku | Inherit |
+| msd-plan-checker | Sonnet | Sonnet | Haiku | Inherit |
+| msd-integration-checker | Sonnet | Sonnet | Haiku | Inherit |
+| msd-nyquist-auditor | Sonnet | Sonnet | Haiku | Inherit |
 
 ---
 
@@ -781,15 +781,15 @@
 
 ### 27. コードベースマッピング
 
-**コマンド:** `/gsd-map-codebase [area]`
+**コマンド:** `/msd-map-codebase [area]`
 
-**目的:** 新しいプロジェクトを開始する前、または `/gsd-onboard` からのマッピングハンドオフとして既存のコードベースを分析し、GSD が既存の構成を理解できるようにします。
+**目的:** 新しいプロジェクトを開始する前、または `/msd-onboard` からのマッピングハンドオフとして既存のコードベースを分析し、MSD が既存の構成を理解できるようにします。
 
 **要件:**
 - REQ-MAP-01: システムは各分析領域に対して並列マッパーエージェントを起動しなければならない
 - REQ-MAP-02: システムは `.planning/codebase/` に構造化されたドキュメントを生成しなければならない
 - REQ-MAP-03: システムは技術スタック、アーキテクチャパターン、コーディング規約、懸念事項を検出しなければならない
-- REQ-MAP-04: 後続の `/gsd-new-project` はコードベースマッピングを読み込み、追加する内容に焦点を当てた質問を行わなければならない
+- REQ-MAP-04: 後続の `/msd-new-project` はコードベースマッピングを読み込み、追加する内容に焦点を当てた質問を行わなければならない
 - REQ-MAP-05: オプションの `[area]` 引数はマッピングを特定の領域にスコープしなければならない
 
 **生成物:**
@@ -809,14 +809,14 @@
 
 ### 27b. 既存コードベースオンボーディング
 
-**コマンド:** `/gsd-onboard [--fast] [--text]`
+**コマンド:** `/msd-onboard [--fast] [--text]`
 
 **目的:** 既存リポジトリの初回セットアップを案内し、brownfield 状態を確認してコードベースマッピング、docs 取り込み、プロジェクト初期化へ安全にハンドオフします。
 
 **要件:**
 - REQ-ONBOARD-01: 既存コード、package manifest、計画ドキュメント、部分的な `.planning/`、コードベースマップの不足を検出する。
-- REQ-ONBOARD-02: 必要な `.planning/codebase/` マップファイルがない brownfield では `/gsd-map-codebase` または `/gsd-map-codebase --fast` へハンドオフする。fast マップの readiness は部分的であり、`/gsd-new-project` に十分として扱ってはならない。
-- REQ-ONBOARD-03: ADR/PRD/SPEC/RFC 候補があり project がない場合、`/gsd-new-project` の前に `/gsd-ingest-docs` を提示する。
+- REQ-ONBOARD-02: 必要な `.planning/codebase/` マップファイルがない brownfield では `/msd-map-codebase` または `/msd-map-codebase --fast` へハンドオフする。fast マップの readiness は部分的であり、`/msd-new-project` に十分として扱ってはならない。
+- REQ-ONBOARD-03: ADR/PRD/SPEC/RFC 候補があり project がない場合、`/msd-new-project` の前に `/msd-ingest-docs` を提示する。
 - REQ-ONBOARD-04: `PROJECT.md`、`REQUIREMENTS.md`、`ROADMAP.md`、`STATE.md` が揃うまで完了扱いにしない。
 - REQ-ONBOARD-05: project setup 後にのみ `.planning/onboarding/SUMMARY.md` を作成または確認する。
 - REQ-ONBOARD-06: 対話型メニューがない runtime 向けに、`--text` で番号付きプレーンテキスト gate をサポートする。
@@ -824,18 +824,18 @@
 **生成物:**
 | Artifact | 説明 |
 |----------|-------------|
-| `.planning/codebase/` | `/gsd-map-codebase` handoff が生成するコードベースマップ |
-| `.planning/PROJECT.md`, `REQUIREMENTS.md`, `ROADMAP.md`, `STATE.md` | `/gsd-new-project` または `/gsd-ingest-docs` が生成する planning setup |
+| `.planning/codebase/` | `/msd-map-codebase` handoff が生成するコードベースマップ |
+| `.planning/PROJECT.md`, `REQUIREMENTS.md`, `ROADMAP.md`, `STATE.md` | `/msd-new-project` または `/msd-ingest-docs` が生成する planning setup |
 | `.planning/onboarding/SUMMARY.md` | Onboarding status、artifact index、next-command summary |
 
 ### 27a. 実行後コードベースドリフト検出
 
 **導入:** #2003
-**トリガー:** すべての `/gsd-execute-phase` 終了時に自動実行
+**トリガー:** すべての `/msd-execute-phase` 終了時に自動実行
 **設定:**
 - `workflow.drift_threshold`（整数、デフォルト `3`）— ゲートが動作するまでに必要な最小新規構造要素数。
 - `workflow.drift_action`（`warn` | `auto-remap`、デフォルト `warn`）—
-  警告のみ、または影響を受けたサブツリーにスコープした `--paths` で `gsd-codebase-mapper` をスポーン。
+  警告のみ、または影響を受けたサブツリーにスコープした `--paths` で `msd-codebase-mapper` をスポーン。
 
 **ドリフトとしてカウントされるもの:**
 - マッピングされたパス外の新規ディレクトリ
@@ -851,7 +851,7 @@
 - REQ-DRIFT-02: アクションは要素数が `workflow.drift_threshold` 以上の場合のみ発動する
 - REQ-DRIFT-03: `warn` アクションはエージェントをスポーンしてはならない
 - REQ-DRIFT-04: `auto-remap` アクションはサニタイズされた `--paths` をマッパーに渡さなければならない
-- REQ-DRIFT-05: 検出/リマップの失敗は `/gsd-execute-phase` に対して非ブロッキングでなければならない
+- REQ-DRIFT-05: 検出/リマップの失敗は `/msd-execute-phase` に対して非ブロッキングでなければならない
 - REQ-DRIFT-06: `last_mapped_commit` は各 `.planning/codebase/*.md` ファイルの YAML フロントマターを通じてラウンドトリップしなければならない
 
 ---
@@ -860,7 +860,7 @@
 
 ### 28. デバッグシステム
 
-**コマンド:** `/gsd-debug [description]`
+**コマンド:** `/msd-debug [description]`
 
 **目的:** コンテキストリセットを超えて持続する状態を持つ、体系的なデバッグ。
 
@@ -878,7 +878,7 @@
 
 ### 29. Todo 管理
 
-**コマンド:** `/gsd-capture [desc]`、`/gsd-capture --list`
+**コマンド:** `/msd-capture [desc]`、`/msd-capture --list`
 
 **目的:** セッション中にアイデアやタスクをキャプチャし、後で作業できるようにします。
 
@@ -892,7 +892,7 @@
 
 ### 30. 統計ダッシュボード
 
-**コマンド:** `/gsd-stats`
+**コマンド:** `/msd-stats`
 
 **目的:** プロジェクトメトリクスを表示します — フェーズ、プラン、要件、git 履歴、タイムライン。
 
@@ -906,29 +906,29 @@
 
 ### 31. アップデートシステム
 
-**コマンド:** `/gsd-update`
+**コマンド:** `/msd-update`
 
-**目的:** GSD を最新バージョンに更新し、チェンジログのプレビューを表示します。
+**目的:** MSD を最新バージョンに更新し、チェンジログのプレビューを表示します。
 
 **要件:**
 - REQ-UPDATE-01: システムは npm 経由で新しいバージョンをチェックしなければならない
 - REQ-UPDATE-02: システムは更新前に新しいバージョンのチェンジログを表示しなければならない
 - REQ-UPDATE-03: システムはランタイムを認識し、正しいディレクトリを対象としなければならない
-- REQ-UPDATE-04: システムはローカルで変更されたファイルを `gsd-local-patches/` にバックアップしなければならない
-- REQ-UPDATE-05: `/gsd-update --reapply` は更新後にローカルの変更を復元しなければならない
+- REQ-UPDATE-04: システムはローカルで変更されたファイルを `msd-local-patches/` にバックアップしなければならない
+- REQ-UPDATE-05: `/msd-update --reapply` は更新後にローカルの変更を復元しなければならない
 
 ---
 
 ### 32. 設定管理
 
-**コマンド:** `/gsd-settings`
+**コマンド:** `/msd-settings`
 
 **目的:** ワークフロートグルとモデルプロファイルのインタラクティブな設定。
 
 **要件:**
 - REQ-SETTINGS-01: システムは現在の設定をトグルオプション付きで表示しなければならない
 - REQ-SETTINGS-02: システムは `.planning/config.json` を更新しなければならない
-- REQ-SETTINGS-03: システムはグローバルデフォルト（`~/.gsd/defaults.json`）としての保存をサポートしなければならない
+- REQ-SETTINGS-03: システムはグローバルデフォルト（`~/.msd/defaults.json`）としての保存をサポートしなければならない
 
 **設定可能な項目:**
 | 設定 | 型 | デフォルト | 説明 |
@@ -954,7 +954,7 @@
 
 ### 33. テスト生成
 
-**コマンド:** `/gsd-add-tests [N]`
+**コマンド:** `/msd-add-tests [N]`
 
 **目的:** 完了したフェーズに対して、UAT 基準と実装に基づいてテストを生成します。
 
@@ -1010,14 +1010,14 @@ fix(03-01): correct auth token expiry
 
 ### 36. マルチランタイムサポート
 
-**目的:** 複数の AI コーディングエージェントランタイムで GSD を実行します。
+**目的:** 複数の AI コーディングエージェントランタイムで MSD を実行します。
 
 **要件:**
 - REQ-RUNTIME-01: システムは Claude Code、OpenCode、Kilo、Codex、Copilot、Antigravity をサポートしなければならない
 - REQ-RUNTIME-02: インストーラーはランタイムごとにコンテンツを変換しなければならない（ツール名、パス、フロントマター）
 - REQ-RUNTIME-03: インストーラーはインタラクティブおよび非インタラクティブ（`--claude --global`）モードをサポートしなければならない
 - REQ-RUNTIME-04: インストーラーはグローバルとローカルの両方のインストールをサポートしなければならない
-- REQ-RUNTIME-05: アンインストールは他の設定に影響を与えることなく、すべての GSD ファイルをクリーンに削除しなければならない
+- REQ-RUNTIME-05: アンインストールは他の設定に影響を与えることなく、すべての MSD ファイルをクリーンに削除しなければならない
 - REQ-RUNTIME-06: インストーラーはプラットフォームの違い（Windows、macOS、Linux、WSL、Docker）を処理しなければならない
 
 **ランタイム変換:**
@@ -1047,14 +1047,14 @@ fix(03-01): correct auth token expiry
 
 **ステータスライン表示:**
 ```
-[⬆ /gsd-update │] model │ [current task │] directory [█████░░░░░ 50%]
+[⬆ /msd-update │] model │ [current task │] directory [█████░░░░░ 50%]
 ```
 
 カラーコーディング: 50% 未満は緑、65% 未満は黄、80% 未満はオレンジ、80% 以上はドクロ絵文字付き赤
 
 ### 38. 開発者プロファイリング
 
-**コマンド:** `/gsd-profile-user [--questionnaire] [--refresh]`
+**コマンド:** `/msd-profile-user [--questionnaire] [--refresh]`
 
 **目的:** Claude Code のセッション履歴を分析し、8つの次元にわたる行動プロファイルを構築します。開発者のスタイルに合わせて Claude のレスポンスをパーソナライズするための成果物を生成します。
 
@@ -1079,7 +1079,7 @@ fix(03-01): correct auth token expiry
 **パイプラインモジュール:**
 - `profile-pipeline.cjs` — セッションスキャン、メッセージ抽出、サンプリング
 - `profile-output.cjs` — プロファイルレンダリング、アンケート、成果物生成
-- `gsd-user-profiler` エージェント — セッションデータからの行動分析
+- `msd-user-profiler` エージェント — セッションデータからの行動分析
 
 **要件:**
 - REQ-PROF-01: セッション分析は少なくとも8つの行動次元をカバーしなければならない
@@ -1111,14 +1111,14 @@ fix(03-01): correct auth token expiry
 
 ### 40. 検証デット追跡
 
-**コマンド:** `/gsd-audit-uat`
+**コマンド:** `/msd-audit-uat`
 
 **目的:** 未解決のテストを持つフェーズを通過した際の UAT/検証項目のサイレントな喪失を防止します。すべての過去フェーズの検証デットを表面化し、項目が忘れられないようにします。
 
 **コンポーネント:**
 
 **1. クロスフェーズヘルスチェック**（progress.md ステップ 1.6）
-すべての `/gsd-progress` 呼び出しで、現在のマイルストーンのすべてのフェーズの未解決項目（pending、skipped、blocked、human_needed）をスキャンします。アクション可能なリンク付きのノンブロッキング警告セクションを表示します。
+すべての `/msd-progress` 呼び出しで、現在のマイルストーンのすべてのフェーズの未解決項目（pending、skipped、blocked、human_needed）をスキャンします。アクション可能なリンク付きのノンブロッキング警告セクションを表示します。
 
 **2. `status: partial`**（verify-work.md、UAT.md）
 「セッション終了」と「すべてのテスト解決済み」を区別する新しい UAT ステータス。テストがまだ pending、blocked、または理由なく skipped の場合に `status: complete` を防止します。
@@ -1133,12 +1133,12 @@ fix(03-01): correct auth token expiry
 `phase complete` CLI は JSON 出力に検証デット警告を返します。トランジションワークフローは確認前に未解決項目を表面化します。
 
 **要件:**
-- REQ-DEBT-01: システムは `/gsd-progress` ですべての過去フェーズの未解決 UAT/検証項目を表面化しなければならない
+- REQ-DEBT-01: システムは `/msd-progress` ですべての過去フェーズの未解決 UAT/検証項目を表面化しなければならない
 - REQ-DEBT-02: システムは不完全なテスト（partial）と完了したテスト（complete）を区別しなければならない
 - REQ-DEBT-03: システムはブロックされたテストを `blocked_by` タグでカテゴリ分けしなければならない
 - REQ-DEBT-04: システムは human_needed の検証項目を追跡可能な UAT ファイルとして永続化しなければならない
 - REQ-DEBT-05: システムは検証デットが存在する場合、フェーズ完了とトランジション時に警告（ノンブロッキング）しなければならない
-- REQ-DEBT-06: `/gsd-audit-uat` はすべてのフェーズをスキャンし、項目をテスト可能性別にカテゴリ分けし、人的テストプランを生成しなければならない
+- REQ-DEBT-06: `/msd-audit-uat` はすべてのフェーズをスキャンし、項目をテスト可能性別にカテゴリ分けし、人的テストプランを生成しなければならない
 
 ---
 
@@ -1146,7 +1146,7 @@ fix(03-01): correct auth token expiry
 
 ### 41. Fast モード
 
-**コマンド:** `/gsd-fast [task description]`
+**コマンド:** `/msd-fast [task description]`
 
 **目的:** サブエージェントの起動や PLAN.md ファイルの生成なしに、些細なタスクをインラインで実行します。プランニングのオーバーヘッドを正当化できないほど小さなタスク向け: タイポ修正、設定変更、小規模なリファクタリング、コミット忘れ、簡単な追加。
 
@@ -1156,15 +1156,15 @@ fix(03-01): correct auth token expiry
 - REQ-FAST-03: システムは状態の一貫性のためにタスクを `.planning/quick/` で追跡しなければならない
 - REQ-FAST-04: リサーチ、マルチステッププランニング、または検証が必要なタスクにシステムを使用してはならない
 
-**`/gsd-quick` との使い分け:**
-- `/gsd-fast` — 2分以内に実行可能な一文のタスク（タイポ修正、設定変更、小規模な追加）
-- `/gsd-quick` — リサーチ、マルチステッププランニング、または検証が必要なもの
+**`/msd-quick` との使い分け:**
+- `/msd-fast` — 2分以内に実行可能な一文のタスク（タイポ修正、設定変更、小規模な追加）
+- `/msd-quick` — リサーチ、マルチステッププランニング、または検証が必要なもの
 
 ---
 
 ### 42. クロス AI ピアレビュー
 
-**コマンド:** `/gsd-review --phase N [--claude] [--codex] [--coderabbit] [--opencode] [--qwen] [--cursor] [--agy] [--antigravity] [--ollama] [--lm-studio] [--llama-cpp] [--kimi-code] [--all]`
+**コマンド:** `/msd-review --phase N [--claude] [--codex] [--coderabbit] [--opencode] [--qwen] [--cursor] [--agy] [--antigravity] [--ollama] [--lm-studio] [--llama-cpp] [--kimi-code] [--all]`
 
 **目的:** 外部の AI CLI（Claude、Codex、CodeRabbit、OpenCode、Qwen Code、Cursor、Antigravity、Kimi Code）とローカルの OpenAI 互換サーバー（Ollama、LM Studio、llama.cpp）を呼び出して、フェーズプランを独立してレビューします。レビュアーごとのフィードバックを含む構造化された REVIEWS.md を生成します。
 
@@ -1173,7 +1173,7 @@ fix(03-01): correct auth token expiry
 - REQ-REVIEW-02: システムはフェーズプランから構造化されたレビュープロンプトを構築しなければならない
 - REQ-REVIEW-03: システムは選択された各 CLI を独立して呼び出さなければならない
 - REQ-REVIEW-04: システムはレスポンスを収集して `REVIEWS.md` を生成しなければならない
-- REQ-REVIEW-05: レビューは `/gsd-plan-phase --reviews` で使用可能でなければならない
+- REQ-REVIEW-05: レビューは `/msd-plan-phase --reviews` で使用可能でなければならない
 
 **生成物:** `{phase}-REVIEWS.md` — レビュアーごとの構造化されたフィードバック
 
@@ -1181,17 +1181,17 @@ fix(03-01): correct auth token expiry
 
 ### 43. バックログパーキングロット
 
-**コマンド:** `/gsd-capture --backlog <description>`、`/gsd-review-backlog`、`/gsd-capture --seed <idea>`
+**コマンド:** `/msd-capture --backlog <description>`、`/msd-review-backlog`、`/msd-capture --seed <idea>`
 
 **目的:** アクティブなプランニングの準備ができていないアイデアをキャプチャします。バックログ項目は 999.x の番号付けを使用して、アクティブなフェーズシーケンスの外に留まります。シードは、適切なマイルストーンで自動的に表面化するトリガー条件を持つ、将来を見据えたアイデアです。
 
 **要件:**
 - REQ-BACKLOG-01: バックログ項目はアクティブなフェーズシーケンスの外に留まるために 999.x の番号付けを使用しなければならない
-- REQ-BACKLOG-02: `/gsd-discuss-phase` と `/gsd-plan-phase` が動作するよう、フェーズディレクトリは即座に作成されなければならない
-- REQ-BACKLOG-03: `/gsd-review-backlog` は項目ごとにプロモート、維持、削除のアクションをサポートしなければならない
+- REQ-BACKLOG-02: `/msd-discuss-phase` と `/msd-plan-phase` が動作するよう、フェーズディレクトリは即座に作成されなければならない
+- REQ-BACKLOG-03: `/msd-review-backlog` は項目ごとにプロモート、維持、削除のアクションをサポートしなければならない
 - REQ-BACKLOG-04: プロモートされた項目はアクティブなマイルストーンシーケンスに再番号付けされなければならない
 - REQ-SEED-01: シードは完全な WHY と表面化条件の WHEN をキャプチャしなければならない
-- REQ-SEED-02: `/gsd-new-milestone` はシードをスキャンして一致するものを提示しなければならない
+- REQ-SEED-02: `/msd-new-milestone` はシードをスキャンして一致するものを提示しなければならない
 
 **生成物:**
 | 成果物 | 説明 |
@@ -1203,9 +1203,9 @@ fix(03-01): correct auth token expiry
 
 ### 44. 永続コンテキストスレッド
 
-**コマンド:** `/gsd-thread [name | description]`
+**コマンド:** `/msd-thread [name | description]`
 
-**目的:** 複数セッションにまたがるが特定のフェーズには属さない作業のための、軽量なクロスセッションナレッジストア。`/gsd-pause-work` よりも軽量 — フェーズ状態やプランコンテキストは不要です。
+**目的:** 複数セッションにまたがるが特定のフェーズには属さない作業のための、軽量なクロスセッションナレッジストア。`/msd-pause-work` よりも軽量 — フェーズ状態やプランコンテキストは不要です。
 
 **要件:**
 - REQ-THREAD-01: システムは作成、一覧、再開モードをサポートしなければならない
@@ -1220,9 +1220,9 @@ fix(03-01): correct auth token expiry
 
 ### 45. PR ブランチフィルタリング
 
-**コマンド:** `/gsd-pr-branch [target branch]`
+**コマンド:** `/msd-pr-branch [target branch]`
 
-**目的:** `.planning/` のコミットを除外して、プルリクエストに適したクリーンなブランチを作成します。レビュアーにはコード変更のみが表示され、GSD プランニング成果物は表示されません。
+**目的:** `.planning/` のコミットを除外して、プルリクエストに適したクリーンなブランチを作成します。レビュアーにはコード変更のみが表示され、MSD プランニング成果物は表示されません。
 
 **要件:**
 - REQ-PRBRANCH-01: システムは `.planning/` ファイルのみを変更するコミットを特定しなければならない
@@ -1233,7 +1233,7 @@ fix(03-01): correct auth token expiry
 
 ### 46. セキュリティハードニング
 
-**目的:** GSD のプランニング成果物に対する多層防御セキュリティ。GSD は LLM のシステムプロンプトとなるマークダウンファイルを生成するため、これらのファイルに流入するユーザー制御テキストは間接的なプロンプトインジェクションの潜在的なベクターです。
+**目的:** MSD のプランニング成果物に対する多層防御セキュリティ。MSD は LLM のシステムプロンプトとなるマークダウンファイルを生成するため、これらのファイルに流入するユーザー制御テキストは間接的なプロンプトインジェクションの潜在的なベクターです。
 
 **コンポーネント:**
 
@@ -1244,11 +1244,11 @@ fix(03-01): correct auth token expiry
 - フィールド名バリデーション — 設定フィールド名を通じたインジェクションを防止
 - シェル引数バリデーション — シェル補間前にユーザーテキストをサニタイズ
 
-**2. プロンプトインジェクションガードフック**（`gsd-prompt-guard.js`）
+**2. プロンプトインジェクションガードフック**（`msd-prompt-guard.js`）
 `.planning/` を対象とする Write/Edit 呼び出しをインジェクションパターンでスキャンする PreToolUse フック。アドバイザリーのみ — 正当な操作をブロックせず、検出を認識のためにログ記録します。
 
-**3. ワークフローガードフック**（`gsd-workflow-guard.js`）
-Claude が GSD ワークフローコンテキスト外でファイル編集を試行した際に検出する PreToolUse フック。直接編集の代わりに `/gsd-quick` や `/gsd-fast` の使用をアドバイスします。`hooks.workflow_guard`（デフォルト: false）で設定可能です。
+**3. ワークフローガードフック**（`msd-workflow-guard.js`）
+Claude が MSD ワークフローコンテキスト外でファイル編集を試行した際に検出する PreToolUse フック。直接編集の代わりに `/msd-quick` や `/msd-fast` の使用をアドバイスします。`hooks.workflow_guard`（デフォルト: false）で設定可能です。
 
 **4. CI 対応インジェクションスキャナー**（`prompt-injection-scan.security.test.cjs`）
 すべてのエージェント、ワークフロー、コマンドファイルに埋め込まれたインジェクションベクターをスキャンするテストスイート。
@@ -1275,7 +1275,7 @@ Claude が GSD ワークフローコンテキスト外でファイル編集を�
 
 ### 48. ディスカッション監査証跡
 
-**目的:** `/gsd-discuss-phase` 中に `DISCUSSION-LOG.md` を自動生成し、ディスカッション中の決定事項の完全な監査証跡を残します。
+**目的:** `/msd-discuss-phase` 中に `DISCUSSION-LOG.md` を自動生成し、ディスカッション中の決定事項の完全な監査証跡を残します。
 
 **要件:**
 - REQ-DISCLOG-01: システムは discuss-phase 中に DISCUSSION-LOG.md を自動生成しなければならない
@@ -1288,9 +1288,9 @@ Claude が GSD ワークフローコンテキスト外でファイル編集を�
 
 ### 49. フォレンジクス
 
-**コマンド:** `/gsd-forensics [description]`
+**コマンド:** `/msd-forensics [description]`
 
-**目的:** 失敗または停滞した GSD ワークフローのポストモーテム調査。
+**目的:** 失敗または停滞した MSD ワークフローのポストモーテム調査。
 
 **要件:**
 - REQ-FORENSICS-01: システムは git 履歴の異常（停滞ループ、長いギャップ、繰り返しコミット）を分析しなければならない
@@ -1314,7 +1314,7 @@ Claude が GSD ワークフローコンテキスト外でファイル編集を�
 
 ### 50. マイルストーンサマリー
 
-**コマンド:** `/gsd-milestone-summary [version]`
+**コマンド:** `/msd-milestone-summary [version]`
 
 **目的:** チームオンボーディングのためにマイルストーン成果物から包括的なプロジェクトサマリーを生成します。
 
@@ -1337,7 +1337,7 @@ Claude が GSD ワークフローコンテキスト外でファイル編集を�
 
 ### 51. ワークストリームネームスペーシング
 
-**コマンド:** `/gsd-workstreams`
+**コマンド:** `/msd-workstreams`
 
 **目的:** 異なるマイルストーン領域での同時作業のための並列ワークストリーム。
 
@@ -1353,14 +1353,14 @@ Claude が GSD ワークフローコンテキスト外でファイル編集を�
 
 **プロセス:**
 1. **作成** — 分離された `.planning/workstreams/{name}/` ディレクトリで名前付きワークストリームを初期化
-2. **切り替え** — 後続の GSD コマンドのためにアクティブなワークストリームコンテキストを変更
+2. **切り替え** — 後続の MSD コマンドのためにアクティブなワークストリームコンテキストを変更
 3. **管理** — ワークストリームの一覧表示、ステータス確認、進捗追跡、完了、または再開
 
 ---
 
 ### 52. マネージャーダッシュボード
 
-**コマンド:** `/gsd-manager`
+**コマンド:** `/msd-manager`
 
 **目的:** 1つのターミナルから複数のフェーズを管理するためのインタラクティブなコマンドセンター。
 
@@ -1380,7 +1380,7 @@ Claude が GSD ワークフローコンテキスト外でファイル編集を�
 
 ### 53. Assumptions ディスカッションモード
 
-**コマンド:** `/gsd-discuss-phase`（`workflow.discuss_mode: 'assumptions'` 設定時）
+**コマンド:** `/msd-discuss-phase`（`workflow.discuss_mode: 'assumptions'` 設定時）
 
 **目的:** インタビュー形式の質問をコードベースファーストの仮定分析に置き換えます。
 
@@ -1406,26 +1406,26 @@ Claude が GSD ワークフローコンテキスト外でファイル編集を�
 
 ### 54. UI フェーズ自動検出
 
-**対象:** `/gsd-new-project` および `/gsd-progress`
+**対象:** `/msd-new-project` および `/msd-progress`
 
-**目的:** UI 重視のプロジェクトを自動検出し、`/gsd-ui-phase` の推奨を表面化します。
+**目的:** UI 重視のプロジェクトを自動検出し、`/msd-ui-phase` の推奨を表面化します。
 
 **要件:**
 - REQ-UI-DETECT-01: システムはプロジェクト説明の UI シグナル（キーワード、フレームワーク参照）を検出しなければならない
 - REQ-UI-DETECT-02: システムは該当する場合に ROADMAP.md のフェーズに `ui_hint` をアノテーションしなければならない
-- REQ-UI-DETECT-03: システムは UI 重視フェーズのネクストステップに `/gsd-ui-phase` を提案しなければならない
-- REQ-UI-DETECT-04: システムは `/gsd-ui-phase` を必須にしてはならない
+- REQ-UI-DETECT-03: システムは UI 重視フェーズのネクストステップに `/msd-ui-phase` を提案しなければならない
+- REQ-UI-DETECT-04: システムは `/msd-ui-phase` を必須にしてはならない
 
 **プロセス:**
 1. **検出** — プロジェクト説明と技術スタックの UI シグナル（キーワード、フレームワーク参照）をスキャン
 2. **アノテーション** — ROADMAP.md の該当フェーズに `ui_hint` マーカーを追加
-3. **表面化** — UI 重視フェーズのネクストステップに `/gsd-ui-phase` の推奨を含める
+3. **表面化** — UI 重視フェーズのネクストステップに `/msd-ui-phase` の推奨を含める
 
 ---
 
 ### 55. マルチランタイムインストーラー選択
 
-**対象:** `npx @opengsd/gsd-core`
+**対象:** `npx @golem15/msd-core`
 
 **目的:** 1回のインタラクティブなインストールセッションで複数のランタイムを選択します。
 
@@ -1436,7 +1436,7 @@ Claude が GSD ワークフローコンテキスト外でファイル編集を�
 **プロセス:**
 1. **検出** — システム上で利用可能な AI CLI ランタイムを特定
 2. **プロンプト** — ランタイム選択のためのマルチセレクトインターフェースを提示
-3. **インストール** — 1回のセッションで選択されたすべてのランタイムに対して GSD を設定
+3. **インストール** — 1回のセッションで選択されたすべてのランタイムに対して MSD を設定
 
 ---
 
@@ -1444,7 +1444,7 @@ Claude が GSD ワークフローコンテキスト外でファイル編集を�
 
 ### 56. Windsurf ランタイムサポート
 
-**対象:** `npx @opengsd/gsd-core`
+**対象:** `npx @golem15/msd-core`
 
 **目的:** Windsurf AI IDE のサポートを追加します。
 
@@ -1454,8 +1454,8 @@ Claude が GSD ワークフローコンテキスト外でファイル編集を�
 
 **プロセス:**
 1. **検出** — Windsurf のインストール状態を確認
-2. **変換** — GSD プロンプトを Windsurf ルール形式に変換
-3. **インストール** — Windsurf 設定ディレクトリに GSD を設定
+2. **変換** — MSD プロンプトを Windsurf ルール形式に変換
+3. **インストール** — Windsurf 設定ディレクトリに MSD を設定
 
 ---
 
@@ -1463,7 +1463,7 @@ Claude が GSD ワークフローコンテキスト外でファイル編集を�
 
 **対象:** `docs/` ディレクトリ
 
-**目的:** GSD ドキュメントをポルトガル語、韓国語、日本語で提供します。
+**目的:** MSD ドキュメントをポルトガル語、韓国語、日本語で提供します。
 
 **要件:**
 - REQ-I18N-01: ドキュメントはポルトガル語（pt）、韓国語（ko）、日本語（ja）で提供されなければならない
@@ -1479,7 +1479,7 @@ Claude が GSD ワークフローコンテキスト外でファイル編集を�
 
 ### 59. スキーマドリフト検出
 
-**コマンド:** `/gsd-execute-phase` 実行時に自動
+**コマンド:** `/msd-execute-phase` 実行時に自動
 
 **目的:** ORM スキーマファイルが対応するマイグレーションまたは push コマンドなしに変更された場合を検出し、誤検知の検証を防止します。
 
@@ -1487,7 +1487,7 @@ Claude が GSD ワークフローコンテキスト外でファイル編集を�
 - REQ-SCHEMA-01: システムは ORM スキーマファイル（Prisma、Drizzle、Payload、Sanity、Mongoose）の変更を検出しなければならない
 - REQ-SCHEMA-02: スキーマ変更が検出された場合、対応するマイグレーション/push コマンドの存在を確認しなければならない
 - REQ-SCHEMA-03: 二層防御を実装しなければならない: 計画時注入と実行時ゲート
-- REQ-SCHEMA-04: 検出をオーバーライドする `GSD_SKIP_SCHEMA_CHECK` 環境変数をサポートしなければならない
+- REQ-SCHEMA-04: 検出をオーバーライドする `MSD_SKIP_SCHEMA_CHECK` 環境変数をサポートしなければならない
 - REQ-SCHEMA-05: マイグレーションなしのスキーマ変更時に誤検知の検証を防止しなければならない
 
 **プロセス:**
@@ -1496,13 +1496,13 @@ Claude が GSD ワークフローコンテキスト外でファイル編集を�
 3. **ゲート** — マイグレーションなしのスキーマドリフトが検出された場合、実行をブロック（実行時ゲート）
 4. **注入** — 計画生成中にマイグレーションリマインダーを追加（計画時注入）
 
-**設定:** `GSD_SKIP_SCHEMA_CHECK` 環境変数で検出をバイパス。
+**設定:** `MSD_SKIP_SCHEMA_CHECK` 環境変数で検出をバイパス。
 
 ---
 
 ### 60. セキュリティエンフォースメント
 
-**コマンド:** `/gsd-secure-phase <N>`
+**コマンド:** `/msd-secure-phase <N>`
 
 **目的:** フェーズ実装に対する脅威モデルアンカードのセキュリティ検証。
 
@@ -1510,7 +1510,7 @@ Claude が GSD ワークフローコンテキスト外でファイル編集を�
 - REQ-SEC-01: システムは脅威モデルアンカードの検証（ブラインドスキャンではない）を実行しなければならない
 - REQ-SEC-02: 設定可能な OWASP ASVS 検証レベル（1-3）をサポートしなければならない
 - REQ-SEC-03: 設定可能な重大度しきい値に基づいてフェーズ進行をブロックしなければならない
-- REQ-SEC-04: 分析のために `gsd-security-auditor` エージェントを起動しなければならない
+- REQ-SEC-04: 分析のために `msd-security-auditor` エージェントを起動しなければならない
 
 **生成物:**
 | 成果物 | 説明 |
@@ -1519,7 +1519,7 @@ Claude が GSD ワークフローコンテキスト外でファイル編集を�
 
 **プロセス:**
 1. **モデル** — フェーズ実装コンテキストから脅威モデルを構築
-2. **監査** — `gsd-security-auditor` を起動して脅威モデルに対して検証
+2. **監査** — `msd-security-auditor` を起動して脅威モデルに対して検証
 3. **ゲート** — 発見事項が `security_block_on` 重大度以上の場合、フェーズ進行をブロック
 
 **設定:**
@@ -1533,13 +1533,13 @@ Claude が GSD ワークフローコンテキスト外でファイル編集を�
 
 ### 61. ドキュメント生成
 
-**コマンド:** `/gsd-docs-update`
+**コマンド:** `/msd-docs-update`
 
 **目的:** 正確性チェック付きのプロジェクトドキュメントを生成・検証します。
 
 **要件:**
-- REQ-DOCS-01: システムはドキュメント生成のために `gsd-doc-writer` エージェントを起動しなければならない
-- REQ-DOCS-02: システムは正確性チェックのために `gsd-doc-verifier` エージェントを起動しなければならない
+- REQ-DOCS-01: システムはドキュメント生成のために `msd-doc-writer` エージェントを起動しなければならない
+- REQ-DOCS-02: システムは正確性チェックのために `msd-doc-verifier` エージェントを起動しなければならない
 - REQ-DOCS-03: システムは生成されたドキュメントを実際の実装に対して検証しなければならない
 
 **生成物:**
@@ -1548,15 +1548,15 @@ Claude が GSD ワークフローコンテキスト外でファイル編集を�
 | 更新されたプロジェクトドキュメント | 生成および検証されたドキュメントファイル |
 
 **プロセス:**
-1. **生成** — `gsd-doc-writer` を起動して実装からドキュメントを作成・更新
-2. **検証** — `gsd-doc-verifier` を起動してコードベースに対するドキュメント正確性をチェック
+1. **生成** — `msd-doc-writer` を起動して実装からドキュメントを作成・更新
+2. **検証** — `msd-doc-verifier` を起動してコードベースに対するドキュメント正確性をチェック
 3. **出力** — 正確性アノテーション付きの検証済みドキュメントを生成
 
 ---
 
 ### 62. ディスカスチェーンモード
 
-**フラグ:** `/gsd-discuss-phase <N> --chain`
+**フラグ:** `/msd-discuss-phase <N> --chain`
 
 **目的:** 手動のコマンド連続実行を削減するため、discuss、plan、execute フェーズを1つのフローで自動チェーンします。
 
@@ -1574,7 +1574,7 @@ Claude が GSD ワークフローコンテキスト外でファイル編集を�
 
 ### 63. 単一フェーズ自律モード
 
-**フラグ:** `/gsd-autonomous --only N`
+**フラグ:** `/msd-autonomous --only N`
 
 **目的:** 全残りフェーズではなく、1つのフェーズだけを自律的に実行します。
 
@@ -1592,7 +1592,7 @@ Claude が GSD ワークフローコンテキスト外でファイル編集を�
 
 ### 64. スコープ削減検出
 
-**対象:** `/gsd-plan-phase`
+**対象:** `/msd-plan-phase`
 
 **目的:** 三層防御により、計画生成中のサイレントな要件削除を防止します。
 
@@ -1611,7 +1611,7 @@ Claude が GSD ワークフローコンテキスト外でファイル編集を�
 
 ### 65. クレーム出所タグ付け
 
-**対象:** `/gsd-plan-phase --research-phase`
+**対象:** `/msd-plan-phase --research-phase`
 
 **目的:** リサーチのクレームにソースエビデンスのタグを付け、仮定を別途記録します。
 
@@ -1665,20 +1665,20 @@ Claude が GSD ワークフローコンテキスト外でファイル編集を�
 
 ### 68. Claude Code スキルマイグレーション
 
-**対象:** `npx @opengsd/gsd-core`
+**対象:** `npx @golem15/msd-core`
 
-**目的:** GSD コマンドを Claude Code 2.1.88+ のスキル形式に後方互換性を維持してマイグレーションします。
+**目的:** MSD コマンドを Claude Code 2.1.88+ のスキル形式に後方互換性を維持してマイグレーションします。
 
 **要件:**
-- REQ-SKILLS-01: インストーラーは Claude Code 2.1.88+ 向けに `skills/gsd-*/SKILL.md` を書き込まなければならない
-- REQ-SKILLS-02: インストーラーはレガシー `commands/gsd/` ディレクトリを自動クリーンしなければならない
-- REQ-SKILLS-03: レガシー `commands/gsd/` パスを通じて古い Claude Code バージョンとの後方互換性を維持しなければならない
+- REQ-SKILLS-01: インストーラーは Claude Code 2.1.88+ 向けに `skills/msd-*/SKILL.md` を書き込まなければならない
+- REQ-SKILLS-02: インストーラーはレガシー `commands/msd/` ディレクトリを自動クリーンしなければならない
+- REQ-SKILLS-03: レガシー `commands/msd/` パスを通じて古い Claude Code バージョンとの後方互換性を維持しなければならない
 
 **プロセス:**
 1. **検出** — Claude Code のバージョンをチェックしてスキルサポートを判定
-2. **マイグレーション** — 各 GSD コマンドに対して `skills/gsd-*/SKILL.md` ファイルを書き込み
-3. **クリーン** — スキルがインストールされた場合、レガシー `commands/gsd/` ディレクトリを削除
-4. **フォールバック** — 古い Claude Code バージョンのためにレガシー `commands/gsd/` パス互換性を維持
+2. **マイグレーション** — 各 MSD コマンドに対して `skills/msd-*/SKILL.md` ファイルを書き込み
+3. **クリーン** — スキルがインストールされた場合、レガシー `commands/msd/` ディレクトリを削除
+4. **フォールバック** — 古い Claude Code バージョンのためにレガシー `commands/msd/` パス互換性を維持
 
 ---
 
@@ -1710,7 +1710,7 @@ Claude が GSD ワークフローコンテキスト外でファイル編集を�
 
 ### 70. 自律モード `--to N` フラグ
 
-**フラグ:** `/gsd-autonomous --to N`
+**フラグ:** `/msd-autonomous --to N`
 
 **目的:** 特定のフェーズ完了後に自律実行を停止し、部分的な自律実行を可能にします。
 
@@ -1728,7 +1728,7 @@ Claude が GSD ワークフローコンテキスト外でファイル編集を�
 
 ### 71. リサーチゲート
 
-**対象:** `/gsd-plan-phase`
+**対象:** `/msd-plan-phase`
 
 **目的:** RESEARCH.md に未解決のオープンクエスチョンがある場合にプランニングをブロックし、不完全な情報に基づく計画を防止します。
 
@@ -1746,7 +1746,7 @@ Claude が GSD ワークフローコンテキスト外でファイル編集を�
 
 ### 72. ベリファイヤーマイルストーンスコープフィルタリング
 
-**対象:** `/gsd-execute-phase`（ベリファイヤーステップ）
+**対象:** `/msd-execute-phase`（ベリファイヤーステップ）
 
 **目的:** 真のギャップと後続フェーズに延期された項目を区別し、検証の偽陰性を削減します。
 
@@ -1796,7 +1796,7 @@ Claude が GSD ワークフローコンテキスト外でファイル編集を�
 
 ### 75. ディスカスフェーズ `--power` フラグ
 
-**フラグ:** `/gsd-discuss-phase --power`
+**フラグ:** `/msd-discuss-phase --power`
 
 **目的:** ディスカスフェーズのファイルベースの一括質問回答で、準備済み回答ファイルからのバッチ入力を可能にします。
 
@@ -1809,7 +1809,7 @@ Claude が GSD ワークフローコンテキスト外でファイル編集を�
 
 ### 76. デバッグ `--diagnose` フラグ
 
-**フラグ:** `/gsd-debug --diagnose`
+**フラグ:** `/msd-debug --diagnose`
 
 **目的:** 修正を試みず調査のみを行う診断専用モード。
 
@@ -1822,9 +1822,9 @@ Claude が GSD ワークフローコンテキスト外でファイル編集を�
 
 ### 77. フェーズ依存関係分析
 
-**コマンド:** `/gsd-manager --analyze-deps`
+**コマンド:** `/msd-manager --analyze-deps`
 
-**目的:** フェーズ依存関係を検出し、`/gsd-manager` 実行前に ROADMAP.md への `Depends on` エントリを提案します。
+**目的:** フェーズ依存関係を検出し、`/msd-manager` 実行前に ROADMAP.md への `Depends on` エントリを提案します。
 
 **要件:**
 - REQ-DEP-01: システムはフェーズ間のファイルオーバーラップを検出しなければならない
@@ -1838,7 +1838,7 @@ Claude が GSD ワークフローコンテキスト外でファイル編集を�
 
 ### 78. アンチパターン重大度レベル
 
-**対象:** `/gsd-resume-work`
+**対象:** `/msd-resume-work`
 
 **目的:** 重大度ベースのアンチパターン強制によるリジューム時の必須理解チェック。
 
@@ -1863,7 +1863,7 @@ Claude が GSD ワークフローコンテキスト外でファイル編集を�
 
 ### 80. プランナー到達可能性チェック
 
-**対象:** `/gsd-plan-phase`
+**対象:** `/msd-plan-phase`
 
 **目的:** 実行にコミットする前にプランステップが達成可能であることを検証します。
 
@@ -1875,7 +1875,7 @@ Claude が GSD ワークフローコンテキスト外でファイル編集を�
 
 ### 81. Playwright-MCP UI 検証
 
-**対象:** `/gsd-verify-work`（オプション）
+**対象:** `/msd-verify-work`（オプション）
 
 **目的:** ベリファイフェーズ中の Playwright-MCP を使用した自動ビジュアル検証。
 
@@ -1888,7 +1888,7 @@ Claude が GSD ワークフローコンテキスト外でファイル編集を�
 
 ### 82. Pause-Work 拡張
 
-**対象:** `/gsd-pause-work`
+**対象:** `/msd-pause-work`
 
 **目的:** よりリッチなハンドオフデータで非フェーズコンテキストをサポートし、pause-work の適用範囲を拡大します。
 
@@ -1929,9 +1929,9 @@ Claude が GSD ワークフローコンテキスト外でファイル編集を�
 
 ### 85. 新規ランタイムサポート (Trae, Cline, Augment Code)
 
-**対象:** `npx @opengsd/gsd-core`
+**対象:** `npx @golem15/msd-core`
 
-**目的:** Trae IDE、Cline、Augment Code ランタイムへの GSD インストールを拡張します。
+**目的:** Trae IDE、Cline、Augment Code ランタイムへの MSD インストールを拡張します。
 
 **要件:**
 - REQ-TRAE-01: インストーラーは Trae IDE インストールのための `--trae` フラグをサポートしなければならない
@@ -1942,7 +1942,7 @@ Claude が GSD ワークフローコンテキスト外でファイル編集を�
 
 ### 86. 自律モード `--interactive` フラグ
 
-**フラグ:** `/gsd-autonomous --interactive`
+**フラグ:** `/msd-autonomous --interactive`
 
 **目的:** ディスカスフェーズをインタラクティブ（ユーザーが質問に回答）に保ちながら、プランと実行をバックグラウンドエージェントとしてディスパッチするリーンコンテキスト自律モード。
 
@@ -1961,7 +1961,7 @@ Claude が GSD ワークフローコンテキスト外でファイル編集を�
 
 ### 87. コミットドキュメントガードフック
 
-**フック:** `gsd-commit-docs.js`
+**フック:** `msd-commit-docs.js`
 
 **目的:** `commit_docs` 設定を強制する PreToolUse フックで、`planning.commit_docs` が `false` の場合に `.planning/` ファイルがコミットされることを防止します。
 
@@ -1974,15 +1974,15 @@ Claude が GSD ワークフローコンテキスト外でファイル編集を�
 
 ### 88. コミュニティフックオプトイン
 
-**フック:** `gsd-validate-commit.sh`、`gsd-session-state.sh`、`gsd-phase-boundary.sh`
+**フック:** `msd-validate-commit.sh`、`msd-session-state.sh`、`msd-phase-boundary.sh`
 
-**目的:** GSD プロジェクト向けのオプションの git およびセッションフックで、設定の `hooks.community: true` の背後にゲートされています。
+**目的:** MSD プロジェクト向けのオプションの git およびセッションフックで、設定の `hooks.community: true` の背後にゲートされています。
 
 **要件:**
 - REQ-COMMUNITY-01: すべてのコミュニティフックは `.planning/config.json` の `hooks.community` が `true` でない限りノーオペレーションでなければならない
-- REQ-COMMUNITY-02: `gsd-validate-commit.sh` は git コミットメッセージに Conventional Commits 形式を強制しなければならない
-- REQ-COMMUNITY-03: `gsd-session-state.sh` はセッション状態遷移をトラッキングしなければならない
-- REQ-COMMUNITY-04: `gsd-phase-boundary.sh` はフェーズ境界チェックを強制しなければならない
+- REQ-COMMUNITY-02: `msd-validate-commit.sh` は git コミットメッセージに Conventional Commits 形式を強制しなければならない
+- REQ-COMMUNITY-03: `msd-session-state.sh` はセッション状態遷移をトラッキングしなければならない
+- REQ-COMMUNITY-04: `msd-phase-boundary.sh` はフェーズ境界チェックを強制しなければならない
 
 **設定:**
 | 設定 | 型 | デフォルト | 説明 |
@@ -2005,7 +2005,7 @@ Claude が GSD ワークフローコンテキスト外でファイル編集を�
   - [自律監査から修正](#98-自律監査から修正)
   - [改善されたプロンプトインジェクションスキャナー](#99-改善されたプロンプトインジェクションスキャナー)
   - [プランフェーズのストール検出](#100-プランフェーズのストール検出)
-  - [/gsd-progress --next のハードストップ安全ゲート](#101-gsd-progress---next-のハードストップ安全ゲート)
+  - [/msd-progress --next のハードストップ安全ゲート](#101-msd-progress---next-のハードストップ安全ゲート)
   - [アダプティブモデルプリセット](#102-アダプティブモデルプリセット)
   - [ポストマージハンク検証](#103-ポストマージハンク検証)
 
@@ -2034,7 +2034,7 @@ Claude が GSD ワークフローコンテキスト外でファイル編集を�
 
 ### 90. クエリ可能コードベースインテリジェンス
 
-**コマンド:** `/gsd-map-codebase --query [<term>|status|diff|refresh]`
+**コマンド:** `/msd-map-codebase --query [<term>|status|diff|refresh]`
 **設定:** `intel.enabled`
 
 **目的:** コードベース構造、API サーフェス、依存関係グラフ、ファイルロール、アーキテクチャ決定のクエリ可能な JSON インデックスを `.planning/intel/` に維持します。コードベース全体を読み込まずにターゲット検索を可能にします。
@@ -2080,7 +2080,7 @@ Claude が GSD ワークフローコンテキスト外でファイル編集を�
 
 ### 92. ゲート分類法
 
-**参照:** `gsd-core/references/gates.md`
+**参照:** `msd-core/references/gates.md`
 **エージェント:** plan-checker、verifier
 
 **目的:** すべてのワークフロー決定ポイントを構造化する 4 つの正規ゲートタイプを定義し、plan-checker と verifier エージェントが一貫したゲートロジックを適用できるようにします。
@@ -2102,15 +2102,15 @@ Claude が GSD ワークフローコンテキスト外でファイル編集を�
 
 ### 93. コードレビューパイプライン
 
-**コマンド:** `/gsd-code-review`、`/gsd-code-review --fix`
+**コマンド:** `/msd-code-review`、`/msd-code-review --fix`
 
 **目的:** フェーズ中に変更されたソースファイルの構造化レビューで、各修正をアトミックにコミットする別の自動修正パスを伴います。
 
 **要件:**
-- REQ-REVIEW-01: `gsd-code-review` は SUMMARY.md と git diff フォールバックを使用してフェーズにファイルをスコープしなければならない
+- REQ-REVIEW-01: `msd-code-review` は SUMMARY.md と git diff フォールバックを使用してフェーズにファイルをスコープしなければならない
 - REQ-REVIEW-02: レビューは 3 つの深さレベルをサポートしなければならない：`quick`、`standard`、`deep`
 - REQ-REVIEW-03: 所見は重大度で分類されなければならない：Critical、Warning、Info
-- REQ-REVIEW-04: `gsd-code-review --fix` は REVIEW.md を読み込み、デフォルトで Critical および Warning の所見を修正しなければならない
+- REQ-REVIEW-04: `msd-code-review --fix` は REVIEW.md を読み込み、デフォルトで Critical および Warning の所見を修正しなければならない
 - REQ-REVIEW-05: 各修正は説明的なメッセージとともにアトミックにコミットされなければならない
 - REQ-REVIEW-06: `--auto` フラグは修正と再レビューの反復ループを有効にしなければならない（最大 3 回）
 - REQ-REVIEW-07: 機能は `workflow.code_review` 設定フラグでゲートされなければならない
@@ -2134,13 +2134,13 @@ v1 は**ディレクトリプレフィックス一致のみをサポートし、
 
 ### 94. ソクラテス的探索
 
-**コマンド:** `/gsd-explore [topic]`
+**コマンド:** `/msd-explore [topic]`
 
-**目的:** プランにコミットする前にソクラテス的な問いかけを通じてアイデアの探索を開発者にガイドします。出力を適切な GSD アーティファクトにルーティングします：ノート、TODO、シード、リサーチクエスチョン、要件更新、または新規フェーズ。
+**目的:** プランにコミットする前にソクラテス的な問いかけを通じてアイデアの探索を開発者にガイドします。出力を適切な MSD アーティファクトにルーティングします：ノート、TODO、シード、リサーチクエスチョン、要件更新、または新規フェーズ。
 
 **要件:**
 - REQ-EXPLORE-01: 探索はソクラテス的な問いかけを使用しなければならない — ソリューションを提案する前に質問する
-- REQ-EXPLORE-02: セッションは出力を適切な GSD アーティファクトにルーティングするオプションを提供しなければならない
+- REQ-EXPLORE-02: セッションは出力を適切な MSD アーティファクトにルーティングするオプションを提供しなければならない
 - REQ-EXPLORE-03: オプションのトピック引数は最初の質問をプライムしなければならない
 - REQ-EXPLORE-04: 探索はオプションで技術的実現可能性のためにリサーチエージェントをスポーンしなければならない
 
@@ -2148,14 +2148,14 @@ v1 は**ディレクトリプレフィックス一致のみをサポートし、
 
 ### 95. セーフアンドゥ
 
-**コマンド:** `/gsd-undo --last N | --phase NN | --plan NN-MM`
+**コマンド:** `/msd-undo --last N | --phase NN | --plan NN-MM`
 
-**目的:** フェーズマニフェストと git log を使用して GSD フェーズまたはプランのコミットを安全にロールバックし、依存関係チェックとリバート適用前のハード確認ゲートを伴います。
+**目的:** フェーズマニフェストと git log を使用して MSD フェーズまたはプランのコミットを安全にロールバックし、依存関係チェックとリバート適用前のハード確認ゲートを伴います。
 
 **要件:**
 - REQ-UNDO-01: `--phase` モードはマニフェストと git log フォールバックを通じてフェーズのすべてのコミットを識別しなければならない
 - REQ-UNDO-02: `--plan` モードは特定のプランのすべてのコミットを識別しなければならない
-- REQ-UNDO-03: `--last N` モードはインタラクティブな選択のために最近の GSD コミットを表示しなければならない
+- REQ-UNDO-03: `--last N` モードはインタラクティブな選択のために最近の MSD コミットを表示しなければならない
 - REQ-UNDO-04: システムはリバート前に依存するフェーズ/プランをチェックしなければならない
 - REQ-UNDO-05: git revert が実行される前に確認ゲートを表示しなければならない
 
@@ -2163,34 +2163,34 @@ v1 は**ディレクトリプレフィックス一致のみをサポートし、
 
 ### 96. プランインポート
 
-**コマンド:** `/gsd-import --from <filepath>`
+**コマンド:** `/msd-import --from <filepath>`
 
-**目的:** 外部プランファイルを `PROJECT.md` 決定との競合検出とともに GSD プランニングシステムに取り込み、有効な GSD PLAN.md に変換して plan-checker で検証します。
+**目的:** 外部プランファイルを `PROJECT.md` 決定との競合検出とともに MSD プランニングシステムに取り込み、有効な MSD PLAN.md に変換して plan-checker で検証します。
 
 **要件:**
 - REQ-IMPORT-01: インポーターは外部プランと既存の PROJECT.md 決定間の競合を検出しなければならない
 - REQ-IMPORT-02: 検出されたすべての競合は書き込み前にユーザーに提示されなければならない
-- REQ-IMPORT-03: インポートされたプランは有効な GSD PLAN.md 形式として書き込まれなければならない
-- REQ-IMPORT-04: 書き込まれたプランは `gsd-plan-checker` 検証を通過しなければならない
+- REQ-IMPORT-03: インポートされたプランは有効な MSD PLAN.md 形式として書き込まれなければならない
+- REQ-IMPORT-04: 書き込まれたプランは `msd-plan-checker` 検証を通過しなければならない
 
 ---
 
 ### 97. 高速コードベーススキャン
 
-**コマンド:** `/gsd-map-codebase --fast [--focus tech|arch|quality|concerns]`
+**コマンド:** `/msd-map-codebase --fast [--focus tech|arch|quality|concerns]`
 
-**目的:** 1 つまたは 2 つの組み合わせたフォーカスエリアに対して単一のマッパーエージェントをスポーンする `/gsd-map-codebase` の軽量な代替手段で、4 つの並列エージェントのオーバーヘッドなしに `.planning/codebase/` にターゲット出力を生成します。
+**目的:** 1 つまたは 2 つの組み合わせたフォーカスエリアに対して単一のマッパーエージェントをスポーンする `/msd-map-codebase` の軽量な代替手段で、4 つの並列エージェントのオーバーヘッドなしに `.planning/codebase/` にターゲット出力を生成します。
 
 **要件:**
 - REQ-SCAN-01: スキャンは（4 つの並列エージェントではなく）正確に 1 つのマッパーエージェントをスポーンしなければならない
 - REQ-SCAN-02: フォーカスエリアは次のいずれかでなければならない：`tech`、`arch`、`quality`、`concerns`、または組み合わせた `tech+arch` 省略形（デフォルト：`tech+arch`）；組み合わせフォーカスは 1 回のパスで両エリアをカバーする単一エージェントとして実行
-- REQ-SCAN-03: 出力は `/gsd-map-codebase` と同じ形式で `.planning/codebase/` に書き込まれなければならない
+- REQ-SCAN-03: 出力は `/msd-map-codebase` と同じ形式で `.planning/codebase/` に書き込まれなければならない
 
 ---
 
 ### 98. 自律監査から修正
 
-**コマンド:** `/gsd-audit-fix [--source <audit>] [--severity high|medium|all] [--max N] [--dry-run]`
+**コマンド:** `/msd-audit-fix [--source <audit>] [--severity high|medium|all] [--max N] [--dry-run]`
 
 **目的:** 監査を実行し、所見を自動修正可能と手動のみに分類し、テスト検証とアトミックコミットで自動修正可能な問題を自律的に修正するエンドツーエンドパイプライン。
 
@@ -2205,7 +2205,7 @@ v1 は**ディレクトリプレフィックス一致のみをサポートし、
 
 ### 99. 改善されたプロンプトインジェクションスキャナー
 
-**フック:** `gsd-prompt-guard.js`、`gsd-read-injection-scanner.js`
+**フック:** `msd-prompt-guard.js`、`msd-read-injection-scanner.js`
 **スクリプト:** `scripts/prompt-injection-scan.sh`、`scripts/base64-scan.sh`
 
 **目的:** プランニングアーティファクトおよび取り込んだコンテンツ内のプロンプトインジェクション試行の多層防御検出。ライブフックはフック独立性のために独自のパターンサブセットをインライン化します（`security.cts` からインポートしません）。CIスキャナー（`security.cts` の `scanForInjection`）は、テストでのコードベース全体スキャン用の集中エンジンを提供します。
@@ -2220,7 +2220,7 @@ v1 は**ディレクトリプレフィックス一致のみをサポートし、
 
 ### 100. プランフェーズのストール検出
 
-**コマンド:** `/gsd-plan-phase`
+**コマンド:** `/msd-plan-phase`
 
 **目的:** プランナーの修正ループが停止した（複数のイテレーションにわたって同じ出力を生成している）ことを検出し、異なる戦略にエスカレートするか明確な診断で終了してサイクルを破ります。
 
@@ -2231,14 +2231,14 @@ v1 は**ディレクトリプレフィックス一致のみをサポートし、
 
 ---
 
-### 101. /gsd-progress --next のハードストップ安全ゲート
+### 101. /msd-progress --next のハードストップ安全ゲート
 
-**コマンド:** `/gsd-progress --next`
+**コマンド:** `/msd-progress --next`
 
-**目的:** 繰り返し同一ステップが検出された場合に自律チェーニングを中断するハードストップ安全ゲートと連続呼び出しガードを追加し、`/gsd-progress --next` の暴走ループを防止します。
+**目的:** 繰り返し同一ステップが検出された場合に自律チェーニングを中断するハードストップ安全ゲートと連続呼び出しガードを追加し、`/msd-progress --next` の暴走ループを防止します。
 
 **要件:**
-- REQ-NEXT-GATE-01: `/gsd-progress --next` は連続した同一ステップ呼び出しをトラッキングしなければならない
+- REQ-NEXT-GATE-01: `/msd-progress --next` は連続した同一ステップ呼び出しをトラッキングしなければならない
 - REQ-NEXT-GATE-02: 同一ステップの繰り返し時、システムはユーザーにハードストップゲートを提示しなければならない
 - REQ-NEXT-GATE-03: ユーザーはハードストップゲートを通過して続行するために明示的に確認しなければならない
 
@@ -2252,13 +2252,13 @@ v1 は**ディレクトリプレフィックス一致のみをサポートし、
 
 **要件:**
 - REQ-ADAPTIVE-01: `adaptive` プリセットはエージェントロールに基づいてモデルティアを割り当てなければならない（planner → quality ティア、executor → balanced ティアなど）
-- REQ-ADAPTIVE-02: `adaptive` は `/gsd-config --profile adaptive` で選択可能でなければならない
+- REQ-ADAPTIVE-02: `adaptive` は `/msd-config --profile adaptive` で選択可能でなければならない
 
 ---
 
 ### 103. ポストマージハンク検証
 
-**コマンド:** `/gsd-update --reapply`
+**コマンド:** `/msd-update --reapply`
 
 **目的:** アップデート後のローカルパッチ適用後、すべてのハンクが実際に適用されたことを期待されるパッチ内容とライブファイルシステムを比較することで検証します。不完全なマージをサイレントに受け入れるのではなく、ドロップされたまたは部分的なハンクを即座に表示します。
 
@@ -2280,14 +2280,14 @@ v1 は**ディレクトリプレフィックス一致のみをサポートし、
 
 ### 104. 新規ランタイムサポート (Cline, CodeBuddy, Qwen Code)
 
-**対象:** `npx @opengsd/gsd-core`
+**対象:** `npx @golem15/msd-core`
 
-**目的:** Cline、CodeBuddy、Qwen Code ランタイムへの GSD インストールを拡張します。
+**目的:** Cline、CodeBuddy、Qwen Code ランタイムへの MSD インストールを拡張します。
 
 **要件:**
 - REQ-CLINE-02: Cline インストールは `.clinerules` を `~/.cline/`（グローバル）または `./.cline/`（ローカル）に書き込まなければならない。カスタムスラッシュコマンドなし — ルールベースの統合のみ。フラグ：`--cline`。
-- REQ-CODEBUDDY-01: CodeBuddy インストールはスキルを `~/.codebuddy/skills/gsd-*/SKILL.md` にデプロイしなければならない。フラグ：`--codebuddy`。
-- REQ-QWEN-01: Qwen Code インストールはスキルを `~/.qwen/skills/gsd-*/SKILL.md` にデプロイしなければならない（Claude Code 2.1.88+ で使用されるオープン標準に従う）。`QWEN_CONFIG_DIR` 環境変数はデフォルトパスをオーバーライドします。フラグ：`--qwen`。
+- REQ-CODEBUDDY-01: CodeBuddy インストールはスキルを `~/.codebuddy/skills/msd-*/SKILL.md` にデプロイしなければならない。フラグ：`--codebuddy`。
+- REQ-QWEN-01: Qwen Code インストールはスキルを `~/.qwen/skills/msd-*/SKILL.md` にデプロイしなければならない（Claude Code 2.1.88+ で使用されるオープン標準に従う）。`QWEN_CONFIG_DIR` 環境変数はデフォルトパスをオーバーライドします。フラグ：`--qwen`。
 
 **ランタイムサマリー:**
 
@@ -2301,16 +2301,16 @@ v1 は**ディレクトリプレフィックス一致のみをサポートし、
 
 ### 105. GSD-2 逆マイグレーション
 
-**コマンド:** `/gsd-import --from-gsd2 [--dry-run] [--force] [--path <dir>]`
+**コマンド:** `/msd-import --from-gsd2 [--dry-run] [--force] [--path <dir>]`
 
-**目的:** GSD-2 形式（Milestone→Slice→Task 階層の `.gsd/` ディレクトリ）のプロジェクトを v1 の `.planning/` 形式に移行し、すべての GSD v1 コマンドとの完全な互換性を復元します。
+**目的:** GSD-2 形式（Milestone→Slice→Task 階層の `.gsd/` ディレクトリ）のプロジェクトを v1 の `.planning/` 形式に移行し、すべての MSD v1 コマンドとの完全な互換性を復元します。
 
 **要件:**
-- REQ-FROM-GSD2-01: インポーターは指定または現在のディレクトリから `.gsd/` を読み込まなければならない
-- REQ-FROM-GSD2-02: Milestone→Slice 階層は連続したフェーズ番号に平坦化されなければならない（M001/S01→フェーズ 01、M001/S02→フェーズ 02、M002/S01→フェーズ 03 など）
-- REQ-FROM-GSD2-03: `--force` なしに既存の `.planning/` ディレクトリを上書きしないよう保護しなければならない
-- REQ-FROM-GSD2-04: `--dry-run` はファイルを書き込まずにすべての変更をプレビューしなければならない
-- REQ-FROM-GSD2-05: マイグレーションは `PROJECT.md`、`REQUIREMENTS.md`、`ROADMAP.md`、`STATE.md`、および連続したフェーズディレクトリを生成しなければならない
+- REQ-FROM-MSD2-01: インポーターは指定または現在のディレクトリから `.msd/` を読み込まなければならない
+- REQ-FROM-MSD2-02: Milestone→Slice 階層は連続したフェーズ番号に平坦化されなければならない（M001/S01→フェーズ 01、M001/S02→フェーズ 02、M002/S01→フェーズ 03 など）
+- REQ-FROM-MSD2-03: `--force` なしに既存の `.planning/` ディレクトリを上書きしないよう保護しなければならない
+- REQ-FROM-MSD2-04: `--dry-run` はファイルを書き込まずにすべての変更をプレビューしなければならない
+- REQ-FROM-MSD2-05: マイグレーションは `PROJECT.md`、`REQUIREMENTS.md`、`ROADMAP.md`、`STATE.md`、および連続したフェーズディレクトリを生成しなければならない
 
 **フラグ:**
 
@@ -2324,7 +2324,7 @@ v1 は**ディレクトリプレフィックス一致のみをサポートし、
 
 ### 106. AI 統合フェーズウィザード
 
-**コマンド:** `/gsd-ai-integration-phase [N]`
+**コマンド:** `/msd-ai-integration-phase [N]`
 
 **目的:** プロジェクトフェーズで AI/LLM 機能の選択、統合、評価計画を開発者にガイドします。プランニングと検証に組み込まれる構造化された `AI-SPEC.md` を生成します。
 
@@ -2340,7 +2340,7 @@ v1 は**ディレクトリプレフィックス一致のみをサポートし、
 
 ### 107. AI 評価レビュー
 
-**コマンド:** `/gsd-eval-review [N]`
+**コマンド:** `/msd-eval-review [N]`
 
 **目的:** 実行された AI フェーズの評価カバレッジを `AI-SPEC.md` プランと照合して遡及的に監査します。フェーズが閉じられる前に計画済みと実装済みの評価間のギャップを特定します。
 
@@ -2358,7 +2358,7 @@ v1 は**ディレクトリプレフィックス一致のみをサポートし、
 
 ### 108. プランバウンス
 
-**コマンド:** `/gsd-plan-phase N --bounce`
+**コマンド:** `/msd-plan-phase N --bounce`
 
 **目的:** プランがチェッカーを通過した後、外部スクリプト（2 番目の AI、リンター、カスタムバリデーター）を通じてオプションで精製します。バウンスステップは各プランをバックアップし、スクリプトを実行し、結果の YAML フロントマターの整合性を検証し、プランチェッカーを再実行し、何か失敗した場合は元に戻します。
 
@@ -2375,9 +2375,9 @@ v1 は**ディレクトリプレフィックス一致のみをサポートし、
 
 ### 109. 外部コードレビューコマンド
 
-**コマンド:** `/gsd-ship`（強化版）
+**コマンド:** `/msd-ship`（強化版）
 
-**目的:** `/gsd-ship` の手動レビューステップの前に、設定されている場合は外部コードレビューコマンドを自動的に実行します。コマンドは stdin を通じて diff とフェーズコンテキストを受け取り、JSON verdict（`APPROVED` または `REVISE`）を返します。結果に関わらず既存の手動レビューフローにフォールスルーします。
+**目的:** `/msd-ship` の手動レビューステップの前に、設定されている場合は外部コードレビューコマンドを自動的に実行します。コマンドは stdin を通じて diff とフェーズコンテキストを受け取り、JSON verdict（`APPROVED` または `REVISE`）を返します。結果に関わらず既存の手動レビューフローにフォールスルーします。
 
 **要件:**
 - REQ-EXTREVIEW-01: `workflow.code_review_command` はコマンド文字列に設定されなければならない；null はスキップを意味する
@@ -2392,7 +2392,7 @@ v1 は**ディレクトリプレフィックス一致のみをサポートし、
 
 ### 110. クロス AI 実行デリゲーション
 
-**コマンド:** `/gsd-execute-phase N --cross-ai`
+**コマンド:** `/msd-execute-phase N --cross-ai`
 
 **目的:** 個々のプランを実行のために外部 AI ランタイムにデリゲートします。フロントマターに `cross_ai: true` があるプラン（または `--cross-ai` 使用時はすべてのプラン）が stdin を通じて設定済みコマンドに送信されます。正常に処理されたプランは通常の executor キューから削除されます。
 
@@ -2409,7 +2409,7 @@ v1 は**ディレクトリプレフィックス一致のみをサポートし、
 
 ### 111. アーキテクチャ責任マッピング
 
-**コマンド:** `/gsd-plan-phase`（強化されたリサーチステップ）
+**コマンド:** `/msd-plan-phase`（強化されたリサーチステップ）
 
 **目的:** フェーズリサーチ中に、phase-researcher が各機能をそのアーキテクチャティアオーナー（ブラウザ、フロントエンドサーバー、API、CDN/スタティック、データベース）にマッピングします。プランナーはこのマップに対してタスクをクロスリファレンスし、plan-checker はディメンション 7c としてティアコンプライアンスを強制します。
 
@@ -2424,7 +2424,7 @@ v1 は**ディレクトリプレフィックス一致のみをサポートし、
 
 ### 112. 学習の抽出
 
-**コマンド:** `/gsd-extract-learnings N`
+**コマンド:** `/msd-extract-learnings N`
 
 **目的:** 完了したフェーズのアーティファクトから構造化された知識を抽出します。PLAN.md と SUMMARY.md（必須）および VERIFICATION.md、UAT.md、STATE.md（オプション）を読み込み、決定、教訓、パターン、驚きの 4 カテゴリの学習を生成します。オプションで `capture_thought` ツールを通じて各項目を外部ナレッジベースにキャプチャします。
 
@@ -2437,7 +2437,7 @@ v1 は**ディレクトリプレフィックス一致のみをサポートし、
 
 **生成物:** YAML フロントマター（phase、project、カテゴリごとのカウント、missing_artifacts）を含む `{phase}-LEARNINGS.md`
 
-**オプション統合 — `capture_thought`:** `capture_thought` は**バンドルされたツールではなく、規約**です。GSD はそれを同梱せず、必須でもありません。ワークフローは現在のセッションの MCP サーバーが `capture_thought` という名前のツールを公開しているかどうかを確認し、公開している場合は以下のシグネチャで抽出した学習ごとに 1 回呼び出します。そのようなツールが存在しない場合、ステップはサイレントにスキップされ、`LEARNINGS.md` が主要な出力として残ります。
+**オプション統合 — `capture_thought`:** `capture_thought` は**バンドルされたツールではなく、規約**です。MSD はそれを同梱せず、必須でもありません。ワークフローは現在のセッションの MCP サーバーが `capture_thought` という名前のツールを公開しているかどうかを確認し、公開している場合は以下のシグネチャで抽出した学習ごとに 1 回呼び出します。そのようなツールが存在しない場合、ステップはサイレントにスキップされ、`LEARNINGS.md` が主要な出力として残ります。
 
 期待されるツールシグネチャ：
 ```javascript
@@ -2449,7 +2449,7 @@ capture_thought({
 })
 ```
 
-メモリ / ナレッジベース MCP サーバー（例：ExoCortex スタイルのサーバー、`claude-mem`、または `mem0` スタイルのサーバー）を実行するユーザーは、このツール名を実装して、`project`、`phase`、`source` メタデータとともに学習を自動的にナレッジベースにルーティングできます。それ以外のユーザーは追加のセットアップなしに `/gsd-extract-learnings` を使用できます — `LEARNINGS.md` アーティファクトが機能です。
+メモリ / ナレッジベース MCP サーバー（例：ExoCortex スタイルのサーバー、`claude-mem`、または `mem0` スタイルのサーバー）を実行するユーザーは、このツール名を実装して、`project`、`phase`、`source` メタデータとともに学習を自動的にナレッジベースにルーティングできます。それ以外のユーザーは追加のセットアップなしに `/msd-extract-learnings` を使用できます — `LEARNINGS.md` アーティファクトが機能です。
 
 ---
 
@@ -2469,7 +2469,7 @@ capture_thought({
 
 ### 115. 設定可能な CLAUDE.md パス
 
-**目的:** プロジェクトが CLAUDE.md をルート以外の場所に保存できるようにします。`claude_md_path` 設定キーは `/gsd-profile-user` および関連コマンドが生成された CLAUDE.md ファイルを書き込む場所を制御します。
+**目的:** プロジェクトが CLAUDE.md をルート以外の場所に保存できるようにします。`claude_md_path` 設定キーは `/msd-profile-user` および関連コマンドが生成された CLAUDE.md ファイルを書き込む場所を制御します。
 
 **要件:**
 - REQ-CMDPATH-01: `claude_md_path` はデフォルトで `./CLAUDE.md`
@@ -2501,9 +2501,9 @@ capture_thought({
 
 ### 117. スパイクコマンド
 
-**コマンド:** `/gsd-spike [idea] [--quick]`
+**コマンド:** `/msd-spike [idea] [--quick]`
 
-**目的:** 実装アプローチにコミットする前に 2〜5 つの焦点を絞った実現可能性実験を実行します。各実験は Given/When/Then フレーミングを使用し、実行可能なコードを生成し、VALIDATED / INVALIDATED / PARTIAL verdict を返します。コンパニオンの `/gsd-spike --wrap-up` は所見をプロジェクトローカルのスキルにパッケージ化します。
+**目的:** 実装アプローチにコミットする前に 2〜5 つの焦点を絞った実現可能性実験を実行します。各実験は Given/When/Then フレーミングを使用し、実行可能なコードを生成し、VALIDATED / INVALIDATED / PARTIAL verdict を返します。コンパニオンの `/msd-spike --wrap-up` は所見をプロジェクトローカルのスキルにパッケージ化します。
 
 **要件:**
 - REQ-SPIKE-01: 各実験はコードが書かれる前に Given/When/Then 仮説を生成しなければならない
@@ -2511,7 +2511,7 @@ capture_thought({
 - REQ-SPIKE-03: 各実験はエビデンスとともに VALIDATED、INVALIDATED、または PARTIAL verdict のいずれかを返さなければならない
 - REQ-SPIKE-04: 結果は `.planning/spikes/NNN-experiment-name/` に README と MANIFEST.md とともに保存されなければならない
 - REQ-SPIKE-05: `--quick` フラグはインテーク会話をスキップし、引数テキストを実験方向として使用する
-- REQ-SPIKE-06: `/gsd-spike --wrap-up` は所見を `.claude/skills/spike-findings-[project]/` にパッケージ化しなければならない
+- REQ-SPIKE-06: `/msd-spike --wrap-up` は所見を `.claude/skills/spike-findings-[project]/` にパッケージ化しなければならない
 
 **生成物:**
 
@@ -2519,15 +2519,15 @@ capture_thought({
 |---------------|------|
 | `.planning/spikes/NNN-name/README.md` | 仮説、実験コード、verdict、エビデンス |
 | `.planning/spikes/MANIFEST.md` | verdict を含むすべてのスパイクのインデックス |
-| `.claude/skills/spike-findings-[project]/` | パッケージ化された所見（`/gsd-spike --wrap-up` 経由） |
+| `.claude/skills/spike-findings-[project]/` | パッケージ化された所見（`/msd-spike --wrap-up` 経由） |
 
 ---
 
 ### 118. スケッチコマンド
 
-**コマンド:** `/gsd-sketch [idea] [--quick] [--text]`
+**コマンド:** `/msd-sketch [idea] [--quick] [--text]`
 
-**目的:** 実装にコミットする前に使い捨ての HTML モックアップを通じてデザイン方向を探索します。デザインの質問ごとに 2〜3 のインタラクティブなバリアントを生成し、ビルドステップなしにブラウザで直接閲覧できます。コンパニオンの `/gsd-sketch --wrap-up` は勝利した決定をプロジェクトローカルのスキルにパッケージ化します。
+**目的:** 実装にコミットする前に使い捨ての HTML モックアップを通じてデザイン方向を探索します。デザインの質問ごとに 2〜3 のインタラクティブなバリアントを生成し、ビルドステップなしにブラウザで直接閲覧できます。コンパニオンの `/msd-sketch --wrap-up` は勝利した決定をプロジェクトローカルのスキルにパッケージ化します。
 
 **要件:**
 - REQ-SKETCH-01: 各スケッチは 1 つの特定のビジュアルデザイン質問に答えなければならない
@@ -2537,7 +2537,7 @@ capture_thought({
 - REQ-SKETCH-05: 共有の `themes/default.css` は合意された美観に適応した CSS 変数を提供しなければならない
 - REQ-SKETCH-06: `--quick` フラグはムードインテークをスキップ；`--text` フラグは非 Claude ランタイム用に `AskUserQuestion` を番号付きリストに置き換える
 - REQ-SKETCH-07: 勝利バリアントは README フロントマターと HTML タブの ★ でマークされなければならない
-- REQ-SKETCH-08: `/gsd-sketch --wrap-up` は勝利した決定を `.claude/skills/sketch-findings-[project]/` にパッケージ化しなければならない
+- REQ-SKETCH-08: `/msd-sketch --wrap-up` は勝利した決定を `.claude/skills/sketch-findings-[project]/` にパッケージ化しなければならない
 
 **生成物:**
 | アーティファクト | 説明 |
@@ -2546,7 +2546,7 @@ capture_thought({
 | `.planning/sketches/NNN-name/README.md` | デザイン質問、バリアント、勝者、注目点 |
 | `.planning/sketches/themes/default.css` | 共有 CSS テーマ変数 |
 | `.planning/sketches/MANIFEST.md` | 勝者を含むすべてのスケッチのインデックス |
-| `.claude/skills/sketch-findings-[project]/` | パッケージ化された決定（`/gsd-sketch --wrap-up` 経由） |
+| `.claude/skills/sketch-findings-[project]/` | パッケージ化された決定（`/msd-sketch --wrap-up` 経由） |
 
 ---
 
@@ -2555,7 +2555,7 @@ capture_thought({
 **目的:** CI で強制される段階的な行数制限でエージェントプロンプトファイルをリーンに保ちます。過大なエージェントは本番のコンテキストウィンドウを肥大化させる前にキャッチされます。
 
 **要件:**
-- REQ-BUDGET-01: `agents/gsd-*.md` ファイルは 3 つのティアに分類される：XL（≤ 1,600 行）、Large（≤ 1,000 行）、Default（≤ 500 行）
+- REQ-BUDGET-01: `agents/msd-*.md` ファイルは 3 つのティアに分類される：XL（≤ 1,600 行）、Large（≤ 1,000 行）、Default（≤ 500 行）
 - REQ-BUDGET-02: ティア割り当てはファイルの YAML フロントマターで宣言される（`size: xl | large | default`）
 - REQ-BUDGET-03: `tests/agent-size-budget.test.cjs` は制限を強制し、違反時に CI を失敗させる
 - REQ-BUDGET-04: `size` フロントマターキーのないファイルはデフォルト（500 行）制限にデフォルトする
@@ -2579,17 +2579,17 @@ capture_thought({
 
 ### 121. ナレッジグラフ統合
 
-**目的:** `.planning/graphs/` にプロジェクトの軽量なナレッジグラフを構築、クエリ、検査します。プロジェクトごとのオプトイン。ユーザー向けコマンドの `/gsd-graphify` とプログラマティックな `gsd-tools.cjs graphify …` 動詞ファミリーとして公開されています。コマンド、エージェント、ワークフロー、フェーズをまたいだノードとエッジのグラフ指向ビューで `/gsd-map-codebase --query`（スナップショット指向）を補完します。
+**目的:** `.planning/graphs/` にプロジェクトの軽量なナレッジグラフを構築、クエリ、検査します。プロジェクトごとのオプトイン。ユーザー向けコマンドの `/msd-graphify` とプログラマティックな `msd-tools.cjs graphify …` 動詞ファミリーとして公開されています。コマンド、エージェント、ワークフロー、フェーズをまたいだノードとエッジのグラフ指向ビューで `/msd-map-codebase --query`（スナップショット指向）を補完します。
 
 **要件:**
-- REQ-GRAPH-01: `.planning/config.json` の `graphify.enabled: true` によるオプトイン。無効時、`/gsd-graphify` はアクティベーションヒントを表示して書き込みなしで停止。
-- REQ-GRAPH-02: スラッシュコマンド `/gsd-graphify` はサブコマンド `build`、`query <term>`、`status`、`diff` を公開。プログラマティック CLI `node gsd-tools.cjs graphify …` はさらに `snapshot` を公開し、`graphify build` の最終ステップとして自動的に呼び出される。
+- REQ-GRAPH-01: `.planning/config.json` の `graphify.enabled: true` によるオプトイン。無効時、`/msd-graphify` はアクティベーションヒントを表示して書き込みなしで停止。
+- REQ-GRAPH-02: スラッシュコマンド `/msd-graphify` はサブコマンド `build`、`query <term>`、`status`、`diff` を公開。プログラマティック CLI `node msd-tools.cjs graphify …` はさらに `snapshot` を公開し、`graphify build` の最終ステップとして自動的に呼び出される。
 - REQ-GRAPH-03: ビルドは設定可能な `graphify.build_timeout`（秒）内で実行；タイムアウトを超えた場合、部分的なグラフを残さずにクリーンに中断。
 - REQ-GRAPH-04: `graphify.cjs` は `graph.edges` が存在しない場合に `graph.links` にフォールバックし、古いグラフアーティファクトが引き続きレンダリングされるようにする。
-- REQ-GRAPH-05: Graphify は `gsd-tools.cjs graphify ...` コマンドハンドラーを通じて呼び出される。
+- REQ-GRAPH-05: Graphify は `msd-tools.cjs graphify ...` コマンドハンドラーを通じて呼び出される。
 
 **設定:** `graphify.enabled`、`graphify.build_timeout`
-**参照ファイル:** `commands/gsd/graphify.md`、`bin/lib/graphify.cjs`
+**参照ファイル:** `commands/msd/graphify.md`、`bin/lib/graphify.cjs`
 
 ---
 
@@ -2597,17 +2597,17 @@ capture_thought({
 
 ### 122. スキルサーフェス統合
 
-**目的:** 31 のマイクロスキルを 4 つの新しいグループ化された親と、サブ操作をフラグとして吸収する 6 つの既存の親に折りたたんで、積極的なスキルリストのオーバーヘッドを削減します。機能的な損失はゼロ — 削除されたすべてのマイクロスキルの動作は統合された親のフラグを通じて存続します。統合後、`commands/gsd/*.md` は 59 のサブスキル（plus 6 つのネームスペースメタスキル、#123 参照）を搭載。
+**目的:** 31 のマイクロスキルを 4 つの新しいグループ化された親と、サブ操作をフラグとして吸収する 6 つの既存の親に折りたたんで、積極的なスキルリストのオーバーヘッドを削減します。機能的な損失はゼロ — 削除されたすべてのマイクロスキルの動作は統合された親のフラグを通じて存続します。統合後、`commands/msd/*.md` は 59 のサブスキル（plus 6 つのネームスペースメタスキル、#123 参照）を搭載。
 
 **要件:**
 - REQ-CONSOLIDATE-01: 4 つの新しいグループ化されたスキルがマイクロスキルのクラスターを置き換える：
-  - `/gsd-capture` — add-todo（デフォルト）、note（`--note`）、add-backlog（`--backlog`）、plant-seed（`--seed`）、check-todos（`--list`）を折りたたむ
-  - `/gsd-phase` — add-phase（デフォルト）、insert-phase（`--insert`）、remove-phase（`--remove`）、edit-phase（`--edit`）を折りたたむ
-  - `/gsd-config` — settings-advanced（`--advanced`）、settings-integrations（`--integrations`）、set-profile（`--profile`）を折りたたむ
-  - `/gsd-workspace` — new-workspace（`--new`）、list-workspaces（`--list`）、remove-workspace（`--remove`）を折りたたむ
-- REQ-CONSOLIDATE-02: 6 つの既存の親がラップアップ/サブ操作をフラグとして吸収：`/gsd-update --sync`、`/gsd-update --reapply`、`/gsd-sketch --wrap-up`、`/gsd-spike --wrap-up`、`/gsd-map-codebase --fast`、`/gsd-map-codebase --query`、`/gsd-code-review --fix`、`/gsd-progress --do`、`/gsd-progress --next`。
-- REQ-CONSOLIDATE-03: 削除されたマイクロスキルスラッシュフォーム（`gsd-add-todo`、`gsd-add-backlog`、`gsd-plant-seed`、`gsd-check-todos`、`gsd-add-phase`、`gsd-insert-phase`、`gsd-remove-phase`、`gsd-edit-phase`、`gsd-new-workspace`、`gsd-list-workspaces`、`gsd-remove-workspace`、`gsd-settings-advanced`、`gsd-settings-integrations`、`gsd-set-profile`、`gsd-sketch-wrap-up`、`gsd-spike-wrap-up`、`gsd-reapply-patches`、`gsd-code-review-fix`、…）は「Unknown command」に解決しなければならない — シャドウスタブなし。
-- REQ-CONSOLIDATE-04: `autonomous.md` は（削除された `gsd-code-review-fix` を以前呼び出していた代わりに）`/gsd-code-review --fix` を呼び出す。
+  - `/msd-capture` — add-todo（デフォルト）、note（`--note`）、add-backlog（`--backlog`）、plant-seed（`--seed`）、check-todos（`--list`）を折りたたむ
+  - `/msd-phase` — add-phase（デフォルト）、insert-phase（`--insert`）、remove-phase（`--remove`）、edit-phase（`--edit`）を折りたたむ
+  - `/msd-config` — settings-advanced（`--advanced`）、settings-integrations（`--integrations`）、set-profile（`--profile`）を折りたたむ
+  - `/msd-workspace` — new-workspace（`--new`）、list-workspaces（`--list`）、remove-workspace（`--remove`）を折りたたむ
+- REQ-CONSOLIDATE-02: 6 つの既存の親がラップアップ/サブ操作をフラグとして吸収：`/msd-update --sync`、`/msd-update --reapply`、`/msd-sketch --wrap-up`、`/msd-spike --wrap-up`、`/msd-map-codebase --fast`、`/msd-map-codebase --query`、`/msd-code-review --fix`、`/msd-progress --do`、`/msd-progress --next`。
+- REQ-CONSOLIDATE-03: 削除されたマイクロスキルスラッシュフォーム（`msd-add-todo`、`msd-add-backlog`、`msd-plant-seed`、`msd-check-todos`、`msd-add-phase`、`msd-insert-phase`、`msd-remove-phase`、`msd-edit-phase`、`msd-new-workspace`、`msd-list-workspaces`、`msd-remove-workspace`、`msd-settings-advanced`、`msd-settings-integrations`、`msd-set-profile`、`msd-sketch-wrap-up`、`msd-spike-wrap-up`、`msd-reapply-patches`、`msd-code-review-fix`、…）は「Unknown command」に解決しなければならない — シャドウスタブなし。
+- REQ-CONSOLIDATE-04: `autonomous.md` は（削除された `msd-code-review-fix` を以前呼び出していた代わりに）`/msd-code-review --fix` を呼び出す。
 
 **参照 issue:** [#2790](https://github.com/open-gsd/gsd-core/issues/2790)
 
@@ -2618,12 +2618,12 @@ capture_thought({
 **目的:** フラットな積極的スキルリストを 2 段階の階層的ルーティングレイヤーに置き換えます。モデルは 86 エントリの代わりに 6 つのネームスペースルーターを認識し、ネームスペースを選択してからサブスキルにルーティングします。説明にはルーティング密度のためにパイプ区切りのキーワードタグ（≤ 60 文字）を使用します。
 
 **コマンド:**
-- `/gsd-workflow` — フェーズパイプラインルーター（discuss / plan / execute / verify / phase / progress）
-- `/gsd-project` — プロジェクトライフサイクル（マイルストーン、監査、サマリー）
-- `/gsd-quality` — 品質ゲート（コードレビュー、デバッグ、監査、セキュリティ、評価、UI）
-- `/gsd-context` — コードベースインテリジェンス（マップ、グラファイファイ、ドキュメント、学習）
-- `/gsd-manage` — 設定 / ワークスペース / ワークストリーム / スレッド / アップデート / シップ / インボックス
-- `/gsd-ideate` — 探索とキャプチャ（探索、スケッチ、スパイク、スペック、キャプチャ）
+- `/msd-workflow` — フェーズパイプラインルーター（discuss / plan / execute / verify / phase / progress）
+- `/msd-project` — プロジェクトライフサイクル（マイルストーン、監査、サマリー）
+- `/msd-quality` — 品質ゲート（コードレビュー、デバッグ、監査、セキュリティ、評価、UI）
+- `/msd-context` — コードベースインテリジェンス（マップ、グラファイファイ、ドキュメント、学習）
+- `/msd-manage` — 設定 / ワークスペース / ワークストリーム / スレッド / アップデート / シップ / インボックス
+- `/msd-ideate` — 探索とキャプチャ（探索、スケッチ、スパイク、スペック、キャプチャ）
 
 **トークンコスト:**
 
@@ -2633,7 +2633,7 @@ capture_thought({
 | ネームスペースメタスキル | 6 | ~120 |
 
 **要件:**
-- REQ-NS-01: 6 つの `commands/gsd/ns-*.md` ネームスペースルーターはパイプ区切りのキーワードタグ説明（≤ 60 文字）とともに搭載される。
+- REQ-NS-01: 6 つの `commands/msd/ns-*.md` ネームスペースルーターはパイプ区切りのキーワードタグ説明（≤ 60 文字）とともに搭載される。
 - REQ-NS-02: 既存のサブスキルは変更されず、引き続き直接呼び出し可能 — ネームスペーススキルは直接スラッシュフォームの置き換えではなく追加的。
 - REQ-NS-03: 各ネームスペースルーターの本体には、#2790 以後の統合されたサーフェス上の正しい具体的なサブスキルへのユーザーインテントをマッピングするルーティングテーブルが含まれる。
 
@@ -2643,13 +2643,13 @@ capture_thought({
 
 ### 124. コンテキストウィンドウ使用率ガード
 
-**コマンド:** `/gsd-health --context`
+**コマンド:** `/msd-health --context`
 
-**目的:** コンテキストウィンドウの飽和に対する品質ガード。2 つの閾値：60% 使用率で警告（「`/gsd-thread` を検討してください」）、70% でクリティカル（「推論品質が低下する可能性があります」；最近のコンテキストアテンション研究による破断点に一致）。
+**目的:** コンテキストウィンドウの飽和に対する品質ガード。2 つの閾値：60% 使用率で警告（「`/msd-thread` を検討してください」）、70% でクリティカル（「推論品質が低下する可能性があります」；最近のコンテキストアテンション研究による破断点に一致）。
 
 **要件:**
-- REQ-CTX-GUARD-01: `/gsd-health --context` は現在の使用率、閾値ティア（`ok` / `warn` / `critical`）、修正提案を含む構造化されたステータス行を出力する。
-- REQ-CTX-GUARD-02: 同じトリアージは `gsd-tools.cjs validate context --tokens-used <int> --context-window <int>` として公開されている — ステータス行とフック呼び出し元の構造化エンベロープ（#125）。両フラグは必須；ハンドラーは REQ-CTX-GUARD-03 の純粋な分類器と同じ `{ percent, state }` エンベロープを返す。
+- REQ-CTX-GUARD-01: `/msd-health --context` は現在の使用率、閾値ティア（`ok` / `warn` / `critical`）、修正提案を含む構造化されたステータス行を出力する。
+- REQ-CTX-GUARD-02: 同じトリアージは `msd-tools.cjs validate context --tokens-used <int> --context-window <int>` として公開されている — ステータス行とフック呼び出し元の構造化エンベロープ（#125）。両フラグは必須；ハンドラーは REQ-CTX-GUARD-03 の純粋な分類器と同じ `{ percent, state }` エンベロープを返す。
 - REQ-CTX-GUARD-03: 分類器（`bin/lib/context-utilization.cjs`）は純粋：入力 `(tokensUsed, contextWindow)`、出力 `{ percent, state }`。ユニットテストが容易で、任意の呼び出し元から再利用しやすい。
 
 **参照 issue:** [#2792](https://github.com/open-gsd/gsd-core/issues/2792)
@@ -2658,7 +2658,7 @@ capture_thought({
 
 ### 125. フェーズライフサイクルステータス行リードサイド
 
-**目的:** ステータス行にフェーズオーケストレーション状態を表示します。`parseStateMd()` は 4 つの新しい STATE.md フロントマターフィールドを読み込み、`formatGsdState()` は実行中、アイドル、および進行状況シーンをレンダリングします。ライトサイドの配線は後の RC で行われます。
+**目的:** ステータス行にフェーズオーケストレーション状態を表示します。`parseStateMd()` は 4 つの新しい STATE.md フロントマターフィールドを読み込み、`formatMsdState()` は実行中、アイドル、および進行状況シーンをレンダリングします。ライトサイドの配線は後の RC で行われます。
 
 **要件:**
 - REQ-LIFECYCLE-01: `parseStateMd()` は 4 つのオプションフィールドを読み込む：
@@ -2666,7 +2666,7 @@ capture_thought({
   - `next_action` — アイドル時の推奨される次のコマンド
   - `next_phases` — 次のフェーズ番号の YAML フロー配列
   - `progress` — ネストされた `total_phases` / `completed_phases` / `percent` ブロック
-- REQ-LIFECYCLE-02: `formatGsdState()` はライフサイクルフィールドを優先順位の順にチェックし、最初に一致するシーンを出力する（フェーズアクティブ → アイドル次推奨 → マイルストーン完了 → デフォルトフォールバック）。
+- REQ-LIFECYCLE-02: `formatMsdState()` はライフサイクルフィールドを優先順位の順にチェックし、最初に一致するシーンを出力する（フェーズアクティブ → アイドル次推奨 → マイルストーン完了 → デフォルトフォールバック）。
 - REQ-LIFECYCLE-03: 4 つのフィールドはすべてデフォルトで undefined；既存の STATE.md ファイルはバイト単位で同一にレンダリングされる。
 
 **参照 issue:** [#2833](https://github.com/open-gsd/gsd-core/issues/2833) — フルフィールドリファレンスとレンダリングルールについては [`docs/STATE-MD-LIFECYCLE.md`](../reference/state-md.md) を参照。
@@ -2685,11 +2685,11 @@ capture_thought({
 
 | スロット | 割り当てられたエージェント |
 |---------|----------------------|
-| `planning` | `gsd-planner`、`gsd-roadmapper`、`gsd-pattern-mapper` |
-| `discuss` | `gsd-assumptions-analyzer` |
-| `research` | `gsd-phase-researcher`、`gsd-project-researcher`、`gsd-research-synthesizer`、`gsd-codebase-mapper`、`gsd-ui-researcher` |
-| `execution` | `gsd-executor`、`gsd-debugger`、`gsd-doc-writer` |
-| `verification` | `gsd-verifier`、`gsd-plan-checker`、`gsd-integration-checker`、`gsd-nyquist-auditor`、`gsd-ui-checker`、`gsd-ui-auditor`、`gsd-doc-verifier`、`gsd-code-reviewer` |
+| `planning` | `msd-planner`、`msd-roadmapper`、`msd-pattern-mapper` |
+| `discuss` | `msd-assumptions-analyzer` |
+| `research` | `msd-phase-researcher`、`msd-project-researcher`、`msd-research-synthesizer`、`msd-codebase-mapper`、`msd-ui-researcher` |
+| `execution` | `msd-executor`、`msd-debugger`、`msd-doc-writer` |
+| `verification` | `msd-verifier`、`msd-plan-checker`、`msd-integration-checker`、`msd-nyquist-auditor`、`msd-ui-checker`、`msd-ui-auditor`、`msd-doc-verifier`、`msd-code-reviewer` |
 | `completion` | （将来のサブエージェント用に予約） |
 
 **受け入れられる値:** `"opus"` / `"sonnet"` / `"haiku"` / `"inherit"`
@@ -2736,14 +2736,14 @@ capture_thought({
 
 ### 128. アップデートバナーオプトイン
 
-**目的:** GSD ステータス行を拒否またはバイパスしたユーザーに、ステータス行を必要とせずにアップデートの可用性を表示します。
+**目的:** MSD ステータス行を拒否またはバイパスしたユーザーに、ステータス行を必要とせずにアップデートの可用性を表示します。
 
 **動作:**
-- インストール時、インストーラーが GSD ステータス行を検出しない場合、オプトインの `SessionStart` フックを提供します。
-- フックはステータス行で使用されているのと同じキャッシュ `~/.cache/gsd/gsd-update-check.json` を読み込み、アップデートが利用可能な場合のみバナーを表示します。
+- インストール時、インストーラーが MSD ステータス行を検出しない場合、オプトインの `SessionStart` フックを提供します。
+- フックはステータス行で使用されているのと同じキャッシュ `~/.cache/msd/msd-update-check.json` を読み込み、アップデートが利用可能な場合のみバナーを表示します。
 - 最新の場合はサイレント。
 - 障害診断は 24 時間に 1 回に制限。
-- `npx @opengsd/gsd-core --uninstall` によってクリーンに削除。
+- `npx @golem15/msd-core --uninstall` によってクリーンに削除。
 
 **要件:**
 - REQ-BANNER-01: バナーは明示的なオプトインなしにインストールされない。
@@ -2756,16 +2756,16 @@ capture_thought({
 
 ### 129. issue-driven-orchestration ガイド
 
-**目的:** GitHub / Linear / Jira issue から GSD ワークフロー全体を駆動するレシピを文書化し、トラッカー中心の概念を既存の GSD プリミティブにマッピングします。
+**目的:** GitHub / Linear / Jira issue から MSD ワークフロー全体を駆動するレシピを文書化し、トラッカー中心の概念を既存の MSD プリミティブにマッピングします。
 
 **ドキュメント:** [`docs/issue-driven-orchestration.md`](../issue-driven-orchestration.md)
 
 **対象ワークフロー:**
-1. issue ごとに分離されたワークスペースを作成（`/gsd-workspace --new`）
-2. マネージャーダッシュボードを実行して全体を把握（`/gsd-manager`）
-3. 自律的に実行（`/gsd-autonomous`）
-4. 検証とレビュー（`/gsd-verify-work`、`/gsd-review`）
-5. シップして issue をクローズ（`/gsd-ship`）
+1. issue ごとに分離されたワークスペースを作成（`/msd-workspace --new`）
+2. マネージャーダッシュボードを実行して全体を把握（`/msd-manager`）
+3. 自律的に実行（`/msd-autonomous`）
+4. 検証とレビュー（`/msd-verify-work`、`/msd-review`）
+5. シップして issue をクローズ（`/msd-ship`）
 
 新しいコマンドやデーモンプロセスはなし — 既存のプリミティブをトラッカー駆動ワークフローにマッピングする純粋なドキュメントアーティファクト。
 
@@ -2777,7 +2777,7 @@ capture_thought({
 
 **目的:** アーキテクチャグラフが現在のコミットから構築されたか古いコミットから構築されたかを表示し、既存の mtime ベースの古さシグナルを補完します。
 
-**コマンド:** `/gsd-graphify status`
+**コマンド:** `/msd-graphify status`
 
 **返される新フィールド（graphify v0.7+ グラフ）:**
 
@@ -2834,10 +2834,10 @@ Source commit: abc1234 (3 commits behind HEAD)
 | `standard` | コアに加えて一般的なフェーズ管理コマンド |
 | `full` | 完全なサーフェス；デフォルト |
 
-**ランタイムコントロール:** `/gsd-surface` はプロファイル状態をリストし、再インストールなしにスキルクラスターを有効化、無効化、またはリセットします。
+**ランタイムコントロール:** `/msd-surface` はプロファイル状態をリストし、再インストールなしにスキルクラスターを有効化、無効化、またはリセットします。
 
 **要件:**
-- REQ-SURFACE-01: インストーラーは `--profile=<name>` を解決し、アクティブなプロファイルを `.gsd-profile` に永続化しなければならない。
+- REQ-SURFACE-01: インストーラーは `--profile=<name>` を解決し、アクティブなプロファイルを `.msd-profile` に永続化しなければならない。
 - REQ-SURFACE-02: `--minimal` と `--core-only` は `--profile=core` のエイリアスとして残らなければならない。
 - REQ-SURFACE-03: ランタイムサーフェス状態はインストールプロファイルマーカーの外側に永続化されなければならない。
 
@@ -2853,7 +2853,7 @@ Source commit: abc1234 (3 commits behind HEAD)
 - 初回ベースラインマイグレーションは管理されたファイルを記録する。
 - レガシーステールファイルのクリーンアップは削除または再書き込み前に所有権のエビデンスを使用する。
 - ユーザー所有のアーティファクトは保存される。
-- 曖昧な GSD らしいファイルはサイレントに上書きされる代わりに明確なレポートでブロックする。
+- 曖昧な MSD らしいファイルはサイレントに上書きされる代わりに明確なレポートでブロックする。
 - マイグレーションプランはドライラン報告とロールバック保護をサポートする。
 
 **要件:**
@@ -2867,11 +2867,11 @@ Source commit: abc1234 (3 commits behind HEAD)
 
 ### 135. カスタムシップ PR ボディセクション
 
-**コマンド:** `/gsd-ship`
+**コマンド:** `/msd-ship`
 
 **設定キー:** `ship.pr_body_sections`
 
-**目的:** GSD ワークフローファイルを編集せずに、生成された PR ボディにプロジェクト固有の PRD スタイルセクションを追加します。
+**目的:** MSD ワークフローファイルを編集せずに、生成された PR ボディにプロジェクト固有の PRD スタイルセクションを追加します。
 
 **動作:** 設定されたセクションは必須の `Summary`、`Changes`、`Requirements Addressed`、`Verification`、および `Key Decisions` セクションの後に追加されます。アーティファクトの見出しからコピー、テンプレートをレンダリング、またはスタティックテキストにフォールバックできます。
 
@@ -2886,11 +2886,11 @@ Source commit: abc1234 (3 commits behind HEAD)
 
 ### 136. レビューデフォルトレビュアー
 
-**コマンド:** `/gsd-review`
+**コマンド:** `/msd-review`
 
 **設定キー:** `review.default_reviewers`
 
-**目的:** チームがフラグなしの `/gsd-review` 実行のデフォルトレビュアーサブセットを選択できるようにします。
+**目的:** チームがフラグなしの `/msd-review` 実行のデフォルトレビュアーサブセットを選択できるようにします。
 
 **優先順位:**
 ```text
@@ -2902,19 +2902,19 @@ Source commit: abc1234 (3 commits behind HEAD)
 - REQ-REVIEW-DEFAULTS-02: 空の配列は拒否されなければならない；すべて検出動作を復元するにはキーを削除する。
 - REQ-REVIEW-DEFAULTS-03: 既知だが利用不可のレビュアーは実行をハードフェイルさせる代わりに診断とともにスキップされなければならない。
 
-**参照:** [設定リファレンス](../CONFIGURATION.md#reviewer-defaults-for-gsd-review)
+**参照:** [設定リファレンス](../CONFIGURATION.md#reviewer-defaults-for-msd-review)
 
 ---
 
 ### 137. ファロー構造レビュープリパス
 
-**コマンド:** `/gsd-code-review`
+**コマンド:** `/msd-code-review`
 
 **設定キー:** `code_quality.fallow.*`
 
 **目的:** エージェントレビューの前にオプションの構造分析パスを追加します。
 
-**動作:** 有効時、GSD は `fallow` バイナリを解決し、境界付き監査を実行し、`FALLOW.json` を書き込み、`REVIEW.md` に構造的な所見を埋め込みます。
+**動作:** 有効時、MSD は `fallow` バイナリを解決し、境界付き監査を実行し、`FALLOW.json` を書き込み、`REVIEW.md` に構造的な所見を埋め込みます。
 
 **要件:**
 - REQ-FALLOW-01: Fallow はオプトインであり、デフォルトで無効でなければならない。
@@ -2938,13 +2938,13 @@ Source commit: abc1234 (3 commits behind HEAD)
 - REQ-HUMAN-VERIFY-02: 人間が必要な検証はフェーズ終了時のレビューが解決するまで保留のまま。
 - REQ-HUMAN-VERIFY-03: キーのない設定は `"end-of-phase"` を使用しなければならない。
 
-**参照:** [チェックポイントリファレンス](../../gsd-core/references/checkpoints.md)
+**参照:** [チェックポイントリファレンス](../../msd-core/references/checkpoints.md)
 
 ---
 
 ### 139. クォータとレート制限の失敗分類
 
-**コマンド:** `/gsd-execute-phase`
+**コマンド:** `/msd-execute-phase`
 
 **目的:** プロバイダーのクォータとレート制限の失敗を、通常の executor の失敗ではなく待機して再開の条件として扱います。
 
@@ -2981,7 +2981,7 @@ Source commit: abc1234 (3 commits behind HEAD)
 
 ### 141. マイルストーンタグ作成トグル
 
-**コマンド:** `/gsd-complete-milestone`
+**コマンド:** `/msd-complete-milestone`
 
 **設定キー:** `git.create_tag`
 
@@ -3000,7 +3000,7 @@ Source commit: abc1234 (3 commits behind HEAD)
 
 ### 142. 構造化 JSON エラーモード
 
-**CLI:** `gsd-tools --json-errors`
+**CLI:** `msd-tools --json-errors`
 
 **目的:** 自動化呼び出し元に安定した機械可読エラーエンベロープを提供します。
 

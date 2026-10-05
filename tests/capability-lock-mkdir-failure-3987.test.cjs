@@ -8,7 +8,7 @@ const path = require('path');
 const { cleanup } = require('./helpers.cjs');
 
 // Built lib is the test target (same surface the rest of the suite imports).
-const capabilityLock = require('../gsd-core/bin/lib/capability-lock.cjs');
+const capabilityLock = require('../msd-core/bin/lib/capability-lock.cjs');
 const { acquireLock } = capabilityLock;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -45,7 +45,7 @@ function failMkdirFor(t, targetDir, code) {
 
 describe('acquireLock surfaces mkdir failure fast (#3987, same class as #1884)', () => {
   test('EACCES creating the lock directory is surfaced immediately, not laundered into a "lock unavailable" null', (t) => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-caplock-mkdir-fail-'));
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-caplock-mkdir-fail-'));
     t.after(() => cleanup(tmpDir));
 
     const lockDir = path.join(tmpDir, 'nested', 'sub');
@@ -60,7 +60,7 @@ describe('acquireLock surfaces mkdir failure fast (#3987, same class as #1884)',
   });
 
   test('ENOSPC creating the lock directory is surfaced immediately', (t) => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-caplock-mkdir-fail-'));
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-caplock-mkdir-fail-'));
     t.after(() => cleanup(tmpDir));
 
     const lockDir = path.join(tmpDir, 'nested', 'sub');
@@ -75,7 +75,7 @@ describe('acquireLock surfaces mkdir failure fast (#3987, same class as #1884)',
   });
 
   test('the thrown mkdir-failure error is never returned as a lock handle or null', (t) => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-caplock-mkdir-fail-'));
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-caplock-mkdir-fail-'));
     t.after(() => cleanup(tmpDir));
 
     const lockDir = path.join(tmpDir, 'nested', 'sub');
@@ -95,7 +95,7 @@ describe('acquireLock surfaces mkdir failure fast (#3987, same class as #1884)',
 
   test('normal path is unaffected: a creatable lock directory still acquires a lock', (t) => {
     // No monkeypatch — the lock directory is creatable in the writable tmpDir.
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-caplock-mkdir-ok-'));
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-caplock-mkdir-ok-'));
     t.after(() => cleanup(tmpDir));
 
     const lockPath = path.join(tmpDir, 'nested', 'sub', '.lock');

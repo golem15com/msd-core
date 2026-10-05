@@ -6,10 +6,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '..');
-const registry = require('../gsd-core/bin/lib/capability-registry.cjs');
+const registry = require('../msd-core/bin/lib/capability-registry.cjs');
 
 function workflow(name) {
-  return fs.readFileSync(path.join(ROOT, 'gsd-core', 'workflows', name), 'utf8');
+  return fs.readFileSync(path.join(ROOT, 'msd-core', 'workflows', name), 'utf8');
 }
 
 function doc(name) {
@@ -37,8 +37,8 @@ describe('ADR-857 phase 6 verification and review capability migration', () => {
 
   test('code-review capability owns review skills, agents, config, and execute hook', () => {
     assert.equal(registry.bySkill['code-review'], 'code-review');
-    assert.equal(registry.byAgent['gsd-code-reviewer'], 'code-review');
-    assert.equal(registry.byAgent['gsd-code-fixer'], 'code-review');
+    assert.equal(registry.byAgent['msd-code-reviewer'], 'code-review');
+    assert.equal(registry.byAgent['msd-code-fixer'], 'code-review');
     assert.equal(registry.configKeys['workflow.code_review'], 'code-review');
     assert.equal(registry.configKeys['workflow.code_review_depth'], 'code-review');
 
@@ -52,7 +52,7 @@ describe('ADR-857 phase 6 verification and review capability migration', () => {
 
   test('security capability owns secure-phase wiring and blocking ship gate', () => {
     assert.equal(registry.bySkill['secure-phase'], 'security');
-    assert.equal(registry.byAgent['gsd-security-auditor'], 'security');
+    assert.equal(registry.byAgent['msd-security-auditor'], 'security');
     assert.equal(registry.configKeys['workflow.security_enforcement'], 'security');
     assert.equal(registry.configKeys['workflow.security_asvs_level'], 'security');
     assert.equal(registry.configKeys['workflow.security_block_on'], 'security');
@@ -76,7 +76,7 @@ describe('ADR-857 phase 6 verification and review capability migration', () => {
 
   test('nyquist capability owns validate-phase wiring and config', () => {
     assert.equal(registry.bySkill['validate-phase'], 'nyquist');
-    assert.equal(registry.byAgent['gsd-nyquist-auditor'], 'nyquist');
+    assert.equal(registry.byAgent['msd-nyquist-auditor'], 'nyquist');
     assert.equal(registry.configKeys['workflow.nyquist_validation'], 'nyquist');
 
     const hook = hookAt('verify:post', 'steps', 'nyquist');
@@ -96,36 +96,36 @@ describe('ADR-857 phase 6 verification and review capability migration', () => {
     );
 
     assert.ok(section.includes('loop render-hooks execute:post'));
-    assert.ok(section.includes('gsd-${ref.skill}'));
+    assert.ok(section.includes('msd-${ref.skill}'));
     assert.ok(!section.includes('config-get workflow.code_review'));
   });
 
   test('execute-phase code-review gate resolves execute:post hooks instead of inlining code_review config', () => {
     const content = workflow('execute-phase.md');
     // close_parent_artifacts was extracted to
-    // gsd-core/workflows/execute-phase/steps/gap-closure-artifacts.md; the parent now
-    // marks that boundary with a <!-- gsd:section id="gap-closure-artifacts" --> comment
+    // msd-core/workflows/execute-phase/steps/gap-closure-artifacts.md; the parent now
+    // marks that boundary with a <!-- msd:section id="gap-closure-artifacts" --> comment
     // immediately after code_review_gate's closing </step>, so it remains the correct
     // end-of-step delimiter for isolating this step's body.
-    const section = sectionBetween(content, '<step name="code_review_gate"', '<!-- gsd:section id="gap-closure-artifacts"');
+    const section = sectionBetween(content, '<step name="code_review_gate"', '<!-- msd:section id="gap-closure-artifacts"');
 
     assert.ok(section.includes('loop render-hooks execute:post'));
-    assert.ok(section.includes('gsd-${ref.skill}'));
+    assert.ok(section.includes('msd-${ref.skill}'));
     assert.ok(!section.includes('config-get workflow.code_review'));
   });
 
   test('quick full-mode code review resolves execute:post hooks instead of inlining code_review config', () => {
     const content = workflow('quick.md');
     // #2994 fragmentization moved Step 6.5 (Verification) out of quick.md into
-    // gsd-core/workflows/quick/steps/quick-verification.md; the parent now marks
-    // that boundary with a `<!-- gsd:section id="quick-verification" -->` comment
+    // msd-core/workflows/quick/steps/quick-verification.md; the parent now marks
+    // that boundary with a `<!-- msd:section id="quick-verification" -->` comment
     // immediately after Step 6.25's content, so it remains the correct
     // end-of-step delimiter (mirrors the execute-phase.md gap-closure-artifacts
     // pattern above) instead of bleeding to end-of-file.
-    const section = sectionBetween(content, '**Step 6.25: Code review (auto)**', '<!-- gsd:section id="quick-verification"');
+    const section = sectionBetween(content, '**Step 6.25: Code review (auto)**', '<!-- msd:section id="quick-verification"');
 
     assert.ok(section.includes('loop render-hooks execute:post'));
-    assert.ok(section.includes('gsd-code-reviewer'));
+    assert.ok(section.includes('msd-code-reviewer'));
     assert.ok(!section.includes('config-get workflow.code_review'));
   });
 
@@ -133,7 +133,7 @@ describe('ADR-857 phase 6 verification and review capability migration', () => {
     const content = workflow('code-review.md');
     const section = sectionBetween(content, '<step name="check_config_gate">', '<step name="resolve_depth">');
 
-    assert.ok(section.includes('gsd_run query config-get workflow.code_review --raw'));
+    assert.ok(section.includes('msd_run query config-get workflow.code_review --raw'));
     assert.ok(!section.includes('loop render-hooks execute:post'));
     assert.ok(!section.includes('ref.skill == "code-review"'));
   });
@@ -154,7 +154,7 @@ describe('ADR-857 phase 6 verification and review capability migration', () => {
     const section = content.slice(transitionStart, content.indexOf('</step>', transitionStart));
 
     assert.ok(section.includes('loop render-hooks verify:post'));
-    assert.ok(section.includes('gsd-${ref.skill}'));
+    assert.ok(section.includes('msd-${ref.skill}'));
     assert.ok(!section.includes('config-get workflow.security_enforcement'));
   });
 
@@ -199,7 +199,7 @@ describe('ADR-857 phase 6 verification and review capability migration', () => {
       '`execute:post`',
       '`verify:post`',
       '`ship:pre`',
-      'gsd-tools loop render-hooks <point>',
+      'msd-tools loop render-hooks <point>',
     ]) {
       assert.ok(content.includes(term), `capability reference must document ${term}`);
     }

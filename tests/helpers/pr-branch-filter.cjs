@@ -2,9 +2,9 @@
 
 /**
  * Parsing seam for `tests/pr-branch-planning-filter.test.cjs` against
- * `/gsd-pr-branch`'s planning-path filter.
+ * `/msd-pr-branch`'s planning-path filter.
  *
- * The workflow (`gsd-core/workflows/pr-branch.md`) is the single source of
+ * The workflow (`msd-core/workflows/pr-branch.md`) is the single source of
  * truth for which `.planning/` subdirectories are "transient" (excluded from
  * a PR branch in non-strict mode), for the "structural" regex that carves
  * out an exception even in that non-strict filter, AND for the
@@ -34,9 +34,9 @@
 
 const fs = require('fs');
 const path = require('path');
-const { escapeRegex: escapeRe } = require('../../gsd-core/bin/lib/pattern.cjs');
+const { escapeRegex: escapeRe } = require('../../msd-core/bin/lib/pattern.cjs');
 
-const WORKFLOW_PATH = path.join(__dirname, '..', '..', 'gsd-core', 'workflows', 'pr-branch.md');
+const WORKFLOW_PATH = path.join(__dirname, '..', '..', 'msd-core', 'workflows', 'pr-branch.md');
 
 const TRANSIENT_DIRS_RE = /^\s*TRANSIENT_DIRS="([^"]*)"/gm;
 const STRUCTURAL_RE_RE = /^\s*STRUCTURAL_RE="([^"]*)"/gm;

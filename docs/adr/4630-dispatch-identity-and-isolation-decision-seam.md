@@ -4,18 +4,18 @@
 - **Date:** 2026-09-13
 - **Issue:** [#4630](https://github.com/open-gsd/gsd-core/issues/4630) — epic (`type: chore`, `area: agents`)
 - **Absorbs:** [#4222](https://github.com/open-gsd/gsd-core/issues/4222), [#4561](https://github.com/open-gsd/gsd-core/issues/4561), [#4594](https://github.com/open-gsd/gsd-core/issues/4594) — three `confirmed-bug` issues that are the same missing owner reported at two ends of one wire
-- **Framed by:** [ADR-1239](1239-gsd-embeddable-orchestration-engine.md) (host-integration interface — agent dispatch is interface point 2)
+- **Framed by:** [ADR-1239](1239-msd-embeddable-orchestration-engine.md) (host-integration interface — agent dispatch is interface point 2)
 - **Pattern copied from:** [ADR-2121](2121-phase-identifier-parsing-consolidation.md) (phase-identifier consolidation: seam + migration + anti-divergence guard). This ADR reuses its phase-token grammar and its drift-lint shape deliberately.
 - **Scope note:** unlike ADR-2121, this ADR does **not** land as a code-free Phase 0. It ships alongside Phase 1's implementation because the epic's phase sub-issues could not be created in the session that executed it; the decisions below were nonetheless fixed before that implementation was written, and Phases 2 and 3 execute against this file.
 
 ## Context
 
-A GSD phase execution decides, per dispatch, whether the executor runs isolated in a git
+A MSD phase execution decides, per dispatch, whether the executor runs isolated in a git
 worktree or sequentially in the primary checkout. That decision is:
 
 1. **produced** in workflow shell (`execute-phase/steps/executor-isolation-dispatch.md`, `per-plan-worktree-gate.md`, `references/dispatch-isolation-gate.md`, `execute-plan.md`),
-2. **transported** through a run-scoped sentinel at `.gsd/dispatch-isolation-sentinel.json`,
-3. **consumed** by two guard hooks (`hooks/gsd-agent-isolation-guard.js` for Claude-shaped hosts, `hooks/gsd-cursor-subagent-start.js` for Cursor).
+2. **transported** through a run-scoped sentinel at `.msd/dispatch-isolation-sentinel.json`,
+3. **consumed** by two guard hooks (`hooks/msd-agent-isolation-guard.js` for Claude-shaped hosts, `hooks/msd-cursor-subagent-start.js` for Cursor).
 
 At every hop, both sides hand-roll their own copy of the format. #4561 states the census
 directly: the dispatch-isolation membership is **hand-written at eight uncross-checked
@@ -63,7 +63,7 @@ as two that disagree.**
 Producers emit a structured marker carrying the **same shell values the sentinel records**:
 
 ```text
-[gsd:dispatch phase="03" plan="03-02-hardening"]
+[msd:dispatch phase="03" plan="03-02-hardening"]
 ```
 
 `$PHASE_NUMBER` and `$plan_id` are already in scope at every producer site. Producer and
@@ -78,7 +78,7 @@ fallback is therefore **correct-or-absent** in both fields: an absent identifier
 is not.
 
 **The owner lives in `hooks/lib/`, not `src/`.** The guard hooks must load on a raw
-plugin-marketplace install where the compiled `gsd-core/bin/lib/` is absent and the
+plugin-marketplace install where the compiled `msd-core/bin/lib/` is absent and the
 self-healing build seam has not run — a hook that dies at module load is worse than one
 carrying a mirror. A `src/*.cts` owner would force either a top-level require of the
 compiled lib (breaking that install) or a second mirrored copy (the exact defect this epic
@@ -95,9 +95,9 @@ computes its degrade from call-site context that does not exist on disk:
 
 | Producer | Why re-derivation cannot reach it |
 |---|---|
-| `gsd-core/references/dispatch-isolation-gate.md` | the `orchestrator-worktree` fallback fires only at a subagent-tool-only dispatch site; the resolver cannot see which tool the caller has |
-| `gsd-core/workflows/execute-phase/steps/per-plan-worktree-gate.md` | the #2474 per-plan submodule intersection is a property of the plan set, not the repo |
-| `gsd-core/workflows/execute-plan.md` | Pattern B's unisolated segments are by design; which segment is executing is not on disk |
+| `msd-core/references/dispatch-isolation-gate.md` | the `orchestrator-worktree` fallback fires only at a subagent-tool-only dispatch site; the resolver cannot see which tool the caller has |
+| `msd-core/workflows/execute-phase/steps/per-plan-worktree-gate.md` | the #2474 per-plan submodule intersection is a property of the plan set, not the repo |
+| `msd-core/workflows/execute-plan.md` | Pattern B's unisolated segments are by design; which segment is executing is not on disk |
 
 **A decision that cannot be recomputed must be recorded and honoured, not recomputed and
 overwritten.** #4232's base-check re-derivation stays — it is correct for the producers it
@@ -121,7 +121,7 @@ without replacing the reason it exists.**
 ### Decision 4 — the anti-divergence lint is part of the deliverable, not a follow-up
 
 A drift lint asserts that (a) every dispatch-identifier template in
-`gsd-core/workflows/**/*.md` and every parsing regex in `hooks/**` derives from the single
+`msd-core/workflows/**/*.md` and every parsing regex in `hooks/**` derives from the single
 exported token source, and (b) every dispatch-isolation producer site appears in the
 canonical membership list. It is modelled on `scripts/lint-phase-id-drift.cjs`.
 
@@ -173,7 +173,7 @@ applies to a `depends_on` token.
 
 ## Consequences
 
-**Accepted cost.** `[gsd:dispatch k="v"]` is a homegrown key/value mini-syntax, and
+**Accepted cost.** `[msd:dispatch k="v"]` is a homegrown key/value mini-syntax, and
 Greenspun's Tenth Rule is the standing warning against letting one grow. It is therefore
 deliberately inert: exactly two recognized keys, flat, no nesting, no conditionals, no
 variables, no escaping rules beyond quoted values, and unrecognized keys ignored so a later

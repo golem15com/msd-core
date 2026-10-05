@@ -10,7 +10,7 @@
 // `_getMergedProcessCovAsync`, which reads and merges one raw file at a time
 // (documented root-cause verification, including a real memory-shape repro against
 // this repo's actual pinned c8@11.0.0, lives in
-// .gsd/bug/fix-4068-coverage-merge-oom/10-diagnosis.md).
+// .msd/bug/fix-4068-coverage-merge-oom/10-diagnosis.md).
 //
 // #4068's fix covered test:coverage:unit and test:coverage:report but missed the
 // third script reading the same merged coverage/tmp data in the same
@@ -50,10 +50,10 @@
 // check-coverage.js when --check-coverage is truthy) but through the handler that
 // actually wires mergeAsync.
 //
-// This test cannot behaviorally reproduce the OOM itself: `gsd-test` never invokes
+// This test cannot behaviorally reproduce the OOM itself: `msd-test` never invokes
 // these npm scripts (it runs `node --test` directly), and a heap-ceiling crossover
 // point is not a stable, portable assertion across this repo's OS x Node matrix on
-// shared benches (see .gsd/bug/fix-4068-coverage-merge-oom/50-test-matrix.md for the
+// shared benches (see .msd/bug/fix-4068-coverage-merge-oom/50-test-matrix.md for the
 // full seam analysis). What IS stable and worth guarding: the flag must not silently
 // disappear from the scripts that need it, must not be added to a script whose
 // merge/report phase never runs (a no-op that would misleadingly imply coverage

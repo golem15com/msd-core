@@ -26,8 +26,8 @@
  * assertion to check `expected*` instead (and can delete `currentBuggyOutput`).
  *
  * Why not node:test's `todo` option: this repo's own test-runner
- * (gsd-test / gsd-test-runner v1.6.2) has no concept of it. Its JSONL
- * result parser (internal/pipeline/parse.go's parseJSONL, gsd-test-runner
+ * (msd-test / msd-test-runner v1.6.2) has no concept of it. Its JSONL
+ * result parser (internal/pipeline/parse.go's parseJSONL, msd-test-runner
  * repo) only recognizes `kind: "pass" | "fail"` — verified directly against
  * that source — so a `{ todo: true }` test whose body throws is still
  * counted as a real failure in the tool's own verdict. Characterization
@@ -51,7 +51,7 @@ const { execFileSync } = require('node:child_process');
 const { cleanup, TEST_ENV_BASE } = require('./helpers.cjs');
 const { LOOP_HOOK_POINT_CLI_TIMEOUT_MS } = require('./helpers/timeouts.cjs');
 
-const TOOLS_PATH = path.join(__dirname, '..', 'gsd-core', 'bin', 'gsd-tools.cjs');
+const TOOLS_PATH = path.join(__dirname, '..', 'msd-core', 'bin', 'msd-tools.cjs');
 const FIXTURES_ROOT = path.join(__dirname, 'fixtures', 'representative');
 
 function runTools(args, cwd) {
@@ -82,7 +82,7 @@ function readFixture(gateDir, file) {
 }
 
 function makeProject() {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-repcorpus-'));
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-repcorpus-'));
   fs.mkdirSync(path.join(tmpDir, '.planning', 'phases'), { recursive: true });
   fs.writeFileSync(path.join(tmpDir, '.planning', 'config.json'), '{}', 'utf8');
   return tmpDir;

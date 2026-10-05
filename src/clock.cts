@@ -31,18 +31,18 @@ export interface Clock {
 const _realSleepBuf = new Int32Array(new SharedArrayBuffer(4));
 
 /**
- * Parse GSD_NOW_MS to a valid pinned epoch millisecond value, or return null.
+ * Parse MSD_NOW_MS to a valid pinned epoch millisecond value, or return null.
  *
  * Accepts ONLY strict decimal integer strings within JS Date bounds
  * (abs(ms) <= 8.64e15).  Rejects empty strings, whitespace-only, floats
  * ('12.5'), scientific notation ('1e30'), and out-of-range values.
  *
  * Returns null (fall back to Date.now()) for any invalid or absent input.
- * Returns null when GSD_TEST_MODE is not set.
+ * Returns null when MSD_TEST_MODE is not set.
  */
 function _pinnedNowMs(): number | null {
-  if (!process.env.GSD_TEST_MODE) return null;
-  const raw = process.env.GSD_NOW_MS;
+  if (!process.env.MSD_TEST_MODE) return null;
+  const raw = process.env.MSD_NOW_MS;
   if (typeof raw !== 'string') return null;
   const t = raw.trim();
   if (!/^-?\d+$/.test(t)) return null; // reject '', 'abc', '1e30', '12.5'
@@ -55,7 +55,7 @@ export const realClock: Clock = {
   /**
    * Return current epoch milliseconds.
    *
-   * When both GSD_TEST_MODE and GSD_NOW_MS are set (subprocess time-pin adapter,
+   * When both MSD_TEST_MODE and MSD_NOW_MS are set (subprocess time-pin adapter,
    * issue #474), returns the pinned millisecond value so all date-stamping in the
    * subprocess SUT is deterministic.  In production, falls back to Date.now().
    *
@@ -91,8 +91,8 @@ export const realClock: Clock = {
 
   /**
    * Return today's date as a YYYY-MM-DD string in the HOST-LOCAL calendar day.
-   * Uses this.now() so the subprocess time-pin adapter (GSD_NOW_MS) is honoured
-   * exactly as today()/nowIso() are — deterministic when GSD_NOW_MS and TZ are
+   * Uses this.now() so the subprocess time-pin adapter (MSD_NOW_MS) is honoured
+   * exactly as today()/nowIso() are — deterministic when MSD_NOW_MS and TZ are
    * both pinned (#2136).
    *
    * Operator-facing date-only fields (last_activity, "completed <date>", etc.)

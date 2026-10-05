@@ -31,11 +31,11 @@ const {
   REVIEWER_LANES,
   PARITY_VIOLATION,
   checkReviewerLaneParity,
-} = require('../gsd-core/bin/lib/review-lane-descriptor.cjs');
+} = require('../msd-core/bin/lib/review-lane-descriptor.cjs');
 const {
   KNOWN_REVIEWER_SLUGS,
-} = require('../gsd-core/bin/lib/review-reviewer-selection.cjs');
-const CAPABILITY_REGISTRY = require('../gsd-core/bin/lib/capability-registry.cjs');
+} = require('../msd-core/bin/lib/review-reviewer-selection.cjs');
+const CAPABILITY_REGISTRY = require('../msd-core/bin/lib/capability-registry.cjs');
 
 /**
  * Reviewer slugs the GENERATED registry declares — the surface Phase 5b (#2799) re-pointed parity
@@ -51,7 +51,7 @@ const ROOT = path.join(__dirname, '..');
 // Normalized to LF on read so the CRLF cases below can construct a Windows
 // checkout deterministically from a known-LF baseline.
 const WORKFLOW_TEXT = fs
-  .readFileSync(path.join(ROOT, 'gsd-core', 'workflows', 'review.md'), 'utf-8')
+  .readFileSync(path.join(ROOT, 'msd-core', 'workflows', 'review.md'), 'utf-8')
   .replace(/\r\n/g, '\n');
 
 /** Render the LF baseline as a Windows autocrlf checkout would store it. */
@@ -720,14 +720,14 @@ describe('reviewer lane descriptor — declared shape (ADR-2782 D1/D2/D6/D7)', (
   const { describe: __foldDescribe } = require('node:test');
   __foldDescribe("folded:issue-2927-reviewer-lane-overlay-invocation", () => {
 'use strict';
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 /**
  * Regression test for #2927 — third-party reviewer lane installs and is
  * roster-visible, but `review-lane sections|flags|plan|invoke` cannot select,
  * plan, or invoke it.
  *
- * Root cause: `routeReviewLane` (gsd-core/bin/gsd-tools.cjs) built its lane map
+ * Root cause: `routeReviewLane` (msd-core/bin/msd-tools.cjs) built its lane map
  * exclusively from the frozen first-party `REVIEWER_LANES` array and never
  * consulted the merged capability registry, so an installed overlay
  * `role:"reviewer"` capability — whose `reviewer` body is field-identical to a
@@ -741,7 +741,7 @@ process.env.GSD_TEST_MODE = '1';
  * registries — no real capability install — matching the convention in
  * reviewer-manifest-body.test.cjs / review-lane-invocation.test.cjs.
  *
- * Matrix: .gsd/bug/fix/2927-reviewer-lane-overlay-invocation/50-test-matrix.md
+ * Matrix: .msd/bug/fix/2927-reviewer-lane-overlay-invocation/50-test-matrix.md
  */
 
 const { describe, test } = require('node:test');
@@ -751,7 +751,7 @@ const {
   REVIEWER_LANES,
   mergeReviewerLanes,
   LANE_SLUG_RE,
-} = require('../gsd-core/bin/lib/review-lane-descriptor.cjs');
+} = require('../msd-core/bin/lib/review-lane-descriptor.cjs');
 
 /** A first-party lane set small enough to read at a glance, but real-shaped. */
 const FP = REVIEWER_LANES.slice(0, 2); // claude, codex
@@ -766,7 +766,7 @@ function overlayLane(overrides = {}) {
     probe: { kind: 'command-exists', binary: 'agy' },
     invoke: {
       binary: 'agy',
-      args: ['--agent', 'revisor-gsd', '{{model}}', '-p', '{{prompt}}'],
+      args: ['--agent', 'revisor-msd', '{{model}}', '-p', '{{prompt}}'],
       promptChannel: 'argv-file-ref',
       outputChannel: 'stdout',
       modelArg: '--model',
@@ -774,7 +774,7 @@ function overlayLane(overrides = {}) {
     },
     timeoutFloorMs: 600000,
     emptyOutput: 'handler-owned',
-    reviewsSection: 'Antigravity revisor-gsd',
+    reviewsSection: 'Antigravity revisor-msd',
     evidenceClass: 'source-grounded',
     requiresBinaries: [],
     promptBudgetKey: null,
@@ -816,7 +816,7 @@ describe('mergeReviewerLanes (#2927)', () => {
     // the overlay body itself is the merged entry (no translation layer)
     const overlay = merged.find((l) => l.slug === 'agy-revisor');
     assert.ok(overlay, 'agy-revisor overlay lane should be present in merged set');
-    assert.equal(overlay.reviewsSection, 'Antigravity revisor-gsd');
+    assert.equal(overlay.reviewsSection, 'Antigravity revisor-msd');
     assert.deepEqual(overlay.flags, ['--agy-revisor']);
   });
 
@@ -895,7 +895,7 @@ describe('mergeReviewerLanes (#2927)', () => {
 const fs = require('node:fs');
 const os = require('node:os');
 const nodePath = require('node:path');
-const { runGsdTools, cleanup } = require('./helpers.cjs');
+const { runMsdTools, cleanup } = require('./helpers.cjs');
 
 const cliTmps = [];
 function cliTmpDir(prefix) {
@@ -905,9 +905,9 @@ function cliTmpDir(prefix) {
 }
 test.after(() => { for (const d of cliTmps) cleanup(d); });
 
-/** A GSD_HOME-sandboxed env that neutralizes ambient GSD_ vars (hermeticity). */
+/** A MSD_HOME-sandboxed env that neutralizes ambient MSD_ vars (hermeticity). */
 function scopeEnv(home) {
-  return { GSD_HOME: home, GSD_WORKSTREAM: '', GSD_PROJECT: '' };
+  return { MSD_HOME: home, MSD_WORKSTREAM: '', MSD_PROJECT: '' };
 }
 
 /** A cwd with a .planning/ root so findProjectRoot resolves cleanly. */
@@ -937,7 +937,7 @@ function writeReviewerCapSource(id, bodyOverrides = {}) {
     description: 'test third-party reviewer lane for #2927',
     tier: 'standard',
     requires: [],
-    engines: { gsd: '>=1.9.0' },
+    engines: { msd: '>=1.9.0' },
     reviewer: {
       slug: id,
       flags: [`--${id}`],
@@ -975,7 +975,7 @@ describe('review-lane CLI overlay invocation (#2927, rows 9–10)', () => {
     const src = writeReviewerCapSource('rev2927lane');
     // Global scope is trusted without a consent record; --yes acknowledges the
     // executable reviewer surface; --raw emits JSON.
-    const install = runGsdTools(
+    const install = runMsdTools(
       ['capability', 'install', src, '--scope', 'global', '--yes', '--raw'],
       cwd,
       scopeEnv(home),
@@ -985,7 +985,7 @@ describe('review-lane CLI overlay invocation (#2927, rows 9–10)', () => {
     assert.equal(installOut.status, 'installed', `install did not report installed: ${install.output}`);
 
     // Row 9 / acceptance #1: sections includes the overlay slug + reviewsSection.
-    const sections = runGsdTools(['review-lane', 'sections'], cwd, scopeEnv(home));
+    const sections = runMsdTools(['review-lane', 'sections'], cwd, scopeEnv(home));
     assert.equal(sections.success, true, `sections failed: ${sections.error || sections.output}`);
     const sectionRows = sections.output.split('\n').filter(Boolean);
     const overlayRow = sectionRows.find((r) => r.startsWith('rev2927lane\t'));
@@ -996,7 +996,7 @@ describe('review-lane CLI overlay invocation (#2927, rows 9–10)', () => {
     // malformed_lane / no such declared lane — the pre-fix failure). The `plan`
     // subcommand renders an ARRAY of {slug, ok, section, transport, ...} (it strips
     // the nested invocation `plan` object before output), so find the overlay entry.
-    const plan = runGsdTools(
+    const plan = runMsdTools(
       ['review-lane', 'plan', '--selected', 'rev2927lane', '--run-dir', cwd, '--repo-root', cwd],
       cwd,
       scopeEnv(home),
@@ -1028,7 +1028,7 @@ describe('review-lane CLI overlay invocation (#2927, rows 9–10)', () => {
     const src = writeReviewerCapSource('rev2927flag', {
       flags: ['--rev2927flag', '--rev2927alt'],
     });
-    const install = runGsdTools(
+    const install = runMsdTools(
       ['capability', 'install', src, '--scope', 'global', '--yes', '--raw'],
       cwd,
       scopeEnv(home),
@@ -1036,7 +1036,7 @@ describe('review-lane CLI overlay invocation (#2927, rows 9–10)', () => {
     assert.equal(install.success, true, `install failed: ${install.error || install.output}`);
     assert.equal(JSON.parse(install.output).status, 'installed', `install did not report installed: ${install.output}`);
 
-    const flags = runGsdTools(['review-lane', 'flags'], cwd, scopeEnv(home));
+    const flags = runMsdTools(['review-lane', 'flags'], cwd, scopeEnv(home));
     assert.equal(flags.success, true, `flags failed: ${flags.error || flags.output}`);
     const flagLines = flags.output.split('\n').filter(Boolean);
     assert.ok(flagLines.includes('--rev2927flag'), `overlay flag missing from flags output:\n${flags.output}`);

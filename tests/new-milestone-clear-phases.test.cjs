@@ -1,5 +1,5 @@
 /**
- * GSD Tools Tests - New Milestone Clear Phases (#1588, #1447)
+ * MSD Tools Tests - New Milestone Clear Phases (#1588, #1447)
  *
  * Verifies that `phases clear` removes all phase subdirectories from
  * .planning/phases/, leaving the directory itself intact.
@@ -14,9 +14,9 @@ const fs = require('fs');
 const path = require('path');
 const { runHook: runHookSeam } = require('./helpers/process-seam.cjs');
 const { gitOrThrow, throwIfFailed } = require('./helpers/git-fixture.cjs');
-const { runGsdTools, createTempProject, createTempGitProject, cleanup, readFileNormalized } = require('./helpers.cjs');
+const { runMsdTools, createTempProject, createTempGitProject, cleanup, readFileNormalized } = require('./helpers.cjs');
 const { writeState } = require('./fixtures/index.cjs');
-const { scanFencedBlocks } = require('../gsd-core/bin/lib/markdown-sectionizer.cjs');
+const { scanFencedBlocks } = require('../msd-core/bin/lib/markdown-sectionizer.cjs');
 
 /** Return the raw text of every ```bash fenced block in `content`. */
 function extractBashBlocks(content) {
@@ -54,7 +54,7 @@ describe('phases clear command', () => {
     fs.writeFileSync(path.join(phase1, '01-01-PLAN.md'), '# Plan');
     fs.writeFileSync(path.join(phase2, '02-01-SUMMARY.md'), '# Summary');
 
-    const result = runGsdTools('phases clear --confirm', tmpDir);
+    const result = runMsdTools('phases clear --confirm', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -73,7 +73,7 @@ describe('phases clear command', () => {
     const phasesDir = path.join(tmpDir, '.planning', 'phases');
     // createTempProject creates the directory but leaves it empty
 
-    const result = runGsdTools('phases clear --confirm', tmpDir);
+    const result = runMsdTools('phases clear --confirm', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -86,7 +86,7 @@ describe('phases clear command', () => {
     // eslint-disable-next-line local/no-raw-rmsync-in-tests -- mid-test removal to simulate absent phases dir (SUT behavior, not teardown)
     fs.rmSync(path.join(tmpDir, '.planning', 'phases'), { recursive: true, force: true });
 
-    const result = runGsdTools('phases clear --confirm', tmpDir);
+    const result = runMsdTools('phases clear --confirm', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -103,7 +103,7 @@ describe('phases clear command', () => {
     fs.mkdirSync(phase1, { recursive: true });
     fs.writeFileSync(path.join(phase1, '01-01-PLAN.md'), '# Plan');
 
-    const result = runGsdTools('phases clear --confirm', tmpDir);
+    const result = runMsdTools('phases clear --confirm', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -123,7 +123,7 @@ describe('phases clear command', () => {
     fs.mkdirSync(nested, { recursive: true });
     fs.writeFileSync(path.join(nested, 'deep-file.md'), '# Deep');
 
-    const result = runGsdTools('phases clear --confirm', tmpDir);
+    const result = runMsdTools('phases clear --confirm', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     // Source is cleared (moved away)...
@@ -174,7 +174,7 @@ describe('phases clear: uncommitted-changes guard (#1447)', () => {
     fs.writeFileSync(path.join(phase1, 'PLAN.md'), '# Plan (uncommitted)');
     // Do NOT commit — leave as untracked/uncommitted changes
 
-    const result = runGsdTools('phases clear --confirm', tmpDir);
+    const result = runMsdTools('phases clear --confirm', tmpDir);
     assert.ok(!result.success, 'phases clear should fail when uncommitted changes exist');
     assert.ok(
       result.error.includes('uncommitted') || result.error.includes('aborted'),
@@ -192,7 +192,7 @@ describe('phases clear: uncommitted-changes guard (#1447)', () => {
     // Stage the file but do not commit
     gitOrThrow(['add', '.planning/phases/'], { cwd: tmpDir });
 
-    const result = runGsdTools('phases clear --confirm', tmpDir);
+    const result = runMsdTools('phases clear --confirm', tmpDir);
     assert.ok(!result.success, 'phases clear should fail when staged-but-uncommitted changes exist');
     assert.ok(
       result.error.includes('uncommitted') || result.error.includes('aborted'),
@@ -208,7 +208,7 @@ describe('phases clear: uncommitted-changes guard (#1447)', () => {
     fs.writeFileSync(path.join(phase1, 'PLAN.md'), '# Plan (uncommitted)');
     // Do NOT commit
 
-    const result = runGsdTools('phases clear --confirm --force', tmpDir);
+    const result = runMsdTools('phases clear --confirm --force', tmpDir);
     assert.ok(result.success, `--force should bypass guard and succeed: ${result.error}`);
     const output = JSON.parse(result.output);
     assert.strictEqual(output.cleared, 1, 'should clear 1 phase directory');
@@ -224,7 +224,7 @@ describe('phases clear: uncommitted-changes guard (#1447)', () => {
     gitOrThrow(['add', '.planning/phases/'], { cwd: tmpDir });
     gitOrThrow(['commit', '-m', 'add phase'], { cwd: tmpDir });
 
-    const result = runGsdTools('phases clear --confirm', tmpDir);
+    const result = runMsdTools('phases clear --confirm', tmpDir);
     assert.ok(result.success, `should succeed when phase files are committed: ${result.error}`);
     const output = JSON.parse(result.output);
     assert.strictEqual(output.cleared, 1, 'should clear 1 phase directory');
@@ -248,7 +248,7 @@ describe('phases clear: uncommitted-changes guard (#1447)', () => {
       fs.writeFileSync(path.join(phase1, 'PLAN.md'), '# Plan');
 
       // Without git, the guard cannot check status — it should skip and proceed
-      const result = runGsdTools('phases clear --confirm', nonGitDir);
+      const result = runMsdTools('phases clear --confirm', nonGitDir);
       assert.ok(result.success, `should succeed in non-git repo: ${result.error}`);
       const output = JSON.parse(result.output);
       assert.strictEqual(output.cleared, 1, 'should clear 1 phase directory in non-git project');
@@ -283,7 +283,7 @@ describe('phases clear: archive-version override (#2288)', () => {
     fs.mkdirSync(phase1, { recursive: true });
     fs.writeFileSync(path.join(phase1, '01-01-PLAN.md'), '# Plan');
 
-    const result = runGsdTools('phases clear --confirm --archive-version v1.0', tmpDir);
+    const result = runMsdTools('phases clear --confirm --archive-version v1.0', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -311,7 +311,7 @@ describe('phases clear: archive-version override (#2288)', () => {
     fs.mkdirSync(phase1, { recursive: true });
     fs.writeFileSync(path.join(phase1, '01-01-PLAN.md'), '# Plan');
 
-    const result = runGsdTools('phases clear --confirm', tmpDir);
+    const result = runMsdTools('phases clear --confirm', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     assert.ok(
@@ -332,7 +332,7 @@ describe('phases clear: archive-version override (#2288)', () => {
     fs.mkdirSync(phase1, { recursive: true });
     fs.writeFileSync(path.join(phase1, '01-01-PLAN.md'), '# Plan');
 
-    const result = runGsdTools('phases clear --confirm --archive-version v3.0', tmpDir);
+    const result = runMsdTools('phases clear --confirm --archive-version v3.0', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     assert.ok(
@@ -359,7 +359,7 @@ describe('phases clear: archive-version override (#2288)', () => {
     fs.mkdirSync(phase1, { recursive: true });
     fs.writeFileSync(path.join(phase1, '01-01-PLAN.md'), '# Plan');
 
-    const result = runGsdTools('phases clear --confirm', tmpDir);
+    const result = runMsdTools('phases clear --confirm', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     assert.ok(
@@ -388,8 +388,8 @@ describe('phases clear: archive-version override (#2288)', () => {
     // A traversal payload as the archive-version must be rejected outright — the
     // value becomes a MOVED directory name, so accepting it would relocate phase
     // history outside .planning/milestones/.
-    const result = runGsdTools(
-      'phases clear --confirm --archive-version ../../../gsd-poc-escape',
+    const result = runMsdTools(
+      'phases clear --confirm --archive-version ../../../msd-poc-escape',
       tmpDir,
     );
     assert.ok(!result.success, 'phases clear must FAIL on a path-traversal --archive-version');
@@ -401,7 +401,7 @@ describe('phases clear: archive-version override (#2288)', () => {
     );
     // Nothing may have been created outside the project's milestones dir.
     assert.ok(
-      !fs.existsSync(path.join(tmpDir, '..', 'gsd-poc-escape-phases')),
+      !fs.existsSync(path.join(tmpDir, '..', 'msd-poc-escape-phases')),
       'no directory may be created outside the project via traversal',
     );
     assert.ok(
@@ -419,7 +419,7 @@ describe('phases clear: archive-version override (#2288)', () => {
     // Starts with an alphanumeric so it clears the leading-char anchor — this
     // proves the backslash (Windows path separator) itself is rejected, not just
     // a leading-dot traversal.
-    const result = runGsdTools(
+    const result = runMsdTools(
       'phases clear --confirm --archive-version v1\\\\..\\\\evil',
       tmpDir,
     );
@@ -441,7 +441,7 @@ describe('phases clear: archive-version override (#2288)', () => {
     fs.writeFileSync(path.join(phase1, '01-01-PLAN.md'), '# Plan');
 
     // --archive-version as the final token with no value following it.
-    const result = runGsdTools('phases clear --confirm --archive-version', tmpDir);
+    const result = runMsdTools('phases clear --confirm --archive-version', tmpDir);
     assert.ok(!result.success, 'a value-less --archive-version must be an error, not a silent fallback');
     assert.ok(fs.existsSync(phase1), 'phase dir must remain in place when the flag is rejected');
   });
@@ -469,16 +469,16 @@ describe('milestone complete: version path-traversal guard (#2288 security)', ()
     // `version` is interpolated into `${version}-ROADMAP.md`, `${version}-phases`,
     // etc. as a MOVED/written path component — a traversal value must be rejected
     // before any filesystem mutation.
-    const result = runGsdTools('milestone complete ../../../gsd-ms-escape --confirm', tmpDir);
+    const result = runMsdTools('milestone complete ../../../msd-ms-escape --confirm', tmpDir);
     assert.ok(!result.success, 'milestone complete must FAIL on a path-traversal version');
 
     // No artifact created outside the project via traversal.
     assert.ok(
-      !fs.existsSync(path.join(tmpDir, '..', 'gsd-ms-escape-phases')),
+      !fs.existsSync(path.join(tmpDir, '..', 'msd-ms-escape-phases')),
       'no directory may be created outside the project via a traversal version',
     );
     assert.ok(
-      !fs.existsSync(path.join(tmpDir, '..', 'gsd-ms-escape-ROADMAP.md')),
+      !fs.existsSync(path.join(tmpDir, '..', 'msd-ms-escape-ROADMAP.md')),
       'no file may be written outside the project via a traversal version',
     );
     // Phase dir untouched.
@@ -491,7 +491,7 @@ describe('milestone complete: version path-traversal guard (#2288 security)', ()
     fs.mkdirSync(phase1, { recursive: true });
     fs.writeFileSync(path.join(phase1, '01-01-PLAN.md'), '# Plan');
 
-    const result = runGsdTools('milestone complete v1\\\\..\\\\evil --confirm', tmpDir);
+    const result = runMsdTools('milestone complete v1\\\\..\\\\evil --confirm', tmpDir);
     assert.ok(!result.success, 'milestone complete must FAIL on a backslash-separator version');
     assert.ok(fs.existsSync(phase1), 'phase dir must remain in place');
   });
@@ -510,7 +510,7 @@ describe('milestone complete: version path-traversal guard (#2288 security)', ()
 // runtime loads — testing text content tests the deployed contract.
 
 /**
- * Tests for gsd-new-milestone todo-to-phase linking (#2433).
+ * Tests for msd-new-milestone todo-to-phase linking (#2433).
  * Verifies the workflow text contains the correct linking and auto-close steps.
  */
 
@@ -522,10 +522,10 @@ const path = require('node:path');
 const ROOT = path.resolve(__dirname, '..');
 
 const NEW_MILESTONE = fs.readFileSync(
-  path.join(ROOT, 'gsd-core/workflows/new-milestone.md'), 'utf-8'
+  path.join(ROOT, 'msd-core/workflows/new-milestone.md'), 'utf-8'
 );
 const EXECUTE_PHASE = fs.readFileSync(
-  path.join(ROOT, 'gsd-core/workflows/execute-phase.md'), 'utf-8'
+  path.join(ROOT, 'msd-core/workflows/execute-phase.md'), 'utf-8'
 );
 
 test('new-milestone.md: step 10.5 links pending todos to roadmap phases', () => {
@@ -549,8 +549,8 @@ test('new-milestone.md: todo linking is best-effort and leaves unmatched todos u
 });
 
 test('new-milestone.md: step 10.5 commits tagged todos', () => {
-  // After #3797 architectural fix, callsites use gsd_run
-  assert.ok(NEW_MILESTONE.includes('gsd_run query commit'), 'should commit tagged todos');
+  // After #3797 architectural fix, callsites use msd_run
+  assert.ok(NEW_MILESTONE.includes('msd_run query commit'), 'should commit tagged todos');
   assert.ok(NEW_MILESTONE.includes('resolves_phase after milestone'), 'commit message should mention resolves_phase');
 });
 
@@ -595,24 +595,24 @@ test('execute-phase.md: awk extracts resolves_phase from YAML frontmatter', () =
 
 // ────────────────────────────────────────────────────────────────────────
 // #2308 / #2334 follow-up: new-milestone.md must not clobber the shared
-// PROJECT.md when a workstream is active, and must propagate ${GSD_WS} to
+// PROJECT.md when a workstream is active, and must propagate ${MSD_WS} to
 // downstream routing. Step 1 and Step 6's bash fences are extracted and
 // EXECUTED (not grepped) so these tests fail on an inert guard — e.g. the
-// step-6 conditional merely being PRESENT (`if [ -n "$GSD_WS" ]`) is not
-// enough if GSD_WS was never re-derived and is always empty at runtime.
+// step-6 conditional merely being PRESENT (`if [ -n "$MSD_WS" ]`) is not
+// enough if MSD_WS was never re-derived and is always empty at runtime.
 // ────────────────────────────────────────────────────────────────────────
 describe('new-milestone.md: workstream-aware PROJECT.md guard (#2308)', () => {
   // #4456: executed fences below use the runtime-launcher preamble, which
-  // resolves gsd-tools.cjs via `${RUNTIME_DIR:-$(git rev-parse --show-toplevel
+  // resolves msd-tools.cjs via `${RUNTIME_DIR:-$(git rev-parse --show-toplevel
   // || pwd)}`. Any fence run with an ISOLATED `cwd` (a tmpDir outside the
   // repo, needed once Step 1's fence started performing a real
-  // `.gsd-ws-arg` write) has no git repo to discover, and CI benches have no
-  // global `gsd_run` on PATH to fall back to — so RUNTIME_DIR must be set
+  // `.msd-ws-arg` write) has no git repo to discover, and CI benches have no
+  // global `msd_run` on PATH to fall back to — so RUNTIME_DIR must be set
   // explicitly wherever an isolated `cwd` is used, or the preamble fails
-  // with "gsd-tools.cjs not found" (a real bench failure this fix hit).
+  // with "msd-tools.cjs not found" (a real bench failure this fix hit).
   const REPO_ROOT = path.join(__dirname, '..');
   const runtimeDirEnv = { ...process.env, RUNTIME_DIR: REPO_ROOT };
-  const workflowPath = path.join(__dirname, '..', 'gsd-core', 'workflows', 'new-milestone.md');
+  const workflowPath = path.join(__dirname, '..', 'msd-core', 'workflows', 'new-milestone.md');
   // readFileNormalized() strips \r\n -> \n before either extractor below slices
   // a fence out of `content` — both fences are handed to execFileSync('bash', ...)
   // in runStep1/runStep6Commit, so an un-normalized read on a Windows checkout
@@ -620,30 +620,30 @@ describe('new-milestone.md: workstream-aware PROJECT.md guard (#2308)', () => {
   const content = readFileNormalized(workflowPath);
 
   // #2994 fragmentization moved the 7.5 reset-phase-safety section (including
-  // its "/gsd:new-milestone --reset-phase-numbers ${GSD_WS}" rerun hint) out
-  // of new-milestone.md into gsd-core/workflows/new-milestone/steps/reset-phase-safety.md
+  // its "/msd:new-milestone --reset-phase-numbers ${MSD_WS}" rerun hint) out
+  // of new-milestone.md into msd-core/workflows/new-milestone/steps/reset-phase-safety.md
   // behind a section marker. Only the routing-interpolation test below needs
   // that moved text, so it reads host + step file combined instead of
   // widening `content` (used for host-only fence extraction elsewhere in
   // this describe block).
   const contentWithSteps = content + '\n' + fs.readFileSync(
-    path.join(__dirname, '..', 'gsd-core', 'workflows', 'new-milestone', 'steps', 'reset-phase-safety.md'),
+    path.join(__dirname, '..', 'msd-core', 'workflows', 'new-milestone', 'steps', 'reset-phase-safety.md'),
     'utf8'
   );
 
   // #2994 final slice: Step 4's "Part A" milestone-state write moved out of
-  // new-milestone.md into gsd-core/workflows/new-milestone/steps/
+  // new-milestone.md into msd-core/workflows/new-milestone/steps/
   // project-md-milestone-write.md behind a section marker. The
   // "step 4 scopes the workstream skip" test below asserts on Part A's
-  // actual body (GSD_WS mentions, the workstream skip description) — rather
+  // actual body (MSD_WS mentions, the workstream skip description) — rather
   // than widen `content` for every test in this block, SPLICE the step
   // file's content into the marker's exact position so partAIdx/partBIdx
   // position-sensitive slicing below still works. A non-vacuity check
   // (blank the step file, confirm the splice fails, restore) backs this.
   const PROJECT_MD_STEP_PATH = path.join(
-    __dirname, '..', 'gsd-core', 'workflows', 'new-milestone', 'steps', 'project-md-milestone-write.md'
+    __dirname, '..', 'msd-core', 'workflows', 'new-milestone', 'steps', 'project-md-milestone-write.md'
   );
-  const PROJECT_MD_MARKER_RE = /<!-- gsd:section id="project-md-milestone-write"[\s\S]*?<!-- \/gsd:section -->/;
+  const PROJECT_MD_MARKER_RE = /<!-- msd:section id="project-md-milestone-write"[\s\S]*?<!-- \/msd:section -->/;
   function contentWithProjectMdStepSpliced() {
     const stepBody = fs.readFileSync(PROJECT_MD_STEP_PATH, 'utf8');
     assert.match(content, PROJECT_MD_MARKER_RE, 'project-md-milestone-write marker not found in new-milestone.md');
@@ -690,44 +690,44 @@ describe('new-milestone.md: workstream-aware PROJECT.md guard (#2308)', () => {
 
     function runStep1(argumentsValue) {
       const script = `ARGUMENTS=${JSON.stringify(argumentsValue)}\n${step1Fence}\n` +
-        'printf \'GSD_WS=[%s]\\nMILESTONE_ARG=[%s]\\n\' "$GSD_WS" "$MILESTONE_ARG"';
+        'printf \'MSD_WS=[%s]\\nMILESTONE_ARG=[%s]\\n\' "$MSD_WS" "$MILESTONE_ARG"';
       const r = runHookSeam('-c', [script], { interpreter: 'bash', cwd: tmpDir, env: runtimeDirEnv });
       throwIfFailed(r, 'bash <step1 fence>');
       const out = r.stdout;
       return {
-        gsdWs: /GSD_WS=\[(.*)\]/.exec(out)[1],
+        msdWs: /MSD_WS=\[(.*)\]/.exec(out)[1],
         milestoneArg: /MILESTONE_ARG=\[(.*)\]/.exec(out)[1],
       };
     }
 
-    test('parses --ws <name> into GSD_WS and strips it from the milestone name (finding 6)', () => {
-      const { gsdWs, milestoneArg } = runStep1('--ws search v2.0 Search');
-      assert.strictEqual(gsdWs, '--ws search');
+    test('parses --ws <name> into MSD_WS and strips it from the milestone name (finding 6)', () => {
+      const { msdWs, milestoneArg } = runStep1('--ws search v2.0 Search');
+      assert.strictEqual(msdWs, '--ws search');
       assert.strictEqual(milestoneArg, 'v2.0 Search');
     });
 
-    test('leaves GSD_WS empty when --ws is absent, milestone name unaffected', () => {
-      const { gsdWs, milestoneArg } = runStep1('v2.0 Search');
-      assert.strictEqual(gsdWs, '');
+    test('leaves MSD_WS empty when --ws is absent, milestone name unaffected', () => {
+      const { msdWs, milestoneArg } = runStep1('v2.0 Search');
+      assert.strictEqual(msdWs, '');
       assert.strictEqual(milestoneArg, 'v2.0 Search');
     });
 
-    // #4456: GSD_WS is persisted to .planning/.gsd-ws-arg so later steps'
+    // #4456: MSD_WS is persisted to .planning/.msd-ws-arg so later steps'
     // separate shells can forward it — without this file the fix is inert.
-    test('#4456: persists GSD_WS to .planning/.gsd-ws-arg for later steps to read back', () => {
+    test('#4456: persists MSD_WS to .planning/.msd-ws-arg for later steps to read back', () => {
       runStep1('--ws search v2.0 Search');
-      const persisted = fs.readFileSync(path.join(tmpDir, '.planning', '.gsd-ws-arg'), 'utf8');
+      const persisted = fs.readFileSync(path.join(tmpDir, '.planning', '.msd-ws-arg'), 'utf8');
       assert.strictEqual(persisted, '--ws search');
     });
 
     test('#4456: persists an empty file in flat mode (regression guard)', () => {
       runStep1('v2.0 Search');
-      const persisted = fs.readFileSync(path.join(tmpDir, '.planning', '.gsd-ws-arg'), 'utf8');
+      const persisted = fs.readFileSync(path.join(tmpDir, '.planning', '.msd-ws-arg'), 'utf8');
       assert.strictEqual(persisted, '');
     });
   });
 
-  describe('#4456: new-milestone.md forwards --ws to every downstream gsd_run call', () => {
+  describe('#4456: new-milestone.md forwards --ws to every downstream msd_run call', () => {
     let tmpDir;
 
     beforeEach(() => {
@@ -739,24 +739,24 @@ describe('new-milestone.md: workstream-aware PROJECT.md guard (#2308)', () => {
     });
 
     /**
-     * Stub gsd_run: `query init.new-milestone [--ws <name>]` returns a canned
+     * Stub msd_run: `query init.new-milestone [--ws <name>]` returns a canned
      * JSON payload keyed by whether --ws was present in ITS OWN argv (so a
-     * fence that forgets to forward $GSD_WS_ARG gets caught — the stub
+     * fence that forgets to forward $MSD_WS_ARG gets caught — the stub
      * doesn't just trust a variable, it inspects the actual call). Every
-     * other call is recorded verbatim (gsd_run_call:<argv>) for assertion.
+     * other call is recorded verbatim (msd_run_call:<argv>) for assertion.
      */
-    function stubGsdRun(rootPaths, wsPaths) {
+    function stubMsdRun(rootPaths, wsPaths) {
       const rootJson = JSON.stringify(rootPaths).replace(/'/g, "'\\''");
       const wsJson = JSON.stringify(wsPaths).replace(/'/g, "'\\''");
       return [
-        'gsd_run() {',
+        'msd_run() {',
         '  if [ "$1" = "query" ] && [ "$2" = "init.new-milestone" ]; then',
         '    case " $* " in',
         `      *" --ws "*) printf '%s' '${wsJson}' ;;`,
         `      *) printf '%s' '${rootJson}' ;;`,
         '    esac',
         '  else',
-        '    printf "gsd_run_call:%s\\n" "$*"',
+        '    printf "msd_run_call:%s\\n" "$*"',
         '  fi',
         '}',
       ].join('\n') + '\n';
@@ -765,27 +765,27 @@ describe('new-milestone.md: workstream-aware PROJECT.md guard (#2308)', () => {
     describe('step 5: state.get / state.milestone-switch', () => {
       const step5Fence = extractFenceBetween(content, '## 5. Update STATE.md', '## 6. Cleanup and Commit');
 
-      function runStep5(gsdWsArg) {
-        fs.writeFileSync(path.join(tmpDir, '.planning', '.gsd-ws-arg'), gsdWsArg);
-        const gsdRunStub = 'gsd_run() { printf "gsd_run_call:%s\\n" "$*"; }\n';
-        const r = runHookSeam('-c', [gsdRunStub + step5Fence], { interpreter: 'bash', cwd: tmpDir, env: runtimeDirEnv });
+      function runStep5(msdWsArg) {
+        fs.writeFileSync(path.join(tmpDir, '.planning', '.msd-ws-arg'), msdWsArg);
+        const msdRunStub = 'msd_run() { printf "msd_run_call:%s\\n" "$*"; }\n';
+        const r = runHookSeam('-c', [msdRunStub + step5Fence], { interpreter: 'bash', cwd: tmpDir, env: runtimeDirEnv });
         throwIfFailed(r, 'bash <step5 fence>');
         return r.stdout;
       }
 
       test('ws mode: forwards --ws to both state.get and state.milestone-switch', () => {
         const out = runStep5('--ws search');
-        assert.match(out, /gsd_run_call:query state\.get milestone --raw --ws search/,
+        assert.match(out, /msd_run_call:query state\.get milestone --raw --ws search/,
           `expected state.get to forward --ws search, got: ${out}`);
-        assert.match(out, /gsd_run_call:query state\.milestone-switch --milestone v\[X\.Y\] --name \[Name\] --ws search/,
+        assert.match(out, /msd_run_call:query state\.milestone-switch --milestone v\[X\.Y\] --name \[Name\] --ws search/,
           `expected state.milestone-switch to forward --ws search, got: ${out}`);
       });
 
       test('flat mode: no stray --ws tokens on either call', () => {
         const out = runStep5('');
-        assert.match(out, /gsd_run_call:query state\.get milestone --raw\s*$/m,
+        assert.match(out, /msd_run_call:query state\.get milestone --raw\s*$/m,
           `expected no trailing tokens after --raw in flat mode, got: ${out}`);
-        assert.match(out, /gsd_run_call:query state\.milestone-switch --milestone v\[X\.Y\] --name \[Name\]\s*$/m,
+        assert.match(out, /msd_run_call:query state\.milestone-switch --milestone v\[X\.Y\] --name \[Name\]\s*$/m,
           `expected no trailing tokens on state.milestone-switch in flat mode, got: ${out}`);
       });
     });
@@ -795,30 +795,30 @@ describe('new-milestone.md: workstream-aware PROJECT.md guard (#2308)', () => {
         content, '## 6. Cleanup and Commit', '## 7. Load Context and Resolve Models', 'phases.clear',
       );
 
-      function runPhasesClearFence(gsdWsArg) {
-        fs.writeFileSync(path.join(tmpDir, '.planning', '.gsd-ws-arg'), gsdWsArg);
-        const gsdRunStub = 'gsd_run() { printf "gsd_run_call:%s\\n" "$*"; }\n';
-        const r = runHookSeam('-c', [gsdRunStub + phasesClearFence], { interpreter: 'bash', cwd: tmpDir, env: runtimeDirEnv });
+      function runPhasesClearFence(msdWsArg) {
+        fs.writeFileSync(path.join(tmpDir, '.planning', '.msd-ws-arg'), msdWsArg);
+        const msdRunStub = 'msd_run() { printf "msd_run_call:%s\\n" "$*"; }\n';
+        const r = runHookSeam('-c', [msdRunStub + phasesClearFence], { interpreter: 'bash', cwd: tmpDir, env: runtimeDirEnv });
         throwIfFailed(r, 'bash <phases.clear fence>');
         return r.stdout;
       }
 
       test('ws mode, no outgoing milestone: forwards --ws to the plain phases.clear branch', () => {
         const out = runPhasesClearFence('--ws search');
-        assert.match(out, /gsd_run_call:query phases\.clear --confirm --ws search\s*$/m,
+        assert.match(out, /msd_run_call:query phases\.clear --confirm --ws search\s*$/m,
           `expected phases.clear to forward --ws search, got: ${out}`);
       });
 
       test('ws mode, with outgoing milestone: forwards --ws alongside --archive-version', () => {
-        fs.writeFileSync(path.join(tmpDir, '.planning', '.gsd-outgoing-milestone'), 'v1.0');
+        fs.writeFileSync(path.join(tmpDir, '.planning', '.msd-outgoing-milestone'), 'v1.0');
         const out = runPhasesClearFence('--ws search');
-        assert.match(out, /gsd_run_call:query phases\.clear --confirm --archive-version v1\.0 --ws search\s*$/m,
+        assert.match(out, /msd_run_call:query phases\.clear --confirm --archive-version v1\.0 --ws search\s*$/m,
           `expected phases.clear to forward both --archive-version and --ws, got: ${out}`);
       });
 
       test('flat mode: no stray --ws token', () => {
         const out = runPhasesClearFence('');
-        assert.match(out, /gsd_run_call:query phases\.clear --confirm\s*$/m,
+        assert.match(out, /msd_run_call:query phases\.clear --confirm\s*$/m,
           `expected no trailing tokens in flat mode, got: ${out}`);
       });
     });
@@ -828,9 +828,9 @@ describe('new-milestone.md: workstream-aware PROJECT.md guard (#2308)', () => {
         content, '## 6. Cleanup and Commit', '## 7. Load Context and Resolve Models', 'git add',
       );
 
-      function runGitAddFence(gsdWsArg, rootPaths, wsPaths) {
-        fs.writeFileSync(path.join(tmpDir, '.planning', '.gsd-ws-arg'), gsdWsArg);
-        const script = stubGsdRun(rootPaths, wsPaths) + gitAddFence +
+      function runGitAddFence(msdWsArg, rootPaths, wsPaths) {
+        fs.writeFileSync(path.join(tmpDir, '.planning', '.msd-ws-arg'), msdWsArg);
+        const script = stubMsdRun(rootPaths, wsPaths) + gitAddFence +
           '\necho "GIT_ADD_CALL: git add \\"$ARCHIVE_DIR/\\" \\"$PHASES_DIR/\\""';
         const r = runHookSeam('-c', [script], { interpreter: 'bash', cwd: tmpDir, env: runtimeDirEnv });
         throwIfFailed(r, 'bash <git add fence>');
@@ -860,28 +860,28 @@ describe('new-milestone.md: workstream-aware PROJECT.md guard (#2308)', () => {
       );
 
       test('ws mode: forwards --ws alongside --reset-phase-numbers', () => {
-        fs.writeFileSync(path.join(tmpDir, '.planning', '.gsd-ws-arg'), '--ws search');
-        const gsdRunStub = 'gsd_run() { if [ "$1" = "query" ] && [ "$2" = "init.new-milestone" ]; then printf "gsd_run_call:%s\\n" "$*" >&2; echo "{}"; else echo "{}"; fi; }\n';
-        const script = `ARGUMENTS="--reset-phase-numbers"\n${gsdRunStub}${step7Fence}`;
+        fs.writeFileSync(path.join(tmpDir, '.planning', '.msd-ws-arg'), '--ws search');
+        const msdRunStub = 'msd_run() { if [ "$1" = "query" ] && [ "$2" = "init.new-milestone" ]; then printf "msd_run_call:%s\\n" "$*" >&2; echo "{}"; else echo "{}"; fi; }\n';
+        const script = `ARGUMENTS="--reset-phase-numbers"\n${msdRunStub}${step7Fence}`;
         const r = runHookSeam('-c', [script], { interpreter: 'bash', cwd: tmpDir, env: runtimeDirEnv });
         throwIfFailed(r, 'bash <step7 fence>');
-        assert.match(r.stderr, /gsd_run_call:query init\.new-milestone --reset-phase-numbers --ws search\s*$/m,
+        assert.match(r.stderr, /msd_run_call:query init\.new-milestone --reset-phase-numbers --ws search\s*$/m,
           `expected --ws to be forwarded alongside --reset-phase-numbers, got: ${r.stderr}`);
       });
 
       // #4456 code-review finding: Steps 9 and 10 (requirements/roadmap
-      // commits) run AFTER step 7 and still need to re-read .gsd-ws-arg —
+      // commits) run AFTER step 7 and still need to re-read .msd-ws-arg —
       // deleting it here (the original implementation) left them with no
       // way to resolve REQUIREMENTS.md/ROADMAP.md/STATE.md under a
-      // workstream. See the "step 7 no longer deletes .gsd-ws-arg" test
+      // workstream. See the "step 7 no longer deletes .msd-ws-arg" test
       // below and the step 10 describe block for the corrected cleanup.
-      test('does NOT remove .planning/.gsd-ws-arg — steps 9/10 still need it', () => {
-        fs.writeFileSync(path.join(tmpDir, '.planning', '.gsd-ws-arg'), '--ws search');
-        const gsdRunStub = 'gsd_run() { echo "{}"; }\n';
-        const r = runHookSeam('-c', [gsdRunStub + step7Fence], { interpreter: 'bash', cwd: tmpDir, env: runtimeDirEnv });
+      test('does NOT remove .planning/.msd-ws-arg — steps 9/10 still need it', () => {
+        fs.writeFileSync(path.join(tmpDir, '.planning', '.msd-ws-arg'), '--ws search');
+        const msdRunStub = 'msd_run() { echo "{}"; }\n';
+        const r = runHookSeam('-c', [msdRunStub + step7Fence], { interpreter: 'bash', cwd: tmpDir, env: runtimeDirEnv });
         throwIfFailed(r, 'bash <step7 fence>');
-        assert.ok(fs.existsSync(path.join(tmpDir, '.planning', '.gsd-ws-arg')),
-          '.gsd-ws-arg must survive step 7 — steps 9 and 10 run after it and still need to read the file');
+        assert.ok(fs.existsSync(path.join(tmpDir, '.planning', '.msd-ws-arg')),
+          '.msd-ws-arg must survive step 7 — steps 9 and 10 run after it and still need to read the file');
       });
     });
 
@@ -893,9 +893,9 @@ describe('new-milestone.md: workstream-aware PROJECT.md guard (#2308)', () => {
         'docs: start milestone v[X.Y] [Name]'
       );
 
-      function runStep6Commit(gsdWsArg, rootPaths, wsPaths) {
-        fs.writeFileSync(path.join(tmpDir, '.planning', '.gsd-ws-arg'), gsdWsArg);
-        const script = stubGsdRun(rootPaths, wsPaths) + step6CommitFence;
+      function runStep6Commit(msdWsArg, rootPaths, wsPaths) {
+        fs.writeFileSync(path.join(tmpDir, '.planning', '.msd-ws-arg'), msdWsArg);
+        const script = stubMsdRun(rootPaths, wsPaths) + step6CommitFence;
         const r = runHookSeam('-c', [script], { interpreter: 'bash', cwd: tmpDir, env: runtimeDirEnv });
         throwIfFailed(r, 'bash <step6 commit fence>');
         return r.stdout;
@@ -909,7 +909,7 @@ describe('new-milestone.md: workstream-aware PROJECT.md guard (#2308)', () => {
       test('ws mode: --files uses the resolved workstream STATE.md, shared root PROJECT.md', () => {
         const out = runStep6Commit('--ws search', rootPaths, wsPaths);
         assert.ok(
-          out.includes('gsd_run_call:query commit docs: start milestone v[X.Y] [Name] --files /root/PROJECT.md /ws/STATE.md'),
+          out.includes('msd_run_call:query commit docs: start milestone v[X.Y] [Name] --files /root/PROJECT.md /ws/STATE.md'),
           `expected the resolved ws-mode paths in --files, got: ${out}`
         );
       });
@@ -917,20 +917,20 @@ describe('new-milestone.md: workstream-aware PROJECT.md guard (#2308)', () => {
       test('flat mode: --files uses the resolved root paths for both', () => {
         const out = runStep6Commit('', rootPaths, wsPaths);
         assert.ok(
-          out.includes('gsd_run_call:query commit docs: start milestone v[X.Y] [Name] --files /root/PROJECT.md /root/STATE.md'),
+          out.includes('msd_run_call:query commit docs: start milestone v[X.Y] [Name] --files /root/PROJECT.md /root/STATE.md'),
           `expected the resolved flat-mode paths in --files, got: ${out}`
         );
       });
 
-      test('does not guard the commit on a bare cross-step GSD_WS variable (regression guard)', () => {
-        // Regression guard for the inert-guard trap: GSD_WS is assigned in Step
+      test('does not guard the commit on a bare cross-step MSD_WS variable (regression guard)', () => {
+        // Regression guard for the inert-guard trap: MSD_WS is assigned in Step
         // 1's shell, and each step's bash block runs in its own shell. A
-        // `[ -n "$GSD_WS" ]` branch here would read an unset variable, always
+        // `[ -n "$MSD_WS" ]` branch here would read an unset variable, always
         // take the flat branch, and only appear to work — the fix instead
-        // reads $GSD_WS_ARG back from the persisted file.
+        // reads $MSD_WS_ARG back from the persisted file.
         assert.ok(
-          !/\[\s*-n\s*"\$GSD_WS"\s*\]/.test(step6CommitFence),
-          `step 6 must not branch on a bare cross-step GSD_WS; got fence:\n${step6CommitFence}`
+          !/\[\s*-n\s*"\$MSD_WS"\s*\]/.test(step6CommitFence),
+          `step 6 must not branch on a bare cross-step MSD_WS; got fence:\n${step6CommitFence}`
         );
       });
     });
@@ -938,7 +938,7 @@ describe('new-milestone.md: workstream-aware PROJECT.md guard (#2308)', () => {
     // #4456 code-review finding: Steps 9 and 10 ALSO commit workstream-scoped
     // files (REQUIREMENTS.md, ROADMAP.md, STATE.md) via literal root paths —
     // the same bug class as Step 6, missed in the first pass. Because these
-    // steps run AFTER Step 7 (where .gsd-ws-arg was previously being deleted),
+    // steps run AFTER Step 7 (where .msd-ws-arg was previously being deleted),
     // fixing them required moving the round-trip file's cleanup to Step 10 —
     // its true last consumer — instead of Step 7.
     describe('step 9: requirements commit resolves REQUIREMENTS.md through init.new-milestone', () => {
@@ -946,9 +946,9 @@ describe('new-milestone.md: workstream-aware PROJECT.md guard (#2308)', () => {
         content, '## 9. Define Requirements', '## 10. Create Roadmap', 'docs: define milestone',
       );
 
-      function runStep9(gsdWsArg, rootPaths, wsPaths) {
-        fs.writeFileSync(path.join(tmpDir, '.planning', '.gsd-ws-arg'), gsdWsArg);
-        const script = stubGsdRun(rootPaths, wsPaths) + step9Fence;
+      function runStep9(msdWsArg, rootPaths, wsPaths) {
+        fs.writeFileSync(path.join(tmpDir, '.planning', '.msd-ws-arg'), msdWsArg);
+        const script = stubMsdRun(rootPaths, wsPaths) + step9Fence;
         const r = runHookSeam('-c', [script], { interpreter: 'bash', cwd: tmpDir, env: runtimeDirEnv });
         throwIfFailed(r, 'bash <step9 fence>');
         return r.stdout;
@@ -960,7 +960,7 @@ describe('new-milestone.md: workstream-aware PROJECT.md guard (#2308)', () => {
       test('ws mode: --files uses the resolved workstream REQUIREMENTS.md', () => {
         const out = runStep9('--ws search', rootPaths, wsPaths);
         assert.ok(
-          out.includes('gsd_run_call:query commit docs: define milestone v[X.Y] requirements --files /ws/REQUIREMENTS.md'),
+          out.includes('msd_run_call:query commit docs: define milestone v[X.Y] requirements --files /ws/REQUIREMENTS.md'),
           `expected the resolved ws-mode path, got: ${out}`
         );
       });
@@ -968,20 +968,20 @@ describe('new-milestone.md: workstream-aware PROJECT.md guard (#2308)', () => {
       test('flat mode: --files uses the resolved root REQUIREMENTS.md', () => {
         const out = runStep9('', rootPaths, wsPaths);
         assert.ok(
-          out.includes('gsd_run_call:query commit docs: define milestone v[X.Y] requirements --files /root/REQUIREMENTS.md'),
+          out.includes('msd_run_call:query commit docs: define milestone v[X.Y] requirements --files /root/REQUIREMENTS.md'),
           `expected the resolved flat-mode path, got: ${out}`
         );
       });
     });
 
-    describe('step 10: roadmap commit resolves ROADMAP/STATE/REQUIREMENTS through init.new-milestone, then cleans up .gsd-ws-arg', () => {
+    describe('step 10: roadmap commit resolves ROADMAP/STATE/REQUIREMENTS through init.new-milestone, then cleans up .msd-ws-arg', () => {
       const step10Fence = extractFenceContaining(
         content, '## 10. Create Roadmap', '## 10.5.', 'docs: create milestone v[X.Y] roadmap',
       );
 
-      function runStep10(gsdWsArg, rootPaths, wsPaths) {
-        fs.writeFileSync(path.join(tmpDir, '.planning', '.gsd-ws-arg'), gsdWsArg);
-        const script = stubGsdRun(rootPaths, wsPaths) + step10Fence;
+      function runStep10(msdWsArg, rootPaths, wsPaths) {
+        fs.writeFileSync(path.join(tmpDir, '.planning', '.msd-ws-arg'), msdWsArg);
+        const script = stubMsdRun(rootPaths, wsPaths) + step10Fence;
         const r = runHookSeam('-c', [script], { interpreter: 'bash', cwd: tmpDir, env: runtimeDirEnv });
         throwIfFailed(r, 'bash <step10 fence>');
         return r.stdout;
@@ -993,7 +993,7 @@ describe('new-milestone.md: workstream-aware PROJECT.md guard (#2308)', () => {
       test('ws mode: --files uses all three resolved workstream paths', () => {
         const out = runStep10('--ws search', rootPaths, wsPaths);
         assert.ok(
-          out.includes('gsd_run_call:query commit docs: create milestone v[X.Y] roadmap ([N] phases) --files /ws/ROADMAP.md /ws/STATE.md /ws/REQUIREMENTS.md'),
+          out.includes('msd_run_call:query commit docs: create milestone v[X.Y] roadmap ([N] phases) --files /ws/ROADMAP.md /ws/STATE.md /ws/REQUIREMENTS.md'),
           `expected the resolved ws-mode paths, got: ${out}`
         );
       });
@@ -1001,39 +1001,39 @@ describe('new-milestone.md: workstream-aware PROJECT.md guard (#2308)', () => {
       test('flat mode: --files uses all three resolved root paths', () => {
         const out = runStep10('', rootPaths, wsPaths);
         assert.ok(
-          out.includes('gsd_run_call:query commit docs: create milestone v[X.Y] roadmap ([N] phases) --files /root/ROADMAP.md /root/STATE.md /root/REQUIREMENTS.md'),
+          out.includes('msd_run_call:query commit docs: create milestone v[X.Y] roadmap ([N] phases) --files /root/ROADMAP.md /root/STATE.md /root/REQUIREMENTS.md'),
           `expected the resolved flat-mode paths, got: ${out}`
         );
       });
 
-      test('removes .planning/.gsd-ws-arg after this commit (the true last consumer, not step 7)', () => {
+      test('removes .planning/.msd-ws-arg after this commit (the true last consumer, not step 7)', () => {
         runStep10('--ws search', rootPaths, wsPaths);
-        assert.ok(!fs.existsSync(path.join(tmpDir, '.planning', '.gsd-ws-arg')),
-          '.gsd-ws-arg should be cleaned up here, since steps 9 and 10 still need it after step 7');
+        assert.ok(!fs.existsSync(path.join(tmpDir, '.planning', '.msd-ws-arg')),
+          '.msd-ws-arg should be cleaned up here, since steps 9 and 10 still need it after step 7');
       });
     });
 
-    test('step 7 no longer deletes .gsd-ws-arg (steps 9/10 still need it)', () => {
+    test('step 7 no longer deletes .msd-ws-arg (steps 9/10 still need it)', () => {
       const step7Fence = extractFenceContaining(
         content, '## 7. Load Context and Resolve Models', 'Extract from init JSON', 'init.new-milestone',
       );
-      assert.ok(!step7Fence.includes('rm -f .planning/.gsd-ws-arg'),
-        'step 7 must not delete .gsd-ws-arg — steps 9 and 10 run after it and still need to read the file');
+      assert.ok(!step7Fence.includes('rm -f .planning/.msd-ws-arg'),
+        'step 7 must not delete .msd-ws-arg — steps 9 and 10 run after it and still need to read the file');
     });
   });
 
-  test('routing interpolations still propagate ${GSD_WS} at the documented lines', () => {
+  test('routing interpolations still propagate ${MSD_WS} at the documented lines', () => {
     assert.ok(
-      contentWithSteps.includes('/gsd:new-milestone --reset-phase-numbers ${GSD_WS}'),
-      'reset-phase-numbers rerun hint should propagate ${GSD_WS}'
+      contentWithSteps.includes('/msd:new-milestone --reset-phase-numbers ${MSD_WS}'),
+      'reset-phase-numbers rerun hint should propagate ${MSD_WS}'
     );
     assert.ok(
-      content.includes('/gsd:discuss-phase [N] ${GSD_WS}'),
-      'discuss-phase routing hint should propagate ${GSD_WS}'
+      content.includes('/msd:discuss-phase [N] ${MSD_WS}'),
+      'discuss-phase routing hint should propagate ${MSD_WS}'
     );
     assert.ok(
-      content.includes('/gsd:plan-phase [N] ${GSD_WS}'),
-      'plan-phase routing hint should propagate ${GSD_WS}'
+      content.includes('/msd:plan-phase [N] ${MSD_WS}'),
+      'plan-phase routing hint should propagate ${MSD_WS}'
     );
   });
 
@@ -1060,7 +1060,7 @@ describe('new-milestone.md: workstream-aware PROJECT.md guard (#2308)', () => {
     const partBBody = step4Body.slice(partBIdx);
 
     assert.match(partABody, /skip/i, 'Part A should describe the workstream skip');
-    assert.ok(partABody.includes('GSD_WS'), 'Part A guard should be keyed on GSD_WS');
+    assert.ok(partABody.includes('MSD_WS'), 'Part A guard should be keyed on MSD_WS');
     assert.match(
       step4Body,
       /shared/i,
@@ -1071,6 +1071,6 @@ describe('new-milestone.md: workstream-aware PROJECT.md guard (#2308)', () => {
     // and Part B's own text must state it is unconditional.
     assert.ok(!partABody.includes('## Evolution'), 'Evolution repair must NOT be nested inside the guarded Part A');
     assert.ok(partBBody.includes('## Evolution'), 'Part B must contain the Evolution section template');
-    assert.match(partBBody, /always runs/i, 'Part B must state it always runs regardless of GSD_WS');
+    assert.match(partBBody, /always runs/i, 'Part B must state it always runs regardless of MSD_WS');
   });
 });

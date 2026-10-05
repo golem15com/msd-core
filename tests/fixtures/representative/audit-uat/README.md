@@ -1,6 +1,6 @@
 # Audit-UAT fixtures (#2286, fixed by #2317)
 
-Verbatim reproduction files from #2286, driven through `gsd-tools
+Verbatim reproduction files from #2286, driven through `msd-tools
 audit-uat --raw` (the real CLI gate) rather than `parseUatItems` /
 `parseVerificationItems` called in isolation.
 

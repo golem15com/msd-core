@@ -40,10 +40,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 const fc = require('fast-check');
 
-const phaseId = require('../gsd-core/bin/lib/phase-id.cjs');
-const validate = require('../gsd-core/bin/lib/validate.cjs');
-const coreUtils = require('../gsd-core/bin/lib/core-utils.cjs');
-const { getMilestonePhaseFilter } = require('../gsd-core/bin/lib/roadmap-parser.cjs');
+const phaseId = require('../msd-core/bin/lib/phase-id.cjs');
+const validate = require('../msd-core/bin/lib/validate.cjs');
+const coreUtils = require('../msd-core/bin/lib/core-utils.cjs');
+const { getMilestonePhaseFilter } = require('../msd-core/bin/lib/roadmap-parser.cjs');
 const { createTempProject, cleanup } = require('./helpers.cjs');
 
 // The shared digit-width corpus. `absorbed` is stated independently of the
@@ -395,7 +395,7 @@ describe('#2761 surface 7 — heading read and dir read name the same phase', ()
       // the widened intro changes which SPELLINGS are seen, never which TOKEN a
       // heading yields.
       const bracket = validate.buildRoadmapPhaseVariants(
-        `### [GSD.01] ${headingToken}: Photos`, 'bracket');
+        `### [MSD.01] ${headingToken}: Photos`, 'bracket');
       assert.deepEqual([...bracket.roadmapPhases], [...roadmapPhases],
         'bracket and legacy spellings of one heading must yield the same phase set');
     });
@@ -410,8 +410,8 @@ describe('#2761 surface 7 — heading read and dir read name the same phase', ()
 // W021 simultaneously reports as an unstarted phase.
 describe('#2761 surface 8 — one bracket directory token rule, two call paths', () => {
   const ACCEPTED = [
-    'GSD.02-05-feature', 'GSD.02-05.03-feature', 'GSD.02-05', 'CK.01-12.04-feature',
-    'GSD_X2.100-05-feature', 'GSD.02-05-2026-photos', 'GSD.999-01-icebox',
+    'MSD.02-05-feature', 'MSD.02-05.03-feature', 'MSD.02-05', 'CK.01-12.04-feature',
+    'MSD_X2.100-05-feature', 'MSD.02-05-2026-photos', 'MSD.999-01-icebox',
     // DISCLOSED: string-indistinguishable from a padded bracket dir, so a repo
     // that has opted into bracket reads it as one. Listed here because the point
     // of this surface is that BOTH readers do the same thing with it.
@@ -420,8 +420,8 @@ describe('#2761 surface 8 — one bracket directory token rule, two call paths',
   // Shapes outside the emit grammar (CANONICAL_NUMERIC_RE is digits-only with at
   // most one sub-phase), plus legacy and ambiguous forms.
   const REJECTED = [
-    'GSD.02-12A-hotfix', 'GSD.02-05.03.07-x', 'GSD.2-05-x', 'GSD.02',
-    '02-01-setup', 'GSD-02-01-setup', 'not-a-phase', 'P0.3-2-tenant', 'P0.16-gate',
+    'MSD.02-12A-hotfix', 'MSD.02-05.03.07-x', 'MSD.2-05-x', 'MSD.02',
+    '02-01-setup', 'MSD-02-01-setup', 'not-a-phase', 'P0.3-2-tenant', 'P0.16-gate',
   ];
 
   for (const dir of ACCEPTED) {
@@ -568,18 +568,18 @@ describe('#2761 bracket milestone intro — the pinned and capturing shapes agre
   // exactly what toDir emits — pad2 for 0-99, no leading zero beyond that.
   // Anything else is malformed and scopes nothing.
   const INTRO_CORPUS = [
-    { text: '[GSD.00] Zero', milestone: 0, canonical: true, note: 'pad2 lower bound' },
-    { text: '[GSD.02] Foundation', milestone: 2, canonical: true, note: 'the ADR example' },
-    { text: '[GSD.99] Late', milestone: 99, canonical: true, note: 'pad2 upper bound' },
-    { text: '[GSD.100] Later', milestone: 100, canonical: true, note: '3-digit, no leading zero' },
-    { text: '[GSD.999] Icebox', milestone: 999, canonical: true, note: 'the backlog sentinel' },
+    { text: '[MSD.00] Zero', milestone: 0, canonical: true, note: 'pad2 lower bound' },
+    { text: '[MSD.02] Foundation', milestone: 2, canonical: true, note: 'the ADR example' },
+    { text: '[MSD.99] Late', milestone: 99, canonical: true, note: 'pad2 upper bound' },
+    { text: '[MSD.100] Later', milestone: 100, canonical: true, note: '3-digit, no leading zero' },
+    { text: '[MSD.999] Icebox', milestone: 999, canonical: true, note: 'the backlog sentinel' },
     { text: '[A_B9.02] Underscored', milestone: 2, canonical: true, note: 'the full code class' },
-    { text: '[gsd.02] Lowercased', milestone: 2, canonical: true, note: 'readers compile /i' },
-    { text: '[GSD.2] Unpadded', milestone: 2, canonical: false, note: 'unpadded scopes nothing' },
-    { text: '[GSD.002] Overpadded', milestone: 2, canonical: false, note: 'over-padded is malformed' },
+    { text: '[msd.02] Lowercased', milestone: 2, canonical: true, note: 'readers compile /i' },
+    { text: '[MSD.2] Unpadded', milestone: 2, canonical: false, note: 'unpadded scopes nothing' },
+    { text: '[MSD.002] Overpadded', milestone: 2, canonical: false, note: 'over-padded is malformed' },
     { text: '[9SD.02] Digit-led code', milestone: 2, canonical: false, note: 'a code starts with a letter' },
-    { text: '[GSD-02] Hyphenated', milestone: 2, canonical: false, note: 'the separator is a dot' },
-    { text: '[GSD.] Empty milestone', milestone: 0, canonical: false, note: 'the milestone field is required' },
+    { text: '[MSD-02] Hyphenated', milestone: 2, canonical: false, note: 'the separator is a dot' },
+    { text: '[MSD.] Empty milestone', milestone: 0, canonical: false, note: 'the milestone field is required' },
   ];
 
   const capturing = new RegExp(`^${phaseId.BRACKET_MILESTONE_INTRO_CAPTURING_SRC}`, 'i');
@@ -611,12 +611,12 @@ describe('#2761 bracket milestone intro — the pinned and capturing shapes agre
   });
 
   test('a milestone intro is not confused with a phase id sharing its code', () => {
-    // `[GSD.02]` is a MILESTONE intro; `GSD.02-01` is a phase DIRECTORY. Both
+    // `[MSD.02]` is a MILESTONE intro; `MSD.02-01` is a phase DIRECTORY. Both
     // are built from BRACKET_PROJECT_CODE_SRC, so this pins that sharing one
     // code class does not collapse the two readings.
     const pinned = new RegExp(`^${phaseId.bracketMilestoneIntroSrcFor(2)}`, 'i');
-    assert.ok(!pinned.test('GSD.02-01-setup'), 'a directory name is not a bracket intro');
-    assert.ok(pinned.test('[GSD.02] 01: Setup'), 'a bracket PHASE heading still carries the intro');
-    assert.strictEqual(phaseId.bracketQualifiedKey('GSD.02-01', 'bracket'), 'GSD.2-1');
+    assert.ok(!pinned.test('MSD.02-01-setup'), 'a directory name is not a bracket intro');
+    assert.ok(pinned.test('[MSD.02] 01: Setup'), 'a bracket PHASE heading still carries the intro');
+    assert.strictEqual(phaseId.bracketQualifiedKey('MSD.02-01', 'bracket'), 'MSD.2-1');
   });
 });

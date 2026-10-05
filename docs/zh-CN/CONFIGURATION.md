@@ -1,4 +1,4 @@
-# GSD 配置参考
+# MSD 配置参考
 
 `.planning/config.json` 的完整 schema 参考。有关设置向导和任务操作指南，请参阅[文档索引](README.md)。
 
@@ -8,7 +8,7 @@
 
 ## 配置文件
 
-GSD 将项目设置存储在 `.planning/config.json` 中。该文件在 `/gsd-new-project` 时创建，通过 `/gsd-settings` 更新。
+MSD 将项目设置存储在 `.planning/config.json` 中。该文件在 `/msd-new-project` 时创建，通过 `/msd-settings` 更新。
 
 ### 完整 Schema
 
@@ -99,8 +99,8 @@ GSD 将项目设置存储在 `.planning/config.json` 中。该文件在 `/gsd-ne
   "git": {
     "branching_strategy": "none",
     "create_tag": true,
-    "phase_branch_template": "gsd/phase-{phase}-{slug}",
-    "milestone_branch_template": "gsd/{milestone}-{slug}",
+    "phase_branch_template": "msd/phase-{phase}-{slug}",
+    "milestone_branch_template": "msd/{milestone}-{slug}",
     "quick_branch_template": null
   },
   "gates": {
@@ -146,7 +146,7 @@ GSD 将项目设置存储在 `.planning/config.json` 中。该文件在 `/gsd-ne
 | `runtime` | string | `claude`, `codex` 或任意字符串 | （无） | [运行时感知配置文件解析](#运行时感知配置文件-2517)的活跃运行时。设置后，配置文件层级（opus/sonnet/haiku）解析为运行时原生模型 ID。目前仅 Codex 安装路径通过此解析器为每个 agent 生成模型 ID；其他运行时（`opencode`、`gemini`、`qwen`、`copilot` 等）在 spawn 时消费该解析器，并在 [#2612](https://github.com/open-gsd/gsd-core/issues/2612) 中获得专用安装路径支持。未设置时（默认），行为与之前版本相同。v1.39 新增 |
 | `model_profile_overrides.<runtime>.<tier>` | string \| object | 按运行时的层级覆盖 | （无） | 覆盖特定 `(runtime, tier)` 的运行时感知层级映射。层级为 `opus`、`sonnet`、`haiku` 之一。值为模型 ID 字符串（如 `"gpt-5-pro"`）或 `{ model, reasoning_effort }`。参见[运行时感知配置文件](#运行时感知配置文件-2517)。v1.39 新增 |
 | `model_policy.provider` | string | `openai`, `anthropic`, `anthropic-fable`, `google`, `qwen`, `generic` | （无） | 声明模型提供商。已知提供商（`openai`、`anthropic`、`anthropic-fable`、`google`、`qwen`）启用基于目录的预设。`generic` 将所有模型 ID 视为不透明字符串——无前缀推断，无推理努力默认值。`model_policy.runtime_tiers` 在旧版 `model_profile_overrides` 之前解析。参见[模型策略预设](#模型策略预设-model_policy--v142-新增)。v1.42 新增（[#49](https://github.com/open-gsd/gsd-core/issues/49)） |
-| `model_policy.budget` | enum | `high`, `medium`, `low` | （无） | 使用已知提供商时选择预算层级。GSD 在解析时将匹配的目录预设具体化为显式层级映射。当 `provider` 为 `generic` 或 `custom` 时忽略。v1.42 新增（[#49](https://github.com/open-gsd/gsd-core/issues/49)） |
+| `model_policy.budget` | enum | `high`, `medium`, `low` | （无） | 使用已知提供商时选择预算层级。MSD 在解析时将匹配的目录预设具体化为显式层级映射。当 `provider` 为 `generic` 或 `custom` 时忽略。v1.42 新增（[#49](https://github.com/open-gsd/gsd-core/issues/49)） |
 | `model_policy.high` | string | 模型 ID | （无） | `generic`/`custom` 提供商的高成本层级模型 ID。当 `provider: "generic"` 或 `"custom"` 时使用。v1.42 新增（[#49](https://github.com/open-gsd/gsd-core/issues/49)） |
 | `model_policy.medium` | string | 模型 ID | （无） | `generic`/`custom` 提供商的中等成本层级模型 ID。v1.42 新增（[#49](https://github.com/open-gsd/gsd-core/issues/49)） |
 | `model_policy.low` | string | 模型 ID | （无） | `generic`/`custom` 提供商的低成本层级模型 ID。v1.42 新增（[#49](https://github.com/open-gsd/gsd-core/issues/49)） |
@@ -157,17 +157,17 @@ GSD 将项目设置存储在 `.planning/config.json` 中。该文件在 `/gsd-ne
 | `dynamic_routing.escalate_on_failure` | boolean | `true`, `false` | `true` | 为 `false` 时，即使 `enabled: true` 也禁用升级——每次尝试使用默认层级。v1.40 新增 |
 | `dynamic_routing.max_escalations` | integer | `0`, `1`, `2`, … | `1` | 每次 agent 调用的硬性重试上限。超过上限后，解析器返回上限层级的模型。v1.40 新增 |
 | `project_code` | string | 任意短字符串 | （无） | 阶段目录名称的前缀（如 `"ABC"` 生成 `ABC-01-setup/`）。v1.31 新增 |
-| `phase_id_convention` | enum | `"milestone-prefixed"`, `null` | `null` | 阶段 ID 命名规范。`null` = 旧版数字 ID（`Phase 1`、`Phase 2`）。`"milestone-prefixed"` = 编码所属里程碑的全局唯一 ID（`Phase 1-01`、`Phase 1-02`）。运行 `gsd-tools roadmap upgrade --convention milestone-prefixed` 迁移现有 ROADMAP.md。 |
+| `phase_id_convention` | enum | `"milestone-prefixed"`, `null` | `null` | 阶段 ID 命名规范。`null` = 旧版数字 ID（`Phase 1`、`Phase 2`）。`"milestone-prefixed"` = 编码所属里程碑的全局唯一 ID（`Phase 1-01`、`Phase 1-02`）。运行 `msd-tools roadmap upgrade --convention milestone-prefixed` 迁移现有 ROADMAP.md。 |
 | `response_language` | string | 语言代码 | （无） | agent 响应语言（如 `"pt"`、`"ko"`、`"ja"`）。传播至所有派生 agent，实现跨阶段语言一致性。v1.32 新增 |
-| `context_window` | number | 任意整数 | `200000` | 上下文窗口大小（token 数）。对于 1M 上下文模型（如 `claude-fable-5`），设置为 `1000000`。`>= 500000` 的值启用自适应上下文增强（完整读取之前的 SUMMARY.md，更深入的反模式读取）。通过 `/gsd-config --advanced` 配置。 |
+| `context_window` | number | 任意整数 | `200000` | 上下文窗口大小（token 数）。对于 1M 上下文模型（如 `claude-fable-5`），设置为 `1000000`。`>= 500000` 的值启用自适应上下文增强（完整读取之前的 SUMMARY.md，更深入的反模式读取）。通过 `/msd-config --advanced` 配置。 |
 | `context_profile` | string | `dev`, `research`, `review` | （无） | 执行上下文预设，为当前工作类型应用预配置的模式、模型和工作流设置包。v1.34 新增 |
 | `claude_md_path` | string | 任意文件路径 | `./CLAUDE.md` | 生成的 CLAUDE.md 文件的自定义输出路径。适用于需要将 CLAUDE.md 放在非根目录位置的 monorepo 或项目。默认为项目根目录下的 `./CLAUDE.md`。v1.36 新增 |
-| `claude_md_assembly.mode` | enum | `embed`, `link` | `embed` | 控制如何将受管理的节写入 CLAUDE.md。`embed`（默认）在 GSD 标记之间内联内容。`link` 改为写入 `@.planning/<source-path>`——Claude Code 在运行时展开引用，在典型项目中将 CLAUDE.md 大小减少约 65%。`link` 仅适用于有真实源文件的节；`workflow` 和回退节始终嵌入。按块覆盖：`claude_md_assembly.blocks.<section>`（如 `claude_md_assembly.blocks.architecture: link`）。v1.38 新增 |
+| `claude_md_assembly.mode` | enum | `embed`, `link` | `embed` | 控制如何将受管理的节写入 CLAUDE.md。`embed`（默认）在 MSD 标记之间内联内容。`link` 改为写入 `@.planning/<source-path>`——Claude Code 在运行时展开引用，在典型项目中将 CLAUDE.md 大小减少约 65%。`link` 仅适用于有真实源文件的节；`workflow` 和回退节始终嵌入。按块覆盖：`claude_md_assembly.blocks.<section>`（如 `claude_md_assembly.blocks.architecture: link`）。v1.38 新增 |
 | `context` | string | 任意文本 | （无） | 注入到项目所有 agent 提示词中的自定义上下文字符串。用于提供每个 agent 都应了解的持久性项目特定指导（如编码规范、团队实践） |
 | `phase_naming` | string | 任意字符串 | （无） | 阶段目录名称的自定义前缀。设置后，覆盖自动生成的阶段 slug（如 `"feature"` 生成 `feature-01-setup/` 而非路线图派生的 slug） |
-| `brave_search` | boolean | `true`/`false` | 自动检测 | 覆盖 Brave Search API 可用性的自动检测。未设置时，GSD 检查 `BRAVE_API_KEY` 环境变量或 `~/.gsd/brave_api_key` 文件 |
-| `firecrawl` | boolean | `true`/`false` | 自动检测 | 覆盖 Firecrawl API 可用性的自动检测。未设置时，GSD 检查 `FIRECRAWL_API_KEY` 环境变量或 `~/.gsd/firecrawl_api_key` 文件 |
-| `exa_search` | boolean | `true`/`false` | 自动检测 | 覆盖 Exa Search API 可用性的自动检测。未设置时，GSD 检查 `EXA_API_KEY` 环境变量或 `~/.gsd/exa_api_key` 文件 |
+| `brave_search` | boolean | `true`/`false` | 自动检测 | 覆盖 Brave Search API 可用性的自动检测。未设置时，MSD 检查 `BRAVE_API_KEY` 环境变量或 `~/.msd/brave_api_key` 文件 |
+| `firecrawl` | boolean | `true`/`false` | 自动检测 | 覆盖 Firecrawl API 可用性的自动检测。未设置时，MSD 检查 `FIRECRAWL_API_KEY` 环境变量或 `~/.msd/firecrawl_api_key` 文件 |
+| `exa_search` | boolean | `true`/`false` | 自动检测 | 覆盖 Exa Search API 可用性的自动检测。未设置时，MSD 检查 `EXA_API_KEY` 环境变量或 `~/.msd/exa_api_key` 文件 |
 | `search_gitignored` | boolean | `true`/`false` | `false` | `planning.search_gitignored` 的旧版顶层别名。优先使用命名空间形式；此别名为向后兼容而保留 |
 
 > **注意：** `granularity` 在 v1.22.3 中从 `depth` 重命名而来。现有配置会自动迁移。
@@ -176,11 +176,11 @@ GSD 将项目设置存储在 `.planning/config.json` 中。该文件在 `/gsd-ne
 
 ## 集成设置
 
-通过 [`/gsd-config --integrations`](COMMANDS.md#gsd-config) 交互式配置。这些是*连接*设置——API 密钥和跨工具路由——特意与 `/gsd-settings`（工作流开关）分开。
+通过 [`/msd-config --integrations`](COMMANDS.md#msd-config) 交互式配置。这些是*连接*设置——API 密钥和跨工具路由——特意与 `/msd-settings`（工作流开关）分开。
 
 ### 搜索 API 密钥
 
-API 密钥字段接受字符串值（密钥本身）。也可以设置为哨兵值 `true`/`false`/`null` 来覆盖来自环境变量 / `~/.gsd/*_api_key` 文件的自动检测（旧版行为，参见上方各行）。
+API 密钥字段接受字符串值（密钥本身）。也可以设置为哨兵值 `true`/`false`/`null` 来覆盖来自环境变量 / `~/.msd/*_api_key` 文件的自动检测（旧版行为，参见上方各行）。
 
 | 设置 | 类型 | 默认值 | 描述 |
 |---------|------|---------|-------------|
@@ -188,7 +188,7 @@ API 密钥字段接受字符串值（密钥本身）。也可以设置为哨兵�
 | `firecrawl` | string \| boolean \| null | `null` | 用于深度抓取的 Firecrawl API 密钥。显示时已脱敏 |
 | `exa_search` | string \| boolean \| null | `null` | 用于语义搜索的 Exa Search API 密钥。显示时已脱敏 |
 
-**脱敏规范（`gsd-core/bin/lib/secrets.cjs`）：** 8 个字符及以上的密钥显示为 `****<末4位>`；较短的密钥显示为 `****`；`null`/空值显示为 `(unset)`。明文原样写入 `.planning/config.json`——该文件是安全边界——但 CLI、确认表格、日志和 `AskUserQuestion` 描述中不显示明文。这也适用于 `config-set` 命令本身的输出：`config-set brave_search <key>` 返回带脱敏值的 JSON 负载。
+**脱敏规范（`msd-core/bin/lib/secrets.cjs`）：** 8 个字符及以上的密钥显示为 `****<末4位>`；较短的密钥显示为 `****`；`null`/空值显示为 `(unset)`。明文原样写入 `.planning/config.json`——该文件是安全边界——但 CLI、确认表格、日志和 `AskUserQuestion` 描述中不显示明文。这也适用于 `config-set` 命令本身的输出：`config-set brave_search <key>` 返回带脱敏值的 JSON 负载。
 
 ### 代码审查 CLI 路由
 
@@ -202,13 +202,13 @@ API 密钥字段接受字符串值（密钥本身）。也可以设置为哨兵�
 
 `<cli>` slug 需通过 `[a-zA-Z0-9_-]+` 验证。空值或包含路径的 slug 会被 `config-set` 拒绝。
 
-### `/gsd-review` 的默认审查器
+### `/msd-review` 的默认审查器
 
-使用 `review.default_reviewers` 将无标志的 `/gsd-review` 运行限定为已检测审查器的子集。
+使用 `review.default_reviewers` 将无标志的 `/msd-review` 运行限定为已检测审查器的子集。
 
 | 设置 | 类型 | 默认值 | 描述 |
 |---------|------|---------|-------------|
-| `review.default_reviewers` | string[] \| null | `null`（所有已检测审查器） | 无标志 `/gsd-review` 的可选默认子集，如 `["codex","claude"]`。优先级顺序：显式审查器标志 > `--all` > `review.default_reviewers` > 所有已检测。未知 slug 以警告忽略；已知但未检测到的 slug 以信息提示忽略；空数组会被 `config-set` 拒绝。 |
+| `review.default_reviewers` | string[] \| null | `null`（所有已检测审查器） | 无标志 `/msd-review` 的可选默认子集，如 `["codex","claude"]`。优先级顺序：显式审查器标志 > `--all` > `review.default_reviewers` > 所有已检测。未知 slug 以警告忽略；已知但未检测到的 slug 以信息提示忽略；空数组会被 `config-set` 拒绝。 |
 
 示例：
 
@@ -222,7 +222,7 @@ API 密钥字段接受字符串值（密钥本身）。也可以设置为哨兵�
 
 ### Agent 技能注入（动态）
 
-`agent_skills.<agent-type>` 扩展下方记录的 `agent_skills` 映射。slug 需通过 `[a-zA-Z0-9_-]+` 验证——无路径分隔符、无空格、无 shell 元字符。通过 `/gsd-config --integrations` 交互式配置。
+`agent_skills.<agent-type>` 扩展下方记录的 `agent_skills` 映射。slug 需通过 `[a-zA-Z0-9_-]+` 验证——无路径分隔符、无空格、无 shell 元字符。通过 `/msd-config --integrations` 交互式配置。
 
 ---
 
@@ -238,61 +238,61 @@ API 密钥字段接受字符串值（密钥本身）。也可以设置为哨兵�
 | `workflow.auto_advance` | boolean | `false` | 自动串联 discuss → plan → execute，无需停顿 |
 | `workflow.nyquist_validation` | boolean | `true` | 计划阶段研究期间的测试覆盖率映射 |
 | `workflow.ui_phase` | boolean | `true` | 为前端阶段生成 UI 设计契约 |
-| `workflow.ui_safety_gate` | boolean | `true` | 在计划阶段期间，提示为前端阶段运行 /gsd-ui-phase |
-| `workflow.ui_review` | boolean | `true` | 在自主模式下阶段执行后运行视觉质量审计（`/gsd-ui-review`）。为 `false` 时跳过 UI 审计步骤。 |
+| `workflow.ui_safety_gate` | boolean | `true` | 在计划阶段期间，提示为前端阶段运行 /msd-ui-phase |
+| `workflow.ui_review` | boolean | `true` | 在自主模式下阶段执行后运行视觉质量审计（`/msd-ui-review`）。为 `false` 时跳过 UI 审计步骤。 |
 | `workflow.node_repair` | boolean | `true` | 验证失败时自主任务修复 |
 | `workflow.node_repair_budget` | number | `2` | 每个失败任务的最大修复尝试次数 |
 | `workflow.research_before_questions` | boolean | `false` | 在讨论问题之前而非之后运行研究 |
-| `workflow.discuss_mode` | string | `'discuss'` | 控制 `/gsd-discuss-phase` 如何收集上下文。`'discuss'`（默认）逐一提问。`'assumptions'` 先读取代码库，生成带置信度的结构化假设，只要求纠正错误内容。v1.28 新增 |
+| `workflow.discuss_mode` | string | `'discuss'` | 控制 `/msd-discuss-phase` 如何收集上下文。`'discuss'`（默认）逐一提问。`'assumptions'` 先读取代码库，生成带置信度的结构化假设，只要求纠正错误内容。v1.28 新增 |
 | `workflow.max_discuss_passes` | number | `3` | 工作流停止提问前讨论阶段的最大轮数。在无头/自动模式下防止无限讨论循环。 |
-| `workflow.skip_discuss` | boolean | `false` | 为 `true` 时，`/gsd-autonomous` 完全跳过讨论阶段，从 ROADMAP 阶段目标写入最简 CONTEXT.md。适用于开发者偏好已完整写入 PROJECT.md/REQUIREMENTS.md 的项目。v1.28 新增 |
+| `workflow.skip_discuss` | boolean | `false` | 为 `true` 时，`/msd-autonomous` 完全跳过讨论阶段，从 ROADMAP 阶段目标写入最简 CONTEXT.md。适用于开发者偏好已完整写入 PROJECT.md/REQUIREMENTS.md 的项目。v1.28 新增 |
 | `workflow.text_mode` | boolean | `false` | 将 AskUserQuestion TUI 菜单替换为纯文本编号列表。在 TUI 菜单无法渲染的 Claude Code 远程会话（`/rc` 模式）中必需。也可通过讨论阶段的 `--text` 标志按会话设置。v1.28 新增 |
 | `workflow.use_worktrees` | boolean | `true` | 为 `false` 时，禁用并行执行的 git worktree 隔离。偏好顺序执行或环境不支持 worktree 的用户可以禁用此选项。v1.31 新增 |
 | `workflow.worktree_skip_hooks` | boolean | `false` | 为 `true` 时，worktree 模式下的执行器 agent 传递 `--no-verify`（跳过提交前钩子），波次后的钩子验证改为针对合并结果运行。适用于钩子无法在 agent worktree 中运行的项目的可选逃生舱口。默认 `false` 对每次提交运行钩子（#2924）。 |
-| `workflow.code_review` | boolean | `true` | 启用 `/gsd-code-review` 和 `/gsd-code-review --fix` 命令。为 `false` 时，命令以配置门禁消息退出。v1.34 新增 |
-| `workflow.code_review_depth` | string | `standard` | `/gsd-code-review` 的默认审查深度：`quick`（仅模式匹配）、`standard`（按文件分析）或 `deep`（带导入图的跨文件）。可通过 `--depth=` 按次运行覆盖。v1.34 新增 |
-| `workflow.code_review_depth_overrides` | array | `[]` | 有序的 `{ paths: string[], depth }` 规则列表，按目录前缀匹配对特定目录提升 `/gsd-code-review` 的审查深度，例如 `[{ "paths": ["src/auth"], "depth": "deep" }]`。每条规则的 `paths` 按整段目录路径前缀与本次审查的变更文件集合匹配（`src/auth` 匹配 `src/auth/token.ts`，但绝不匹配 `src/authfoo/x.ts` 或 `docs/src/auth/x.ts`）；匹配区分大小写，与 git 一致。glob 语法（`*`、`?`）是配置错误，而非前缀的简写形式。一个匹配的文件会将整次审查提升到该深度——深度并非逐文件应用。解析顺序：`--depth=` 标志 → 匹配到的最强规则 → `workflow.code_review_depth` → `standard`；即使规则的档位比全局默认值弱，匹配到的规则依然生效。格式错误的规则（`depth` 无效、glob 语法、绝对路径、`..` 段、路径为空、`overrides` 非数组、规则非对象、`paths` 格式错误）是配置错误，审查会中止，而不会静默回退。解析出的深度及匹配的规则会打印在审查输出中。#2554 新增 |
+| `workflow.code_review` | boolean | `true` | 启用 `/msd-code-review` 和 `/msd-code-review --fix` 命令。为 `false` 时，命令以配置门禁消息退出。v1.34 新增 |
+| `workflow.code_review_depth` | string | `standard` | `/msd-code-review` 的默认审查深度：`quick`（仅模式匹配）、`standard`（按文件分析）或 `deep`（带导入图的跨文件）。可通过 `--depth=` 按次运行覆盖。v1.34 新增 |
+| `workflow.code_review_depth_overrides` | array | `[]` | 有序的 `{ paths: string[], depth }` 规则列表，按目录前缀匹配对特定目录提升 `/msd-code-review` 的审查深度，例如 `[{ "paths": ["src/auth"], "depth": "deep" }]`。每条规则的 `paths` 按整段目录路径前缀与本次审查的变更文件集合匹配（`src/auth` 匹配 `src/auth/token.ts`，但绝不匹配 `src/authfoo/x.ts` 或 `docs/src/auth/x.ts`）；匹配区分大小写，与 git 一致。glob 语法（`*`、`?`）是配置错误，而非前缀的简写形式。一个匹配的文件会将整次审查提升到该深度——深度并非逐文件应用。解析顺序：`--depth=` 标志 → 匹配到的最强规则 → `workflow.code_review_depth` → `standard`；即使规则的档位比全局默认值弱，匹配到的规则依然生效。格式错误的规则（`depth` 无效、glob 语法、绝对路径、`..` 段、路径为空、`overrides` 非数组、规则非对象、`paths` 格式错误）是配置错误，审查会中止，而不会静默回退。解析出的深度及匹配的规则会打印在审查输出中。#2554 新增 |
 | `workflow.plan_bounce` | boolean | `false` | 针对生成的计划运行外部验证脚本。启用后，计划阶段编排器将每个 PLAN.md 通过 `plan_bounce_script` 指定的脚本管道处理，并在非零退出时阻塞。v1.36 新增 |
 | `workflow.plan_bounce_script` | string | （无） | 用于计划反弹验证的外部脚本路径。接收 PLAN.md 路径作为第一个参数。当 `plan_bounce` 为 `true` 时必需。v1.36 新增 |
 | `workflow.plan_bounce_passes` | number | `2` | 顺序执行的反弹轮数。每轮将上一轮的输出反馈给验证器。较高的值提升严格性，但会增加延迟。v1.36 新增 |
 | `workflow.post_planning_gaps` | boolean | `true` | 统一的规划后差距报告（#2493）。所有计划生成并提交后，扫描 REQUIREMENTS.md 和 CONTEXT.md 的 `<decisions>` 与阶段目录中的每个 PLAN.md，然后打印一个 `Source \| Item \| Status` 表格。单词边界匹配（REQ-1 vs REQ-10）和自然排序（REQ-02 在 REQ-10 之前）。非阻塞——仅为信息性报告。设为 `false` 跳过计划阶段的步骤 13e。 |
-| `workflow.plan_review_convergence` | boolean | `false` | 启用 `/gsd-plan-review-convergence` 命令。默认禁用——此键为 `false` 时命令以启用说明退出。该命令自动化手动计划→审查→重新规划循环：派生已配置的审查器（Codex、Claude、OpenCode、Ollama、LM Studio、llama.cpp），通过 CYCLE_SUMMARY 契约计算未解决的 HIGH 问题，用 `--reviews` 反馈重新规划，并重复直至收敛或达到最大循环次数。通过 `gsd config-set workflow.plan_review_convergence true` 启用。v1.39 新增 |
-| `workflow.plan_chunked` | boolean | `false` | 启用分块规划模式。为 `true`（或向 `/gsd-plan-phase` 传递 `--chunked` 标志）时，编排器将单个长期规划器任务拆分为一个简短的轮廓任务，后跟 N 个简短的按计划任务（每个约 3-5 分钟）。每个计划单独提交以具备崩溃韧性。如果任务挂起且终端被强制终止，使用 `--chunked` 重新运行将从最后完成的计划处恢复。在长期任务可能在 stdio 上挂起的 Windows 上特别有用。v1.38 新增 |
-| `workflow.code_review_command` | string | （无） | `/gsd-ship` 中外部代码审查集成的 shell 命令。通过 stdin 接收更改的文件路径。非零退出阻塞发布工作流。v1.36 新增 |
+| `workflow.plan_review_convergence` | boolean | `false` | 启用 `/msd-plan-review-convergence` 命令。默认禁用——此键为 `false` 时命令以启用说明退出。该命令自动化手动计划→审查→重新规划循环：派生已配置的审查器（Codex、Claude、OpenCode、Ollama、LM Studio、llama.cpp），通过 CYCLE_SUMMARY 契约计算未解决的 HIGH 问题，用 `--reviews` 反馈重新规划，并重复直至收敛或达到最大循环次数。通过 `msd config-set workflow.plan_review_convergence true` 启用。v1.39 新增 |
+| `workflow.plan_chunked` | boolean | `false` | 启用分块规划模式。为 `true`（或向 `/msd-plan-phase` 传递 `--chunked` 标志）时，编排器将单个长期规划器任务拆分为一个简短的轮廓任务，后跟 N 个简短的按计划任务（每个约 3-5 分钟）。每个计划单独提交以具备崩溃韧性。如果任务挂起且终端被强制终止，使用 `--chunked` 重新运行将从最后完成的计划处恢复。在长期任务可能在 stdio 上挂起的 Windows 上特别有用。v1.38 新增 |
+| `workflow.code_review_command` | string | （无） | `/msd-ship` 中外部代码审查集成的 shell 命令。通过 stdin 接收更改的文件路径。非零退出阻塞发布工作流。v1.36 新增 |
 | `workflow.tdd_mode` | boolean | `false` | 将 TDD 流水线作为一等执行模式启用。为 `true` 时，规划器积极地将 `type: tdd` 应用于符合条件的任务（业务逻辑、API、验证、算法），执行器强制执行 RED/GREEN/REFACTOR 门禁序列。阶段结束时的协作审查检查点验证门禁合规性。v1.36 新增 |
-| `workflow.human_verify_mode` | string | `'end-of-phase'` | 控制人工验证检查点。`'end-of-phase'`（自 #3309 起为默认值）抑制 `checkpoint:human-verify` 任务，并将检查嵌入 `<verify><human-check>` 块以供阶段结束审查。`'mid-flight'` 恢复阻塞式检查点任务。`checkpoint:decision` 和 `checkpoint:human-action` 不受影响。参见[检查点参考](../../gsd-core/references/checkpoints.md#checkpoint_types)。 |
+| `workflow.human_verify_mode` | string | `'end-of-phase'` | 控制人工验证检查点。`'end-of-phase'`（自 #3309 起为默认值）抑制 `checkpoint:human-verify` 任务，并将检查嵌入 `<verify><human-check>` 块以供阶段结束审查。`'mid-flight'` 恢复阻塞式检查点任务。`checkpoint:decision` 和 `checkpoint:human-action` 不受影响。参见[检查点参考](../../msd-core/references/checkpoints.md#checkpoint_types)。 |
 | `workflow.cross_ai_execution` | boolean | `false` | 将阶段执行委托给外部 AI CLI，而非派生本地执行器 agent。适用于利用不同模型在特定阶段的优势。v1.36 新增 |
 | `workflow.cross_ai_command` | string | （无） | 跨 AI 执行的 shell 命令模板。通过 stdin 接收阶段提示词。必须生成与 SUMMARY.md 兼容的输出。当 `cross_ai_execution` 为 `true` 时必需。v1.36 新增 |
 | `workflow.cross_ai_timeout` | number | `300` | 跨 AI 执行命令的超时秒数。防止失控的外部进程。v1.36 新增 |
-| `workflow.ai_integration_phase` | boolean | `true` | 启用 `/gsd-ai-integration-phase` 命令。为 `false` 时，命令以配置门禁消息退出 |
+| `workflow.ai_integration_phase` | boolean | `true` | 启用 `/msd-ai-integration-phase` 命令。为 `false` 时，命令以配置门禁消息退出 |
 | `workflow.auto_prune_state` | boolean | `false` | 为 `true` 时，在阶段边界自动清理 STATE.md 中的过期条目，而非提示确认 |
-| `workflow.pattern_mapper` | boolean | `true` | 在研究和规划之间运行 `gsd-pattern-mapper` agent，将新文件映射到现有代码库类似物 |
+| `workflow.pattern_mapper` | boolean | `true` | 在研究和规划之间运行 `msd-pattern-mapper` agent，将新文件映射到现有代码库类似物 |
 | `workflow.subagent_timeout` | number | `600` | 单个 subagent 调用的超时秒数。对于长时间运行的研究或执行阶段可适当增加 |
 | `executor.stall_detect_interval_minutes` | number | `5` | 执行器 agent 活跃时，执行器停滞检测的间隔分钟数。执行阶段编排器以此频率检查最近的提交，避免无限等待静默的 agent。 |
 | `executor.stall_threshold_minutes` | number | `10` | 执行器完成或预期分支提交活动缺失超过此分钟数后，执行阶段为可能停滞的执行器提供恢复选项。 |
-| `planner.stall_detection_enabled` | boolean | `true` | 控制标准规划器、分块大纲/逐计划规划器、计划检查器和修订规划器的有界停滞检测。运行 `gsd config-set planner.stall_detection_enabled false` 可跳过 watchdog 轮询，改用运行时原生完成机制等待每个 agent。**警告：** `false` 会放弃运行时丢失完成回传时的有界恢复；届时可能需要中断并使用现有文件系统回退。规划器执行和结果处理不会被跳过。 |
+| `planner.stall_detection_enabled` | boolean | `true` | 控制标准规划器、分块大纲/逐计划规划器、计划检查器和修订规划器的有界停滞检测。运行 `msd config-set planner.stall_detection_enabled false` 可跳过 watchdog 轮询，改用运行时原生完成机制等待每个 agent。**警告：** `false` 会放弃运行时丢失完成回传时的有界恢复；届时可能需要中断并使用现有文件系统回退。规划器执行和结果处理不会被跳过。 |
 | `planner.stall_detect_interval_minutes` | number | `5` | 规划器或计划检查器活跃时的停滞检查间隔分钟数。规划阶段编排器按此频率检查磁盘上的 `*-PLAN.md` 活动（#2650）。 |
 | `planner.stall_threshold_minutes` | number | `10` | 没有完成标记或新的磁盘计划活动超过此分钟数后，规划阶段自动提供接受计划/重试/停止恢复选项（#2650）。 |
 | `workflow.inline_plan_threshold` | number | `3` | 阶段中任务数量的最大值，超过此值后规划器生成单独的 PLAN.md 文件而非在提示词中内联任务 |
 | `workflow.drift_threshold` | number | `3` | 阶段期间引入的新结构元素（新目录、桶形导出、迁移、路由模块）的最小数量，超过此值后执行后代码库漂移门禁采取行动。参见 [#2003](https://github.com/open-gsd/gsd-core/issues/2003)。v1.39 新增 |
-| `workflow.drift_action` | string | `warn` | `/gsd-execute-phase` 后超过 `workflow.drift_threshold` 时的处理方式。`warn` 打印建议运行 `/gsd-map-codebase --paths …` 的消息；`auto-remap` 派生 `gsd-codebase-mapper` 限定于受影响路径。v1.39 新增 |
+| `workflow.drift_action` | string | `warn` | `/msd-execute-phase` 后超过 `workflow.drift_threshold` 时的处理方式。`warn` 打印建议运行 `/msd-map-codebase --paths …` 的消息；`auto-remap` 派生 `msd-codebase-mapper` 限定于受影响路径。v1.39 新增 |
 | `workflow.build_command` | string | （无） | 在执行阶段步骤 5.6 的步骤 A 中（合并后构建门禁）构建项目的 shell 命令。未设置时，门禁自动检测：Xcode（存在 `.xcodeproj`）→ `xcodebuild build`，带 `build:` 目标的 `Makefile` → `make build`，Justfile → `just build`，`Cargo.toml` → `cargo build`，`go.mod` → `go build ./...`，Python → `python -m py_compile`，带 `build` 脚本的 `package.json` → `npm run build`。5 分钟超时运行；失败时递增 `WAVE_FAILURE_COUNT`。v1.39 新增 |
 | `workflow.test_command` | string | （无） | 在执行阶段步骤 5.6 的步骤 B 中（合并后测试门禁）和回归门禁中运行项目测试套件的 shell 命令。未设置时，门禁自动检测：Xcode（存在 `.xcodeproj`）→ `xcodebuild test`，带 `test:` 目标的 `Makefile` → `make test`，Justfile → `just test`，`package.json` → `npm test`，`Cargo.toml` → `cargo test`，`go.mod` → `go test ./...`，Python → `python -m pytest`。5 分钟超时运行；失败时递增 `WAVE_FAILURE_COUNT`。v1.39 新增 |
 
 ## 代码质量设置
 
-`code_quality.*` 命名空间控制可选的结构分析工具，作为 `/gsd-code-review` 的补充。各设置为增量式：每个工具独立选择启用，默认关闭。
+`code_quality.*` 命名空间控制可选的结构分析工具，作为 `/msd-code-review` 的补充。各设置为增量式：每个工具独立选择启用，默认关闭。
 
 | 设置 | 类型 | 默认值 | 描述 |
 |---------|------|---------|-------------|
-| `code_quality.fallow.enabled` | boolean | `false` | 为 `/gsd-code-review` 启用 fallow 结构预处理。为 `false` 时，不生成 fallow 二进制探针或 JSON 产物。 |
+| `code_quality.fallow.enabled` | boolean | `false` | 为 `/msd-code-review` 启用 fallow 结构预处理。为 `false` 时，不生成 fallow 二进制探针或 JSON 产物。 |
 | `code_quality.fallow.scope` | string | `phase` | fallow 分析范围：`phase`（当前审查文件范围）或 `repo`（整个仓库）。 |
 | `code_quality.fallow.profile` | string | `standard` | 传递给预处理运行器的 fallow 配置文件选择器（`minimal`、`standard`、`strict`）。 |
 | `code_quality.fallow.mcp` | boolean | `false` | **保留——尚未实现。** 为 `true` 时，为支持 MCP 服务器路由的运行时启用基于 MCP 的结构性发现模式。当前将此设为 `true` 是无操作，并会发出运行时警告。 |
 
 ## 发布设置
 
-`ship.pr_body_sections` 为 `/gsd-ship` 添加额外的 PR 正文节，用于项目特定的 PRD/PR 正文内容，而无需编辑 `gsd-core/workflows/ship.md`。
+`ship.pr_body_sections` 为 `/msd-ship` 添加额外的 PR 正文节，用于项目特定的 PRD/PR 正文内容，而无需编辑 `msd-core/workflows/ship.md`。
 
 有关入门示例和故障排除的用户指南，请参阅[自定义 PR 正文节](../ship-pr-body-sections.md)。
 
@@ -310,7 +310,7 @@ API 密钥字段接受字符串值（密钥本身）。也可以设置为哨兵�
 | `template` | string | （无） | 带封闭 token 的字面 Markdown：`{phase_number}`、`{phase_name}`、`{phase_dir}`、`{base_branch}`、`{padded_phase}`。 |
 | `fallback` | string | （无） | 当 `source` 不产生内容且未提供 `template` 时使用的字面 Markdown。 |
 
-每个节至少需要 `source`、`template` 或 `fallback` 之一。默认为 `[]`，因此现有项目在入门添加启用条目之前保持当前的 `/gsd-ship` 输出。
+每个节至少需要 `source`、`template` 或 `fallback` 之一。默认为 `[]`，因此现有项目在入门添加启用条目之前保持当前的 `/msd-ship` 输出。
 
 示例：
 
@@ -357,13 +357,13 @@ API 密钥字段接受字符串值（密钥本身）。也可以设置为哨兵�
 | 设置 | 类型 | 默认值 | 描述 |
 |---------|------|---------|-------------|
 | `planning.commit_docs` | boolean | `true` | `.planning/` 文件是否提交到 git |
-| `planning.pr_strict` | boolean | `false` | `/gsd-pr-branch` 的过滤模式。`false` 会在 PR 分支中保留 STATE.md、ROADMAP.md、MILESTONES.md、PROJECT.md、REQUIREMENTS.md、milestones/ 等结构性规划状态；`true` 会删除所有 `.planning/` 路径 |
+| `planning.pr_strict` | boolean | `false` | `/msd-pr-branch` 的过滤模式。`false` 会在 PR 分支中保留 STATE.md、ROADMAP.md、MILESTONES.md、PROJECT.md、REQUIREMENTS.md、milestones/ 等结构性规划状态；`true` 会删除所有 `.planning/` 路径 |
 | `planning.search_gitignored` | boolean | `false` | 向大范围搜索添加 `--no-ignore` 以包含 `.planning/` |
-| `planning.sub_repos` | string 数组 | `[]` | 相对于项目根目录的嵌套子仓库路径。设置后，GSD 感知工具按子仓库划定阶段查找、路径解析和提交操作的范围，而非将外层仓库视为 monorepo |
+| `planning.sub_repos` | string 数组 | `[]` | 相对于项目根目录的嵌套子仓库路径。设置后，MSD 感知工具按子仓库划定阶段查找、路径解析和提交操作的范围，而非将外层仓库视为 monorepo |
 
 ### 多仓库工作空间中的项目根目录解析
 
-当设置了 `sub_repos` 且从列出的子仓库内部调用 `gsd-tools.cjs` 或 `gsd-tools query` 时，两个 CLI 都会向上走到拥有 `.planning/` 的父工作空间，然后再分发处理程序。解析顺序（在每个祖先最多向上检查 10 层，不超过 `$HOME`）：
+当设置了 `sub_repos` 且从列出的子仓库内部调用 `msd-tools.cjs` 或 `msd-tools query` 时，两个 CLI 都会向上走到拥有 `.planning/` 的父工作空间，然后再分发处理程序。解析顺序（在每个祖先最多向上检查 10 层，不超过 `$HOME`）：
 
 1. 如果起始目录本身有 `.planning/`，则其为项目根目录（不向上走）。
 2. 父目录有 `.planning/config.json`，且其 `sub_repos`（或旧版 `planning.sub_repos` 形式）中列出了起始目录的顶层段。
@@ -383,21 +383,21 @@ API 密钥字段接受字符串值（密钥本身）。也可以设置为哨兵�
 | 设置 | 类型 | 默认值 | 描述 |
 |---------|------|---------|-------------|
 | `hooks.context_warnings` | boolean | `true` | 通过上下文监控钩子显示上下文窗口使用警告 |
-| `hooks.workflow_guard` | boolean | `false` | 当文件编辑发生在 GSD 工作流上下文之外时发出警告（建议使用 `/gsd-quick` 或 `/gsd-fast`） |
+| `hooks.workflow_guard` | boolean | `false` | 当文件编辑发生在 MSD 工作流上下文之外时发出警告（建议使用 `/msd-quick` 或 `/msd-fast`） |
 | `statusline.show_last_command` | boolean | `false` | 向状态行追加 `last: /<cmd>` 后缀，显示最近调用的斜杠命令。选择性启用；读取活跃会话记录以提取最新的 `<command-name>` 标签（关闭 #2538） |
 | `statusline.context_position` | string | `"end"` | 上下文窗口计量器的位置。`"end"`（默认）在行尾渲染；`"front"` 在模型名称后立即渲染，使计量器在窄终端中保持可见。关闭 #2937 |
 
-提示词注入防护钩子（gsd-prompt-guard.js）始终激活，无法禁用——它是安全特性，而非工作流开关。
+提示词注入防护钩子（msd-prompt-guard.js）始终激活，无法禁用——它是安全特性，而非工作流开关。
 
 ### 私有规划设置
 
-当 `planning.commit_docs` 为 `false` 且 `.planning/` 在 `.gitignore` 中时，GSD 将规划产物视为仅本地存在。`planning.search_gitignored: true` 确保此配置下大范围搜索仍然包含 `.planning/` 目录。有关设置步骤，请参阅[配置私有规划](how-to/configure-model-profiles.md)。
+当 `planning.commit_docs` 为 `false` 且 `.planning/` 在 `.gitignore` 中时，MSD 将规划产物视为仅本地存在。`planning.search_gitignored: true` 确保此配置下大范围搜索仍然包含 `.planning/` 目录。有关设置步骤，请参阅[配置私有规划](how-to/configure-model-profiles.md)。
 
 ---
 
 ## Agent 技能注入
 
-向 GSD subagent 提示词注入自定义技能文件。技能在 agent spawn 时读取，为其提供 CLAUDE.md 之外的项目特定指令。
+向 MSD subagent 提示词注入自定义技能文件。技能在 agent spawn 时读取，为其提供 CLAUDE.md 之外的项目特定指令。
 
 | 设置 | 类型 | 默认值 | 描述 |
 |---------|------|---------|-------------|
@@ -410,9 +410,9 @@ API 密钥字段接受字符串值（密钥本身）。也可以设置为哨兵�
 ```json
 {
   "agent_skills": {
-    "gsd-executor": ["skills/testing-standards", "skills/api-conventions"],
-    "gsd-planner": ["skills/architecture-rules"],
-    "gsd-verifier": ["skills/acceptance-criteria"]
+    "msd-executor": ["skills/testing-standards", "skills/api-conventions"],
+    "msd-planner": ["skills/architecture-rules"],
+    "msd-verifier": ["skills/acceptance-criteria"]
   }
 }
 ```
@@ -421,25 +421,25 @@ API 密钥字段接受字符串值（密钥本身）。也可以设置为哨兵�
 
 ### 支持的 Agent 类型
 
-任何 GSD agent 类型都可以接收技能。常用类型：
+任何 MSD agent 类型都可以接收技能。常用类型：
 
-- `gsd-executor` -- 执行实施计划
-- `gsd-planner` -- 创建阶段计划
-- `gsd-checker` -- 验证计划质量
-- `gsd-verifier` -- 执行后验证
-- `gsd-researcher` -- 阶段研究
-- `gsd-project-researcher` -- 新项目研究
-- `gsd-debugger` -- 诊断 agent
-- `gsd-codebase-mapper` -- 代码库分析
-- `gsd-advisor` -- 讨论阶段顾问
-- `gsd-ui-researcher` -- UI 设计契约创建
-- `gsd-ui-checker` -- UI 规格验证
-- `gsd-roadmapper` -- 路线图创建
-- `gsd-synthesizer` -- 研究综合
+- `msd-executor` -- 执行实施计划
+- `msd-planner` -- 创建阶段计划
+- `msd-checker` -- 验证计划质量
+- `msd-verifier` -- 执行后验证
+- `msd-researcher` -- 阶段研究
+- `msd-project-researcher` -- 新项目研究
+- `msd-debugger` -- 诊断 agent
+- `msd-codebase-mapper` -- 代码库分析
+- `msd-advisor` -- 讨论阶段顾问
+- `msd-ui-researcher` -- UI 设计契约创建
+- `msd-ui-checker` -- UI 规格验证
+- `msd-roadmapper` -- 路线图创建
+- `msd-synthesizer` -- 研究综合
 
 ### 工作原理
 
-在 spawn 时，工作流调用 `gsd-tools query agent-skills <type>`（或旧版 `node gsd-tools.cjs agent-skills <type>`）来加载已配置的技能。如果该 agent 类型存在技能，它们将作为 `<agent_skills>` 块注入到 Task() 提示词中：
+在 spawn 时，工作流调用 `msd-tools query agent-skills <type>`（或旧版 `node msd-tools.cjs agent-skills <type>`）来加载已配置的技能。如果该 agent 类型存在技能，它们将作为 `<agent_skills>` 块注入到 Task() 提示词中：
 
 ```xml
 <agent_skills>
@@ -456,7 +456,7 @@ Read these user-configured skills:
 通过 CLI 设置技能：
 
 ```bash
-gsd-tools query config-set agent_skills.gsd-executor '["skills/my-skill"]'
+msd-tools query config-set agent_skills.msd-executor '["skills/my-skill"]'
 ```
 
 ---
@@ -470,7 +470,7 @@ gsd-tools query config-set agent_skills.gsd-executor '["skills/my-skill"]'
 | `features.thinking_partner` | boolean | `false` | 在工作流决策点启用思维伙伴分析 |
 | `features.global_learnings` | boolean | `false` | 启用跨项目学习流水线（阶段完成时自动复制，注入规划器） |
 | `learnings.max_inject` | number | `10` | 注入每个规划器提示词的最大跨项目学习数量。较低值减少提示词大小；较高值提供更广泛的历史上下文 |
-| `intel.enabled` | boolean | `false` | 启用可查询的代码库情报系统。为 `true` 时，`/gsd-map-codebase --query` 命令在 `.planning/intel/` 中构建和查询 JSON 索引。v1.34 新增 |
+| `intel.enabled` | boolean | `false` | 启用可查询的代码库情报系统。为 `true` 时，`/msd-map-codebase --query` 命令在 `.planning/intel/` 中构建和查询 JSON 索引。v1.34 新增 |
 
 <a id="plan-review-settings"></a>
 ### 计划审查设置
@@ -479,25 +479,25 @@ gsd-tools query config-set agent_skills.gsd-executor '["skills/my-skill"]'
 
 | 设置 | 类型 | 默认值 | 描述 |
 |---------|------|---------|-------------|
-| `plan_review.source_grounding` | boolean | `true` | 启用计划漂移防护。为 `true`（默认）时，计划审查将 PLAN.md 中引用的每个符号与实时源代码树对比解析。引用不存在的函数、类、装饰器或 CLI 标志的计划在计划批准前产生 `needs-acknowledgement` 通知。设为 `false` 完全跳过符号验证。可在设置期间（`/gsd-new-project`）或随时通过 `/gsd-settings` 切换。 |
-| `plan_review.source_grounding_authority` | enum | `grep` | 选择用于验证符号存在性的解析器适配器。允许值：`grep`（默认——对源文件进行 ripgrep/grep 搜索，任何项目无需额外工具即可使用），`intel`（查询 `/gsd-map-codebase` 构建的 `.planning/intel/api-map.json` 索引；需要 `intel.enabled: true`），`treesitter`（保留用于未来的 tree-sitter 适配器），`lsp`（保留用于未来的 LSP 适配器），`scip`（保留用于未来的 SCIP/LSIF 适配器）。当您已运行 `/gsd-map-codebase` 并希望使用更快的预索引查找时，使用 `intel`。`grep` 和 `intel` 之外的所有值均为保留值，在当前版本中无效。 |
+| `plan_review.source_grounding` | boolean | `true` | 启用计划漂移防护。为 `true`（默认）时，计划审查将 PLAN.md 中引用的每个符号与实时源代码树对比解析。引用不存在的函数、类、装饰器或 CLI 标志的计划在计划批准前产生 `needs-acknowledgement` 通知。设为 `false` 完全跳过符号验证。可在设置期间（`/msd-new-project`）或随时通过 `/msd-settings` 切换。 |
+| `plan_review.source_grounding_authority` | enum | `grep` | 选择用于验证符号存在性的解析器适配器。允许值：`grep`（默认——对源文件进行 ripgrep/grep 搜索，任何项目无需额外工具即可使用），`intel`（查询 `/msd-map-codebase` 构建的 `.planning/intel/api-map.json` 索引；需要 `intel.enabled: true`），`treesitter`（保留用于未来的 tree-sitter 适配器），`lsp`（保留用于未来的 LSP 适配器），`scip`（保留用于未来的 SCIP/LSIF 适配器）。当您已运行 `/msd-map-codebase` 并希望使用更快的预索引查找时，使用 `intel`。`grep` 和 `intel` 之外的所有值均为保留值，在当前版本中无效。 |
 
 <a id="graphify-settings"></a>
 ### Graphify 设置
 
 | 设置 | 类型 | 默认值 | 描述 |
 |---------|------|---------|-------------|
-| `graphify.enabled` | boolean | `false` | 启用项目知识图谱。为 `true` 时，`/gsd-graphify` 在 `.planning/graphs/` 中构建和查询图谱。v1.36 新增 |
-| `graphify.build_timeout` | number（秒） | `300` | `/gsd-graphify build` 运行中止前的最大允许秒数。v1.36 新增 |
-| `graphify.auto_update` | boolean | `false` | **选择性启用（issue #3347）。** 为 `true`（且 `graphify.enabled` 也为 `true`）时，捆绑的 PostToolUse 钩子 `hooks/gsd-graphify-update.sh` 在默认分支（`git.base_branch` 覆盖，否则为 `main`/`master`/`trunk`）上执行 `git commit/merge/pull/rebase --continue/cherry-pick` 后，在后台分离进程中自动重建项目知识图谱。钩子立即返回；重建更新 `.planning/graphs/{graph.json,graph.html,GRAPH_REPORT.md}` 并写入 `.planning/graphs/.last-build-status.json`（`{ts, status: "running"\|"ok"\|"failed", exit_code, duration_ms, head_at_build}`）。PID 锁定，CI 感知（`$CI` 环境变量抑制），若 `graphify` 不在 `PATH` 中则静默退出。默认 `false`，升级后现有行为不变。 |
+| `graphify.enabled` | boolean | `false` | 启用项目知识图谱。为 `true` 时，`/msd-graphify` 在 `.planning/graphs/` 中构建和查询图谱。v1.36 新增 |
+| `graphify.build_timeout` | number（秒） | `300` | `/msd-graphify build` 运行中止前的最大允许秒数。v1.36 新增 |
+| `graphify.auto_update` | boolean | `false` | **选择性启用（issue #3347）。** 为 `true`（且 `graphify.enabled` 也为 `true`）时，捆绑的 PostToolUse 钩子 `hooks/msd-graphify-update.sh` 在默认分支（`git.base_branch` 覆盖，否则为 `main`/`master`/`trunk`）上执行 `git commit/merge/pull/rebase --continue/cherry-pick` 后，在后台分离进程中自动重建项目知识图谱。钩子立即返回；重建更新 `.planning/graphs/{graph.json,graph.html,GRAPH_REPORT.md}` 并写入 `.planning/graphs/.last-build-status.json`（`{ts, status: "running"\|"ok"\|"failed", exit_code, duration_ms, head_at_build}`）。PID 锁定，CI 感知（`$CI` 环境变量抑制），若 `graphify` 不在 `PATH` 中则静默退出。默认 `false`，升级后现有行为不变。 |
 
 #### 多开发者设置
 
-当多个开发者在同一仓库中重建图谱时，`graphify hook install`（每个克隆运行一次）安装一个 git 合并驱动程序，对并发的 `graph.json` 写入进行联合合并，消除冲突标记。它还注册提交后重建钩子，写入 `.gitattributes`，并将 `graphify merge-driver` 添加到 `.git/config`。单人项目可跳过此步骤。随 graphify v0.7.0 一同引入，以及 `/gsd-graphify status` 显示的 `built_at_commit` 新鲜度信号。
+当多个开发者在同一仓库中重建图谱时，`graphify hook install`（每个克隆运行一次）安装一个 git 合并驱动程序，对并发的 `graph.json` 写入进行联合合并，消除冲突标记。它还注册提交后重建钩子，写入 `.gitattributes`，并将 `graphify merge-driver` 添加到 `.git/config`。单人项目可跳过此步骤。随 graphify v0.7.0 一同引入，以及 `/msd-graphify status` 显示的 `built_at_commit` 新鲜度信号。
 
 #### 基于提交的过期性
 
-`/gsd-graphify status` 报告两个正交的过期性信号：
+`/msd-graphify status` 报告两个正交的过期性信号：
 
 - **`stale`**（基于 mtime，24 小时窗口）——图谱文件最后写入时间。在 graphify 未自动运行时有用。
 - **`commit_stale`**（基于提交，需要 graphify v0.7+）——图谱是否针对当前 `git HEAD` 构建。存在时可信。
@@ -509,10 +509,10 @@ gsd-tools query config-set agent_skills.gsd-executor '["skills/my-skill"]'
 
 ```bash
 # 启用功能
-gsd-tools query config-set features.global_learnings true
+msd-tools query config-set features.global_learnings true
 
 # 禁用功能
-gsd-tools query config-set features.thinking_partner false
+msd-tools query config-set features.thinking_partner false
 ```
 
 `features.*` 命名空间是动态键模式——无需修改 `VALID_CONFIG_KEYS` 即可添加新的功能标志。任何匹配 `features.<name>` 的键都被配置系统接受。
@@ -537,7 +537,7 @@ gsd-tools query config-set features.thinking_partner false
 
 ## STATE.md 前言（阶段生命周期）
 
-`STATE.md` 携带 YAML 前言，状态行钩子在每次渲染时读取。v1.40 添加了四个可选的阶段生命周期字段，由 `parseStateMd()` 读取并由 `formatGsdState()` 渲染：
+`STATE.md` 携带 YAML 前言，状态行钩子在每次渲染时读取。v1.40 添加了四个可选的阶段生命周期字段，由 `parseStateMd()` 读取并由 `formatMsdState()` 渲染：
 
 | 字段 | 类型 | 用途 |
 |-------|------|---------|
@@ -557,9 +557,9 @@ gsd-tools query config-set features.thinking_partner false
 | `git.branching_strategy` | enum | `none` | `none`、`phase` 或 `milestone` |
 | `git.base_branch` | string | `main` | 创建阶段/里程碑分支并合并回的集成分支。当仓库使用 `master` 或发布分支时可覆盖 |
 | `git.create_tag` | boolean | `true` | 在里程碑完成时创建 git 标签（`v[X.Y]`）。对于有自己发布流程的项目，设为 `false` |
-| `git.phase_branch_template` | string | `gsd/phase-{phase}-{slug}` | 阶段策略的分支名称模板 |
-| `git.milestone_branch_template` | string | `gsd/{milestone}-{slug}` | 里程碑策略的分支名称模板 |
-| `git.quick_branch_template` | string 或 null | `null` | `/gsd-quick` 任务的可选分支名称模板 |
+| `git.phase_branch_template` | string | `msd/phase-{phase}-{slug}` | 阶段策略的分支名称模板 |
+| `git.milestone_branch_template` | string | `msd/{milestone}-{slug}` | 里程碑策略的分支名称模板 |
+| `git.quick_branch_template` | string 或 null | `null` | `/msd-quick` 任务的可选分支名称模板 |
 
 ### 策略对比
 
@@ -582,7 +582,7 @@ gsd-tools query config-set features.thinking_partner false
 
 ```json
 "git": {
-  "quick_branch_template": "gsd/quick-{num}-{slug}"
+  "quick_branch_template": "msd/quick-{num}-{slug}"
 }
 ```
 
@@ -631,7 +631,7 @@ gsd-tools query config-set features.thinking_partner false
 
 | 设置 | 类型 | 默认值 | 描述 |
 |---------|------|---------|-------------|
-| `workflow.security_enforcement` | boolean | `true` | 通过 `/gsd-secure-phase` 启用威胁模型锚定的安全验证。为 `false` 时完全跳过安全检查 |
+| `workflow.security_enforcement` | boolean | `true` | 通过 `/msd-secure-phase` 启用威胁模型锚定的安全验证。为 `false` 时完全跳过安全检查 |
 | `workflow.security_asvs_level` | number（1-3） | `1` | OWASP ASVS 验证级别。级别 1 = 机会性，级别 2 = 标准，级别 3 = 全面 |
 | `workflow.security_block_on` | string | `"high"` | 阻止阶段推进的最低严重性。选项：`"high"`、`"medium"`、`"low"` |
 
@@ -671,7 +671,7 @@ gsd-tools query config-set features.thinking_partner false
 
 ## 审查设置
 
-为 `/gsd-review` 配置按 CLI 的模型选择。设置后，覆盖该审查器的 CLI 默认模型。
+为 `/msd-review` 配置按 CLI 的模型选择。设置后，覆盖该审查器的 CLI 默认模型。
 
 | 设置 | 类型 | 默认值 | 描述 |
 |---------|------|---------|-------------|
@@ -680,13 +680,13 @@ gsd-tools query config-set features.thinking_partner false
 | `review.models.opencode` | string | （CLI 默认） | 调用 `--opencode` 审查器时使用的模型 |
 | `review.models.qwen` | string | （CLI 默认） | 调用 `--qwen` 审查器时使用的模型 |
 | `review.models.cursor` | string | （CLI 默认） | 调用 `--cursor` 审查器时使用的模型 |
-| `review.models.ollama` | string | （服务器默认） | 调用 `--ollama` 审查器时传递给 Ollama 的模型名称。未设置时使用服务器报告的第一个可用模型（如 `llama3`）。设置为特定标签：`gsd config-set review.models.ollama codellama` |
+| `review.models.ollama` | string | （服务器默认） | 调用 `--ollama` 审查器时传递给 Ollama 的模型名称。未设置时使用服务器报告的第一个可用模型（如 `llama3`）。设置为特定标签：`msd config-set review.models.ollama codellama` |
 | `review.models.lm_studio` | string | （服务器默认） | 调用 `--lm-studio` 审查器时传递给 LM Studio 的模型名称。未设置时使用服务器报告的第一个可用模型。 |
 | `review.models.llama_cpp` | string | （服务器默认） | 调用 `--llama-cpp` 审查器时传递给 llama.cpp 的模型名称。未设置时使用 `/v1/models` 报告的第一个模型。 |
-| `review.default_reviewers` | string[] \| null | （所有已检测审查器） | 无标志 `/gsd-review` 的默认审查器子集。示例：`["codex","claude"]`。显式标志和 `--all` 覆盖此设置。 |
+| `review.default_reviewers` | string[] \| null | （所有已检测审查器） | 无标志 `/msd-review` 的默认审查器子集。示例：`["codex","claude"]`。显式标志和 `--all` 覆盖此设置。 |
 | `review.max_prompt_tokens` | number\|null | null | 组装审查提示词的默认最大预估 token 数。设置后，在发送给每个审查器之前对提示词进行确定性裁剪。按审查器覆盖通过 `review.max_prompt_tokens_per_reviewer` 优先。null = 不裁剪（当前行为）。 |
 | `review.max_prompt_tokens_per_reviewer` | object | {} | 按审查器的 token 预算覆盖。键为审查器 slug（ollama、llama_cpp、lm_studio、claude、codex、opencode、qwen、cursor）。值覆盖该审查器的 `review.max_prompt_tokens`。推荐用于本地模型服务器。 |
-| `review.ollama_host` | string | `http://localhost:11434` | Ollama 服务器的基础 URL。在非默认端口或远程主机上运行 Ollama 时覆盖：`gsd config-set review.ollama_host http://192.168.1.10:11434` |
+| `review.ollama_host` | string | `http://localhost:11434` | Ollama 服务器的基础 URL。在非默认端口或远程主机上运行 Ollama 时覆盖：`msd config-set review.ollama_host http://192.168.1.10:11434` |
 | `review.lm_studio_host` | string | `http://localhost:1234` | LM Studio 本地服务器的基础 URL。使用非默认端口时覆盖。 |
 | `review.llama_cpp_host` | string | `http://localhost:8080` | llama.cpp 服务器（`llama-server`）的基础 URL。使用非默认端口时覆盖。 |
 
@@ -713,7 +713,7 @@ gsd-tools query config-set features.thinking_partner false
 
 ## 管理器透传标志
 
-配置 `/gsd-manager` 追加到每个分发命令的按步骤标志。这允许在不手动输入标志的情况下自定义管理器运行 discuss、plan 和 execute 步骤的方式。
+配置 `/msd-manager` 追加到每个分发命令的按步骤标志。这允许在不手动输入标志的情况下自定义管理器运行 discuss、plan 和 execute 步骤的方式。
 
 | 设置 | 类型 | 默认值 | 描述 |
 |---------|------|---------|-------------|
@@ -735,7 +735,7 @@ gsd-tools query config-set features.thinking_partner false
 }
 ```
 
-无效的标志 token 会被净化并记录为警告。只有已识别的 GSD 标志才会透传。
+无效的标志 token 会被净化并记录为警告。只有已识别的 MSD 标志才会透传。
 
 ---
 
@@ -745,26 +745,26 @@ gsd-tools query config-set features.thinking_partner false
 
 | Agent | `quality` | `balanced` | `budget` | `adaptive` | `inherit` |
 |-------|-----------|------------|----------|------------|-----------|
-| gsd-planner | Opus | Opus | Sonnet | Opus | Inherit |
-| gsd-roadmapper | Opus | Sonnet | Sonnet | Opus | Inherit |
-| gsd-executor | Opus | Sonnet | Sonnet | Sonnet | Inherit |
-| gsd-phase-researcher | Opus | Sonnet | Haiku | Sonnet | Inherit |
-| gsd-project-researcher | Opus | Sonnet | Haiku | Sonnet | Inherit |
-| gsd-research-synthesizer | Sonnet | Sonnet | Haiku | Haiku | Inherit |
-| gsd-debugger | Opus | Sonnet | Sonnet | Opus | Inherit |
-| gsd-codebase-mapper | Sonnet | Haiku | Haiku | Haiku | Inherit |
-| gsd-verifier | Sonnet | Sonnet | Haiku | Sonnet | Inherit |
-| gsd-plan-checker | Sonnet | Sonnet | Haiku | Haiku | Inherit |
-| gsd-integration-checker | Sonnet | Sonnet | Haiku | Haiku | Inherit |
-| gsd-nyquist-auditor | Sonnet | Sonnet | Haiku | Haiku | Inherit |
-| gsd-pattern-mapper | Sonnet | Sonnet | Haiku | Haiku | Inherit |
-| gsd-ui-researcher | Opus | Sonnet | Haiku | Sonnet | Inherit |
-| gsd-ui-checker | Sonnet | Sonnet | Haiku | Haiku | Inherit |
-| gsd-ui-auditor | Sonnet | Sonnet | Haiku | Haiku | Inherit |
-| gsd-doc-writer | Opus | Sonnet | Haiku | Sonnet | Inherit |
-| gsd-doc-verifier | Sonnet | Sonnet | Haiku | Haiku | Inherit |
+| msd-planner | Opus | Opus | Sonnet | Opus | Inherit |
+| msd-roadmapper | Opus | Sonnet | Sonnet | Opus | Inherit |
+| msd-executor | Opus | Sonnet | Sonnet | Sonnet | Inherit |
+| msd-phase-researcher | Opus | Sonnet | Haiku | Sonnet | Inherit |
+| msd-project-researcher | Opus | Sonnet | Haiku | Sonnet | Inherit |
+| msd-research-synthesizer | Sonnet | Sonnet | Haiku | Haiku | Inherit |
+| msd-debugger | Opus | Sonnet | Sonnet | Opus | Inherit |
+| msd-codebase-mapper | Sonnet | Haiku | Haiku | Haiku | Inherit |
+| msd-verifier | Sonnet | Sonnet | Haiku | Sonnet | Inherit |
+| msd-plan-checker | Sonnet | Sonnet | Haiku | Haiku | Inherit |
+| msd-integration-checker | Sonnet | Sonnet | Haiku | Haiku | Inherit |
+| msd-nyquist-auditor | Sonnet | Sonnet | Haiku | Haiku | Inherit |
+| msd-pattern-mapper | Sonnet | Sonnet | Haiku | Haiku | Inherit |
+| msd-ui-researcher | Opus | Sonnet | Haiku | Sonnet | Inherit |
+| msd-ui-checker | Sonnet | Sonnet | Haiku | Haiku | Inherit |
+| msd-ui-auditor | Sonnet | Sonnet | Haiku | Haiku | Inherit |
+| msd-doc-writer | Opus | Sonnet | Haiku | Sonnet | Inherit |
+| msd-doc-verifier | Sonnet | Sonnet | Haiku | Haiku | Inherit |
 
-> **所有 33 个发布 agent 在目录（`gsd-core/bin/shared/model-catalog.json`）中均有显式的按配置文件层级分配。** 上表显示最常用 agent 的代表性子集。对于此处未列出的 agent，`model_overrides` 接受任何已发布的 agent 名称。权威的配置文件数据通过 `src/model-catalog.cts` 从 `gsd-core/bin/shared/model-catalog.json` 导出。
+> **所有 33 个发布 agent 在目录（`msd-core/bin/shared/model-catalog.json`）中均有显式的按配置文件层级分配。** 上表显示最常用 agent 的代表性子集。对于此处未列出的 agent，`model_overrides` 接受任何已发布的 agent 名称。权威的配置文件数据通过 `src/model-catalog.cts` 从 `msd-core/bin/shared/model-catalog.json` 导出。
 
 ### 按 Agent 覆盖
 
@@ -774,21 +774,21 @@ gsd-tools query config-set features.thinking_partner false
 {
   "model_profile": "balanced",
   "model_overrides": {
-    "gsd-executor": "opus",
-    "gsd-planner": "haiku"
+    "msd-executor": "opus",
+    "msd-planner": "haiku"
   }
 }
 ```
 
 有效的覆盖值：`opus`、`sonnet`、`haiku`、`inherit`，或任何完全限定的模型 ID（如 `"openai/o3"`、`"google/gemini-2.5-pro"`）。
 
-`model_overrides` 可以设置在 `.planning/config.json`（按项目）或 `~/.gsd/defaults.json`（全局）中。按项目条目在冲突时优先，不冲突的全局条目被保留，因此可以在一个仓库中调整单个 agent 的模型而无需重新设置全局默认值。这在 Claude Code、Codex、OpenCode、Kilo 和其他支持的运行时中统一适用。在 Codex 和 OpenCode 上，解析后的模型在安装时嵌入每个 agent 的静态配置中——`spawn_agent` 和 OpenCode 的 `task` 接口不接受内联 `model` 参数，因此编辑 `model_overrides` 后需要运行 `gsd install <runtime>` 才能使更改生效。参见 issue #2256。
+`model_overrides` 可以设置在 `.planning/config.json`（按项目）或 `~/.msd/defaults.json`（全局）中。按项目条目在冲突时优先，不冲突的全局条目被保留，因此可以在一个仓库中调整单个 agent 的模型而无需重新设置全局默认值。这在 Claude Code、Codex、OpenCode、Kilo 和其他支持的运行时中统一适用。在 Codex 和 OpenCode 上，解析后的模型在安装时嵌入每个 agent 的静态配置中——`spawn_agent` 和 OpenCode 的 `task` 接口不接受内联 `model` 参数，因此编辑 `model_overrides` 后需要运行 `msd install <runtime>` 才能使更改生效。参见 issue #2256。
 
 ### 按阶段类型的模型（`models`）— v1.41 新增
 
 > 在**阶段**级别（规划、研究、执行、验证）进行调整，无需了解 agent 分类。添加于 [#3023](https://github.com/open-gsd/gsd-core/pull/3030)。
 
-`model_overrides` 是按 **agent** 的（精确但冗长；需要知道 `gsd-codebase-mapper` 属于研究，`gsd-doc-writer` 属于执行）。`models` 块允许用两行表达"规划和执行用 Opus，其余用 Sonnet"：
+`model_overrides` 是按 **agent** 的（精确但冗长；需要知道 `msd-codebase-mapper` 属于研究，`msd-doc-writer` 属于执行）。`models` 块允许用两行表达"规划和执行用 Opus，其余用 Sonnet"：
 
 ```json
 {
@@ -802,7 +802,7 @@ gsd-tools query config-set features.thinking_partner false
     "completion": "sonnet"
   },
   "model_overrides": {
-    "gsd-codebase-mapper": "haiku"
+    "msd-codebase-mapper": "haiku"
   }
 }
 ```
@@ -811,11 +811,11 @@ gsd-tools query config-set features.thinking_partner false
 
 | 阶段类型 | Agents |
 |---|---|
-| `planning` | `gsd-planner`, `gsd-roadmapper`, `gsd-pattern-mapper` |
-| `discuss` | `gsd-assumptions-analyzer` |
-| `research` | `gsd-phase-researcher`, `gsd-project-researcher`, `gsd-research-synthesizer`, `gsd-codebase-mapper`, `gsd-ui-researcher` |
-| `execution` | `gsd-executor`, `gsd-debugger`, `gsd-doc-writer` |
-| `verification` | `gsd-verifier`, `gsd-plan-checker`, `gsd-integration-checker`, `gsd-nyquist-auditor`, `gsd-ui-checker`, `gsd-ui-auditor`, `gsd-doc-verifier`, `gsd-code-reviewer` |
+| `planning` | `msd-planner`, `msd-roadmapper`, `msd-pattern-mapper` |
+| `discuss` | `msd-assumptions-analyzer` |
+| `research` | `msd-phase-researcher`, `msd-project-researcher`, `msd-research-synthesizer`, `msd-codebase-mapper`, `msd-ui-researcher` |
+| `execution` | `msd-executor`, `msd-debugger`, `msd-doc-writer` |
+| `verification` | `msd-verifier`, `msd-plan-checker`, `msd-integration-checker`, `msd-nyquist-auditor`, `msd-ui-checker`, `msd-ui-auditor`, `msd-doc-verifier`, `msd-code-reviewer` |
 | `completion` | （保留——当前无 subagent） |
 
 `discuss` 和 `completion` 被 schema 接受以保持前向兼容性；今天设置它们是无操作，直到某个 subagent 映射到它们为止。
@@ -830,7 +830,7 @@ gsd-tools query config-set features.thinking_partner false
 5. 运行时默认值                          ← 其他均不适用时
 ```
 
-五层从上到下组合：`model_profile` 是基础层级，`models[<phase_type>]` 在阶段级别覆盖，`dynamic_routing`（启用时）在软性失败时按尝试次数升级，`model_overrides[<agent>]` 在顶层切出按 agent 的例外，运行时默认值在其他均不适用时生效。在上面的示例中，所有五个研究 agent 解析为 `sonnet`，*除了* `gsd-codebase-mapper`，它被按 agent 覆盖固定为 `haiku`。`dynamic_routing` 默认禁用——关闭时（`enabled: false` 或省略该块），本节的行为与当前相同。
+五层从上到下组合：`model_profile` 是基础层级，`models[<phase_type>]` 在阶段级别覆盖，`dynamic_routing`（启用时）在软性失败时按尝试次数升级，`model_overrides[<agent>]` 在顶层切出按 agent 的例外，运行时默认值在其他均不适用时生效。在上面的示例中，所有五个研究 agent 解析为 `sonnet`，*除了* `msd-codebase-mapper`，它被按 agent 覆盖固定为 `haiku`。`dynamic_routing` 默认禁用——关闭时（`enabled: false` 或省略该块），本节的行为与当前相同。
 
 #### 可接受的值
 
@@ -859,11 +859,11 @@ gsd-tools query config-set features.thinking_partner false
 `config-set` 拒绝未知阶段类型：
 
 ```bash
-$ gsd config-set models.deployment opus
+$ msd config-set models.deployment opus
 Error: 'models.deployment' is not a valid config key
 
 # 有效：
-$ gsd config-set models.research sonnet
+$ msd config-set models.research sonnet
 ```
 
 直接编辑 `.planning/config.json` 较为宽松——解析器简单地忽略无法识别的值并回退到配置文件层级——因此拼写错误不会静默破坏层级解析。
@@ -895,9 +895,9 @@ $ gsd config-set models.research sonnet
 
 | 层级 | Agents | 用途 |
 |---|---|---|
-| `light` | gsd-codebase-mapper, gsd-doc-classifier, gsd-doc-verifier, gsd-integration-checker, gsd-intel-updater, gsd-nyquist-auditor, gsd-pattern-mapper, gsd-plan-checker, gsd-research-synthesizer, gsd-ui-auditor, gsd-ui-checker | 廉价/快速——纯映射器、扫描器、低风险审计 |
-| `standard` | gsd-advisor-researcher, gsd-ai-researcher, gsd-code-fixer, gsd-code-reviewer, gsd-doc-synthesizer, gsd-doc-writer, gsd-domain-researcher, gsd-eval-auditor, gsd-executor, gsd-phase-researcher, gsd-project-researcher, gsd-ui-researcher, gsd-verifier | 默认主力——研究、写作、主要验证 |
-| `heavy` | gsd-assumptions-analyzer, gsd-debug-session-manager, gsd-debugger, gsd-eval-planner, gsd-framework-selector, gsd-planner, gsd-roadmapper, gsd-security-auditor, gsd-user-profiler | 深度推理——已处于顶层，无法进一步升级 |
+| `light` | msd-codebase-mapper, msd-doc-classifier, msd-doc-verifier, msd-integration-checker, msd-intel-updater, msd-nyquist-auditor, msd-pattern-mapper, msd-plan-checker, msd-research-synthesizer, msd-ui-auditor, msd-ui-checker | 廉价/快速——纯映射器、扫描器、低风险审计 |
+| `standard` | msd-advisor-researcher, msd-ai-researcher, msd-code-fixer, msd-code-reviewer, msd-doc-synthesizer, msd-doc-writer, msd-domain-researcher, msd-eval-auditor, msd-executor, msd-phase-researcher, msd-project-researcher, msd-ui-researcher, msd-verifier | 默认主力——研究、写作、主要验证 |
+| `heavy` | msd-assumptions-analyzer, msd-debug-session-manager, msd-debugger, msd-eval-planner, msd-framework-selector, msd-planner, msd-roadmapper, msd-security-auditor, msd-user-profiler | 深度推理——已处于顶层，无法进一步升级 |
 
 #### 升级流程
 
@@ -982,7 +982,7 @@ minimal < low < medium < high < xhigh < max
       "heavy":    "xhigh"
     },
     "agent_overrides": {
-      "gsd-planner": "max"
+      "msd-planner": "max"
     }
   }
 }
@@ -1045,7 +1045,7 @@ minimal < low < medium < high < xhigh < max
 
 ### 执行查询（`resolve-execution`）
 
-使用 `node gsd-tools.cjs resolve-execution <agent-type> [--effort <level>] [--fast-mode <true|false>] [--attempt <n>]` 获取 agent 的完整解析后执行上下文：
+使用 `node msd-tools.cjs resolve-execution <agent-type> [--effort <level>] [--fast-mode <true|false>] [--attempt <n>]` 获取 agent 的完整解析后执行上下文：
 
 ```json
 {
@@ -1068,9 +1068,9 @@ minimal < low < medium < high < xhigh < max
 
 > **Codex CLI 最低支持版本：`0.130.0`**（issue [#3562](https://github.com/open-gsd/gsd-core/issues/3562)）。
 >
-> [Codex CLI 0.130.0](https://github.com/openai/codex/releases/tag/rust-v0.130.0)（2026-05-08 发布）通过 [openai/codex#21485](https://github.com/openai/codex/pull/21485) 移除了通过 extra-skills-roots 发现功能。从此版本起，Codex CLI 仅扫描 `~/.codex/skills/<name>/SKILL.md`、`<project>/.codex/skills/` 和已注册的插件根目录以查找可调用技能。GSD 将 `$gsd-*` 界面安装为 `~/.codex/skills/gsd-<name>/SKILL.md`，因此命令在 Codex 重启后解析。早期 Codex CLI 版本可能显示重复列表（旧版 extra-roots 扫描加上用户根目录副本）——重启 Codex 并升级到 ≥ 0.130.0，或在升级前接受重复项。
+> [Codex CLI 0.130.0](https://github.com/openai/codex/releases/tag/rust-v0.130.0)（2026-05-08 发布）通过 [openai/codex#21485](https://github.com/openai/codex/pull/21485) 移除了通过 extra-skills-roots 发现功能。从此版本起，Codex CLI 仅扫描 `~/.codex/skills/<name>/SKILL.md`、`<project>/.codex/skills/` 和已注册的插件根目录以查找可调用技能。MSD 将 `$msd-*` 界面安装为 `~/.codex/skills/msd-<name>/SKILL.md`，因此命令在 Codex 重启后解析。早期 Codex CLI 版本可能显示重复列表（旧版 extra-roots 扫描加上用户根目录副本）——重启 Codex 并升级到 ≥ 0.130.0，或在升级前接受重复项。
 
-当 GSD 为非 Claude 运行时安装时，安装器自动在 `~/.gsd/defaults.json` 中设置 `resolve_model_ids: "omit"`。这使 GSD 为所有 agent 返回空模型参数，因此每个 agent 使用运行时配置的任何模型。默认情况下无需额外设置。
+当 MSD 为非 Claude 运行时安装时，安装器自动在 `~/.msd/defaults.json` 中设置 `resolve_model_ids: "omit"`。这使 MSD 为所有 agent 返回空模型参数，因此每个 agent 使用运行时配置的任何模型。默认情况下无需额外设置。
 
 如果您希望不同 agent 使用不同模型，请使用带有运行时可识别的完全限定模型 ID 的 `model_overrides`：
 
@@ -1078,10 +1078,10 @@ minimal < low < medium < high < xhigh < max
 {
   "resolve_model_ids": "omit",
   "model_overrides": {
-    "gsd-planner": "o3",
-    "gsd-executor": "o4-mini",
-    "gsd-debugger": "o3",
-    "gsd-codebase-mapper": "o4-mini"
+    "msd-planner": "o3",
+    "msd-executor": "o4-mini",
+    "msd-debugger": "o3",
+    "msd-codebase-mapper": "o4-mini"
   }
 }
 ```
@@ -1133,7 +1133,7 @@ minimal < low < medium < high < xhigh < max
 }
 ```
 
-这将 `gsd-planner` 解析为 `gpt-5.6-sol`（xhigh），`gsd-executor` 解析为 `gpt-5.6-terra`（medium），`gsd-codebase-mapper` 解析为 `gpt-5.6-luna`（medium）。Codex 安装器将 `model = "..."` 和 `model_reasoning_effort = "..."` 嵌入每个生成的 agent TOML。
+这将 `msd-planner` 解析为 `gpt-5.6-sol`（xhigh），`msd-executor` 解析为 `gpt-5.6-terra`（medium），`msd-codebase-mapper` 解析为 `gpt-5.6-luna`（medium）。Codex 安装器将 `model = "..."` 和 `model_reasoning_effort = "..."` 嵌入每个生成的 agent TOML。
 
 **Claude 示例** — 显式选择解析到完整 Claude ID（无需 `resolve_model_ids: true`）：
 
@@ -1169,7 +1169,7 @@ minimal < low < medium < high < xhigh < max
 
 **向后兼容性。** 未设置 `runtime` 的配置零行为变化——每个现有配置继续完全相同地工作。自动设置 `resolve_model_ids: "omit"` 的 Codex 安装继续省略模型字段，除非用户通过设置 `runtime: "codex"` 选择启用。
 
-**未知运行时。** 如果 `runtime` 设置为没有内置层级映射且没有 `model_profile_overrides[<runtime>]` 的值，GSD 回退到 Claude 别名安全默认值，而非发出运行时无法接受的模型 ID。要支持新运行时，请在 `model_profile_overrides.<runtime>.{opus,sonnet,haiku}` 中填入有效 ID。
+**未知运行时。** 如果 `runtime` 设置为没有内置层级映射且没有 `model_profile_overrides[<runtime>]` 的值，MSD 回退到 Claude 别名安全默认值，而非发出运行时无法接受的模型 ID。要支持新运行时，请在 `model_profile_overrides.<runtime>.{opus,sonnet,haiku}` 中填入有效 ID。
 
 ### 配置文件哲学
 
@@ -1186,11 +1186,11 @@ minimal < low < medium < high < xhigh < max
 
 > **[#49](https://github.com/open-gsd/gsd-core/issues/49)** — 提供商中立的模型策略配置界面。在旧版 `model_profile_overrides` 之前解析。
 
-`model_policy` 提供了一种更简单、提供商中立的方式来跨运行时配置模型层级。对于手动知道正确模型 ID 需要使用 `model_profile_overrides` 的非 Anthropic 运行时，这是首选界面。通过 `/gsd-settings` → 第 8 节（模型策略）配置。
+`model_policy` 提供了一种更简单、提供商中立的方式来跨运行时配置模型层级。对于手动知道正确模型 ID 需要使用 `model_profile_overrides` 的非 Anthropic 运行时，这是首选界面。通过 `/msd-settings` → 第 8 节（模型策略）配置。
 
 ### 已知提供商预设
 
-通过设置工作流选择提供商和预算级别；GSD 为该提供商/预算组合写入规范模型 ID：
+通过设置工作流选择提供商和预算级别；MSD 为该提供商/预算组合写入规范模型 ID：
 
 ```json
 {
@@ -1227,7 +1227,7 @@ minimal < low < medium < high < xhigh < max
 
 ### 通用提供商（逃生舱口）
 
-对于 OpenRouter、LiteLLM、本地网关或任何需要提供精确模型 ID 的运行时，使用 `provider: "generic"`（或 `"custom"`）。GSD 将模型 ID 视为不透明字符串——无前缀推断，无提供商特定默认值：
+对于 OpenRouter、LiteLLM、本地网关或任何需要提供精确模型 ID 的运行时，使用 `provider: "generic"`（或 `"custom"`）。MSD 将模型 ID 视为不透明字符串——无前缀推断，无提供商特定默认值：
 
 ```json
 {
@@ -1266,10 +1266,10 @@ minimal < low < medium < high < xhigh < max
 |----------|---------|
 | `CLAUDE_CONFIG_DIR` | 覆盖默认配置目录（`~/.claude/`） |
 | `GEMINI_API_KEY` | 由上下文监控器检测以切换钩子事件名称 |
-| `GSD_AUDIT` | 设置为 `1` 以启用调度审计文件（`.planning/.gsd-trace.jsonl`） |
-| `GSD_AUDIT_ARGS` | 设置为 `1` 以在审计/错误事件中包含命令参数（默认省略） |
-| `GSD_PROJECT` | 覆盖多项目工作空间支持的项目根目录（v1.32） |
-| `GSD_SKIP_SCHEMA_CHECK` | 跳过执行阶段期间的 schema 漂移检测（v1.31） |
+| `MSD_AUDIT` | 设置为 `1` 以启用调度审计文件（`.planning/.msd-trace.jsonl`） |
+| `MSD_AUDIT_ARGS` | 设置为 `1` 以在审计/错误事件中包含命令参数（默认省略） |
+| `MSD_PROJECT` | 覆盖多项目工作空间支持的项目根目录（v1.32） |
+| `MSD_SKIP_SCHEMA_CHECK` | 跳过执行阶段期间的 schema 漂移检测（v1.31） |
 | `WSL_DISTRO_NAME` | 由安装器检测以处理 WSL 路径 |
 
 ---
@@ -1278,9 +1278,9 @@ minimal < low < medium < high < xhigh < max
 
 将设置保存为未来项目的全局默认值：
 
-**位置：** `~/.gsd/defaults.json`
+**位置：** `~/.msd/defaults.json`
 
-当 `/gsd-new-project` 创建新的 `config.json` 时，它读取全局默认值并将其作为初始配置合并。按项目设置始终覆盖全局设置。
+当 `/msd-new-project` 创建新的 `config.json` 时，它读取全局默认值并将其作为初始配置合并。按项目设置始终覆盖全局设置。
 
 ---
 
@@ -1296,7 +1296,7 @@ minimal < low < medium < high < xhigh < max
 { "kind": "HandlerFailure", "traceId": "...", "command": "plan", "timestamp": "...", "message": "..." }
 ```
 
-`kind` 字段匹配中心的错误变体之一：`UnknownCommand`、`InvalidArgs`、`HandlerRefusal` 或 `HandlerFailure`。参数默认省略（隐私）；参见下方 `GSD_AUDIT_ARGS`。
+`kind` 字段匹配中心的错误变体之一：`UnknownCommand`、`InvalidArgs`、`HandlerRefusal` 或 `HandlerFailure`。参数默认省略（隐私）；参见下方 `MSD_AUDIT_ARGS`。
 
 ### 审计跟踪（选择性启用）
 
@@ -1304,7 +1304,7 @@ minimal < low < medium < high < xhigh < max
 
 **通过环境变量：**
 ```bash
-GSD_AUDIT=1 gsd plan
+MSD_AUDIT=1 msd plan
 ```
 
 **通过配置（`config.audit.enabled`）：**
@@ -1316,7 +1316,7 @@ GSD_AUDIT=1 gsd plan
 }
 ```
 
-**审计文件位置：** `.planning/.gsd-trace.jsonl`（已 gitignore）
+**审计文件位置：** `.planning/.msd-trace.jsonl`（已 gitignore）
 
 每行都是一个完整的 `DispatchEvent` JSON 对象，包含 `traceId`（每次调度的唯一 UUID v4）和 `parentTraceId`（当调用者将 `req.parentTraceId` 传入 `Hub.dispatch` 时存在）。未来的初始化编排器（第 2 阶段）将自动连接 `parentTraceId`，使单个顶层调用的所有子调度共享一个公共父级；在此之前，叶子调度发出 `parentTraceId: undefined`。您可以通过在审计文件上过滤 `parentTraceId === <rootTraceId>` 来将子事件关联到父级。文件为仅追加，从不截断；需要时手动轮换或删除。`parentTraceId` 必须是规范的 UUID v4（RFC 4122，格式 `xxxxxxxx-xxxx-4xxx-[89ab]xxx-xxxxxxxxxxxx`）；不匹配此格式的值会从发出的事件中静默删除，不会出现在审计输出中。
 
@@ -1325,10 +1325,10 @@ GSD_AUDIT=1 gsd plan
 默认情况下，命令参数从所有发出的事件（stderr 错误和审计文件）中**省略**。要逐字包含参数：
 
 ```bash
-GSD_AUDIT_ARGS=1 GSD_AUDIT=1 gsd plan --tdd
+MSD_AUDIT_ARGS=1 MSD_AUDIT=1 msd plan --tdd
 ```
 
-`GSD_AUDIT_ARGS` 同时适用于 stderr 错误行和审计文件。
+`MSD_AUDIT_ARGS` 同时适用于 stderr 错误行和审计文件。
 
 ---
 

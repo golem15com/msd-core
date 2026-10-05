@@ -3,7 +3,7 @@
 /**
  * Property-based tests for probe-core.cjs (ADR-550 Decision 7).
  *
- * Module: gsd-core/bin/lib/probe-core.cjs (generated from src/probe-core.cts)
+ * Module: msd-core/bin/lib/probe-core.cjs (generated from src/probe-core.cts)
  * Exercised: analyzeCoverage(items, resolutions?, validators) — the generic
  * merge/rollup/orphan-reject engine shared by the edge probe and the #644
  * prohibition probe.
@@ -26,13 +26,13 @@ const { describe, test } = require('node:test');
 const path = require('node:path');
 const fc = require('./helpers/fast-check-setup.cjs');
 
-const BUILT_SCRIPT = path.join(__dirname, '..', 'gsd-core', 'bin', 'lib', 'probe-core.cjs');
+const BUILT_SCRIPT = path.join(__dirname, '..', 'msd-core', 'bin', 'lib', 'probe-core.cjs');
 const pc = require(BUILT_SCRIPT);
 // #1278: the check-descriptor deterministic-locate round-trip crosses three modules — probe-core's
 // projector, the shared flat parser, and the enforcement read-back adapter. Require all three here so
 // the property exercises the real end-to-end chain (not a stubbed seam).
-const fm = require(path.join(__dirname, '..', 'gsd-core', 'bin', 'lib', 'frontmatter.cjs'));
-const enforce = require(path.join(__dirname, '..', 'gsd-core', 'bin', 'lib', 'prohibition-enforcement.cjs'));
+const fm = require(path.join(__dirname, '..', 'msd-core', 'bin', 'lib', 'frontmatter.cjs'));
+const enforce = require(path.join(__dirname, '..', 'msd-core', 'bin', 'lib', 'prohibition-enforcement.cjs'));
 
 // The same representative validators bundle the edge adapter injects (see
 // tests/probe-core.test.cjs) — exercises the generic engine independent of any one probe.

@@ -3,7 +3,7 @@
 /**
  * Property-based tests for file-overlap-partitioner.cjs (#3674)
  *
- * Module: gsd-core/bin/lib/file-overlap-partitioner.cjs
+ * Module: msd-core/bin/lib/file-overlap-partitioner.cjs
  * Exported: partitionByFileOverlap(items: { id: string; files: string[] }[]) -> string[][]
  *
  * Properties tested (test matrix rows 9-11):
@@ -31,7 +31,7 @@ const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fc = require('./helpers/fast-check-setup.cjs');
 
-const { partitionByFileOverlap } = require('../gsd-core/bin/lib/file-overlap-partitioner.cjs');
+const { partitionByFileOverlap } = require('../msd-core/bin/lib/file-overlap-partitioner.cjs');
 
 /** A single overlap item: a small id plus a small set of file tokens (some shared, some not). */
 const itemArb = fc.record({

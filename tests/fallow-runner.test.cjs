@@ -8,10 +8,10 @@ const fs = require('node:fs');
 const {
   resolveFallowBinary,
   requireFallowBinary,
-} = require(path.join(__dirname, '..', 'gsd-core', 'bin', 'lib', 'fallow-runner.cjs'));
+} = require(path.join(__dirname, '..', 'msd-core', 'bin', 'lib', 'fallow-runner.cjs'));
 const {
   resolveExecutableBinary,
-} = require(path.join(__dirname, '..', 'gsd-core', 'bin', 'lib', 'shell-command-projection.cjs'));
+} = require(path.join(__dirname, '..', 'msd-core', 'bin', 'lib', 'shell-command-projection.cjs'));
 
 const { createTempDir, cleanup } = require('./helpers.cjs');
 
@@ -36,7 +36,7 @@ const FALLOW_FIXTURE = process.platform === 'win32' ? `fallow${WIN32_CMD_EXT}` :
 
 // ─── fallow-runner (#3618 Phase 2) ──────────────────────────────────────────
 // Fold of the prior private resolver onto the seam's resolveExecutableBinary.
-// See .gsd/phase/chore-3618-fallow-binary-resolution/50-test-matrix.md (F1-F15).
+// See .msd/phase/chore-3618-fallow-binary-resolution/50-test-matrix.md (F1-F15).
 //
 // Executability (X_OK) cannot be forced via chmod — root Docker bypasses mode
 // bits, which would silently zero out coverage. Every case that needs a POSIX

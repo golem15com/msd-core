@@ -1,9 +1,9 @@
 // allow-test-rule: source-text-is-the-product (see #644) — the rendered reference doc's worked-example
 // vocab surface is the runtime contract; this pins its bijection to the source-of-truth fixtures (docs-parity).
 //
-// RED-first parity contract: the portable reference doc (gsd-core/references/prohibition-probe.md) keeps
+// RED-first parity contract: the portable reference doc (msd-core/references/prohibition-probe.md) keeps
 // its worked-example JSON blocks in sync with the source-of-truth fixture files under
-// gsd-core/references/prohibition-probe-fixtures/. The fixtures are the canonical data; the doc embeds
+// msd-core/references/prohibition-probe-fixtures/. The fixtures are the canonical data; the doc embeds
 // copies. The comparison is PARSED JSON (deepEqual of JSON.parse on both sides), never a raw-text
 // substring — a reformat that preserves the data does not fail, and any semantic drift does.
 //
@@ -11,16 +11,16 @@
 // ```json prohibition-probe:<dir>/<file>``` blocks) — so this is EXPECTED RED now. NOTE for plan 01-02:
 // it MUST embed matching tagged json blocks or this parity test stays red (the doc<->fixture contract).
 'use strict';
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { scanFencedBlocks } = require('../gsd-core/bin/lib/markdown-sectionizer.cjs');
+const { scanFencedBlocks } = require('../msd-core/bin/lib/markdown-sectionizer.cjs');
 
-const docPath = path.join(__dirname, '..', 'gsd-core', 'references', 'prohibition-probe.md');
-const fixturesRoot = path.join(__dirname, '..', 'gsd-core', 'references', 'prohibition-probe-fixtures');
+const docPath = path.join(__dirname, '..', 'msd-core', 'references', 'prohibition-probe.md');
+const fixturesRoot = path.join(__dirname, '..', 'msd-core', 'references', 'prohibition-probe-fixtures');
 
 // Extract fenced blocks tagged ```json prohibition-probe:<dir>/<file> from the doc, keyed by ref.
 // The \n? before the closing fence allows blocks whose closing fence has no preceding newline.

@@ -1,14 +1,14 @@
 /**
- * Planning command router — CLI subcommand dispatcher for `gsd-tools planning`.
+ * Planning command router — CLI subcommand dispatcher for `msd-tools planning`.
  *
  * Routes `planning inspect` (#2790) to `planningInspect.cmdPlanningInspect`.
  * Both the spaced form (`query planning inspect`) and the dotted canonical form
- * (`query planning.inspect`) reach here identically: `gsd-tools` splits a dotted
+ * (`query planning.inspect`) reach here identically: `msd-tools` splits a dotted
  * command on its FIRST dot before dispatch, so the router never sees the dot.
  *
  * v1 accepts NO arguments beyond the subcommand. `--raw`, `--cwd`, `--pick`,
  * `--default` and `--json-errors` are global and are spliced out of argv by
- * `gsd-tools`' own `main()` before any router runs, so anything still present at
+ * `msd-tools`' own `main()` before any router runs, so anything still present at
  * `args[2]` or beyond is genuinely unrecognised and is a fail-loud USAGE error.
  * That strictness is deliberate: silently ignoring an argument a caller believed
  * was scoping the query would return a full-project snapshot presented as a
@@ -19,7 +19,7 @@
  * `_` prefix follows this repo's established seam convention.
  *
  * ADR-457 build-at-publish: source in src/planning-command-router.cts, compiled
- * to gsd-core/bin/lib/planning-command-router.cjs (gitignored).
+ * to msd-core/bin/lib/planning-command-router.cjs (gitignored).
  */
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -69,7 +69,7 @@ function routePlanningCommand({ args, cwd, raw, error, _planningInspect }: Route
           const shape = offender.startsWith('-') ? 'flag' : 'positional argument';
           error(
             `planning inspect takes no arguments; got ${shape}: ${offender}. ` +
-              'Usage: gsd-tools query planning inspect',
+              'Usage: msd-tools query planning inspect',
             ERROR_REASON.USAGE,
           );
           return;

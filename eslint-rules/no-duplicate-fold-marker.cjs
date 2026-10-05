@@ -9,11 +9,11 @@
  * files. Each moved suite is wrapped in a self-contained block:
  *
  *   // ──────────────────────────────────────────────────────────────────────
- *   // Folded from tests/bug-376-claude-js-hook-gsd-rewriter.test.cjs — …
+ *   // Folded from tests/bug-376-claude-js-hook-msd-rewriter.test.cjs — …
  *   // ──────────────────────────────────────────────────────────────────────
  *   {
  *     const { describe: __foldDescribe } = require('node:test');
- *     __foldDescribe("folded:bug-376-claude-js-hook-gsd-rewriter (… B1 #1970)", () => {
+ *     __foldDescribe("folded:bug-376-claude-js-hook-msd-rewriter (… B1 #1970)", () => {
  *       …
  *     });
  *   }
@@ -35,8 +35,8 @@
  * literal passed to the fold alias — NOT the whole title, and NOT a
  * `[a-z0-9-]*` slice of it.
  *
- *   "folded:bug-376-claude-js-hook-gsd-rewriter (consolidation epic #1969 B1 #1970)"
- *    → marker `bug-376-claude-js-hook-gsd-rewriter`
+ *   "folded:bug-376-claude-js-hook-msd-rewriter (consolidation epic #1969 B1 #1970)"
+ *    → marker `bug-376-claude-js-hook-msd-rewriter`
  *
  * Both halves of that definition are load-bearing:
  *

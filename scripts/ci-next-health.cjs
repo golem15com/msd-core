@@ -206,7 +206,7 @@ async function main(argv = process.argv.slice(2)) {
     const headers = {
       accept: 'application/vnd.github+json',
       'x-github-api-version': '2022-11-28',
-      'user-agent': 'gsd-core-ci-next-health',
+      'user-agent': 'msd-core-ci-next-health',
     };
     if (token) headers.authorization = `Bearer ${token}`;
     const response = await fetch(url, { headers, signal: AbortSignal.timeout(10000) });

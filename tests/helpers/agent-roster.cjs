@@ -4,7 +4,7 @@
  * Shared helper for the canonical shipped-agent roster.
  *
  * Several tests derive "the set of agents we ship" from the source `agents/`
- * directory via `fs.readdirSync(...).filter(/^gsd-.*\.md$/)`. This consolidates
+ * directory via `fs.readdirSync(...).filter(/^msd-.*\.md$/)`. This consolidates
  * that hand-duplicated logic into one canonical SOURCE-roster derivation.
  *
  * NOTE: This returns the SOURCE roster (basenames without `.md`, sorted). Sites
@@ -16,7 +16,7 @@
  * existing roster entry, served by the `#2454` fallback in `cmdAgentSkills`
  * (`src/init.cts`) when `workflow.compact_content` is on. Every roster-identity
  * check this helper backs (frontmatter/tools invariants, "every shipped agent"
- * install assertions, etc.) is about the SET of distinct agents GSD ships, which
+ * install assertions, etc.) is about the SET of distinct agents MSD ships, which
  * a variant does not add to.
  */
 
@@ -32,12 +32,12 @@ const AGENTS_DIR = path.join(__dirname, '..', '..', 'agents');
  *
  * @param {string} [agentsDir] Override for the source agents directory.
  *   Defaults to the canonical `<repo-root>/agents`.
- * @returns {string[]} Sorted `gsd-*` basenames with `.md` stripped.
+ * @returns {string[]} Sorted `msd-*` basenames with `.md` stripped.
  */
 function listAgentFiles(agentsDir = AGENTS_DIR) {
   return fs
     .readdirSync(agentsDir)
-    .filter((f) => /^gsd-.*\.md$/.test(f) && !f.endsWith('.compact.md'))
+    .filter((f) => /^msd-.*\.md$/.test(f) && !f.endsWith('.compact.md'))
     .map((f) => f.replace(/\.md$/, ''))
     .sort();
 }

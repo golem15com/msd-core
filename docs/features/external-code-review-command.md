@@ -4,9 +4,9 @@ title: External Code Review Command
 group: v1.36.0 Features
 ---
 
-**Command:** `/gsd-ship` (enhanced)
+**Command:** `/msd-ship` (enhanced)
 
-**Purpose:** Before the manual review step in `/gsd-ship`, automatically run an external code review command if configured. The command receives the diff and phase context via stdin and returns a JSON verdict (`APPROVED` or `REVISE`). Falls through to the existing manual review flow regardless of outcome.
+**Purpose:** Before the manual review step in `/msd-ship`, automatically run an external code review command if configured. The command receives the diff and phase context via stdin and returns a JSON verdict (`APPROVED` or `REVISE`). Falls through to the existing manual review flow regardless of outcome.
 
 **Requirements:**
 - REQ-EXTREVIEW-01: `workflow.code_review_command` must be set to a command string; null means skip

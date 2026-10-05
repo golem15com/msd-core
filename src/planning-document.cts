@@ -20,7 +20,7 @@
  * the ORIGINAL source, spliced, never regenerated.
  *
  * ADR-457 build-at-publish: source in src/planning-document.cts, compiled to
- * gsd-core/bin/lib/planning-document.cjs (gitignored).
+ * msd-core/bin/lib/planning-document.cjs (gitignored).
  */
 
 import { tokenizeHeadings, collectSections, scanFencedBlocks, iterateBullets } from './markdown-sectionizer.cjs';
@@ -581,5 +581,5 @@ export function serialize(doc: PlanningDoc): SerializeOutcome {
   return { ok: true, value: out };
 }
 
-// Consumers: require('../gsd-core/bin/lib/planning-document.cjs')
+// Consumers: require('../msd-core/bin/lib/planning-document.cjs')
 // Named CJS exports are the canonical surface (ADR-457 .cts → .cjs build-at-publish).

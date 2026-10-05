@@ -50,8 +50,8 @@ const { UNUSABLE_REASON: _UNUSABLE_REASON, warnUnusableInput: _warnUnusableInput
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 import federatedConfigModule = require('./federated-config.cjs');
 const { mergeFederatedConfig } = federatedConfigModule;
-// The capability-registry.cjs is generated and lives in the same gsd-core/bin/lib/ output dir.
-// Both config-loader.cjs and capability-registry.cjs land in gsd-core/bin/lib/ at build time.
+// The capability-registry.cjs is generated and lives in the same msd-core/bin/lib/ output dir.
+// Both config-loader.cjs and capability-registry.cjs land in msd-core/bin/lib/ at build time.
 // This is the FROZEN first-party registry — used as the test-seam default and the
 // fallback. Overlay (installed third-party) config-key federation is cwd-dependent
 // and composed PER loadConfig CALL by _federatedConfigSchema(cwd) below (ADR-1244 D2),
@@ -259,7 +259,7 @@ function _warnUnknownProfileOverrides(parsed: Record<string, unknown>, configLab
       _warnedConfigKeys.add(key);
       try {
         process.stderr.write(
-          `gsd: warning — config key "runtime" has unknown value "${runtime}". ` +
+          `msd: warning — config key "runtime" has unknown value "${runtime}". ` +
           `Known runtimes: ${[...(KNOWN_RUNTIMES)].sort().join(', ')}. ` +
           `Resolution will fall back to safe defaults. (#2517)\n`
         );
@@ -276,7 +276,7 @@ function _warnUnknownProfileOverrides(parsed: Record<string, unknown>, configLab
           _warnedConfigKeys.add(key);
           try {
             process.stderr.write(
-              `gsd: warning — model_profile_overrides.${overrideRuntime}.* uses ` +
+              `msd: warning — model_profile_overrides.${overrideRuntime}.* uses ` +
               `unknown runtime "${overrideRuntime}". Known runtimes: ` +
               `${[...(KNOWN_RUNTIMES)].sort().join(', ')}. (#2517)\n`
             );
@@ -291,7 +291,7 @@ function _warnUnknownProfileOverrides(parsed: Record<string, unknown>, configLab
             _warnedConfigKeys.add(key);
             try {
               process.stderr.write(
-                `gsd: warning — model_profile_overrides.${overrideRuntime}.${tierName} ` +
+                `msd: warning — model_profile_overrides.${overrideRuntime}.${tierName} ` +
                 `uses unknown tier "${tierName}". Allowed tiers: opus, sonnet, haiku. (#2517)\n`
               );
             } catch { /* ok */ }
@@ -313,7 +313,7 @@ function _warnUnknownProfileOverrides(parsed: Record<string, unknown>, configLab
         _warnedConfigKeys.add(pkey);
         try {
           process.stderr.write(
-            `gsd: warning — model_policy.provider has unknown value "${provider}". ` +
+            `msd: warning — model_policy.provider has unknown value "${provider}". ` +
             `Known providers: ${[...(KNOWN_PROVIDERS)].sort().join(', ')}. ` +
             `For manual model IDs use provider="custom". (#49)\n`
           );
@@ -330,7 +330,7 @@ function _warnUnknownProfileOverrides(parsed: Record<string, unknown>, configLab
             _warnedConfigKeys.add(key);
             try {
               process.stderr.write(
-                `gsd: warning — model_policy.runtime_tiers.${pruntime}.* uses ` +
+                `msd: warning — model_policy.runtime_tiers.${pruntime}.* uses ` +
                 `unknown runtime "${pruntime}". Known runtimes: ` +
                 `${[...(KNOWN_RUNTIMES)].sort().join(', ')}. (#49)\n`
               );
@@ -345,7 +345,7 @@ function _warnUnknownProfileOverrides(parsed: Record<string, unknown>, configLab
               _warnedConfigKeys.add(key);
               try {
                 process.stderr.write(
-                  `gsd: warning — model_policy.runtime_tiers.${pruntime}.${tierName} ` +
+                  `msd: warning — model_policy.runtime_tiers.${pruntime}.${tierName} ` +
                   `uses unknown tier "${tierName}". Allowed: opus, sonnet, haiku. (#49)\n`
                 );
               } catch { /* ok */ }
@@ -374,11 +374,11 @@ function _resetRuntimeWarningCacheForTests(): void {
 // ─── #3532 (10b): shadowed global-defaults diagnostic ────────────────────────
 
 // The keys Branch D's `_globalBaseCfg` demonstrably honors from
-// ~/.gsd/defaults.json when no project config exists. Under a project
+// ~/.msd/defaults.json when no project config exists. Under a project
 // .planning/config.json (Branch A — every real project) the global file is
 // never opened, so each of these set globally is silently inert for resolution.
 // `effort` is in Branch D's honored set but is EXCLUDED from the shadow warning:
-// the install-time effort sync (readGsdEffectiveEffortConfig) DOES merge the
+// the install-time effort sync (readMsdEffectiveEffortConfig) DOES merge the
 // global file, so warning on it would be false for the channel users actually
 // control via `effort sync`. Keep this list in lockstep with `_globalBaseCfg`
 // below — the per-key canary in tests/config-loader.test.cjs fails first on
@@ -421,7 +421,7 @@ function _warnShadowedGlobalDefaults(globalDefaults: Record<string, unknown>, gl
   _warnedShadowedGlobalKeys.add(dedupKey);
   try {
     process.stderr.write(
-      `gsd-tools: warning: ${globalPath} sets ${shadowed.join(', ')} but a project config ` +
+      `msd-tools: warning: ${globalPath} sets ${shadowed.join(', ')} but a project config ` +
       `takes precedence here — those global keys are ignored for model resolution. (#3532)\n`,
     );
   } catch { /* stderr might be closed in some test harnesses */ }
@@ -499,7 +499,7 @@ function _federatedConfigSchema(cwd?: string): Record<string, unknown> | undefin
       const loaderMod: { loadRegistry: (o?: Record<string, unknown>) => { configSchema?: Record<string, unknown> } } = require('./capability-loader.cjs');
       // #1459 IC-04: thread the consent home explicitly so a consented project cap's federated config
       // key resolves at the SAME user-owned home that gated its activation (never the wrong home).
-      const schema = loaderMod.loadRegistry({ includeInstalled: true, cwd, gsdHome: process.env['GSD_HOME'] }).configSchema;
+      const schema = loaderMod.loadRegistry({ includeInstalled: true, cwd, msdHome: process.env['MSD_HOME'] }).configSchema;
       if (schema && typeof schema === 'object') return schema;
     } catch { /* fall back to first-party */ }
   }
@@ -651,7 +651,7 @@ function _warnUnusableConfig(fault: ConfigFault): void {
     ? 'is not valid JSON'
     : `could not be read (${fault.code})`;
   process.stderr.write(
-    `gsd-tools: warning: ${fault.path} ${what} — its settings were NOT applied; using defaults instead\n`,
+    `msd-tools: warning: ${fault.path} ${what} — its settings were NOT applied; using defaults instead\n`,
   );
 }
 
@@ -667,7 +667,7 @@ function _warnUnusableConfig(fault: ConfigFault): void {
  *   A2: ws null + config.json found   → source:'root',       degraded:false, reason:'resolved'|'configured_empty'
  *   B:  catch + .planning/ + rootParsed set (ws fallback) → source:'root', degraded:true, reason:'workstream_fallback'
  *   C:  catch + .planning/ + rootParsed null (federated defaults) → source:'builtin-defaults', degraded:false, reason:'not_configured'
- *   D:  catch + no .planning/ + ~/.gsd/defaults.json readable → source:'global-defaults', degraded:false, reason:'not_configured'
+ *   D:  catch + no .planning/ + ~/.msd/defaults.json readable → source:'global-defaults', degraded:false, reason:'not_configured'
  *   E:  catch + no .planning/ + no global → source:'builtin-defaults', degraded:false, reason:'not_configured'
  *
  * ORTHOGONAL to all of the above (#1880, ADR-1411 "corrupt is not absent"): if
@@ -698,7 +698,7 @@ function loadConfigResolvedInternal(cwd: string, options: Record<string, unknown
     ? options['workstream']
     : (options['workstreamContext'] && Object.prototype.hasOwnProperty.call(options['workstreamContext'], 'ws'))
       ? (options['workstreamContext'] as Record<string, unknown>)['ws']
-    : (process.env['GSD_WORKSTREAM'] || null);
+    : (process.env['MSD_WORKSTREAM'] || null);
   const ws = typeof activeWorkstream === 'string' ? activeWorkstream.trim() || null : null;
   // wsRequested: true when caller explicitly requested a non-empty workstream.
   // Used for source labeling (Fix 4) and early absent-dir intercept (Fix 2).
@@ -876,7 +876,7 @@ function loadConfigResolvedInternal(cwd: string, options: Record<string, unknown
       if (!_warnedUnknownConfigKeys.has(warnKey)) {
         _warnedUnknownConfigKeys.add(warnKey);
         process.stderr.write(
-          `gsd-tools: warning: unknown config key(s) in .planning/config.json: ${unknownKeys.join(', ')} — these will be ignored\n`
+          `msd-tools: warning: unknown config key(s) in .planning/config.json: ${unknownKeys.join(', ')} — these will be ignored\n`
         );
       }
     }
@@ -1005,13 +1005,13 @@ function loadConfigResolvedInternal(cwd: string, options: Record<string, unknown
     const source: ConfigSource = wsRequested ? 'workstream' : 'root';
 
     // #3532 (10b): a parsed project config means Branch D never runs, so every
-    // key ~/.gsd/defaults.json sets that Branch D would honor is silently inert
+    // key ~/.msd/defaults.json sets that Branch D would honor is silently inert
     // here. Observation only — one deduped stderr warning; precedence is
     // untouched. Faults in the global file stay silent in this branch (the
     // project config governs; the nearer file is the actionable one).
     try {
-      const shadowHome = process.env['GSD_HOME'] || os.homedir();
-      const shadowPath = path.join(shadowHome, '.gsd', 'defaults.json');
+      const shadowHome = process.env['MSD_HOME'] || os.homedir();
+      const shadowPath = path.join(shadowHome, '.msd', 'defaults.json');
       const shadowRead = _readConfigFile(shadowPath);
       if (shadowRead.kind === 'ok') {
         _warnShadowedGlobalDefaults(shadowRead.data, shadowPath);
@@ -1043,7 +1043,7 @@ function loadConfigResolvedInternal(cwd: string, options: Record<string, unknown
   } catch {
     // Fix 2: Early intercept — workstream requested but ws config.json absent (or dir absent)
     // AND root config was loaded. Covers BOTH "dir exists, no config.json" AND "dir absent".
-    // This delivers the #1366 acceptance criterion: nonexistent GSD_WORKSTREAM yields root, degraded.
+    // This delivers the #1366 acceptance criterion: nonexistent MSD_WORKSTREAM yields root, degraded.
     //
     // Both fallback recursions below forward `options` and override ONLY `workstream`.
     // A bare `{ workstream: null }` silently dropped every other option, so a caller's
@@ -1073,11 +1073,11 @@ function loadConfigResolvedInternal(cwd: string, options: Record<string, unknown
     }
     // Branch D or E: no .planning/
     try {
-      const home = process.env['GSD_HOME'] || os.homedir();
-      const globalDefaultsPath = path.join(home, '.gsd', 'defaults.json');
+      const home = process.env['MSD_HOME'] || os.homedir();
+      const globalDefaultsPath = path.join(home, '.msd', 'defaults.json');
       const globalRead = _readConfigFile(globalDefaultsPath);
       if (globalRead.kind === 'fault') {
-        // ~/.gsd/defaults.json is present but unusable. Only report it when the
+        // ~/.msd/defaults.json is present but unusable. Only report it when the
         // project config did not already fail — the nearer file is the one the
         // user is most likely to be able to act on.
         if (!configFault) configFault = globalRead.fault;
@@ -1098,7 +1098,7 @@ function loadConfigResolvedInternal(cwd: string, options: Record<string, unknown
           ?? defaults.post_planning_gaps,
         // #3894: same nested-alias shape as post_planning_gaps above — the key
         // was silently dropped from global defaults, so it was unavailable at
-        // user scope AND inert at project scope on the /gsd-quick path.
+        // user scope AND inert at project scope on the /msd-quick path.
         research_before_questions: (globalDefaults['research_before_questions'])
           ?? (globalDefaults['workflow'] as Record<string, unknown> | undefined)?.['research_before_questions']
           ?? defaults.research_before_questions,
@@ -1122,7 +1122,7 @@ function loadConfigResolvedInternal(cwd: string, options: Record<string, unknown
         response_language: (globalDefaults['response_language']) || null,
         // #2069: forward model_policy / model_profile_overrides / runtime so the global-defaults
         // path is at parity with the project-config path (which forwards these three from
-        // parsed['…'] at the top of this function). Without these entries, ~/.gsd/defaults.json
+        // parsed['…'] at the top of this function). Without these entries, ~/.msd/defaults.json
         // silently drops them — model_policy/provider/budget etc. are honored when set in a
         // project but ignored when set globally.
         runtime: (globalDefaults['runtime']) || null,
@@ -1149,7 +1149,7 @@ function loadConfigResolvedInternal(cwd: string, options: Record<string, unknown
 /**
  * #4717 — fill an empty `runtime` from the environment, then the per-install
  * marker. writeNonClaudeDefaults stamps `runtime` into the SHARED
- * ~/.gsd/defaults.json with whichever non-Claude runtime installed first, so
+ * ~/.msd/defaults.json with whichever non-Claude runtime installed first, so
  * direct readers of config.runtime saw another runtime's identity (or
  * nothing) on a multi-runtime machine. Copy-on-write: the builtin-defaults
  * branch returns a shared object, so never assign into it. An explicit
@@ -1159,7 +1159,7 @@ function fillRuntimeIdentity(resolved: ConfigResolution): ConfigResolution {
   const cfg = resolved?.config;
   if (!cfg) return resolved;
   const runtime = resolveRuntimeNameFromCandidates(
-    process.env['GSD_RUNTIME'],
+    process.env['MSD_RUNTIME'],
     readInstallRuntimeMarker(),
   );
   // Only a runtime the name policy can canonicalize is an identity. Unknown
@@ -1174,10 +1174,10 @@ function fillRuntimeIdentity(resolved: ConfigResolution): ConfigResolution {
     return { ...resolved, config: { ...cfg, runtime: canonicalRuntime } };
   }
   // Rung 2 (#4717 stamped-defaults leg): the global-defaults branch forwards
-  // the SHARED ~/.gsd/defaults.json's runtime verbatim — whichever non-Claude
+  // the SHARED ~/.msd/defaults.json's runtime verbatim — whichever non-Claude
   // runtime installed FIRST stamped that machine-wide file, and every other
   // runtime's resolution inherited its identity (the issue's second failure
-  // shape). When THIS install carries its own identity (GSD_RUNTIME or the
+  // shape). When THIS install carries its own identity (MSD_RUNTIME or the
   // marker), the stamp — not the operator — is speaking: correct it. Project
   // and workstream configs are explicit operator intent and are never touched;
   // with no install identity of its own the stamped value stays (status quo).

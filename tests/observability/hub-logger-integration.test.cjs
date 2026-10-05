@@ -22,11 +22,11 @@ const os = require('os');
 
 const {
   createHub,
-} = require('../../gsd-core/bin/lib/command-routing-hub.cjs');
+} = require('../../msd-core/bin/lib/command-routing-hub.cjs');
 
 const {
   createDefaultLogger,
-} = require('../../gsd-core/bin/lib/observability/logger.cjs');
+} = require('../../msd-core/bin/lib/observability/logger.cjs');
 const { cleanup } = require('../helpers.cjs');
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
@@ -43,7 +43,7 @@ function makeTrackingLogger() {
 }
 
 function makeTmpDir() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-hub-logger-test-'));
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'msd-hub-logger-test-'));
 }
 
 /** Capture all stderr writes during fn() */
@@ -336,15 +336,15 @@ describe('Hub + createDefaultLogger — end-to-end', () => {
 
   beforeEach(() => {
     tmpDir = makeTmpDir();
-    savedAudit = process.env.GSD_AUDIT;
-    savedAuditArgs = process.env.GSD_AUDIT_ARGS;
-    delete process.env.GSD_AUDIT;
-    delete process.env.GSD_AUDIT_ARGS;
+    savedAudit = process.env.MSD_AUDIT;
+    savedAuditArgs = process.env.MSD_AUDIT_ARGS;
+    delete process.env.MSD_AUDIT;
+    delete process.env.MSD_AUDIT_ARGS;
   });
 
   afterEach(() => {
-    if (savedAudit === undefined) delete process.env.GSD_AUDIT; else process.env.GSD_AUDIT = savedAudit;
-    if (savedAuditArgs === undefined) delete process.env.GSD_AUDIT_ARGS; else process.env.GSD_AUDIT_ARGS = savedAuditArgs;
+    if (savedAudit === undefined) delete process.env.MSD_AUDIT; else process.env.MSD_AUDIT = savedAudit;
+    if (savedAuditArgs === undefined) delete process.env.MSD_AUDIT_ARGS; else process.env.MSD_AUDIT_ARGS = savedAuditArgs;
     cleanup(tmpDir);
   });
 
@@ -364,14 +364,14 @@ describe('Hub + createDefaultLogger — end-to-end', () => {
     assert.equal(parsed.kind, 'HandlerRefusal');
   });
 
-  test('audit file written when GSD_AUDIT=1', () => {
-    process.env.GSD_AUDIT = '1';
+  test('audit file written when MSD_AUDIT=1', () => {
+    process.env.MSD_AUDIT = '1';
     const logger = createDefaultLogger({ cwd: tmpDir });
     const hub = makeHub(logger);
     hub.dispatch({ family: 'plan', subcommand: '' });
 
-    const auditPath = path.join(tmpDir, '.planning', '.gsd-trace.jsonl');
-    assert.ok(fs.existsSync(auditPath), 'audit file must exist after dispatch with GSD_AUDIT=1');
+    const auditPath = path.join(tmpDir, '.planning', '.msd-trace.jsonl');
+    assert.ok(fs.existsSync(auditPath), 'audit file must exist after dispatch with MSD_AUDIT=1');
 
     const line = fs.readFileSync(auditPath, 'utf8').trim();
     const parsed = JSON.parse(line);

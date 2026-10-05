@@ -7,7 +7,7 @@
   "tier": "full",
   "requires": [],
   "engines": {
-    "gsd": ">=1.7.0"
+    "msd": ">=1.7.0"
   },
   "runtimeCompat": {
     "supported": [
@@ -35,17 +35,17 @@
     "external_job.artifact_dir": {
       "type": "string",
       "default": "Artifacts/jobs",
-      "description": "Root for per-job artifact directories (e.g. Artifacts/jobs/<jobid>/). Avoids fixed log paths and hardcoding a cluster/project layout. Surfaced by the adapter (`slurm-adapter.cjs submit` prints the resolved value); override via GSD_EXTERNAL_JOB_ARTIFACT_DIR."
+      "description": "Root for per-job artifact directories (e.g. Artifacts/jobs/<jobid>/). Avoids fixed log paths and hardcoding a cluster/project layout. Surfaced by the adapter (`slurm-adapter.cjs submit` prints the resolved value); override via MSD_EXTERNAL_JOB_ARTIFACT_DIR."
     },
     "external_job.submit_timeout_ms": {
       "type": "number",
       "default": 30000,
-      "description": "Hard timeout (ms) for the scheduler submit subprocess (e.g. sbatch). Bounded per CLAUDE.md unbounded-subprocess policy. Read by the adapter (env GSD_SLURM_SUBMIT_TIMEOUT_MS overrides)."
+      "description": "Hard timeout (ms) for the scheduler submit subprocess (e.g. sbatch). Bounded per CLAUDE.md unbounded-subprocess policy. Read by the adapter (env MSD_SLURM_SUBMIT_TIMEOUT_MS overrides)."
     },
     "external_job.poll_timeout_ms": {
       "type": "number",
       "default": 15000,
-      "description": "Hard timeout (ms) for the scheduler poll subprocess (squeue, with sacct fallback). Read by the adapter (env GSD_SLURM_POLL_TIMEOUT_MS overrides)."
+      "description": "Hard timeout (ms) for the scheduler poll subprocess (squeue, with sacct fallback). Read by the adapter (env MSD_SLURM_POLL_TIMEOUT_MS overrides)."
     }
   },
   "steps": [],

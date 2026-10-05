@@ -1,6 +1,6 @@
 # Discuss Mode: Assumptions vs Interview
 
-GSD Core's discuss-phase offers two modes for gathering implementation context before planning begins. Understanding when to use each helps you move from question-answering to a confirmed `CONTEXT.md` with less back-and-forth.
+MSD Core's discuss-phase offers two modes for gathering implementation context before planning begins. Understanding when to use each helps you move from question-answering to a confirmed `CONTEXT.md` with less back-and-forth.
 
 For step-by-step instructions on running either mode, see the [Discuss a phase how-to](how-to/discuss-a-phase.md).
 
@@ -26,10 +26,10 @@ A codebase-first flow. Claude deeply analyses the codebase via a subagent (readi
 
 ```bash
 # Enable assumptions mode
-node gsd-tools.cjs config-set workflow.discuss_mode assumptions
+node msd-tools.cjs config-set workflow.discuss_mode assumptions
 
 # Switch back to interview mode
-node gsd-tools.cjs config-set workflow.discuss_mode discuss
+node msd-tools.cjs config-set workflow.discuss_mode discuss
 ```
 
 The setting is per-project (stored in `.planning/config.json`). See the [CONTEXT.md schema](reference/context-md.md) for the full structure of the file both modes produce.
@@ -69,7 +69,7 @@ Downstream agents (researcher, planner, checker) consume this file identically r
 
 ## Related
 
-- [Discuss a phase](how-to/discuss-a-phase.md) — step-by-step how-to for running `/gsd-discuss-phase` in either mode.
+- [Discuss a phase](how-to/discuss-a-phase.md) — step-by-step how-to for running `/msd-discuss-phase` in either mode.
 - [CONTEXT.md schema](reference/context-md.md) — full field reference for the file both modes produce.
 - [The phase loop](explanation/the-phase-loop.md) — how discuss fits into the broader discuss → plan → execute → verify → ship cycle.
-- [docs index](README.md) — full table of contents for GSD Core documentation.
+- [docs index](README.md) — full table of contents for MSD Core documentation.

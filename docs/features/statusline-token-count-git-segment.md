@@ -6,6 +6,6 @@ group: v1.7.0 Features
 
 **Purpose:** Opt-in statusline additions surfacing more session context.
 
-**Behavior:** An absolute token count on the context meter (#2161) and a git branch + working-state segment (#2163), both opt-in. A companion opt-in **compact GSD-state format** condenses the GSD state segment (#2162).
+**Behavior:** An absolute token count on the context meter (#2161) and a git branch + working-state segment (#2163), both opt-in. A companion opt-in **compact MSD-state format** condenses the MSD state segment (#2162).
 
 **Configuration:** `statusline.*`

@@ -1,6 +1,6 @@
 /**
  * Deterministic eval scoring verb (#10).
- * Moves coverage/infra/overall arithmetic out of the gsd-eval-auditor prompt
+ * Moves coverage/infra/overall arithmetic out of the msd-eval-auditor prompt
  * into code, per the framework's code-delegation discipline.
  */
 
@@ -47,7 +47,7 @@ function cmdEvalScore(_cwd: string, args: string[], raw: boolean): void {
     !Number.isFinite(covered) || !Number.isFinite(total) ||
     infra.length !== 5
   ) {
-    process.stderr.write('Usage: gsd-tools query eval.score --covered N --total N --infra a,b,c,d,e (each ok|partial|missing)\n');
+    process.stderr.write('Usage: msd-tools query eval.score --covered N --total N --infra a,b,c,d,e (each ok|partial|missing)\n');
     process.exitCode = 1;
     return;
   }

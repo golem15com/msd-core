@@ -1,6 +1,6 @@
 // docs-guard-exempt: no docs/ file reads in this test.
 'use strict';
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 /**
  * capability-validator-task-content-resolver.test.cjs — behavioral tests for
@@ -8,7 +8,7 @@ process.env.GSD_TEST_MODE = '1';
  * manifests (ADR-3646, #3970).
  *
  * Implements test-matrix rows 20–24 of
- * `.gsd/phase/feat-3970-task-content-resolution-seam/50-test-matrix.md`.
+ * `.msd/phase/feat-3970-task-content-resolution-seam/50-test-matrix.md`.
  * See `docs/adr/3646-per-task-content-resolution-seam.md` Decision 3 for the
  * shape this validates.
  */
@@ -20,7 +20,7 @@ const {
   validateCapability,
   validateTaskContentResolver,
   validateCrossCapability,
-} = require('../gsd-core/bin/lib/capability-validator.cjs');
+} = require('../msd-core/bin/lib/capability-validator.cjs');
 
 /**
  * NOT a subprocess spawn timeout. Fixture DATA -- the default valid
@@ -36,7 +36,7 @@ const TASK_RESOLVER_FIXTURE_TIMEOUT_MS = 10000;
  * NOT a subprocess spawn timeout. Fixture DATA -- the exact ceiling value a
  * dedicated describe block ("invoke.timeoutMs upper ceiling") asserts is
  * still ACCEPTED by validateTaskContentResolver(). Mirrors a business-logic
- * ceiling constant in gsd-core/bin/lib/capability-validator.cjs (production
+ * ceiling constant in msd-core/bin/lib/capability-validator.cjs (production
  * code, untouched by this migration). Coincides numerically with
  * tests/helpers/timeouts.cjs's INSTALL_TIMEOUT_MS but is not a real timeout
  * in this file's own execution -- kept local. Forms a CLAUDE.md
@@ -81,7 +81,7 @@ function featureCap(overrides) {
     description: 'A demo capability.',
     tier: 'standard',
     requires: [],
-    engines: { gsd: '>=1.6.0' },
+    engines: { msd: '>=1.6.0' },
     runtimeCompat: { supported: ['*'], unsupported: [] },
     skills: [],
     agents: [],
@@ -103,7 +103,7 @@ function runtimeCap(overrides) {
     description: 'A demo runtime.',
     tier: 'standard',
     requires: [],
-    engines: { gsd: '>=1.6.0' },
+    engines: { msd: '>=1.6.0' },
     runtime: {
       configHome: { kind: 'dot-home', name: '.demo', env: [] },
       localConfigDir: '.demo',
@@ -141,7 +141,7 @@ function reviewerCap(overrides) {
     description: 'A demo reviewer lane.',
     tier: 'standard',
     requires: [],
-    engines: { gsd: '>=1.6.0' },
+    engines: { msd: '>=1.6.0' },
     reviewer: {
       slug: 'demo-reviewer',
       flags: ['--demo-reviewer'],
@@ -303,7 +303,7 @@ describe('invoke.timeoutMs upper ceiling (120000ms)', () => {
 describe('invoke.args without {{id}} placeholder', () => {
   test('args missing the {{id}} placeholder is rejected', () => {
     const resolver = validResolver();
-    resolver.invoke = { ...resolver.invoke, args: ['show', 'GSD-42', '--json'] };
+    resolver.invoke = { ...resolver.invoke, args: ['show', 'MSD-42', '--json'] };
     const cap = featureCap({ taskContentResolver: resolver });
     const errs = validateTaskContentResolver(cap);
     assert.ok(

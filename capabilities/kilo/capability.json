@@ -7,7 +7,7 @@
   "tier": "core",
   "requires": [],
   "engines": {
-    "gsd": ">=1.6.0"
+    "msd": ">=1.6.0"
   },
   "runtime": {
     "configHome": {
@@ -31,7 +31,7 @@
         {
           "kind": "commands",
           "destSubpath": "command",
-          "prefix": "gsd-",
+          "prefix": "msd-",
           "nesting": "flat",
           "recursive": false,
           "converter": null
@@ -39,7 +39,7 @@
         {
           "kind": "skills",
           "destSubpath": "skills",
-          "prefix": "gsd-",
+          "prefix": "msd-",
           "nesting": "flat",
           "recursive": true,
           "converter": "convertClaudeCommandToKiloSkill"
@@ -47,7 +47,7 @@
         {
           "kind": "agents",
           "destSubpath": "agents",
-          "prefix": "gsd-",
+          "prefix": "msd-",
           "nesting": "flat",
           "recursive": false,
           "converter": "convertClaudeToKiloFrontmatter"
@@ -57,7 +57,7 @@
         {
           "kind": "commands",
           "destSubpath": "command",
-          "prefix": "gsd-",
+          "prefix": "msd-",
           "nesting": "flat",
           "recursive": false,
           "converter": null
@@ -65,7 +65,7 @@
         {
           "kind": "skills",
           "destSubpath": "skills",
-          "prefix": "gsd-",
+          "prefix": "msd-",
           "nesting": "flat",
           "recursive": true,
           "converter": "convertClaudeCommandToKiloSkill"
@@ -73,7 +73,7 @@
         {
           "kind": "agents",
           "destSubpath": "agents",
-          "prefix": "gsd-",
+          "prefix": "msd-",
           "nesting": "flat",
           "recursive": false,
           "converter": "convertClaudeToKiloFrontmatter"
@@ -114,15 +114,15 @@
       "effortSurface": "undocumented"
     },
     "hostBehaviors": {
-      "reapplyCommand": "/gsd-update --reapply",
+      "reapplyCommand": "/msd-update --reapply",
       "attributionConfigResolver": "kilo",
       "flatCommandDir": "command",
       "combinedFamilyInstall": true,
       "frontmatterDialect": "kilo",
       "nativePlugin": {
         "dir": "plugins",
-        "file": "gsd-core.js",
-        "source": ".kilo/plugins/gsd-core.js"
+        "file": "msd-core.js",
+        "source": ".kilo/plugins/msd-core.js"
       },
       "skipUpdateBannerCommand": true
     }

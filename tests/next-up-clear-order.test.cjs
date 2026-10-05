@@ -18,10 +18,10 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 
-const GSD_ROOT = path.join(__dirname, '..', 'gsd-core');
-const UI_BRAND = path.join(GSD_ROOT, 'references', 'ui-brand.md');
-const CONTINUATION_FORMAT = path.join(GSD_ROOT, 'references', 'continuation-format.md');
-const WORKFLOWS_DIR = path.join(GSD_ROOT, 'workflows');
+const MSD_ROOT = path.join(__dirname, '..', 'msd-core');
+const UI_BRAND = path.join(MSD_ROOT, 'references', 'ui-brand.md');
+const CONTINUATION_FORMAT = path.join(MSD_ROOT, 'references', 'continuation-format.md');
+const WORKFLOWS_DIR = path.join(MSD_ROOT, 'workflows');
 
 /**
  * Recursively collect all .md files in a directory.
@@ -105,7 +105,7 @@ describe('workflow files — no <sub>/clear patterns in Next Up blocks', () => {
       const matches = content.match(subClearPattern);
       if (matches) {
         failures.push({
-          file: path.relative(GSD_ROOT, filePath),
+          file: path.relative(MSD_ROOT, filePath),
           matches: matches.length,
           examples: matches.slice(0, 3),
         });
@@ -127,7 +127,7 @@ describe('workflow files — no <sub>/clear patterns in Next Up blocks', () => {
 });
 
 describe('reference files — no <sub>/clear patterns', () => {
-  const referencesDir = path.join(GSD_ROOT, 'references');
+  const referencesDir = path.join(MSD_ROOT, 'references');
   const refFiles = collectMarkdownFiles(referencesDir);
 
   test('found reference .md files to scan', () => {
@@ -146,7 +146,7 @@ describe('reference files — no <sub>/clear patterns', () => {
       const matches = content.match(subClearPattern);
       if (matches) {
         failures.push({
-          file: path.relative(GSD_ROOT, filePath),
+          file: path.relative(MSD_ROOT, filePath),
           matches: matches.length,
           examples: matches.slice(0, 3),
         });
@@ -183,7 +183,7 @@ const path = require('node:path');
 
 describe('bug #3083: resume-project next-step routing should not include /clear then:', () => {
   test('route_to_workflow block omits /clear then: in resume templates', () => {
-    const workflowPath = path.join(__dirname, '..', 'gsd-core', 'workflows', 'resume-project.md');
+    const workflowPath = path.join(__dirname, '..', 'msd-core', 'workflows', 'resume-project.md');
     const content = fs.readFileSync(workflowPath, 'utf-8');
     const routeStart = content.indexOf('<step name="route_to_workflow">');
     const routeEnd = content.indexOf('</step>', routeStart);
@@ -193,7 +193,7 @@ describe('bug #3083: resume-project next-step routing should not include /clear 
   });
 
   test('route_to_workflow block includes exception note explaining resume behavior', () => {
-    const workflowPath = path.join(__dirname, '..', 'gsd-core', 'workflows', 'resume-project.md');
+    const workflowPath = path.join(__dirname, '..', 'msd-core', 'workflows', 'resume-project.md');
     const content = fs.readFileSync(workflowPath, 'utf-8');
     const routeStart = content.indexOf('<step name="route_to_workflow">');
     const routeEnd = content.indexOf('</step>', routeStart);
@@ -267,7 +267,7 @@ describe('bug #3297: --gaps planning mode projects --gaps-only onto the Next Up 
     // The headline fix: the command line carries the flag placeholder so it
     // renders --gaps-only in gap mode and the bare command otherwise.
     assert.ok(
-      /\/gsd:execute-phase\s+\{X\}\s+\$\{GAPS_EXEC_FLAG\}/.test(offerNext),
+      /\/msd:execute-phase\s+\{X\}\s+\$\{GAPS_EXEC_FLAG\}/.test(offerNext),
       '<offer_next> execute-phase command must substitute ${GAPS_EXEC_FLAG} after {X}. Got:\n' +
       offerNext.split('\n').filter((l) => /execute-phase/.test(l)).join('\n')
     );
@@ -276,12 +276,12 @@ describe('bug #3297: --gaps planning mode projects --gaps-only onto the Next Up 
   test('Next Up still renders the bare command for standard runs (plain path unchanged)', () => {
     // Acceptance: a standard (non-gap) run's Next Up is unchanged. The var is
     // empty in the standard path, so the rendered command is byte-identical to
-    // today. Asserting the command still begins /gsd:execute-phase {X} (the bare
-    // form) and still carries ${GSD_WS} — the standard shape is preserved.
+    // today. Asserting the command still begins /msd:execute-phase {X} (the bare
+    // form) and still carries ${MSD_WS} — the standard shape is preserved.
     assert.match(
       offerNext,
-      /\/gsd:execute-phase\s+\{X\}\s+\$\{GAPS_EXEC_FLAG\}\s+\$\{GSD_WS\}/,
-      '<offer_next> command must keep the bare /gsd:execute-phase {X} form with ${GSD_WS}'
+      /\/msd:execute-phase\s+\{X\}\s+\$\{GAPS_EXEC_FLAG\}\s+\$\{MSD_WS\}/,
+      '<offer_next> command must keep the bare /msd:execute-phase {X} form with ${MSD_WS}'
     );
   });
 

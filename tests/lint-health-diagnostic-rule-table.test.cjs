@@ -5,7 +5,7 @@
  * enforcing ADR-3180 §8.2's 1:1 rule-code invariant and §8.5's fixture-proof
  * invariant for `src/health-diagnostic.cts`'s RULES table (Phase 11, #3309).
  *
- * Design: .gsd/phase/refactor-3309-health-diagnostic-rule-table/40-design.md
+ * Design: .msd/phase/refactor-3309-health-diagnostic-rule-table/40-design.md
  * ("The lint guard (§8.2 1:1 invariant + §8.5 fixture proof)").
  */
 
@@ -81,7 +81,7 @@ describe('checkOneToOneInvariant (§8.2 rule 1)', () => {
 
 describe('checkFixtureProofInvariant (§8.5)', () => {
   test('flags a code with zero mentions anywhere in the scanned test files', (t) => {
-    const dir = createTempDir('gsd-lint-hd-rt-nomention-');
+    const dir = createTempDir('msd-lint-hd-rt-nomention-');
     t.after(() => cleanup(dir));
     const file = writeTempTestFile(
       dir,
@@ -96,7 +96,7 @@ describe('checkFixtureProofInvariant (§8.5)', () => {
   });
 
   test('flags a code mentioned only in a comment/string outside any describe/test title', (t) => {
-    const dir = createTempDir('gsd-lint-hd-rt-comment-only-');
+    const dir = createTempDir('msd-lint-hd-rt-comment-only-');
     t.after(() => cleanup(dir));
     const file = writeTempTestFile(
       dir,
@@ -116,7 +116,7 @@ describe('checkFixtureProofInvariant (§8.5)', () => {
   });
 
   test('passes a code named in a describe() block title', (t) => {
-    const dir = createTempDir('gsd-lint-hd-rt-titled-');
+    const dir = createTempDir('msd-lint-hd-rt-titled-');
     t.after(() => cleanup(dir));
     const file = writeTempTestFile(
       dir,
@@ -131,7 +131,7 @@ describe('checkFixtureProofInvariant (§8.5)', () => {
   });
 
   test('passes a code named in a test()-only title (no wrapping describe)', (t) => {
-    const dir = createTempDir('gsd-lint-hd-rt-test-only-');
+    const dir = createTempDir('msd-lint-hd-rt-test-only-');
     t.after(() => cleanup(dir));
     const file = writeTempTestFile(
       dir,
@@ -165,7 +165,7 @@ describe('checkFixtureProofInvariant (§8.5)', () => {
 
 describe('checkFixtureProofInvariant — PERMANENTLY_INERT_CODES exemption (§8.5 exception)', () => {
   test('an exempted code with ZERO test coverage anywhere still passes (not uncovered), and is reported as exempted', (t) => {
-    const dir = createTempDir('gsd-lint-hd-rt-exempt-nomention-');
+    const dir = createTempDir('msd-lint-hd-rt-exempt-nomention-');
     t.after(() => cleanup(dir));
     const file = writeTempTestFile(dir, 'fake.test.cjs', "describe('unrelated', () => {});\n");
 
@@ -178,7 +178,7 @@ describe('checkFixtureProofInvariant — PERMANENTLY_INERT_CODES exemption (§8.
   });
 
   test('a code NOT in the exemption map, with zero test coverage, still fails as uncovered', (t) => {
-    const dir = createTempDir('gsd-lint-hd-rt-not-exempt-');
+    const dir = createTempDir('msd-lint-hd-rt-not-exempt-');
     t.after(() => cleanup(dir));
     const file = writeTempTestFile(dir, 'fake.test.cjs', "describe('unrelated', () => {});\n");
 
@@ -191,7 +191,7 @@ describe('checkFixtureProofInvariant — PERMANENTLY_INERT_CODES exemption (§8.
   });
 
   test('an exempted code is reported as exempted even when a test file DOES happen to mention it in a titled block', (t) => {
-    const dir = createTempDir('gsd-lint-hd-rt-exempt-mentioned-');
+    const dir = createTempDir('msd-lint-hd-rt-exempt-mentioned-');
     t.after(() => cleanup(dir));
     const file = writeTempTestFile(
       dir,
@@ -235,7 +235,7 @@ describe('checkFixtureProofInvariant — PERMANENTLY_INERT_CODES exemption (§8.
 
 describe('checkFixtureProofInvariant (S0NN pass, #3310)', () => {
   test('flags a code with zero mentions anywhere in the scanned test files', (t) => {
-    const dir = createTempDir('gsd-lint-hd-rt-s0nn-nomention-');
+    const dir = createTempDir('msd-lint-hd-rt-s0nn-nomention-');
     t.after(() => cleanup(dir));
     const file = writeTempTestFile(
       dir,
@@ -250,7 +250,7 @@ describe('checkFixtureProofInvariant (S0NN pass, #3310)', () => {
   });
 
   test('passes a code named in a test() block title', (t) => {
-    const dir = createTempDir('gsd-lint-hd-rt-s0nn-titled-');
+    const dir = createTempDir('msd-lint-hd-rt-s0nn-titled-');
     t.after(() => cleanup(dir));
     const file = writeTempTestFile(
       dir,

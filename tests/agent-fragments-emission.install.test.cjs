@@ -1,7 +1,7 @@
 'use strict';
 
 // allow-test-rule: source-text-is-the-product see #2995 — this suite asserts on the literal bytes of
-// EMITTED install artifacts, which ARE the deployed contract: a leaked `gsd:section` marker
+// EMITTED install artifacts, which ARE the deployed contract: a leaked `msd:section` marker
 // byte ships to every user and is loaded verbatim into a subagent's context on every dispatch.
 // Same exemption basis as tests/workflow-fragments-emission.install.test.cjs (#2930).
 
@@ -9,7 +9,7 @@
  * agent-fragments-emission.install.test.cjs — 50-test-matrix.md rows 5, 21, 22
  * (issue #2995, epic #1671 Phase 6.4).
  *
- * Extends `composeWorkflow`'s emission guarantee from `gsd-core/workflows/` to
+ * Extends `composeWorkflow`'s emission guarantee from `msd-core/workflows/` to
  * `agents/`. An engine-direct assertion is false-green for install behavior
  * (ADR-1671 "Architecture and contracts"), so every row here spawns a REAL
  * installer and reads what actually reached disk.
@@ -17,7 +17,7 @@
  * ── Why this suite is ONE table-driven sweep ────────────────────────────────
  *
  * Agent content is read for emission at FOUR independent points, established by
- * graph analysis in .gsd/phase/chore-2995-agents-fragment-emission/40-design.md:
+ * graph analysis in .msd/phase/chore-2995-agents-fragment-emission/40-design.md:
  *
  *   1. bin/install.js's inline agent loop   — non-descriptor runtimes
  *   2. stageAgentsForRuntimeWithConverter   — the 9 descriptor runtimes
@@ -56,28 +56,28 @@ const REPO_ROOT = path.join(__dirname, '..');
 const { INSTALL_TIMEOUT_MS } = require('./helpers/timeouts.cjs');
 
 /** The agent used as the marker probe. Any agent works — this suite proves the
- *  EMISSION PATH, not this file's own content. gsd-codebase-mapper is the
+ *  EMISSION PATH, not this file's own content. msd-codebase-mapper is the
  *  smallest LARGE-tier agent, so the overlay stays cheap. */
-const PROBE_AGENT_REL = 'agents/gsd-codebase-mapper.md';
+const PROBE_AGENT_REL = 'agents/msd-codebase-mapper.md';
 
 /** Sentinel INSIDE the marked section. Its presence proves the body survived: a
  *  `when="always"` section must be kept, not dropped. Without this, an emission
  *  path that dropped the whole section would pass a marker-absence check
  *  vacuously. */
-const BODY_SENTINEL = 'GSD2995 probe body retained sentinel';
-const MARKER_TOKEN = 'gsd:section';
+const BODY_SENTINEL = 'MSD2995 probe body retained sentinel';
+const MARKER_TOKEN = 'msd:section';
 
 /** Path fragment identifying artifacts derived from the probe agent. Emitted
  *  artifacts are named after the source agent on every runtime that emits them
  *  (`.md`, Codex's `.toml`, Kimi's `subagents/<name>.{yaml,md}`), so this is the
  *  precise derived-artifact filter.
  *
- *  Scoping matters: several SHIPPED library files under `gsd-core/bin/lib/`
+ *  Scoping matters: several SHIPPED library files under `msd-core/bin/lib/`
  *  (workflow-fragments.cjs, section-manifest.cjs, install-profiles.cjs,
  *  runtime-artifact-layout.cjs) legitimately contain the literal token in their
  *  own source — they implement the grammar. An unscoped tree sweep flags those
  *  and can never pass. */
-const PROBE_STEM = 'gsd-codebase-mapper';
+const PROBE_STEM = 'msd-codebase-mapper';
 
 /** Real file + one `when="always"` section wrapping an injected sentinel.
  *  `always` is deliberate: it is the one atom whose predicate is
@@ -87,11 +87,11 @@ function markedProbeAgent() {
   const original = fs.readFileSync(path.join(REPO_ROOT, PROBE_AGENT_REL), 'utf8');
   return original + [
     '',
-    '<!-- gsd:section id="gsd2995-emission-probe" when="always" -->',
+    '<!-- msd:section id="msd2995-emission-probe" when="always" -->',
     '',
     BODY_SENTINEL,
     '',
-    '<!-- /gsd:section -->',
+    '<!-- /msd:section -->',
     '',
   ].join('\n');
 }
@@ -116,7 +116,7 @@ function scopesForRuntime(registry, runtime) {
 
 /** Spawn a real install of one runtime at one scope against `repoRoot`. */
 function spawnInstall(repoRoot, runtime, scope) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), `gsd-2995-${runtime}-${scope}-`));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), `msd-2995-${runtime}-${scope}-`));
   const args = [
     '--preserve-symlinks',
     '--preserve-symlinks-main',
@@ -145,7 +145,7 @@ function filesContaining(root, token, derivedOnly = true) {
   for (const abs of walk(root)) {
     const rel = path.relative(root, abs).replace(/\\/g, '/');
     if (derivedOnly && !rel.includes(PROBE_STEM)) continue;
-    if (derivedOnly && (rel.startsWith('gsd-core/agents/') || rel.includes('/gsd-core/agents/'))) continue;
+    if (derivedOnly && (rel.startsWith('msd-core/agents/') || rel.includes('/msd-core/agents/'))) continue;
     let buf;
     try {
       buf = fs.readFileSync(abs);
@@ -159,7 +159,7 @@ function filesContaining(root, token, derivedOnly = true) {
 
 /** Run the whole matrix against one repo root. */
 function collectLeaks(repoRoot, t) {
-  const registry = require('../gsd-core/bin/lib/capability-registry.cjs');
+  const registry = require('../msd-core/bin/lib/capability-registry.cjs');
   const leaks = [];
   const retained = [];
   const failures = [];
@@ -181,7 +181,7 @@ function collectLeaks(repoRoot, t) {
 
 // ─── Row 5: no runtime emits a surviving agent section marker ─────────────────
 
-test('row 5 — no runtime emits an agent gsd:section marker at any agent-bearing scope', (t) => {
+test('row 5 — no runtime emits an agent msd:section marker at any agent-bearing scope', (t) => {
   const overlay = buildOverlayRepo({ [PROBE_AGENT_REL]: markedProbeAgent() });
   t.after(() => cleanup(overlay));
 
@@ -213,7 +213,7 @@ test('row 5 — no runtime emits an agent gsd:section marker at any agent-bearin
 test('rows 21/22 — an identity composer makes agent markers leak', (t) => {
   const overlay = buildOverlayRepo({
     [PROBE_AGENT_REL]: markedProbeAgent(),
-    'gsd-core/bin/lib/workflow-fragments.cjs': 'module.exports = { composeWorkflow: (c) => c };\n',
+    'msd-core/bin/lib/workflow-fragments.cjs': 'module.exports = { composeWorkflow: (c) => c };\n',
   });
   t.after(() => cleanup(overlay));
 

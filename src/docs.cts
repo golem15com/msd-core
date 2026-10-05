@@ -2,7 +2,7 @@
  * Docs — Commands for the docs-update workflow
  *
  * Provides `cmdDocsInit` which returns project signals, existing doc inventory
- * with GSD marker detection, doc tooling detection, monorepo awareness, and
+ * with MSD marker detection, doc tooling detection, monorepo awareness, and
  * model resolution. Used by Phase 2 to route doc generation appropriately.
  *
  * ADR-457 build-at-publish: the hand-written bin/lib/docs.cjs collapsed
@@ -32,7 +32,7 @@ import { platformReadSync } from './shell-command-projection.cjs';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const GSD_MARKER = '<!-- generated-by: gsd-doc-writer -->';
+const MSD_MARKER = '<!-- generated-by: msd-doc-writer -->';
 
 const SKIP_DIRS = new Set([
   'node_modules', '.git', '.planning', '.claude', '__pycache__',
@@ -43,16 +43,16 @@ const SKIP_DIRS = new Set([
 // ─── Private helpers ──────────────────────────────────────────────────────────
 
 /**
- * Check whether a file begins with the GSD doc writer marker.
+ * Check whether a file begins with the MSD doc writer marker.
  * Reads the first 500 bytes only — avoids loading large files.
  */
-function hasGsdMarker(filePath: string): boolean {
+function hasMsdMarker(filePath: string): boolean {
   try {
     const buf = Buffer.alloc(500);
     const fd = fs.openSync(filePath, 'r');
     const bytesRead = fs.readSync(fd, buf, 0, 500, 0);
     fs.closeSync(fd);
-    return buf.slice(0, bytesRead).toString('utf-8').includes(GSD_MARKER);
+    return buf.slice(0, bytesRead).toString('utf-8').includes(MSD_MARKER);
   } catch {
     return false;
   }
@@ -60,7 +60,7 @@ function hasGsdMarker(filePath: string): boolean {
 
 interface DocEntry {
   path: string;
-  has_gsd_marker: boolean;
+  has_msd_marker: boolean;
 }
 
 /**
@@ -82,7 +82,7 @@ function scanExistingDocs(cwd: string): DocEntry[] {
           walkDir(abs, depth + 1);
         } else if (entry.isFile() && entry.name.toLowerCase().endsWith('.md')) {
           const rel = toPosixPath(path.relative(cwd, abs));
-          results.push({ path: rel, has_gsd_marker: hasGsdMarker(abs) });
+          results.push({ path: rel, has_msd_marker: hasMsdMarker(abs) });
         }
       }
     } catch { /* directory may not exist — best-effort */ }
@@ -95,7 +95,7 @@ function scanExistingDocs(cwd: string): DocEntry[] {
       if (entry.isFile() && entry.name.toLowerCase().endsWith('.md')) {
         const abs = path.join(cwd, entry.name);
         const rel = toPosixPath(path.relative(cwd, abs));
-        results.push({ path: rel, has_gsd_marker: hasGsdMarker(abs) });
+        results.push({ path: rel, has_msd_marker: hasMsdMarker(abs) });
       }
     }
   } catch { /* best-effort */ }
@@ -268,12 +268,12 @@ function detectMonorepoWorkspaces(cwd: string): string[] {
  * resolution. Follows the cmdInitMapCodebase pattern.
  *
  * @example
- * node gsd-tools.cjs docs-init --raw
+ * node msd-tools.cjs docs-init --raw
  */
 function cmdDocsInit(cwd: string, raw: boolean): void {
   const config = loadConfig(cwd);
   const result: Record<string, unknown> = {
-    doc_writer_model: resolveModelInternal(cwd, 'gsd-doc-writer'),
+    doc_writer_model: resolveModelInternal(cwd, 'msd-doc-writer'),
     commit_docs: config.commit_docs,
     existing_docs: scanExistingDocs(cwd),
     project_type: detectProjectType(cwd),

@@ -5,7 +5,7 @@
  * of epic #4272).
  *
  * Matrix rows referenced below are from
- * `.gsd/phase/chore-4298-tdd-walk-qa-harness/50-test-matrix.md`. Every test
+ * `.msd/phase/chore-4298-tdd-walk-qa-harness/50-test-matrix.md`. Every test
  * here runs the REAL shipped bash resolution against a REAL temp project —
  * no reimplementation of the predicate, no text-shape assertions on the
  * workflow markdown standing in for execution.

@@ -1,10 +1,10 @@
 /**
  * Manifest-backed init subcommand router.
- * Keeps gsd-tools.cjs thin while preserving existing command semantics.
+ * Keeps msd-tools.cjs thin while preserving existing command semantics.
  *
  * Phase 6: all init.* subcommands have SDK equivalents and are dispatched
  * via executeForCjs (the sync bridge). CJS fallback retained when:
- * - GSD_WORKSTREAM is active (workstream-scoped requests fall through to CJS).
+ * - MSD_WORKSTREAM is active (workstream-scoped requests fall through to CJS).
  * - SDK is unavailable (build not present).
  *
  * CJS-only subcommands: none.
@@ -136,9 +136,9 @@ function routeInitCommand({ init, args, cwd, raw, error }: RouteInitCommandOptio
       'execute-phase': () => {
         const norm = normalizePhaseAlias(args, error);
         // `wave` is an optionalValueFlags entry, not a booleanFlags entry:
-        // `--wave N` is a documented, shipped form (commands/gsd/execute-phase.md:4,48)
+        // `--wave N` is a documented, shipped form (commands/msd/execute-phase.md:4,48)
         // whose value is consumed by the workflow layer
-        // (gsd-core/workflows/execute-phase.md:84), not by this CLI seam — see
+        // (msd-core/workflows/execute-phase.md:84), not by this CLI seam — see
         // NamedArgSpec.optionalValueFlags in command-arg-projection.cts.
         const namedArgs = parseNamedArgsOrExit(norm.args, { booleanFlags: ['validate', 'tdd'], optionalValueFlags: ['wave'], positionals: 3 }, error);
         init.cmdInitExecutePhase(cwd, norm.phase, raw, {
@@ -187,7 +187,7 @@ function routeInitCommand({ init, args, cwd, raw, error }: RouteInitCommandOptio
         // #3180 Decision 4a / L2 (ADR-3473 §8.4): `positionals: 'rest'` because
         // everything after `init quick` is a free-text description — strict
         // undeclared-flag rejection would break
-        // `/gsd-quick add a --dry-run option`, which works today.
+        // `/msd-quick add a --dry-run option`, which works today.
         const namedArgs = parseNamedArgsOrExit(args, { booleanFlags: ['discuss', 'research', 'validate', 'full'], positionals: 'rest' }, error);
         // #2994: `args.slice(2)` is the free-text description, but section-manifest
         // gating (buildSectionManifestField, src/init.cts) now requires forwarding
@@ -229,7 +229,7 @@ function routeInitCommand({ init, args, cwd, raw, error }: RouteInitCommandOptio
       // are declared because none are documented for these subcommands
       // (docs/CLI-TOOLS.md); `--ws` seen in shipped workflows targets the
       // separate `query init.verify-work` seam and is stripped before
-      // reaching `init verify-work` (gsd-core/workflows/verify-work.md:42-45).
+      // reaching `init verify-work` (msd-core/workflows/verify-work.md:42-45).
       'verify-work': () => {
         const norm = normalizePhaseAlias(args, error);
         parseNamedArgsOrExit(norm.args, { positionals: 3 }, error);
@@ -267,7 +267,7 @@ function routeInitCommand({ init, args, cwd, raw, error }: RouteInitCommandOptio
         init.cmdInitProgress(cwd, raw, { forensic: namedArgs['forensic'] });
       },
       // Keep manager on CJS for now so runtime-specific command rendering
-      // (e.g. $gsd-* for codex) stays consistent with runtime-slash helpers.
+      // (e.g. $msd-* for codex) stays consistent with runtime-slash helpers.
       manager: () => init.cmdInitManager(cwd, raw),
       'complete-milestone': () => init.cmdInitCompleteMilestone(cwd, raw),
       autonomous: () => {

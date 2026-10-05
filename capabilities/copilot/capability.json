@@ -7,7 +7,7 @@
   "tier": "core",
   "requires": [],
   "engines": {
-    "gsd": ">=1.6.0"
+    "msd": ">=1.6.0"
   },
   "runtime": {
     "configHome": {
@@ -25,7 +25,7 @@
         {
           "kind": "skills",
           "destSubpath": "skills",
-          "prefix": "gsd-",
+          "prefix": "msd-",
           "nesting": "flat",
           "recursive": false,
           "converter": "convertClaudeCommandToCopilotSkill"
@@ -33,7 +33,7 @@
         {
           "kind": "agents",
           "destSubpath": "agents",
-          "prefix": "gsd-",
+          "prefix": "msd-",
           "nesting": "flat",
           "recursive": false,
           "converter": "convertClaudeAgentToCopilotAgent"
@@ -43,7 +43,7 @@
         {
           "kind": "skills",
           "destSubpath": "skills",
-          "prefix": "gsd-",
+          "prefix": "msd-",
           "nesting": "flat",
           "recursive": false,
           "converter": "convertClaudeCommandToCopilotSkill"
@@ -51,7 +51,7 @@
         {
           "kind": "agents",
           "destSubpath": "agents",
-          "prefix": "gsd-",
+          "prefix": "msd-",
           "nesting": "flat",
           "recursive": false,
           "converter": "convertClaudeAgentToCopilotAgent"
@@ -91,7 +91,7 @@
       "effortSurface": "undocumented"
     },
     "hostBehaviors": {
-      "reapplyCommand": "/gsd-update --reapply",
+      "reapplyCommand": "/msd-update --reapply",
       "agentFileExtension": ".agent.md",
       "skipSharedHooksInstall": true,
       "noPathRewrite": true

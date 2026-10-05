@@ -12,10 +12,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = process.cwd();
-const AGENT = path.join(ROOT, 'agents/gsd-debugger.md');
-const REFERENCE = path.join(ROOT, 'gsd-core/references/debugger-rca-branching.md');
-const PHILOSOPHY = path.join(ROOT, 'gsd-core/references/debugger-philosophy.md');
-const DEBUG_TEMPLATE = path.join(ROOT, 'gsd-core/templates/DEBUG.md');
+const AGENT = path.join(ROOT, 'agents/msd-debugger.md');
+const REFERENCE = path.join(ROOT, 'msd-core/references/debugger-rca-branching.md');
+const PHILOSOPHY = path.join(ROOT, 'msd-core/references/debugger-philosophy.md');
+const DEBUG_TEMPLATE = path.join(ROOT, 'msd-core/templates/DEBUG.md');
 
 // Validated data-model invariant: the RCA-branching output the agent records.
 // root_causes holds every CONFIRMED candidate (one OR a small set — the AND-gate
@@ -44,15 +44,15 @@ function assertRcaSchemaInvariants(output) {
 
 describe('RCA branching — anti-single-cause bias (#1960, epic #1957 Phase 2A)', () => {
   describe('reference extract exists and is wired into Phase 2', () => {
-    test('gsd-core/references/debugger-rca-branching.md exists', () => {
+    test('msd-core/references/debugger-rca-branching.md exists', () => {
       assert.ok(fs.existsSync(REFERENCE), 'debugger-rca-branching.md reference must exist');
     });
 
-    test('gsd-debugger.md Phase 2 @-includes the RCA-branching reference', () => {
+    test('msd-debugger.md Phase 2 @-includes the RCA-branching reference', () => {
       const content = fs.readFileSync(AGENT, 'utf8');
       assert.ok(
-        content.includes('@~/.claude/gsd-core/references/debugger-rca-branching.md'),
-        'gsd-debugger.md must @-include the RCA-branching reference from Phase 2 (or the reasoning checkpoint)'
+        content.includes('@~/.claude/msd-core/references/debugger-rca-branching.md'),
+        'msd-debugger.md must @-include the RCA-branching reference from Phase 2 (or the reasoning checkpoint)'
       );
     });
   });

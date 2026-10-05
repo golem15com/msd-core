@@ -27,7 +27,7 @@
  * An invocation that reaches is a violation UNLESS it sits inside an open
  * `commit_docs` conditional in the SAME fenced block, carries an exclude
  * pathspec naming `.planning`, or the line carries a tracked
- * `# gsd-scan-ignore: #NNN` declaration (shared machinery — see
+ * `# msd-scan-ignore: #NNN` declaration (shared machinery — see
  * tests/helpers/shipped-command-scan.cjs).
  *
  * ## Known limits
@@ -37,7 +37,7 @@
  * `.planning/`-reaching stage by a contributor editing shipped content, not
  * a determined attempt to defeat it. An isolated security review (#3585)
  * empirically confirmed the following shapes stage `.planning/` at runtime
- * while scoring ZERO offenders here, and none of them is a shape GSD
+ * while scoring ZERO offenders here, and none of them is a shape MSD
  * workflow content actually uses — chasing them means writing a shell
  * interpreter:
  *   - `eval "git add -A"` — the invocation lives inside a string literal
@@ -318,7 +318,7 @@ const scanText = (file, text) => {
       continue;
     }
 
-    // A `# gsd-scan-ignore:` attempt with no tracking reference is a
+    // A `# msd-scan-ignore:` attempt with no tracking reference is a
     // malformed declaration — reported on its own terms, never silently
     // folded into "unguarded" (see shipped-command-scan.cjs's declaration
     // comment for why the diagnosis must be specific).
@@ -361,8 +361,8 @@ const scanText = (file, text) => {
 
 // The repo-wide walk: every `.md` file (recursive) under each scan root.
 const SCAN_ROOTS = [
-  'gsd-core/workflows',
-  'gsd-core/references',
+  'msd-core/workflows',
+  'msd-core/references',
   'agents',
   'commands',
   'skills',

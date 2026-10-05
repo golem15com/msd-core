@@ -3,7 +3,7 @@
 /**
  * emitted-caps.test.cjs — the per-runtime emitted-byte cap decision
  * (issue #2931, epic #1671, Phase 4). Exercises `tests/helpers/emitted-caps.cjs`
- * per `.gsd/phase/chore-2931-emitted-byte-caps/50-test-matrix.md` section A.
+ * per `.msd/phase/chore-2931-emitted-byte-caps/50-test-matrix.md` section A.
  *
  * Assertion discipline: every check compares typed structured values
  * (`REASON` enum members, numeric fields) — never rendered prose
@@ -103,14 +103,14 @@ test('ignoresPathMatchingNoCapRule', () => {
   const r = evaluateEmittedCaps({
     sizes: {
       windsurf: {
-        'skills/gsd-add-tests/SKILL.md': 999999,
+        'skills/msd-add-tests/SKILL.md': 999999,
         'workflows/satisfies-the-rule.md': 100,
       },
     },
   });
   assert.equal(r.violations.length, 0);
   assert.equal(r.unmeasured.length, 1);
-  assert.equal(r.unmeasured[0].rel, 'skills/gsd-add-tests/SKILL.md');
+  assert.equal(r.unmeasured[0].rel, 'skills/msd-add-tests/SKILL.md');
   assert.equal(r.compliant.length, 1);
   assert.equal(r.deadRules.length, 0);
   assert.ok(r.ok);

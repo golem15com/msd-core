@@ -34,8 +34,8 @@ If you see that, or any equivalent lock error:
 1. Record `outcome: could_not_look` and `reason: profile_locked`.
 2. Name `--isolated` in the notes, so the operator knows the remedy is a flag on THEIR MCP
    server registration.
-3. **Stop.** Do not retry, do not loop, do not wait for the lock. GSD cannot pass
-   `--isolated` — it is not GSD's flag — and a retry loop here just holds up the wave.
+3. **Stop.** Do not retry, do not loop, do not wait for the lock. MSD cannot pass
+   `--isolated` — it is not MSD's flag — and a retry loop here just holds up the wave.
 
 Parallel execution waves sharing one profile WILL hit this. It is an expected condition,
 not a defect, and it is not a reason to fail anything.

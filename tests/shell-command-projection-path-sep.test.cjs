@@ -11,7 +11,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const fc = require('fast-check');
 
-const { toPosixPath, toNativePath, posixNormalize } = require('../gsd-core/bin/lib/shell-command-projection.cjs');
+const { toPosixPath, toNativePath, posixNormalize } = require('../msd-core/bin/lib/shell-command-projection.cjs');
 
 describe('toPosixPath', () => {
   test('plain relative path: already-POSIX segments pass through unchanged', () => {

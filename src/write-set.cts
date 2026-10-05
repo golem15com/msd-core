@@ -1,7 +1,7 @@
 /**
  * Write-Set — shared fail-loud parse `Result` and per-surface write-set
  * contracts (ADR-2143, epic #2143). Pure, Node built-ins only, no I/O.
- * Compiled by tsc to gsd-core/bin/lib/write-set.cjs.
+ * Compiled by tsc to msd-core/bin/lib/write-set.cjs.
  *
  * ADR-2143 §5 (fail-loud parsing, no null-swallow): seam parse operations
  * and document-model accessors return a typed `Result<T>` — never a bare

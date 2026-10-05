@@ -3,7 +3,7 @@
  * bin/lib/*.cjs collapsed to a TypeScript source of truth).
  *
  * Logic is preserved byte-for-behaviour from the prior hand-written
- * `gsd-core/bin/lib/semver-compare.cjs`; only types are added. The
+ * `msd-core/bin/lib/semver-compare.cjs`; only types are added. The
  * normalization policy here is locked by `tests/semver-compare.test.cjs` and
  * consumed by update-check, statusline dev-install detection, and changeset
  * range compare (`scripts/changeset/cli.cjs`).
@@ -50,12 +50,12 @@ export function isStableTripletSemver(v: VersionInput): boolean {
   return /^\d+\.\d+\.\d+$/.test(String(v || '').replace(/^v/, ''));
 }
 
-// ─── Range satisfaction (ADR-1244 D2 — engines.gsd load-time gate) ────────────
+// ─── Range satisfaction (ADR-1244 D2 — engines.msd load-time gate) ────────────
 //
 // A minimal, hand-written `semverSatisfies(version, range)` — deliberately NOT
 // the `semver` npm package (no new dependency / supply-chain surface in core,
 // consistent with this module's hand-written heritage). It supports the operator
-// subset capability `engines.gsd` ranges actually use: `>= <= > < =` (exact),
+// subset capability `engines.msd` ranges actually use: `>= <= > < =` (exact),
 // caret `^`, tilde `~`, OR via `||`, AND via whitespace, partials (`1`, `1.2`)
 // and wildcards (`*`, `1.x`). Satisfaction is computed on the numeric
 // major.minor.patch core (prerelease-insensitive), matching this module's

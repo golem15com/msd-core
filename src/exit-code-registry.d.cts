@@ -1,11 +1,11 @@
 // GENERATED FILE — DO NOT EDIT BY HAND.
-// Source of truth: gsd-core/bin/shared/exit-codes.json + the ENTRY_FIELD_TYPES table in
+// Source of truth: msd-core/bin/shared/exit-codes.json + the ENTRY_FIELD_TYPES table in
 // scripts/gen-exit-code-registry.cjs. Regenerate with:
 //   node scripts/gen-exit-code-registry.cjs --write
 //
 // Ambient type declaration for exit-code-registry.cjs — a GENERATED,
 // committed artifact with no `.cts` source of its own (it is hand-serialized
-// from gsd-core/bin/shared/exit-codes.json by scripts/gen-exit-code-registry.cjs,
+// from msd-core/bin/shared/exit-codes.json by scripts/gen-exit-code-registry.cjs,
 // ADR-3889 §2, #3905/#3906), so tsc has nothing to compile for it. This file
 // exists purely so `src/cli-exit.cts`'s `require('./exit-code-registry.cjs')`
 // type-checks against the SAME shape the generated artifact actually exports

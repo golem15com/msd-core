@@ -4,7 +4,7 @@
 // runtime loads — testing text content tests the deployed contract.
 
 /**
- * GSD Tools Tests - State
+ * MSD Tools Tests - State
  */
 
 const { test, describe, beforeEach, afterEach, mock } = require('node:test');
@@ -12,16 +12,16 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { runGsdTools, createTempDir, createTempProject, createTempGitProject, cleanup, captureFdSync } = require('./helpers.cjs');
+const { runMsdTools, createTempDir, createTempProject, createTempGitProject, cleanup, captureFdSync } = require('./helpers.cjs');
 const { createFixture, seedWorkstream, writeState } = require('./fixtures/index.cjs');
 // ADR-3473 §8.7 (#3872): git-fixture spawns for the state_head rows (10/11)
 // go through the throw-preserving wrapper, never a raw execFileSync.
 const { gitOrThrow } = require('./helpers/git-fixture.cjs');
 // #3578 AC4 (MCP dispatch parity): drives the same `state complete-phase`
-// command through the gsd_invoke_command MCP tool route instead of the CLI,
-// mirroring the gsd-mcp-server.test.cjs `tools/call gsd_invoke_command`
-// pattern (family/subcommand/args -> dispatchGsdCommand -> real subprocess).
-const { handleMessage } = require('../gsd-core/bin/lib/mcp-server.cjs');
+// command through the msd_invoke_command MCP tool route instead of the CLI,
+// mirroring the msd-mcp-server.test.cjs `tools/call msd_invoke_command`
+// pattern (family/subcommand/args -> dispatchMsdCommand -> real subprocess).
+const { handleMessage } = require('../msd-core/bin/lib/mcp-server.cjs');
 // ADR-3408 §8.3 Matrix A2/A3 (#3469): required fast-check property test — the
 // composed cmdPhaseComplete/readModifyWriteStateMd write-seam identity.
 const fc = require('fast-check');
@@ -29,16 +29,16 @@ const fc = require('fast-check');
 // owner and its raw inputs, needed to compute the "owner's answer" a
 // consumer's OBSERVABLE output is compared against (Decision 4c) — never the
 // owner's return value against itself.
-const stateLib = require('../gsd-core/bin/lib/state.cjs');
-const stateTransitionMod = require('../gsd-core/bin/lib/state-transition.cjs');
-const stateDocument = require('../gsd-core/bin/lib/state-document.cjs');
+const stateLib = require('../msd-core/bin/lib/state.cjs');
+const stateTransitionMod = require('../msd-core/bin/lib/state-transition.cjs');
+const stateDocument = require('../msd-core/bin/lib/state-document.cjs');
 // #3699: the repo's one metacharacter-escape helper (local/no-adhoc-regex-escape).
-const { escapeRegex } = require('../gsd-core/bin/lib/pattern.cjs');
-const frontmatterLib = require('../gsd-core/bin/lib/frontmatter.cjs');
-const { SCOPE } = require('../gsd-core/bin/lib/planning-scope.cjs');
-const workstreamInventory = require('../gsd-core/bin/lib/workstream-inventory.cjs');
-const { collectSection } = require('../gsd-core/bin/lib/markdown-sectionizer.cjs');
-const { splitTableRow } = require('../gsd-core/bin/lib/markdown-table.cjs');
+const { escapeRegex } = require('../msd-core/bin/lib/pattern.cjs');
+const frontmatterLib = require('../msd-core/bin/lib/frontmatter.cjs');
+const { SCOPE } = require('../msd-core/bin/lib/planning-scope.cjs');
+const workstreamInventory = require('../msd-core/bin/lib/workstream-inventory.cjs');
+const { collectSection } = require('../msd-core/bin/lib/markdown-sectionizer.cjs');
+const { splitTableRow } = require('../msd-core/bin/lib/markdown-table.cjs');
 
 /**
  * Test-side helper mirroring the ad-hoc "## Heading ... up to next heading"
@@ -73,7 +73,7 @@ function pipeTableCell(section, label) {
 }
 // Phase 12 (#3310, ADR-3180 §8.4 rule 3): `cmdStateValidate`'s `warnings` are
 // now `Diagnostic[]` (S0NN codes), not bare strings, and `drift` is gone.
-const { SEVERITY } = require('../gsd-core/bin/lib/health-diagnostic-types.cjs');
+const { SEVERITY } = require('../msd-core/bin/lib/health-diagnostic-types.cjs');
 // #3468 matrix B8: distinguishes a controlled, structured CLI failure (an
 // `error()` call, which always emits plain text even under --json-errors —
 // see `#2979` in tests/cli-exit.test.cjs) from an uncaught internal crash
@@ -81,7 +81,7 @@ const { SEVERITY } = require('../gsd-core/bin/lib/health-diagnostic-types.cjs');
 // carrying `reason: ERROR_REASON.SDK_FAIL_FAST`). The §8.2 invariant throw is
 // exactly the latter shape, so this is the structured, non-prose signal B8
 // asserts against.
-const { ERROR_REASON } = require('../gsd-core/bin/lib/io.cjs');
+const { ERROR_REASON } = require('../msd-core/bin/lib/io.cjs');
 
 /** First `Diagnostic` in `output.warnings` carrying the given S0NN code, or `undefined`. */
 function findWarning(output, code) {
@@ -121,7 +121,7 @@ function bodyProgressPercent(stateMdContent) {
  * context, so the try/finally restore is CONTRIBUTING-compliant (mirrors
  * `tests/state-rebuild-cli.test.cjs`'s identical helper — needed here too
  * because the #3187 B6/B7 IO-failure-injection rows require `mock.method`
- * on `fs`, which only intercepts an IN-PROCESS call; a `runGsdTools`
+ * on `fs`, which only intercepts an IN-PROCESS call; a `runMsdTools`
  * subprocess would not observe the parent process's mock).
  */
 function captureStdout(fn) {
@@ -129,11 +129,11 @@ function captureStdout(fn) {
 }
 
 function readShippedStateTemplateBody(replacements) {
-  const templatePath = path.join(__dirname, '..', 'gsd-core', 'templates', 'state.md');
+  const templatePath = path.join(__dirname, '..', 'msd-core', 'templates', 'state.md');
   const template = fs.readFileSync(templatePath, 'utf-8');
   // eslint-disable-next-line local/no-unbounded-quantifier -- parses this repo's own state.md template, fixed-size author-controlled content
   const fencedDocument = template.match(/```markdown\r?\n([\s\S]*?)```/); // allow-adhoc-markdown: deliberately independent of the generator's own fence-handling — regresses #3873
-  assert.ok(fencedDocument, 'gsd-core/templates/state.md must contain a fenced markdown document');
+  assert.ok(fencedDocument, 'msd-core/templates/state.md must contain a fenced markdown document');
 
   let body = fencedDocument[1];
   for (const [target, replacement] of replacements) {
@@ -154,7 +154,7 @@ describe('state-snapshot command', () => {
   });
 
   test('missing STATE.md returns error', () => {
-    const result = runGsdTools('state-snapshot', tmpDir);
+    const result = runMsdTools('state-snapshot', tmpDir);
     assert.ok(result.success, `Command should succeed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -178,7 +178,7 @@ describe('state-snapshot command', () => {
 `
     );
 
-    const result = runGsdTools('state-snapshot', tmpDir);
+    const result = runMsdTools('state-snapshot', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -208,7 +208,7 @@ describe('state-snapshot command', () => {
 `
     );
 
-    const result = runGsdTools('state-snapshot', tmpDir);
+    const result = runMsdTools('state-snapshot', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -232,7 +232,7 @@ describe('state-snapshot command', () => {
 `
     );
 
-    const result = runGsdTools('state-snapshot', tmpDir);
+    const result = runMsdTools('state-snapshot', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -257,7 +257,7 @@ describe('state-snapshot command', () => {
 `
     );
 
-    const result = runGsdTools('state-snapshot', tmpDir);
+    const result = runMsdTools('state-snapshot', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -276,7 +276,7 @@ describe('state-snapshot command', () => {
 `
     );
 
-    const result = runGsdTools('state-snapshot', tmpDir);
+    const result = runMsdTools('state-snapshot', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -286,9 +286,9 @@ describe('state-snapshot command', () => {
   // ─── Regression: #2956 — Phase must be scoped to ## Current Position ──────
   // Third generation of #2444 / #2567. Stopped At / Paused At were scoped to
   // ## Session; Phase (which canonically lives in ## Current Position per
-  // gsd-core/templates/state.md) was left unscoped, so a historical Phase: /
+  // msd-core/templates/state.md) was left unscoped, so a historical Phase: /
   // **Phase:** line in an archive section silently overwrote current_phase on
-  // every write. Because current_phase is routing input for gsd-progress / --next,
+  // every write. Because current_phase is routing input for msd-progress / --next,
   // the rewind routes work to the wrong phase — not merely a stale display.
 
   test('#2956 scopes Phase to ## Current Position — bold archive line below the section (shape B)', () => {
@@ -310,7 +310,7 @@ describe('state-snapshot command', () => {
 
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), stateContent);
 
-    const result = runGsdTools('state-snapshot', tmpDir);
+    const result = runMsdTools('state-snapshot', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -336,7 +336,7 @@ describe('state-snapshot command', () => {
 
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), stateContent);
 
-    const result = runGsdTools('state-snapshot', tmpDir);
+    const result = runMsdTools('state-snapshot', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -344,7 +344,7 @@ describe('state-snapshot command', () => {
   });
 
   test('#2956 scopes Phase to ### Current Position (bootstrap h3 variant)', () => {
-    // gsd-core/templates/state.md ships a bootstrap layout that uses a level-3
+    // msd-core/templates/state.md ships a bootstrap layout that uses a level-3
     // ### Current Position heading. The section matcher must recognise BOTH h2
     // and h3, mirroring how matchSessionSection recognises ## Session and
     // ## Session Continuity — matching only h2 would silently drop the h3 shape.
@@ -363,7 +363,7 @@ describe('state-snapshot command', () => {
 
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), stateContent);
 
-    const result = runGsdTools('state-snapshot', tmpDir);
+    const result = runMsdTools('state-snapshot', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -390,7 +390,7 @@ describe('state-snapshot command', () => {
 
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), stateContent);
 
-    const result = runGsdTools('state-snapshot', tmpDir);
+    const result = runMsdTools('state-snapshot', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -416,7 +416,7 @@ describe('state-snapshot command', () => {
 
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), stateContent);
 
-    const result = runGsdTools('state-snapshot', tmpDir);
+    const result = runMsdTools('state-snapshot', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -447,7 +447,7 @@ describe('state-snapshot command', () => {
 
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), stateContent);
 
-    const result = runGsdTools('state-snapshot', tmpDir);
+    const result = runMsdTools('state-snapshot', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -458,7 +458,7 @@ describe('state-snapshot command', () => {
     let outsideDir;
 
     beforeEach(() => {
-      outsideDir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'gsd-test-outside-'));
+      outsideDir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'msd-test-outside-'));
     });
 
     afterEach(() => {
@@ -475,7 +475,7 @@ describe('state-snapshot command', () => {
 `
       );
 
-      const result = runGsdTools(`state-snapshot --cwd "${tmpDir}"`, outsideDir);
+      const result = runMsdTools(`state-snapshot --cwd "${tmpDir}"`, outsideDir);
       assert.ok(result.success, `Command failed: ${result.error}`);
 
       const output = JSON.parse(result.output);
@@ -486,7 +486,7 @@ describe('state-snapshot command', () => {
 
   test('returns error for invalid --cwd path', () => {
     const invalid = path.join(tmpDir, 'does-not-exist');
-    const result = runGsdTools(`state-snapshot --cwd "${invalid}"`, tmpDir);
+    const result = runMsdTools(`state-snapshot --cwd "${invalid}"`, tmpDir);
     assert.ok(!result.success, 'should fail for invalid --cwd');
     assert.ok(result.error.includes('Invalid --cwd'), 'error should mention invalid --cwd');
   });
@@ -511,7 +511,7 @@ describe('state-snapshot — bug #3265 frontmatter precedence', () => {
     // which stateExtractField (bold pattern) would match before the YAML line.
     const stateContent = [
       '---',
-      'gsd_state_version: 1.0',
+      'msd_state_version: 1.0',
       'status: executing',
       'current_plan: 19.5-05',
       '---',
@@ -531,7 +531,7 @@ describe('state-snapshot — bug #3265 frontmatter precedence', () => {
 
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), stateContent);
 
-    const result = runGsdTools('state-snapshot', tmpDir);
+    const result = runMsdTools('state-snapshot', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -542,7 +542,7 @@ describe('state-snapshot — bug #3265 frontmatter precedence', () => {
   test('returns frontmatter current_plan, not bold body value when both present', () => {
     const stateContent = [
       '---',
-      'gsd_state_version: 1.0',
+      'msd_state_version: 1.0',
       'status: executing',
       'current_plan: 19.5-05',
       '---',
@@ -556,7 +556,7 @@ describe('state-snapshot — bug #3265 frontmatter precedence', () => {
 
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), stateContent);
 
-    const result = runGsdTools('state-snapshot', tmpDir);
+    const result = runMsdTools('state-snapshot', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -574,7 +574,7 @@ describe('state-snapshot — bug #3265 frontmatter precedence', () => {
 
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), stateContent);
 
-    const result = runGsdTools('state-snapshot', tmpDir);
+    const result = runMsdTools('state-snapshot', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -608,7 +608,7 @@ None
 `
     );
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['state', 'add-decision', '--phase', '11-01', '--summary', 'Benchmark prices moved from $0.50 to $2.00 to $5.00', '--rationale', 'track cost growth'],
       tmpDir
     );
@@ -637,7 +637,7 @@ None
 `
     );
 
-    const result = runGsdTools(['state', 'add-blocker', '--text', 'Waiting on vendor quote $1.00 before approval'], tmpDir);
+    const result = runMsdTools(['state', 'add-blocker', '--text', 'Waiting on vendor quote $1.00 before approval'], tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const state = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
@@ -663,7 +663,7 @@ None
     fs.writeFileSync(summaryPath, 'Price tiers: $0.50, $2.00, else $5.00\n');
     fs.writeFileSync(rationalePath, 'Keep exact currency literals for budgeting\n');
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       `state add-decision --phase 11-02 --summary-file "${summaryPath}" --rationale-file "${rationalePath}"`,
       tmpDir
     );
@@ -693,7 +693,7 @@ None
     const blockerPath = path.join(tmpDir, 'blocker.txt');
     fs.writeFileSync(blockerPath, 'Vendor quote updated from $1.00 to $2.00 pending approval\n');
 
-    const result = runGsdTools(`state add-blocker --text-file "${blockerPath}"`, tmpDir);
+    const result = runMsdTools(`state add-blocker --text-file "${blockerPath}"`, tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const state = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
@@ -717,7 +717,7 @@ describe('state json command', () => {
   });
 
   test('missing STATE.md returns error', () => {
-    const result = runGsdTools('state json', tmpDir);
+    const result = runMsdTools('state json', tmpDir);
     assert.ok(result.success, `Command should succeed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -745,11 +745,11 @@ describe('state json command', () => {
 `
     );
 
-    const result = runGsdTools('state json', tmpDir);
+    const result = runMsdTools('state json', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
-    assert.strictEqual(output.gsd_state_version, '1.0', 'should have version 1.0');
+    assert.strictEqual(output.msd_state_version, '1.0', 'should have version 1.0');
     assert.strictEqual(output.current_phase, '05', 'current phase extracted');
     assert.strictEqual(output.current_phase_name, 'Deployment', 'phase name extracted');
     assert.strictEqual(output.current_plan, '05-03', 'current plan extracted');
@@ -764,7 +764,7 @@ describe('state json command', () => {
     fs.writeFileSync(
       path.join(tmpDir, '.planning', 'STATE.md'),
       `---
-gsd_state_version: 1.0
+msd_state_version: 1.0
 current_phase: 03
 status: paused
 stopped_at: Plan 2 of Phase 3
@@ -777,11 +777,11 @@ stopped_at: Plan 2 of Phase 3
 `
     );
 
-    const result = runGsdTools('state json', tmpDir);
+    const result = runMsdTools('state json', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
-    assert.strictEqual(output.gsd_state_version, '1.0', 'version from frontmatter');
+    assert.strictEqual(output.msd_state_version, '1.0', 'version from frontmatter');
     assert.strictEqual(output.current_phase, '03', 'phase from frontmatter');
     assert.strictEqual(output.status, 'paused', 'status from frontmatter');
     assert.strictEqual(output.stopped_at, 'Plan 2 of Phase 3', 'stopped_at from frontmatter');
@@ -810,7 +810,7 @@ stopped_at: Plan 2 of Phase 3
         `# State\n\n**Current Phase:** 01\n**Status:** ${input}\n`
       );
 
-      const result = runGsdTools('state json', tmpDir);
+      const result = runMsdTools('state json', tmpDir);
       assert.ok(result.success, `Command failed for status "${input}": ${result.error}`);
       const output = JSON.parse(result.output);
       assert.strictEqual(output.status, expected, `"${input}" should normalize to "${expected}"`);
@@ -843,12 +843,12 @@ describe('STATE.md frontmatter sync', () => {
 `
     );
 
-    const result = runGsdTools('state update Status "Executing Plan 1"', tmpDir);
+    const result = runMsdTools('state update Status "Executing Plan 1"', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const content = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
     assert.ok(content.startsWith('---\n'), 'should start with frontmatter delimiter');
-    assert.ok(content.includes('gsd_state_version: "1.0"'), 'should have version field');
+    assert.ok(content.includes('msd_state_version: "1.0"'), 'should have version field');
     assert.ok(content.includes('current_phase: 02'), 'frontmatter should have current phase');
     assert.ok(content.includes('**Current Phase:** 02'), 'body field should be preserved');
     assert.ok(content.includes('**Status:** Executing Plan 1'), 'updated field in body');
@@ -865,7 +865,7 @@ describe('STATE.md frontmatter sync', () => {
 `
     );
 
-    const result = runGsdTools('state patch --Status "In progress" --"Current Plan" 04-02', tmpDir);
+    const result = runMsdTools('state patch --Status "In progress" --"Current Plan" 04-02', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const content = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
@@ -882,8 +882,8 @@ describe('STATE.md frontmatter sync', () => {
 `
     );
 
-    runGsdTools('state update Status "In progress"', tmpDir);
-    runGsdTools('state update Status "Paused"', tmpDir);
+    runMsdTools('state update Status "In progress"', tmpDir);
+    runMsdTools('state update Status "Paused"', tmpDir);
 
     const content = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
     const delimiterCount = (content.match(/^---$/gm) || []).length;
@@ -919,7 +919,7 @@ describe('STATE.md frontmatter sync', () => {
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), stateContent);
 
     // state update forces a frontmatter sync through buildStateFrontmatter.
-    const writeResult = runGsdTools('state update Status "Executing"', tmpDir);
+    const writeResult = runMsdTools('state update Status "Executing"', tmpDir);
     assert.ok(writeResult.success, `write failed: ${writeResult.error}`);
     const writeOutput = JSON.parse(writeResult.output);
     assert.strictEqual(writeOutput.updated, true, 'state update must perform a real field update to force the resync');
@@ -930,7 +930,7 @@ describe('STATE.md frontmatter sync', () => {
     assert.ok(!/^current_phase:\s*19\b/m.test(written), 'written frontmatter must NOT carry the archive phase 19');
 
     // And a fresh read must agree.
-    const readResult = runGsdTools('state-snapshot', tmpDir);
+    const readResult = runMsdTools('state-snapshot', tmpDir);
     assert.ok(readResult.success, `read failed: ${readResult.error}`);
     const output = JSON.parse(readResult.output);
     assert.strictEqual(output.current_phase, '22', 'read-after-write current_phase must stay 22 (round-trip agreement)');
@@ -953,7 +953,7 @@ milestone: v1.0
     );
 
     // Any writeStateMd triggers syncStateFrontmatter — use state update on a field that exists
-    runGsdTools('state update "Current Plan" "03-03"', tmpDir);
+    runMsdTools('state update "Current Plan" "03-03"', tmpDir);
 
     const content = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
     assert.ok(content.includes('status: executing'), 'should preserve existing status, not overwrite with unknown');
@@ -982,7 +982,7 @@ team: platform
     );
 
     // Any writeStateMd triggers syncStateFrontmatter.
-    runGsdTools('state update "Current Plan" "03-03"', tmpDir);
+    runMsdTools('state update "Current Plan" "03-03"', tmpDir);
 
     const content = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
     assert.match(content, /custom_tracking_id: ABC-123/, 'unknown key custom_tracking_id must be preserved');
@@ -1013,7 +1013,7 @@ current_phase: 3
     );
 
     // Any writeStateMd triggers syncStateFrontmatter.
-    runGsdTools('state update "Current Plan" "03-03"', tmpDir);
+    runMsdTools('state update "Current Plan" "03-03"', tmpDir);
 
     const content = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
     assert.ok(
@@ -1037,7 +1037,7 @@ current_phase: 3
         path.join(tmpDir, '.planning', 'STATE.md'),
         [
           '---',
-          'gsd_state_version: 1.0',
+          'msd_state_version: 1.0',
           COL0,
           'current_phase: 01',
           'current_phase_name: probe-phase',
@@ -1059,7 +1059,7 @@ current_phase: 3
         ].join('\n'),
       );
 
-      runGsdTools('state begin-phase --phase 01 --name probe-phase --plans 1', tmpDir);
+      runMsdTools('state begin-phase --phase 01 --name probe-phase --plans 1', tmpDir);
 
       const content = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
       assert.ok(
@@ -1080,7 +1080,7 @@ current_phase: 3
       path.join(tmpDir, '.planning', 'STATE.md'),
       [
         '---',
-        'gsd_state_version: 1.0',
+        'msd_state_version: 1.0',
         COL0,
         'current_phase: 3',
         'status: executing',
@@ -1097,7 +1097,7 @@ current_phase: 3
       ].join('\n'),
     );
 
-    runGsdTools('state update Status Paused', tmpDir);
+    runMsdTools('state update Status Paused', tmpDir);
 
     const content = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
     assert.ok(content.includes(COL0), `#3742: column-0 comment must survive state update; got:\n${content}`);
@@ -1109,7 +1109,7 @@ current_phase: 3
       path.join(tmpDir, '.planning', 'STATE.md'),
       [
         '---',
-        'gsd_state_version: 1.0',
+        'msd_state_version: 1.0',
         'current_phase: 3',
         'status: executing',
         '# TRAILING: do not resync',
@@ -1124,7 +1124,7 @@ current_phase: 3
     );
 
     for (let i = 0; i < 3; i++) {
-      runGsdTools('state update Status Paused', tmpDir);
+      runMsdTools('state update Status Paused', tmpDir);
     }
 
     const content = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
@@ -1148,9 +1148,9 @@ current_phase: 3
 
     // #4186: use the handler vocabulary's real form (`Executing Phase N`,
     // state-transition.cts:1216) — narrative variants are no longer guessed.
-    runGsdTools('state update Status "Executing Phase 5"', tmpDir);
+    runMsdTools('state update Status "Executing Phase 5"', tmpDir);
 
-    const result = runGsdTools('state json', tmpDir);
+    const result = runMsdTools('state json', tmpDir);
     assert.ok(result.success, `state json failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1165,7 +1165,7 @@ current_phase: 3
 // stateExtractField and stateReplaceField helpers
 // ─────────────────────────────────────────────────────────────────────────────
 
-const { stateExtractField, stateReplaceField, stateReplaceFieldWithFallback } = require('../gsd-core/bin/lib/state.cjs');
+const { stateExtractField, stateReplaceField, stateReplaceFieldWithFallback } = require('../msd-core/bin/lib/state.cjs');
 
 describe('stateExtractField and stateReplaceField helpers', () => {
   // stateExtractField tests
@@ -1208,7 +1208,7 @@ describe('stateExtractField and stateReplaceField helpers', () => {
   // `matchCurrentPositionSection` delegates to) feeding `stateExtractField`
   // — not bare `stateExtractField` over hand-scoped content, so section
   // scoping is genuinely exercised rather than assumed. See
-  // .gsd/phase/docs-3812-current-position-cardinality/50-test-matrix.md.
+  // .msd/phase/docs-3812-current-position-cardinality/50-test-matrix.md.
 
   function extractViaProductionChain(body, fieldName) {
     const scope = stateDocument.stateCurrentPositionSlice(body) ?? body;
@@ -1479,7 +1479,7 @@ describe('cmdStateLoad (state load)', () => {
       '# Roadmap\n'
     );
 
-    const result = runGsdTools('state load', tmpDir);
+    const result = runMsdTools('state load', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1490,7 +1490,7 @@ describe('cmdStateLoad (state load)', () => {
   });
 
   test('returns state_exists false when STATE.md missing', () => {
-    const result = runGsdTools('state load', tmpDir);
+    const result = runMsdTools('state load', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1508,7 +1508,7 @@ describe('cmdStateLoad (state load)', () => {
       JSON.stringify({ mode: 'yolo' })
     );
 
-    const result = runGsdTools('state load --raw', tmpDir);
+    const result = runMsdTools('state load --raw', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     assert.ok(result.output.includes('state_exists=true'), 'raw output should include state_exists=true');
@@ -1520,10 +1520,10 @@ describe('cmdStateLoad (state load)', () => {
 // #2376: cmdStateLoad's *_dir/*_path fields must resolve regardless of the
 // calling process's own cwd, not just the orchestrator's — debug.md has no
 // init.* call of its own and reads debug_dir from `state load` to build
-// debug_file_path for its gsd-debug-session-manager spawns instead of
+// debug_file_path for its msd-debug-session-manager spawns instead of
 // hardcoding '.planning/debug/{slug}.md'. See tests/init.test.cjs's matching
 // '#2376 — init.* path fields resolve...' describe block for the established
-// pattern (spawn gsd-tools with its OS-level process cwd pointed at an
+// pattern (spawn msd-tools with its OS-level process cwd pointed at an
 // unrelated decoy directory while passing the real project root via --cwd).
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -1533,7 +1533,7 @@ describe('#2376 — state load emits absolute debug_dir regardless of process cw
 
   beforeEach(() => {
     projectDir = createFixture();
-    decoyDir = createTempDir('gsd-2376-decoy-');
+    decoyDir = createTempDir('msd-2376-decoy-');
   });
 
   afterEach(() => {
@@ -1544,7 +1544,7 @@ describe('#2376 — state load emits absolute debug_dir regardless of process cw
   test('state load emits absolute debug_dir field that resolves from a different process cwd (previously absent)', () => {
     fs.mkdirSync(path.join(projectDir, '.planning', 'debug'), { recursive: true });
 
-    const result = runGsdTools(['state', 'load', '--cwd', projectDir], decoyDir);
+    const result = runMsdTools(['state', 'load', '--cwd', projectDir], decoyDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1569,7 +1569,7 @@ describe('cmdStateGet (state get)', () => {
     const stateContent = '# Project State\n\n**Status:** Active\n**Phase:** 03\n';
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), stateContent);
 
-    const result = runGsdTools('state get', tmpDir);
+    const result = runMsdTools('state get', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1583,7 +1583,7 @@ describe('cmdStateGet (state get)', () => {
       '# Project State\n\n**Status:** Active\n'
     );
 
-    const result = runGsdTools('state get Status', tmpDir);
+    const result = runMsdTools('state get Status', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1596,7 +1596,7 @@ describe('cmdStateGet (state get)', () => {
       '# Project State\n\nA note cites **Status:** stale prose.\n  **Status:** Active\n'
     );
 
-    const result = runGsdTools('state get Status', tmpDir);
+    const result = runMsdTools('state get Status', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const output = JSON.parse(result.output);
     assert.strictEqual(output['Status'], 'Active');
@@ -1608,7 +1608,7 @@ describe('cmdStateGet (state get)', () => {
       '# Project State\n\n**Status:** Active\n\n## Blockers\n\n- item1\n- item2\n'
     );
 
-    const result = runGsdTools('state get Blockers', tmpDir);
+    const result = runMsdTools('state get Blockers', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1623,7 +1623,7 @@ describe('cmdStateGet (state get)', () => {
       '# Project State\n\n**Status:** Active\n'
     );
 
-    const result = runGsdTools('state get Missing', tmpDir);
+    const result = runMsdTools('state get Missing', tmpDir);
     assert.ok(result.success, `Command should exit 0 even for missing field: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1632,7 +1632,7 @@ describe('cmdStateGet (state get)', () => {
   });
 
   test('returns error when STATE.md missing', () => {
-    const result = runGsdTools('state get Status', tmpDir);
+    const result = runMsdTools('state get Status', tmpDir);
     assert.ok(!result.success, 'command should fail when STATE.md is missing');
     assert.ok(
       result.error.includes('STATE.md') || result.output.includes('STATE.md'),
@@ -1662,7 +1662,7 @@ describe('cmdStatePatch and cmdStateUpdate (state patch, state update)', () => {
   test('state patch updates multiple fields at once', () => {
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), stateMd);
 
-    const result = runGsdTools('state patch --Status Complete --"Current Phase" 04', tmpDir);
+    const result = runMsdTools('state patch --Status Complete --"Current Phase" 04', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const updated = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
@@ -1673,7 +1673,7 @@ describe('cmdStatePatch and cmdStateUpdate (state patch, state update)', () => {
   test('state patch accepts JSON object input from workflows', () => {
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), stateMd);
 
-    const result = runGsdTools([
+    const result = runMsdTools([
       'query',
       'state.patch',
       JSON.stringify({
@@ -1687,11 +1687,11 @@ describe('cmdStatePatch and cmdStateUpdate (state patch, state update)', () => {
     // MOVED under ADR-3473 §8.7 (#3872): this fixture's STATE.md has NO
     // frontmatter block at all before this write (`stateMd` above is a bare
     // body). `syncStateFrontmatter` synthesizes one for the first time,
-    // adding `gsd_state_version` — a key going from ABSENT in the pre-write
+    // adding `msd_state_version` — a key going from ABSENT in the pre-write
     // snapshot to PRESENT in the persisted document, which design doc row 15
     // ("a field absent from snapshot, present in persisted -> reported") says
     // is a change like any other.
-    assert.deepEqual(output.updated.slice().sort(), ['Current Phase', 'Status', 'gsd_state_version'].sort());
+    assert.deepEqual(output.updated.slice().sort(), ['Current Phase', 'Status', 'msd_state_version'].sort());
 
     const updated = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
     assert.ok(updated.includes('**Status:** Complete'), 'Status should be updated to Complete');
@@ -1701,7 +1701,7 @@ describe('cmdStatePatch and cmdStateUpdate (state patch, state update)', () => {
   test('state patch reports failed fields that do not exist', () => {
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), stateMd);
 
-    const result = runGsdTools('state patch --Status Done --Missing value', tmpDir);
+    const result = runMsdTools('state patch --Status Done --Missing value', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1721,7 +1721,7 @@ describe('cmdStatePatch and cmdStateUpdate (state patch, state update)', () => {
   describe('#3351: state.patch report reconciled against persisted STATE.md', () => {
     const phaseStateMd = [
       '---',
-      'gsd_state_version: 1.0',
+      'msd_state_version: 1.0',
       'current_phase: 1',
       'current_phase_name: alpha',
       'risk_level: low',
@@ -1745,7 +1745,7 @@ describe('cmdStatePatch and cmdStateUpdate (state patch, state update)', () => {
     test('body-derived/curated frontmatter fields re-derived by the write are reported failed, not updated', () => {
       fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), phaseStateMd);
 
-      const result = runGsdTools([
+      const result = runMsdTools([
         'query',
         'state.patch',
         JSON.stringify({ current_phase: '7', current_phase_name: 'omega' }),
@@ -1765,7 +1765,7 @@ describe('cmdStatePatch and cmdStateUpdate (state patch, state update)', () => {
     test('mixed patch reports an accurate updated/failed split (one lands, one is re-derived away)', () => {
       fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), phaseStateMd);
 
-      const result = runGsdTools([
+      const result = runMsdTools([
         'query',
         'state.patch',
         JSON.stringify({ risk_level: 'high', current_phase: '7' }),
@@ -1784,7 +1784,7 @@ describe('cmdStatePatch and cmdStateUpdate (state patch, state update)', () => {
     test('empty patch still reports both arrays empty', () => {
       fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), phaseStateMd);
 
-      const result = runGsdTools(['query', 'state.patch', '{}'], tmpDir);
+      const result = runMsdTools(['query', 'state.patch', '{}'], tmpDir);
       assert.ok(result.success, `state patch failed: ${result.error}`);
 
       const report = JSON.parse(result.output);
@@ -1795,7 +1795,7 @@ describe('cmdStatePatch and cmdStateUpdate (state patch, state update)', () => {
   test('state update changes a single field', () => {
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), stateMd);
 
-    const result = runGsdTools('state update Status "Phase complete"', tmpDir);
+    const result = runMsdTools('state update Status "Phase complete"', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1810,7 +1810,7 @@ describe('cmdStatePatch and cmdStateUpdate (state patch, state update)', () => {
   test('state update reports field not found', () => {
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), stateMd);
 
-    const result = runGsdTools('state update Missing value', tmpDir);
+    const result = runMsdTools('state update Missing value', tmpDir);
     assert.ok(result.success, `Command should exit 0 for not-found field: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1819,7 +1819,7 @@ describe('cmdStatePatch and cmdStateUpdate (state patch, state update)', () => {
   });
 
   test('state update returns error when STATE.md missing', () => {
-    const result = runGsdTools('state update Status value', tmpDir);
+    const result = runMsdTools('state update Status value', tmpDir);
     assert.ok(result.success, `Command should exit 0: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1860,9 +1860,9 @@ describe('cmdStateAdvancePlan (state advance-plan)', () => {
 
     const PINNED_MS = Date.parse('2020-06-15T12:00:00.000Z');
     const PINNED_DATE = '2020-06-15';
-    const result = runGsdTools('state advance-plan', tmpDir, {
-      GSD_TEST_MODE: '1',
-      GSD_NOW_MS: String(PINNED_MS),
+    const result = runMsdTools('state advance-plan', tmpDir, {
+      MSD_TEST_MODE: '1',
+      MSD_NOW_MS: String(PINNED_MS),
     });
     assert.ok(result.success, `Command failed: ${result.error}`);
 
@@ -1885,7 +1885,7 @@ describe('cmdStateAdvancePlan (state advance-plan)', () => {
     const lastPlanFixture = advanceFixture.replace('**Current Plan:** 1', '**Current Plan:** 3');
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), lastPlanFixture);
 
-    const result = runGsdTools('state advance-plan', tmpDir);
+    const result = runMsdTools('state advance-plan', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1898,7 +1898,7 @@ describe('cmdStateAdvancePlan (state advance-plan)', () => {
   });
 
   test('returns error when STATE.md missing', () => {
-    const result = runGsdTools('state advance-plan', tmpDir);
+    const result = runMsdTools('state advance-plan', tmpDir);
     assert.ok(result.success, `Command should exit 0: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1912,7 +1912,7 @@ describe('cmdStateAdvancePlan (state advance-plan)', () => {
       '# Project State\n\n**Status:** Active\n'
     );
 
-    const result = runGsdTools('state advance-plan', tmpDir);
+    const result = runMsdTools('state advance-plan', tmpDir);
     assert.ok(result.success, `Command should exit 0: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1929,7 +1929,7 @@ describe('cmdStateAdvancePlan (state advance-plan)', () => {
     // `STATE_FIELD_SCHEMA.current_plan.acceptedShapes`, so this walks the
     // schema rather than restating a list beside it. Widening the schema
     // without widening the message (or vice versa) goes red here.
-    const { STATE_FIELD_SCHEMA } = require('../gsd-core/bin/lib/state-md-schema.cjs');
+    const { STATE_FIELD_SCHEMA } = require('../msd-core/bin/lib/state-md-schema.cjs');
     const declared = STATE_FIELD_SCHEMA['current_plan'].acceptedShapes;
     assert.ok(declared.length > 0, 'schema must declare at least one shape, else this assertion is vacuous');
     for (const shape of declared) {
@@ -1959,7 +1959,7 @@ describe('cmdStateAdvancePlan (state advance-plan)', () => {
       `# Project State\n\nPlan: 2 of 5 in current phase\nStatus: In progress\nLast activity: 2025-01-01\n`
     );
 
-    const result = runGsdTools('state advance-plan', tmpDir);
+    const result = runMsdTools('state advance-plan', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1981,7 +1981,7 @@ describe('cmdStateAdvancePlan (state advance-plan)', () => {
       `# Project State\n\nPlan: 3 of 3 in current phase\nStatus: In progress\nLast activity: 2025-01-01\n`
     );
 
-    const result = runGsdTools('state advance-plan', tmpDir);
+    const result = runMsdTools('state advance-plan', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -2028,7 +2028,7 @@ describe('cmdStateAdvancePlan (state advance-plan)', () => {
       fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), waveFixture);
       seedPhaseDir('02-second', 3, 1);
 
-      const result = runGsdTools('state advance-plan', tmpDir);
+      const result = runMsdTools('state advance-plan', tmpDir);
       assert.ok(result.success, `Command failed: ${result.error}`);
 
       const out = JSON.parse(result.output);
@@ -2049,7 +2049,7 @@ describe('cmdStateAdvancePlan (state advance-plan)', () => {
       fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), waveFixture);
       seedPhaseDir('02-second', 3, 3);
 
-      const result = runGsdTools('state advance-plan', tmpDir);
+      const result = runMsdTools('state advance-plan', tmpDir);
       assert.ok(result.success, `Command failed: ${result.error}`);
 
       const out = JSON.parse(result.output);
@@ -2069,7 +2069,7 @@ describe('cmdStateAdvancePlan (state advance-plan)', () => {
       fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), waveFixture);
       seedPhaseDir('09-unrelated', 3, 0);
 
-      const result = runGsdTools('state advance-plan', tmpDir);
+      const result = runMsdTools('state advance-plan', tmpDir);
       assert.ok(result.success, `Command failed: ${result.error}`);
 
       const out = JSON.parse(result.output);
@@ -2084,11 +2084,11 @@ describe('cmdStateAdvancePlan (state advance-plan)', () => {
       fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), waveFixture);
       seedPhaseDir('02-second', 3, 1);
 
-      const first = runGsdTools('state advance-plan', tmpDir);
+      const first = runMsdTools('state advance-plan', tmpDir);
       assert.ok(first.success, `First call failed: ${first.error}`);
       const afterFirst = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
 
-      const second = runGsdTools('state advance-plan', tmpDir);
+      const second = runMsdTools('state advance-plan', tmpDir);
       assert.ok(second.success, `Second call failed: ${second.error}`);
       const out = JSON.parse(second.output);
       assert.strictEqual(out.reason, 'plans_outstanding',
@@ -2104,7 +2104,7 @@ describe('cmdStateAdvancePlan (state advance-plan)', () => {
       fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), midPhase);
       seedPhaseDir('02-second', 3, 0);
 
-      const result = runGsdTools('state advance-plan', tmpDir);
+      const result = runMsdTools('state advance-plan', tmpDir);
       assert.ok(result.success, `Command failed: ${result.error}`);
 
       const out = JSON.parse(result.output);
@@ -2162,7 +2162,7 @@ describe('cmdStateAdvancePlan (state advance-plan)', () => {
       fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), narrativeFixture);
       seedPhaseDir('01-impl', 2, 1);
 
-      const result = runGsdTools('state advance-plan', tmpDir);
+      const result = runMsdTools('state advance-plan', tmpDir);
       assert.ok(result.success, `Command should exit 0: ${result.error}`);
 
       const out = JSON.parse(result.output);
@@ -2205,7 +2205,7 @@ describe('cmdStateAdvancePlan (state advance-plan)', () => {
       for (let i = 1; i <= 3; i++) fs.writeFileSync(path.join(phaseDir, `02-0${i}-PLAN.md`), `# plan ${i}\n`);
       fs.writeFileSync(path.join(phaseDir, '02-01-SUMMARY.md'), '# summary 1\n');
 
-      const result = runGsdTools('state advance-plan', tmpDir);
+      const result = runMsdTools('state advance-plan', tmpDir);
       assert.ok(result.success, `Command should exit 0: ${result.error}`);
 
       const out = JSON.parse(result.output);
@@ -2222,7 +2222,7 @@ describe('cmdStateAdvancePlan (state advance-plan)', () => {
         '# Project State\n\n## Current Position\n\nPure narrative, no labeled lines anywhere.\n',
       );
 
-      const result = runGsdTools('state advance-plan', tmpDir);
+      const result = runMsdTools('state advance-plan', tmpDir);
       assert.ok(result.success, `Command should exit 0: ${result.error}`);
 
       const out = JSON.parse(result.output);
@@ -2238,7 +2238,7 @@ describe('cmdStateAdvancePlan (state advance-plan)', () => {
       fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), narrativeFixture);
       seedPhaseDir('01-impl', 0, 0);
 
-      const result = runGsdTools('state advance-plan', tmpDir);
+      const result = runMsdTools('state advance-plan', tmpDir);
       assert.ok(result.success, `Command should exit 0: ${result.error}`);
 
       const out = JSON.parse(result.output);
@@ -2256,7 +2256,7 @@ describe('cmdStateAdvancePlan (state advance-plan)', () => {
       );
       seedPhaseDir('01-impl', 2, 1);
 
-      const result = runGsdTools('state advance-plan', tmpDir);
+      const result = runMsdTools('state advance-plan', tmpDir);
       assert.ok(result.success, `Command should exit 0: ${result.error}`);
 
       const out = JSON.parse(result.output);
@@ -2294,7 +2294,7 @@ describe('cmdStateRecordMetric (state record-metric)', () => {
   test('appends metric row to existing table', () => {
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), metricsFixture);
 
-    const result = runGsdTools('state record-metric --phase 2 --plan 1 --duration 5min --tasks 3 --files 4', tmpDir);
+    const result = runMsdTools('state record-metric --phase 2 --plan 1 --duration 5min --tasks 3 --files 4', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -2329,7 +2329,7 @@ describe('cmdStateRecordMetric (state record-metric)', () => {
     ].join('\n') + '\n';
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), raggedFixture);
 
-    const result = runGsdTools('state record-metric --phase 2 --plan 1 --duration 5min --tasks 3 --files 4', tmpDir);
+    const result = runMsdTools('state record-metric --phase 2 --plan 1 --duration 5min --tasks 3 --files 4', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -2345,7 +2345,7 @@ describe('cmdStateRecordMetric (state record-metric)', () => {
   });
 
   // #2245/#2143: a live STATE.md's "## Performance Metrics" section also
-  // carries the "By Phase" velocity table (gsd-core/templates/state.md:48,
+  // carries the "By Phase" velocity table (msd-core/templates/state.md:48,
   // `| Phase | Plans | Total | Avg/Plan |`), which the prior "first table in
   // the section" targeting polluted with a mismatched per-plan row on EVERY
   // plan completion (execute-plan.md:414 calls record-metric per-plan). The
@@ -2379,7 +2379,7 @@ describe('cmdStateRecordMetric (state record-metric)', () => {
     ].join('\n') + '\n';
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), byPhaseFixture);
 
-    const result = runGsdTools('state record-metric --phase 1 --plan 1 --duration 5min --tasks 3 --files 4', tmpDir);
+    const result = runMsdTools('state record-metric --phase 1 --plan 1 --duration 5min --tasks 3 --files 4', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -2428,7 +2428,7 @@ describe('cmdStateRecordMetric (state record-metric)', () => {
     ].join('\n') + '\n';
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), noneYetFixture);
 
-    const result = runGsdTools('state record-metric --phase 1 --plan 1 --duration 2min --tasks 1 --files 2', tmpDir);
+    const result = runMsdTools('state record-metric --phase 1 --plan 1 --duration 2min --tasks 1 --files 2', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const updated = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
@@ -2439,7 +2439,7 @@ describe('cmdStateRecordMetric (state record-metric)', () => {
   test('returns error when required fields missing', () => {
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), metricsFixture);
 
-    const result = runGsdTools('state record-metric --phase 1', tmpDir);
+    const result = runMsdTools('state record-metric --phase 1', tmpDir);
     assert.ok(result.success, `Command should exit 0: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -2451,7 +2451,7 @@ describe('cmdStateRecordMetric (state record-metric)', () => {
   });
 
   test('returns error when STATE.md missing', () => {
-    const result = runGsdTools('state record-metric --phase 1 --plan 1 --duration 2min', tmpDir);
+    const result = runMsdTools('state record-metric --phase 1 --plan 1 --duration 2min', tmpDir);
     assert.ok(result.success, `Command should exit 0: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -2493,7 +2493,7 @@ describe('cmdStateUpdateProgress (state update-progress)', () => {
     fs.mkdirSync(phase02Dir, { recursive: true });
     fs.writeFileSync(path.join(phase02Dir, '02-01-PLAN.md'), '# Plan\n');
 
-    const result = runGsdTools('state update-progress', tmpDir);
+    const result = runMsdTools('state update-progress', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -2520,7 +2520,7 @@ describe('cmdStateUpdateProgress (state update-progress)', () => {
     );
     const before = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
 
-    const result = runGsdTools('state update-progress', tmpDir);
+    const result = runMsdTools('state update-progress', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -2545,7 +2545,7 @@ describe('cmdStateUpdateProgress (state update-progress)', () => {
     fs.mkdirSync(phase01Dir, { recursive: true });
     fs.writeFileSync(path.join(phase01Dir, '01-01-PLAN.md'), '# Plan\n');
 
-    const result = runGsdTools('state update-progress', tmpDir);
+    const result = runMsdTools('state update-progress', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -2567,7 +2567,7 @@ describe('cmdStateUpdateProgress (state update-progress)', () => {
     fs.mkdirSync(phase01Dir, { recursive: true });
     fs.writeFileSync(path.join(phase01Dir, '01-01-PLAN.md'), '# Plan\n');
 
-    const result = runGsdTools('state update-progress', tmpDir);
+    const result = runMsdTools('state update-progress', tmpDir);
     assert.ok(result.success, `Command should exit 0: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -2594,7 +2594,7 @@ describe('cmdStateUpdateProgress (state update-progress)', () => {
       path.join(tmpDir, '.planning', 'STATE.md'),
       [
         '---',
-        'gsd_state_version: 1.0',
+        'msd_state_version: 1.0',
         'status: executing',
         'progress:',
         '  total_phases: 1',
@@ -2617,7 +2617,7 @@ describe('cmdStateUpdateProgress (state update-progress)', () => {
     fs.writeFileSync(path.join(phaseDir, '01-01-SUMMARY.md'), '# Summary\n');
     fs.writeFileSync(path.join(phaseDir, '01-02-PLAN.md'), '# Plan\n');
 
-    const result = runGsdTools('state update-progress', tmpDir);
+    const result = runMsdTools('state update-progress', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const out = JSON.parse(result.output);
     assert.strictEqual(out.updated, true);
@@ -2649,7 +2649,7 @@ describe('cmdStateUpdateProgress (state update-progress)', () => {
     fs.writeFileSync(path.join(phaseDir, '01-01-PLAN.md'), '# Plan\n');
     fs.writeFileSync(path.join(phaseDir, '01-01-SUMMARY.md'), '# Summary\n');
 
-    const result = runGsdTools('state update-progress', tmpDir);
+    const result = runMsdTools('state update-progress', tmpDir);
     assert.ok(result.success);
     const updated = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
     // #3583: min-capped, not raw plan throughput — phase 01 has no passing
@@ -2667,7 +2667,7 @@ describe('cmdStateUpdateProgress (state update-progress)', () => {
       path.join(tmpDir, '.planning', 'STATE.md'),
       ['---', 'progress:', '  percent: 0', '---', '', '# Project State', '', '**Status:** Active', ''].join('\n')
     );
-    const result = runGsdTools('state update-progress', tmpDir);
+    const result = runMsdTools('state update-progress', tmpDir);
     assert.ok(result.success);
     const out = JSON.parse(result.output);
     assert.strictEqual(out.updated, false,
@@ -2675,7 +2675,7 @@ describe('cmdStateUpdateProgress (state update-progress)', () => {
   });
 
   test('returns error when STATE.md missing', () => {
-    const result = runGsdTools('state update-progress', tmpDir);
+    const result = runMsdTools('state update-progress', tmpDir);
     assert.ok(result.success, `Command should exit 0: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -2710,7 +2710,7 @@ describe('cmdStateUpdateProgress (state update-progress)', () => {
     fs.writeFileSync(path.join(phase02Dir, '02-02-PLAN.md'), '# Plan\n');
 
     // 3/4 plans summarized (75%), 1/2 phases verified (50%) -> min = 50.
-    const result = runGsdTools('state update-progress', tmpDir);
+    const result = runMsdTools('state update-progress', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const output = JSON.parse(result.output);
     assert.strictEqual(output.updated, true);
@@ -2719,7 +2719,7 @@ describe('cmdStateUpdateProgress (state update-progress)', () => {
     const updated = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
     assert.strictEqual(bodyProgressPercent(updated), 50, 'body bar should read 50%');
 
-    const jsonResult = runGsdTools('state json', tmpDir);
+    const jsonResult = runMsdTools('state json', tmpDir);
     assert.ok(jsonResult.success, `state json failed: ${jsonResult.error}`);
     const jsonOutput = JSON.parse(jsonResult.output);
     assert.strictEqual(Number(jsonOutput.progress.percent), 50, 'frontmatter/state json percent should also be 50');
@@ -2746,7 +2746,7 @@ describe('cmdStateUpdateProgress (state update-progress)', () => {
     fs.writeFileSync(path.join(phase02Dir, '02-02-PLAN.md'), '# Plan\n');
     // No VERIFICATION.md for phase 02 either.
 
-    const result = runGsdTools('state update-progress', tmpDir);
+    const result = runMsdTools('state update-progress', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const output = JSON.parse(result.output);
     assert.strictEqual(output.updated, true);
@@ -2755,7 +2755,7 @@ describe('cmdStateUpdateProgress (state update-progress)', () => {
     const updated = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
     assert.strictEqual(bodyProgressPercent(updated), 0, 'body bar should read 0%');
 
-    const jsonResult = runGsdTools('state json', tmpDir);
+    const jsonResult = runMsdTools('state json', tmpDir);
     assert.ok(jsonResult.success, `state json failed: ${jsonResult.error}`);
     const jsonOutput = JSON.parse(jsonResult.output);
     assert.strictEqual(Number(jsonOutput.progress.percent), 0, 'frontmatter/state json percent should also be 0');
@@ -2790,7 +2790,7 @@ describe('cmdStateUpdateProgress (state update-progress)', () => {
       writePassedVerification(tmpDir, num, num);
     }
 
-    const result = runGsdTools('state update-progress', tmpDir);
+    const result = runMsdTools('state update-progress', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const output = JSON.parse(result.output);
     assert.strictEqual(output.updated, true);
@@ -2798,7 +2798,7 @@ describe('cmdStateUpdateProgress (state update-progress)', () => {
     // the ROADMAP-declared total — the min caps the result at 50, never 100.
     assert.strictEqual(output.percent, 50, 'ROADMAP-declared unrealized phases must cap the percent, not report false 100%');
 
-    const jsonResult = runGsdTools('state json', tmpDir);
+    const jsonResult = runMsdTools('state json', tmpDir);
     assert.ok(jsonResult.success, `state json failed: ${jsonResult.error}`);
     const jsonOutput = JSON.parse(jsonResult.output);
     assert.strictEqual(Number(jsonOutput.progress.total_phases), 4, 'total_phases should come from the ROADMAP, not just realized dirs');
@@ -2819,7 +2819,7 @@ describe('cmdStateUpdateProgress (state update-progress)', () => {
       writePassedVerification(tmpDir, num, num);
     }
 
-    const result = runGsdTools('state update-progress', tmpDir);
+    const result = runMsdTools('state update-progress', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const output = JSON.parse(result.output);
     assert.strictEqual(output.updated, true);
@@ -2828,7 +2828,7 @@ describe('cmdStateUpdateProgress (state update-progress)', () => {
     const updated = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
     assert.strictEqual(bodyProgressPercent(updated), 100, 'body bar should read 100%');
 
-    const jsonResult = runGsdTools('state json', tmpDir);
+    const jsonResult = runMsdTools('state json', tmpDir);
     assert.ok(jsonResult.success, `state json failed: ${jsonResult.error}`);
     const jsonOutput = JSON.parse(jsonResult.output);
     assert.strictEqual(Number(jsonOutput.progress.percent), 100, 'frontmatter/state json percent should also be 100');
@@ -2846,7 +2846,7 @@ describe('cmdStateUpdateProgress (state update-progress)', () => {
     fs.writeFileSync(path.join(phaseDir, '01-01-PLAN.md'), '# Plan\n');
     writePassedVerification(tmpDir, '01', '01');
 
-    const result = runGsdTools('state update-progress', tmpDir);
+    const result = runMsdTools('state update-progress', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const output = JSON.parse(result.output);
     assert.strictEqual(output.updated, false, 'non-COMPLETE scope must withhold, not compute a percent');
@@ -2894,7 +2894,7 @@ describe('cmdStateUpdateProgress (state update-progress)', () => {
     fs.writeFileSync(path.join(phaseDir, '01-01-PLAN.md'), '# Plan\n');
     fs.writeFileSync(path.join(phaseDir, '01-01-SUMMARY.md'), '# Summary\n');
 
-    const result = runGsdTools('state update-progress', tmpDir);
+    const result = runMsdTools('state update-progress', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const output = JSON.parse(result.output);
     assert.strictEqual(output.updated, false,
@@ -2908,7 +2908,7 @@ describe('cmdStateUpdateProgress (state update-progress)', () => {
     // Confirm this is genuinely the #1761 path and not #3217/#3233: state json
     // must ALSO omit progress.percent for the same reason (proves buildStateFrontmatter
     // really withheld here, not merely a divergent local computation).
-    const jsonResult = runGsdTools('state json --raw', tmpDir);
+    const jsonResult = runMsdTools('state json --raw', tmpDir);
     assert.ok(jsonResult.success, `state json failed: ${jsonResult.error}`);
     const jsonOutput = JSON.parse(jsonResult.output);
     assert.ok(
@@ -2938,7 +2938,7 @@ describe('cmdStateUpdateProgress (state update-progress)', () => {
     // Deliberately no VERIFICATION.md: summary-parity says "complete",
     // verification-passed says "not complete".
 
-    const result = runGsdTools('state update-progress', tmpDir);
+    const result = runMsdTools('state update-progress', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const output = JSON.parse(result.output);
     assert.strictEqual(output.updated, true);
@@ -2997,7 +2997,7 @@ describe('cmdStateUpdateProgress (state update-progress)', () => {
     );
     fs.writeFileSync(
       path.join(tmpDir, '.planning', 'STATE.md'),
-      ['---', 'gsd_state_version: "1.0"', 'milestone: v2.0', 'status: executing', '---', '',
+      ['---', 'msd_state_version: "1.0"', 'milestone: v2.0', 'status: executing', '---', '',
         '# Project State', '', '**Progress:** [░░░░░░░░░░] 0%', ''].join('\n')
     );
 
@@ -3012,7 +3012,7 @@ describe('cmdStateUpdateProgress (state update-progress)', () => {
     fs.mkdirSync(phase03Dir, { recursive: true });
     fs.writeFileSync(path.join(phase03Dir, '03-01-PLAN.md'), '# Plan\n');
 
-    const result = runGsdTools('state update-progress', tmpDir);
+    const result = runMsdTools('state update-progress', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const output = JSON.parse(result.output);
     assert.strictEqual(output.updated, true, 'both windows are SCOPE.COMPLETE — neither withhold guard should fire');
@@ -3048,7 +3048,7 @@ describe('#4213: resyncing state verbs keep body Progress bar equal to frontmatt
       : '**Status:** Executing';
     fs.writeFileSync(
       path.join(tmpDir, '.planning', 'STATE.md'),
-      `---\ngsd_state_version: "1.0"\nstatus: executing\nprogress:\n  total_phases: 4\n  completed_phases: ${seededPercent / 25}\n  total_plans: 4\n  completed_plans: ${seededPercent / 25}\n  percent: ${seededPercent}\n---\n\n# Project State\n\n${progressLine}\n`
+      `---\nmsd_state_version: "1.0"\nstatus: executing\nprogress:\n  total_phases: 4\n  completed_phases: ${seededPercent / 25}\n  total_plans: 4\n  completed_plans: ${seededPercent / 25}\n  percent: ${seededPercent}\n---\n\n# Project State\n\n${progressLine}\n`
     );
   }
 
@@ -3062,20 +3062,20 @@ describe('#4213: resyncing state verbs keep body Progress bar equal to frontmatt
   function assertProgress(expected, suffix = false) {
     const state = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
     assert.strictEqual(bodyProgressPercent(state), expected);
-    assert.strictEqual(Number(JSON.parse(runGsdTools('state json', tmpDir).output).progress.percent), expected);
+    assert.strictEqual(Number(JSON.parse(runMsdTools('state json', tmpDir).output).progress.percent), expected);
     if (suffix) assert.match(stateDocument.stateExtractField(state, 'Progress'), /\(2\/4 plans done\)/);
   }
   test('resyncing verbs repair drift-up and preserve the body suffix', () => {
     for (const command of [['state', 'record-session', '--stopped-at', '2.3'], 'state sync']) {
       seedState();
       completePhasesOnDisk(3);
-      assert.ok(runGsdTools(command, tmpDir).success, `${command} failed`);
+      assert.ok(runMsdTools(command, tmpDir).success, `${command} failed`);
       assertProgress(75, true);
     }
   });
   test('a no-drift write keeps both surfaces at the existing percent', () => {
     seedState(); completePhasesOnDisk(2);
-    assert.ok(runGsdTools(['state', 'record-session', '--stopped-at', '2.3'], tmpDir).success);
+    assert.ok(runMsdTools(['state', 'record-session', '--stopped-at', '2.3'], tmpDir).success);
     assertProgress(50);
   });
   test('resyncing verbs repair drift-down without inserting a missing bar', () => {
@@ -3083,15 +3083,15 @@ describe('#4213: resyncing state verbs keep body Progress bar equal to frontmatt
     fs.writeFileSync(path.join(tmpDir, '.planning', 'ROADMAP.md'),
       '# Roadmap\n\n### Phase 01: A\n### Phase 02: B\n### Phase 03: C\n### Phase 04: D\n### Phase 05: E\n### Phase 06: F\n');
     completePhasesOnDisk(2);
-    assert.ok(runGsdTools(['state', 'add-decision', '--phase', '3', '--summary', 's'], tmpDir).success);
+    assert.ok(runMsdTools(['state', 'add-decision', '--phase', '3', '--summary', 's'], tmpDir).success);
     assertProgress(33);
     seedState(50, false);
     fs.writeFileSync(path.join(tmpDir, '.planning', 'ROADMAP.md'), '# Roadmap\n');
     completePhasesOnDisk(3);
-    assert.ok(runGsdTools(['state', 'record-session', '--stopped-at', '2.3'], tmpDir).success);
+    assert.ok(runMsdTools(['state', 'record-session', '--stopped-at', '2.3'], tmpDir).success);
     const state = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
     assert.strictEqual(bodyProgressPercent(state), null);
-    assert.strictEqual(Number(JSON.parse(runGsdTools('state json', tmpDir).output).progress.percent), 75);
+    assert.strictEqual(Number(JSON.parse(runMsdTools('state json', tmpDir).output).progress.percent), 75);
   });
   test('a free-text plain Progress: line above the status line cannot capture the rewrite, and an out-of-range percent clamps', () => {
     // The #2177 bold-first priority restated for the shared helper (an earlier
@@ -3104,23 +3104,23 @@ describe('#4213: resyncing state verbs keep body Progress bar equal to frontmatt
     const freeText = 'Progress: tracked in the weekly thread, do not edit this line by hand';
     seedState(50);
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'),
-      `---\ngsd_state_version: "1.0"\nstatus: executing\nprogress:\n  total_phases: 4\n  completed_phases: 2\n  total_plans: 4\n  completed_plans: 2\n  percent: 50\n---\n\n# Project State\n\n${freeText}\n\n**Progress:** [█████░░░░░] 50%\n`);
+      `---\nmsd_state_version: "1.0"\nstatus: executing\nprogress:\n  total_phases: 4\n  completed_phases: 2\n  total_plans: 4\n  completed_plans: 2\n  percent: 50\n---\n\n# Project State\n\n${freeText}\n\n**Progress:** [█████░░░░░] 50%\n`);
     completePhasesOnDisk(3);
-    assert.ok(runGsdTools(['state', 'record-session', '--stopped-at', '2.3'], tmpDir).success);
+    assert.ok(runMsdTools(['state', 'record-session', '--stopped-at', '2.3'], tmpDir).success);
     let state = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
     assert.ok(state.includes(freeText), 'the free-text plain line must stay byte-identical');
     assert.match(stateDocument.stateExtractField(state, 'Progress'), /^\[████████░░\] 75%$/, 'the bold status line is the one rewritten (extractor returns its value)');
     assert.strictEqual(bodyProgressPercent(state), 75);
-    assert.strictEqual(Number(JSON.parse(runGsdTools('state json', tmpDir).output).progress.percent), 75);
+    assert.strictEqual(Number(JSON.parse(runMsdTools('state json', tmpDir).output).progress.percent), 75);
 
     seedState(50);
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'),
-      '---\ngsd_state_version: "1.0"\nstatus: executing\nprogress:\n  total_phases: 0\n  completed_phases: 0\n  total_plans: 0\n  completed_plans: 0\n  percent: 105\n---\n\n# Project State\n\nProgress: [██████████░] 105% (2/4 plans done)\n');
+      '---\nmsd_state_version: "1.0"\nstatus: executing\nprogress:\n  total_phases: 0\n  completed_phases: 0\n  total_plans: 0\n  completed_plans: 0\n  percent: 105\n---\n\n# Project State\n\nProgress: [██████████░] 105% (2/4 plans done)\n');
     for (let n = 1; n <= 4; n++) {
       // eslint-disable-next-line local/no-raw-rmsync-in-tests -- removing fixture phase dirs beforeEach created; helpers.cleanup owns the tmp root itself
       fs.rmSync(path.join(tmpDir, '.planning', 'phases', String(n).padStart(2, '0')), { recursive: true, force: true });
     }
-    assert.ok(runGsdTools(['state', 'add-decision', '--phase', '3', '--summary', 's'], tmpDir).success);
+    assert.ok(runMsdTools(['state', 'add-decision', '--phase', '3', '--summary', 's'], tmpDir).success);
     state = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
     assert.strictEqual(bodyProgressPercent(state), 100, 'bar renders the clamped 100%');
     assert.match(stateDocument.stateExtractField(state, 'Progress'), /\(2\/4 plans done\)/, 'suffix survives');
@@ -3157,7 +3157,7 @@ describe('cmdStateResolveBlocker (state resolve-blocker)', () => {
   test('removes matching blocker line (case-insensitive substring match)', () => {
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), blockerFixture);
 
-    const result = runGsdTools('state resolve-blocker --text "api credentials"', tmpDir);
+    const result = runMsdTools('state resolve-blocker --text "api credentials"', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -3181,7 +3181,7 @@ describe('cmdStateResolveBlocker (state resolve-blocker)', () => {
     ].join('\n') + '\n';
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), singleBlockerFixture);
 
-    const result = runGsdTools('state resolve-blocker --text "single blocker"', tmpDir);
+    const result = runMsdTools('state resolve-blocker --text "single blocker"', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const updated = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
@@ -3196,7 +3196,7 @@ describe('cmdStateResolveBlocker (state resolve-blocker)', () => {
   test('returns error when text not provided', () => {
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), blockerFixture);
 
-    const result = runGsdTools('state resolve-blocker', tmpDir);
+    const result = runMsdTools('state resolve-blocker', tmpDir);
     assert.ok(result.success, `Command should exit 0: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -3208,7 +3208,7 @@ describe('cmdStateResolveBlocker (state resolve-blocker)', () => {
   });
 
   test('returns error when STATE.md missing', () => {
-    const result = runGsdTools('state resolve-blocker --text "anything"', tmpDir);
+    const result = runMsdTools('state resolve-blocker --text "anything"', tmpDir);
     assert.ok(result.success, `Command should exit 0: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -3227,7 +3227,7 @@ describe('cmdStateResolveBlocker (state resolve-blocker)', () => {
   test('returns resolved false when no line matches', () => {
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), blockerFixture);
 
-    const result = runGsdTools('state resolve-blocker --text "nonexistent blocker text"', tmpDir);
+    const result = runMsdTools('state resolve-blocker --text "nonexistent blocker text"', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -3265,10 +3265,10 @@ describe('cmdStateRecordSession (state record-session)', () => {
 
     const PINNED_MS = Date.parse('2020-07-20T10:00:00.000Z');
     const PINNED_ISO = '2020-07-20T10:00:00.000Z';
-    const result = runGsdTools(
+    const result = runMsdTools(
       'state record-session --stopped-at "Phase 3, Plan 2" --resume-file ".planning/phases/03/03-02-PLAN.md"',
       tmpDir,
-      { GSD_TEST_MODE: '1', GSD_NOW_MS: String(PINNED_MS) },
+      { MSD_TEST_MODE: '1', MSD_NOW_MS: String(PINNED_MS) },
     );
     assert.ok(result.success, `Command failed: ${result.error}`);
 
@@ -3293,7 +3293,7 @@ describe('cmdStateRecordSession (state record-session)', () => {
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), sessionFixture);
     const before = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
 
-    const result = runGsdTools('state record-session', tmpDir);
+    const result = runMsdTools('state record-session', tmpDir);
 
     assert.ok(!result.success, 'bare record-session must exit non-zero');
     assert.match(
@@ -3310,7 +3310,7 @@ describe('cmdStateRecordSession (state record-session)', () => {
   test('#4186: --resume-file alone is a valid explicit value and persists', () => {
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), sessionFixture);
 
-    const result = runGsdTools('state record-session --resume-file ".continue-here.md"', tmpDir);
+    const result = runMsdTools('state record-session --resume-file ".continue-here.md"', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const updated = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
@@ -3320,7 +3320,7 @@ describe('cmdStateRecordSession (state record-session)', () => {
   test('sets Resume file to None when not specified', () => {
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), sessionFixture);
 
-    const result = runGsdTools('state record-session --stopped-at "Phase 1 complete"', tmpDir);
+    const result = runMsdTools('state record-session --stopped-at "Phase 1 complete"', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const updated = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
@@ -3339,7 +3339,7 @@ describe('cmdStateRecordSession (state record-session)', () => {
   test('#4763: replacing a non-empty Stopped At record surfaces the displaced record in the payload', () => {
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), sessionFixture);
 
-    const result = runGsdTools('state record-session --stopped-at "Phase 3, Plan 2"', tmpDir);
+    const result = runMsdTools('state record-session --stopped-at "Phase 3, Plan 2"', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -3371,7 +3371,7 @@ describe('cmdStateRecordSession (state record-session)', () => {
     ].join('\n') + '\n';
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), authored);
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       'state record-session --stopped-at "Phase 3, Plan 2" --resume-file "None"',
       tmpDir,
     );
@@ -3390,7 +3390,7 @@ describe('cmdStateRecordSession (state record-session)', () => {
   test('#4763: a same-value re-record fabricates no replaced record', () => {
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), sessionFixture);
 
-    const result = runGsdTools('state record-session --stopped-at "Phase 2, Plan 1"', tmpDir);
+    const result = runMsdTools('state record-session --stopped-at "Phase 2, Plan 1"', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -3403,7 +3403,7 @@ describe('cmdStateRecordSession (state record-session)', () => {
   test('#4763: a brand-new session reports no replaced record', () => {
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), '# Project State\n');
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       'state record-session --stopped-at "Phase 1, Plan 1" --resume-file ".planning/phases/01/01-01-PLAN.md"',
       tmpDir,
     );
@@ -3420,7 +3420,7 @@ describe('cmdStateRecordSession (state record-session)', () => {
     // content. The displaced Stopped At IS surfaced; the Resume File is not.
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), sessionFixture);
 
-    const result = runGsdTools('state record-session --stopped-at "Phase 2, Plan 2"', tmpDir);
+    const result = runMsdTools('state record-session --stopped-at "Phase 2, Plan 2"', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -3451,7 +3451,7 @@ describe('cmdStateRecordSession (state record-session)', () => {
     ].join('\n') + '\n';
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), withArchive);
 
-    const result = runGsdTools('state record-session --stopped-at "Phase 2"', tmpDir);
+    const result = runMsdTools('state record-session --stopped-at "Phase 2"', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -3478,7 +3478,7 @@ describe('cmdStateRecordSession (state record-session)', () => {
     ].join('\n') + '\n';
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), wrapped);
 
-    const result = runGsdTools('state record-session --stopped-at "Phase 2, Plan 2"', tmpDir);
+    const result = runMsdTools('state record-session --stopped-at "Phase 2, Plan 2"', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -3495,7 +3495,7 @@ describe('cmdStateRecordSession (state record-session)', () => {
     const lowerNone = sessionFixture.replace('**Resume file:** None', '**Resume file:** none');
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), lowerNone);
 
-    const result = runGsdTools('state record-session --stopped-at "Phase 2, Plan 2"', tmpDir);
+    const result = runMsdTools('state record-session --stopped-at "Phase 2, Plan 2"', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -3511,17 +3511,17 @@ describe('cmdStateRecordSession (state record-session)', () => {
   // mis-attribution shape the issue measured (decisions landed on Phase 661
   // while phase 658 executed).
   //
-  // allow-test-rule: source-text-is-the-product (#4763) — agents/gsd-executor.md
+  // allow-test-rule: source-text-is-the-product (#4763) — agents/msd-executor.md
   // is shipped content; its text IS the deployed contract the runtime loads.
   test('#4763: the executor decision loop passes --phase explicitly', () => {
-    const { splitLines } = require('../gsd-core/bin/lib/text-lines.cjs');
+    const { splitLines } = require('../msd-core/bin/lib/text-lines.cjs');
     const executor = fs.readFileSync(
-      path.join(__dirname, '..', 'agents', 'gsd-executor.md'), 'utf8');
+      path.join(__dirname, '..', 'agents', 'msd-executor.md'), 'utf8');
     const addDecisionLines = splitLines(executor)
       .filter((l) => l.includes('state.add-decision'));
     assert.ok(
       addDecisionLines.length >= 1,
-      'agents/gsd-executor.md must carry the add-decision loop',
+      'agents/msd-executor.md must carry the add-decision loop',
     );
     for (const line of addDecisionLines) {
       assert.match(
@@ -3536,12 +3536,12 @@ describe('cmdStateRecordSession (state record-session)', () => {
     // Generative-fix divergence guard (CLAUDE.md): the two add-decision call
     // surfaces share one contract; execute-plan.md was fixed first, and this
     // pin keeps it from regressing while the executor catches up.
-    const { splitLines } = require('../gsd-core/bin/lib/text-lines.cjs');
+    const { splitLines } = require('../msd-core/bin/lib/text-lines.cjs');
     const plan = fs.readFileSync(
-      path.join(__dirname, '..', 'gsd-core', 'workflows', 'execute-plan.md'), 'utf8');
+      path.join(__dirname, '..', 'msd-core', 'workflows', 'execute-plan.md'), 'utf8');
     const lines = splitLines(plan);
     const idx = lines.findIndex((l) => l.includes('state.add-decision'));
-    assert.ok(idx !== -1, 'gsd-core/workflows/execute-plan.md must carry the add-decision call');
+    assert.ok(idx !== -1, 'msd-core/workflows/execute-plan.md must carry the add-decision call');
     // The invocation may continue over `\`-continued lines; the contract is on
     // the whole call, not the first physical line.
     const invocation = [];
@@ -3558,7 +3558,7 @@ describe('cmdStateRecordSession (state record-session)', () => {
   test('returns error when STATE.md missing', () => {
     // #4186: supply a value so this test keeps exercising the STATE.md-missing
     // decline rather than the (now earlier) no-args usage error.
-    const result = runGsdTools('state record-session --stopped-at "somewhere"', tmpDir);
+    const result = runMsdTools('state record-session --stopped-at "somewhere"', tmpDir);
     assert.ok(result.success, `Command should exit 0: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -3577,7 +3577,7 @@ describe('cmdStateRecordSession (state record-session)', () => {
       '# Project State\n\n**Status:** Active\n**Phase:** 03\n'
     );
 
-    const result = runGsdTools('state record-session', tmpDir);
+    const result = runMsdTools('state record-session', tmpDir);
     assert.ok(!result.success, 'bare record-session must exit non-zero');
     assert.match(result.error, /stopped-at or resume-file required for state record-session/);
   });
@@ -3606,9 +3606,9 @@ describe('cmdStateRecordSession (state record-session)', () => {
     const statePath = path.join(tmpDir, '.planning', 'STATE.md');
     fs.writeFileSync(statePath, fixture);
 
-    const result = runGsdTools('state record-session --stopped-at "Phase 2, Plan 1"', tmpDir, {
-      GSD_TEST_MODE: '1',
-      GSD_NOW_MS: String(PINNED_MS),
+    const result = runMsdTools('state record-session --stopped-at "Phase 2, Plan 1"', tmpDir, {
+      MSD_TEST_MODE: '1',
+      MSD_NOW_MS: String(PINNED_MS),
     });
     assert.ok(result.success, `Command failed: ${result.error}`);
 
@@ -3639,7 +3639,7 @@ describe('cmdStateRecordSession (state record-session)', () => {
     const statePath = path.join(tmpDir, '.planning', 'STATE.md');
     const newValue = 'Phase 3 complete, ready to plan Phase 4';
 
-    const result = runGsdTools(['state', 'record-session', '--stopped-at', newValue], tmpDir);
+    const result = runMsdTools(['state', 'record-session', '--stopped-at', newValue], tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -3677,7 +3677,7 @@ describe('#4186: state update does not rewrite status from prose substrings', ()
   function writeStateMd(statusValue) {
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), [
       '---',
-      "gsd_state_version: '1.0'",
+      "msd_state_version: '1.0'",
       'status: unknown',
       '---',
       '',
@@ -3710,7 +3710,7 @@ describe('#4186: state update does not rewrite status from prose substrings', ()
 
   test('row 33: Italian prose mentioning .planning/ keeps the visible prose token', () => {
     writeStateMd('Lavoro sospeso, vedi .planning/STATE.md');
-    const r = runGsdTools(['state', 'update', 'Last activity', '2026-09-03 — verifica del defect'], tmpDir);
+    const r = runMsdTools(['state', 'update', 'Last activity', '2026-09-03 — verifica del defect'], tmpDir);
     assert.ok(r.success, `state update failed: ${r.error}`);
     assert.strictEqual(
       frontmatterStatus(),
@@ -3721,7 +3721,7 @@ describe('#4186: state update does not rewrite status from prose substrings', ()
 
   test('row 34: a recognized handler status still lands its canonical token', () => {
     writeStateMd('Executing Phase 5');
-    const r = runGsdTools(['state', 'update', 'Last activity', '2026-09-03 — executing'], tmpDir);
+    const r = runMsdTools(['state', 'update', 'Last activity', '2026-09-03 — executing'], tmpDir);
     assert.ok(r.success, `state update failed: ${r.error}`);
     assert.strictEqual(frontmatterStatus(), 'executing');
   });
@@ -3731,7 +3731,7 @@ describe('#4186: state update does not rewrite status from prose substrings', ()
 // #4186 — progress recount pin (#1988, PR #2016): a *-SUMMARY.md without a
 // plan twin must not inflate progress.completed_plans on any recount trigger
 // (the issue measured `34-TRIAGE-SUMMARY.md` → completed_plans 62 → 63 on
-// GSD 1.5.0; the pairing fix landed after). These rows pin the correct
+// MSD 1.5.0; the pairing fix landed after). These rows pin the correct
 // behavior so it cannot regress, composed with the #4129/#4359 ratchet.
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -3748,7 +3748,7 @@ describe('#4186: progress recount ignores stray summaries (pin of #1988)', () =>
     fs.writeFileSync(path.join(phaseDir, '34-TRIAGE-SUMMARY.md'), '# stray\n');
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), [
       '---',
-      "gsd_state_version: '1.0'",
+      "msd_state_version: '1.0'",
       'status: executing',
       'progress:',
       '  total_phases: 1',
@@ -3792,7 +3792,7 @@ describe('#4186: progress recount ignores stray summaries (pin of #1988)', () =>
 
   test('row 36: update on the Progress field recounts paired summaries only', () => {
     seedStrayFixture();
-    const r = runGsdTools(['state', 'update', 'Progress', '[..........] 0%'], tmpDir);
+    const r = runMsdTools(['state', 'update', 'Progress', '[..........] 0%'], tmpDir);
     assert.ok(r.success, `state update failed: ${r.error}`);
     assert.strictEqual(completedPlans(), 2,
       'the stray 34-TRIAGE-SUMMARY.md (no plan twin) must not inflate completed_plans');
@@ -3800,7 +3800,7 @@ describe('#4186: progress recount ignores stray summaries (pin of #1988)', () =>
 
   test('row 37: record-session (the issue trigger) recounts paired summaries only', () => {
     seedStrayFixture();
-    const r = runGsdTools(['state', 'record-session', '--stopped-at', 'after plan 34-02'], tmpDir);
+    const r = runMsdTools(['state', 'record-session', '--stopped-at', 'after plan 34-02'], tmpDir);
     assert.ok(r.success, `record-session failed: ${r.error}`);
     assert.strictEqual(completedPlans(), 2,
       'record-session must derive completed_plans from plan-paired summaries, not raw *-SUMMARY.md counts');
@@ -3808,7 +3808,7 @@ describe('#4186: progress recount ignores stray summaries (pin of #1988)', () =>
 
   test('row 38: scanPhasePlans keeps listing the stray file but does not count it', () => {
     seedStrayFixture();
-    const scanPhasePlans = require('../gsd-core/bin/lib/plan-scan.cjs');
+    const scanPhasePlans = require('../msd-core/bin/lib/plan-scan.cjs');
     const scan = scanPhasePlans(path.join(tmpDir, '.planning', 'phases', '34-triage'));
     assert.strictEqual(scan.planCount, 3);
     assert.strictEqual(scan.summaryCount, 2, 'paired summaries only');
@@ -3825,7 +3825,7 @@ describe('#4186: progress recount ignores stray summaries (pin of #1988)', () =>
     // (record-session) instead: the curated higher counter survives there.
     const statePath = path.join(tmpDir, '.planning', 'STATE.md');
     fs.writeFileSync(statePath, fs.readFileSync(statePath, 'utf-8').replace('completed_plans: 0', 'completed_plans: 9'));
-    const r = runGsdTools(['state', 'record-session', '--stopped-at', 'after plan 34-02'], tmpDir);
+    const r = runMsdTools(['state', 'record-session', '--stopped-at', 'after plan 34-02'], tmpDir);
     assert.ok(r.success, `record-session failed: ${r.error}`);
     assert.strictEqual(completedPlans(), 9,
       'the progress ratchet (monotonic completed counts on incidental resyncs) is unchanged by #4186');
@@ -3883,11 +3883,11 @@ describe('milestone-scoped phase counting in frontmatter', () => {
       '# Project State\n\n**Current Phase:** 05\n**Status:** In progress\n'
     );
 
-    const result = runGsdTools('state update Status "Executing"', tmpDir);
+    const result = runMsdTools('state update Status "Executing"', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     // Read the state json to check frontmatter
-    const jsonResult = runGsdTools('state json', tmpDir);
+    const jsonResult = runMsdTools('state json', tmpDir);
     assert.ok(jsonResult.success, `state json failed: ${jsonResult.error}`);
 
     const output = JSON.parse(jsonResult.output);
@@ -3929,10 +3929,10 @@ describe('milestone-scoped phase counting in frontmatter', () => {
       '# Project State\n\n**Current Phase:** 08\n**Status:** In progress\n'
     );
 
-    const result = runGsdTools('state update Status "Executing"', tmpDir);
+    const result = runMsdTools('state update Status "Executing"', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
-    const jsonResult = runGsdTools('state json', tmpDir);
+    const jsonResult = runMsdTools('state json', tmpDir);
     assert.ok(jsonResult.success, `state json failed: ${jsonResult.error}`);
 
     const output = JSON.parse(jsonResult.output);
@@ -3954,10 +3954,10 @@ describe('milestone-scoped phase counting in frontmatter', () => {
       '# Project State\n\n**Current Phase:** 01\n**Status:** Planning\n'
     );
 
-    const result = runGsdTools('state update Status "In progress"', tmpDir);
+    const result = runMsdTools('state update Status "In progress"', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
-    const jsonResult = runGsdTools('state json', tmpDir);
+    const jsonResult = runMsdTools('state json', tmpDir);
     assert.ok(jsonResult.success, `state json failed: ${jsonResult.error}`);
 
     const output = JSON.parse(jsonResult.output);
@@ -4006,7 +4006,7 @@ Progress: [..........] 0%
 `;
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), stateMd);
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['state', 'begin-phase', '--phase', '1', '--name', 'setup', '--plans', '4'],
       tmpDir
     );
@@ -4058,7 +4058,7 @@ Do the thing.
 `;
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), stateMd);
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['state', 'begin-phase', '--phase', '2', '--name', 'Foo', '--plans', '3'],
       tmpDir,
     );
@@ -4101,18 +4101,18 @@ Progress: [..........] 0%
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), stateMd);
 
     // Step 1: begin-phase
-    const beginResult = runGsdTools(
+    const beginResult = runMsdTools(
       ['state', 'begin-phase', '--phase', '1', '--name', 'setup', '--plans', '2'],
       tmpDir
     );
     assert.ok(beginResult.success, `begin-phase failed: ${beginResult.error}`);
 
     // Step 2: advance-plan to go from plan 1 to plan 2
-    const adv1 = runGsdTools(['state', 'advance-plan'], tmpDir);
+    const adv1 = runMsdTools(['state', 'advance-plan'], tmpDir);
     assert.ok(adv1.success, `advance-plan 1 failed: ${adv1.error}`);
 
     // Step 3: advance-plan again — plan 2 of 2 is the last, should set "Phase complete"
-    const adv2 = runGsdTools(['state', 'advance-plan'], tmpDir);
+    const adv2 = runMsdTools(['state', 'advance-plan'], tmpDir);
     assert.ok(adv2.success, `advance-plan 2 failed: ${adv2.error}`);
 
     const content = fs.readFileSync(
@@ -4210,7 +4210,7 @@ describe('#4243: begin-phase leaves prose lookalikes untouched, preserves unknow
       '',
     ].join('\n'));
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['state', 'begin-phase', '--phase', '901', '--plans', '3'],
       tmpDir,
     );
@@ -4246,7 +4246,7 @@ describe('#4243: begin-phase leaves prose lookalikes untouched, preserves unknow
       '',
     ].join('\n'));
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['state', 'begin-phase', '--phase', '901', '--plans', '3'],
       tmpDir,
     );
@@ -4279,7 +4279,7 @@ describe('#4243: begin-phase leaves prose lookalikes untouched, preserves unknow
       '',
     ].join('\n'));
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['state', 'begin-phase', '--phase', '901', '--plans', '3'],
       tmpDir,
     );
@@ -4301,7 +4301,7 @@ describe('#4243: begin-phase leaves prose lookalikes untouched, preserves unknow
   // here so the class cannot regress.)
   const FRONTMATTER_FIXTURE = [
     '---',
-    "gsd_state_version: '1.0'",
+    "msd_state_version: '1.0'",
     'milestone: v2.1',
     'milestone_name: Real Curated Name',
     'status: planning',
@@ -4329,7 +4329,7 @@ describe('#4243: begin-phase leaves prose lookalikes untouched, preserves unknow
   test('issue fixture 2 (no ROADMAP): unknown keys, progress subkeys, stopped_at, milestone survive', () => {
     writeState(tmpDir, FRONTMATTER_FIXTURE);
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['state', 'begin-phase', '--phase', '901', '--name', 'Nine-Oh-One', '--plans', '3'],
       tmpDir,
     );
@@ -4369,7 +4369,7 @@ describe('#4243: begin-phase leaves prose lookalikes untouched, preserves unknow
       ['# Roadmap', '', '## v2.1 — Real Curated Name', '', '### Phase 5: Fifth', '', 'complete.', ''].join('\n'),
     );
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['state', 'begin-phase', '--phase', '901', '--name', 'Nine-Oh-One', '--plans', '3'],
       tmpDir,
     );
@@ -4389,7 +4389,7 @@ describe('#4243: begin-phase leaves prose lookalikes untouched, preserves unknow
   test('milestone without milestone_name, no ROADMAP: no invented identity appears', () => {
     writeState(tmpDir, [
       '---',
-      "gsd_state_version: '1.0'",
+      "msd_state_version: '1.0'",
       'milestone: v2.1',
       'custom_key: keep-me',
       '---',
@@ -4403,7 +4403,7 @@ describe('#4243: begin-phase leaves prose lookalikes untouched, preserves unknow
       '',
     ].join('\n'));
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['state', 'begin-phase', '--phase', '901', '--plans', '3'],
       tmpDir,
     );
@@ -4477,7 +4477,7 @@ describe('#4243 follow-up: update-progress leaves prose **Progress:** lookalikes
     ].join('\n'));
     seedOnePhaseTwoPlans();
 
-    const result = runGsdTools('state update-progress', tmpDir);
+    const result = runMsdTools('state update-progress', tmpDir);
     assert.ok(result.success, `update-progress failed: ${result.error}`);
     const out = JSON.parse(result.output);
     assert.strictEqual(out.updated, true, 'the real plain Progress line must still match');
@@ -4524,7 +4524,7 @@ describe('#4243 follow-up: update-progress leaves prose **Progress:** lookalikes
     ].join('\n'));
     seedOnePhaseTwoPlans();
 
-    const result = runGsdTools('state update-progress', tmpDir);
+    const result = runMsdTools('state update-progress', tmpDir);
     assert.ok(result.success, `update-progress failed: ${result.error}`);
     const out = JSON.parse(result.output);
     assert.strictEqual(out.updated, true);
@@ -4560,7 +4560,7 @@ describe('#4243 follow-up: update-progress leaves prose **Progress:** lookalikes
     writeState(tmpDir, before);
     seedOnePhaseTwoPlans();
 
-    const result = runGsdTools('state update-progress', tmpDir);
+    const result = runMsdTools('state update-progress', tmpDir);
     assert.ok(result.success, `update-progress failed: ${result.error}`);
     const out = JSON.parse(result.output);
     assert.strictEqual(out.updated, false, 'a prose lookalike is not a Progress line');
@@ -4591,7 +4591,7 @@ describe('#4243 follow-up: update-progress leaves prose **Progress:** lookalikes
     ].join('\n'));
     seedOnePhaseTwoPlans();
 
-    const result = runGsdTools('state update-progress', tmpDir);
+    const result = runMsdTools('state update-progress', tmpDir);
     assert.ok(result.success, `update-progress failed: ${result.error}`);
     const out = JSON.parse(result.output);
     assert.strictEqual(out.updated, true);
@@ -4603,7 +4603,7 @@ describe('#4243 follow-up: update-progress leaves prose **Progress:** lookalikes
     // text plain line and the bold status line live in the top-of-body region
     // between the title and the first ## heading. Scope with splitLines
     // (CRLF-safe per local/no-crlf-fragile-split), never a bare \n split.
-    const { splitLines } = require('../gsd-core/bin/lib/text-lines.cjs');
+    const { splitLines } = require('../msd-core/bin/lib/text-lines.cjs');
     const lines = splitLines(content);
     const firstSectionIdx = lines.findIndex((l) => l.startsWith('## '));
     const beforeFirstSection = lines.slice(0, firstSectionIdx === -1 ? lines.length : firstSectionIdx).join('\n');
@@ -4669,11 +4669,11 @@ describe('progress counters correct after plan execution (#1589)', () => {
     );
 
     // Trigger a STATE.md write (e.g. state update Status)
-    const result = runGsdTools('state update Status "All phases complete"', tmpDir);
+    const result = runMsdTools('state update Status "All phases complete"', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     // Read the frontmatter — percent must be derived from disk (4/4 = 100%), not from body "0%"
-    const jsonResult = runGsdTools('state json', tmpDir);
+    const jsonResult = runMsdTools('state json', tmpDir);
     assert.ok(jsonResult.success, `state json failed: ${jsonResult.error}`);
     const output = JSON.parse(jsonResult.output);
 
@@ -4698,10 +4698,10 @@ describe('progress counters correct after plan execution (#1589)', () => {
       '# Project State\n\n**Current Phase:** 01\n**Status:** In progress\n**Progress:** [██████████] 100%\n'
     );
 
-    const result = runGsdTools('state update Status "Executing"', tmpDir);
+    const result = runMsdTools('state update Status "Executing"', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
-    const jsonResult = runGsdTools('state json', tmpDir);
+    const jsonResult = runMsdTools('state json', tmpDir);
     assert.ok(jsonResult.success, `state json failed: ${jsonResult.error}`);
     const output = JSON.parse(jsonResult.output);
 
@@ -4750,11 +4750,11 @@ describe('progress counters correct after plan execution (#1589)', () => {
     // Write STATE.md with stale frontmatter matching the bug report exactly
     fs.writeFileSync(
       path.join(tmpDir, '.planning', 'STATE.md'),
-      `---\ngsd_state_version: '1.0'\nstatus: executing\nprogress:\n  total_phases: 4\n  completed_phases: 0\n  total_plans: 0\n  completed_plans: 4\n  percent: 0\n---\n\n# Project State\n\n**Current Phase:** 04\n**Status:** Ready to execute\n**Progress:** [░░░░░░░░░░] 0%\n`
+      `---\nmsd_state_version: '1.0'\nstatus: executing\nprogress:\n  total_phases: 4\n  completed_phases: 0\n  total_plans: 0\n  completed_plans: 4\n  percent: 0\n---\n\n# Project State\n\n**Current Phase:** 04\n**Status:** Ready to execute\n**Progress:** [░░░░░░░░░░] 0%\n`
     );
 
     // state json must return fresh progress derived from disk (all 6 plans complete across 4 phases)
-    const jsonResult = runGsdTools('state json', tmpDir);
+    const jsonResult = runMsdTools('state json', tmpDir);
     assert.ok(jsonResult.success, `state json failed: ${jsonResult.error}`);
     const output = JSON.parse(jsonResult.output);
 
@@ -4824,7 +4824,7 @@ describe('updatePerformanceMetricsSection', () => {
       `# Roadmap\n\n## Phase 3: API\n\n- [ ] Phase 3: API Layer\n`
     );
 
-    const result = runGsdTools('phase complete 3', tmpDir);
+    const result = runMsdTools('phase complete 3', tmpDir);
     assert.ok(result.success, `phase complete failed: ${result.error}`);
 
     const stateAfter = fs.readFileSync(statePath, 'utf-8');
@@ -4874,7 +4874,7 @@ describe('updatePerformanceMetricsSection', () => {
       `# Roadmap\n\n## Phase 4: UI\n\n- [ ] Phase 4: UI Layer\n`
     );
 
-    const result = runGsdTools('phase complete 4', tmpDir);
+    const result = runMsdTools('phase complete 4', tmpDir);
     assert.ok(result.success, `phase complete failed: ${result.error}`);
 
     const stateAfter = fs.readFileSync(statePath, 'utf-8');
@@ -4916,7 +4916,7 @@ describe('updatePerformanceMetricsSection', () => {
       `# Roadmap\n\n## Phase 5: Final\n\n- [ ] Phase 5: Final\n`
     );
 
-    runGsdTools('phase complete 5', tmpDir);
+    runMsdTools('phase complete 5', tmpDir);
     const afterFirst = fs.readFileSync(statePath, 'utf-8');
 
     // Reset state so we can complete again
@@ -4925,7 +4925,7 @@ describe('updatePerformanceMetricsSection', () => {
     fs.writeFileSync(statePath, resetContent);
 
     // Re-create plan files (they still exist)
-    runGsdTools('phase complete 5', tmpDir);
+    runMsdTools('phase complete 5', tmpDir);
     const afterSecond = fs.readFileSync(statePath, 'utf-8');
 
     // #1582: the velocity total must be IDEMPOTENT across re-runs of the same phase.
@@ -4986,7 +4986,7 @@ describe('updatePerformanceMetricsSection', () => {
       `# Roadmap\n\n## Phase 2: Next\n\n- [ ] Phase 2: Next\n`
     );
 
-    const result = runGsdTools('phase complete 2', tmpDir);
+    const result = runMsdTools('phase complete 2', tmpDir);
     assert.ok(result.success, `phase complete failed: ${result.error}`);
 
     const stateAfter = fs.readFileSync(statePath, 'utf-8');
@@ -5035,7 +5035,7 @@ describe('updatePerformanceMetricsSection', () => {
       `# Roadmap\n\n## Phase 2: Next\n\n- [ ] Phase 2: Next\n`
     );
 
-    const result = runGsdTools('phase complete 2', tmpDir);
+    const result = runMsdTools('phase complete 2', tmpDir);
     assert.ok(result.success, `phase complete failed: ${result.error}`);
 
     const stateAfter = fs.readFileSync(statePath, 'utf-8');
@@ -5086,7 +5086,7 @@ describe('updatePerformanceMetricsSection', () => {
       `# Roadmap\n\n## Phase 6: Lock\n\n- [ ] Phase 6: Lock\n`
     );
 
-    const result = runGsdTools('phase complete 6', tmpDir);
+    const result = runMsdTools('phase complete 6', tmpDir);
     assert.ok(result.success, `phase complete failed: ${result.error}`);
 
     const stateAfter = fs.readFileSync(statePath, 'utf-8');
@@ -5134,7 +5134,7 @@ describe('updatePerformanceMetricsSection', () => {
     writePassedVerification(tmpDir, '07-crlf', '07');
     fs.writeFileSync(path.join(tmpDir, '.planning', 'ROADMAP.md'), '# Roadmap\n\n## Phase 7: CRLF\n\n- [ ] Phase 7\n');
 
-    const result = runGsdTools('phase complete 7', tmpDir);
+    const result = runMsdTools('phase complete 7', tmpDir);
     assert.ok(result.success, `phase complete failed: ${result.error}`);
 
     const after = fs.readFileSync(statePath, 'utf8');
@@ -5182,7 +5182,7 @@ describe('updatePerformanceMetricsSection', () => {
 
     // phase complete with the UNPADDED number "5" — must upsert the seeded "| 05 |" row,
     // not append a duplicate "| 5 |".
-    const result = runGsdTools('phase complete 5', tmpDir);
+    const result = runMsdTools('phase complete 5', tmpDir);
     assert.ok(result.success, `phase complete failed: ${result.error}`);
 
     const after = fs.readFileSync(statePath, 'utf8');
@@ -5225,7 +5225,7 @@ describe('state planned-phase command', () => {
       const statePath = path.join(tmpDir, '.planning', 'STATE.md');
       const before = fs.readFileSync(statePath, 'utf8');
 
-      const result = runGsdTools(args, tmpDir);
+      const result = runMsdTools(args, tmpDir);
 
       assert.strictEqual(result.success, false, `${label} --phase must fail the command`);
       assert.notStrictEqual(result.exitCode, 0, 'usage error must exit non-zero');
@@ -5236,7 +5236,7 @@ describe('state planned-phase command', () => {
 
   test('#4383: phase zero remains a valid present value', () => {
     seedState();
-    const result = runGsdTools(['state', 'planned-phase', '--phase', '0', '--plans', '1'], tmpDir);
+    const result = runMsdTools(['state', 'planned-phase', '--phase', '0', '--plans', '1'], tmpDir);
 
     assert.ok(result.success, `phase zero must not be treated as missing: ${result.error}`);
     assert.strictEqual(JSON.parse(result.output).phase, '0');
@@ -5248,7 +5248,7 @@ describe('state planned-phase command', () => {
       `# Project State\n\n**Status:** Planning Phase 3\n**Total Plans in Phase:** 0\n**Last Activity:** 2024-01-01\n**Current Phase:** 3\n`
     );
 
-    const result = runGsdTools(['state', 'planned-phase', '--phase', '3', '--name', 'API', '--plans', '5'], tmpDir);
+    const result = runMsdTools(['state', 'planned-phase', '--phase', '3', '--name', 'API', '--plans', '5'], tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const stateContent = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
@@ -5261,14 +5261,14 @@ describe('state planned-phase command', () => {
       `# Project State\n\n**Status:** Planning\n**Total Plans in Phase:** 0\n**Last Activity:** 2024-01-01\n**Current Phase:** 2\n`
     );
 
-    const result = runGsdTools(['state', 'planned-phase', '--phase', '2', '--name', 'Core', '--plans', '7'], tmpDir);
+    const result = runMsdTools(['state', 'planned-phase', '--phase', '2', '--name', 'Core', '--plans', '7'], tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const stateContent = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
     assert.ok(stateContent.match(/Total Plans in Phase.*7/), 'Total Plans should be 7');
   });
 
-  test('after call: Last Activity is the pinned date (deterministic via GSD_NOW_MS)', () => {
+  test('after call: Last Activity is the pinned date (deterministic via MSD_NOW_MS)', () => {
     fs.writeFileSync(
       path.join(tmpDir, '.planning', 'STATE.md'),
       `# Project State\n\n**Status:** Planning\n**Total Plans in Phase:** 0\n**Last Activity:** 2024-01-01\n**Current Phase:** 1\n`
@@ -5276,10 +5276,10 @@ describe('state planned-phase command', () => {
 
     const PINNED_MS = Date.parse('2020-09-10T15:00:00.000Z');
     const PINNED_DATE = '2020-09-10';
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['state', 'planned-phase', '--phase', '1', '--name', 'Setup', '--plans', '3'],
       tmpDir,
-      { GSD_TEST_MODE: '1', GSD_NOW_MS: String(PINNED_MS) },
+      { MSD_TEST_MODE: '1', MSD_NOW_MS: String(PINNED_MS) },
     );
     assert.ok(result.success, `Command failed: ${result.error}`);
 
@@ -5292,7 +5292,7 @@ describe('state planned-phase command', () => {
 
   test('missing STATE.md returns graceful error', () => {
     // No STATE.md written
-    const result = runGsdTools(['state', 'planned-phase', '--phase', '1', '--name', 'Test', '--plans', '3'], tmpDir);
+    const result = runMsdTools(['state', 'planned-phase', '--phase', '1', '--name', 'Test', '--plans', '3'], tmpDir);
     assert.ok(result.success, 'Should not crash');
     const output = JSON.parse(result.output);
     assert.ok(output.error, 'Should return error field');
@@ -5334,17 +5334,17 @@ describe('#3052: planned-phase preserves same-date last_activity_desc', () => {
       ].join('\n'),
     );
 
-    // GSD_TEST_MODE is required alongside GSD_NOW_MS or the pin is silently dropped
+    // MSD_TEST_MODE is required alongside MSD_NOW_MS or the pin is silently dropped
     // (src/clock.cts `_pinnedNowMs`). Measured: this test's `last_activity` is derived
     // from the BODY's `**Last Activity:**` line, so the same-date branch it exercises is
     // reached either way — only `last_updated` was being stamped from the live wall
     // clock. Pinning it is hygiene rather than a live-defect fix: a declared pin that
     // silently does nothing is still wrong, and leaving it here teaches the pattern that
     // put a wall-clock timestamp into the #3395 block below.
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['state', 'planned-phase', '--phase', '1', '--plans', '3'],
       tmpDir,
-      { GSD_TEST_MODE: '1', GSD_NOW_MS: String(Date.parse('2020-09-10T15:00:00.000Z')) },
+      { MSD_TEST_MODE: '1', MSD_NOW_MS: String(Date.parse('2020-09-10T15:00:00.000Z')) },
     );
     assert.ok(result.success, `Command failed: ${result.error}`);
 
@@ -5382,8 +5382,8 @@ describe('#3395: planned-phase refreshes the stale Phase line and persists --nam
     cleanup(tmpDir);
   });
 
-  // GSD_TEST_MODE is load-bearing here, not decoration. `_pinnedNowMs()` (src/clock.cts)
-  // opens with `if (!process.env.GSD_TEST_MODE) return null;`, so GSD_NOW_MS ALONE is
+  // MSD_TEST_MODE is load-bearing here, not decoration. `_pinnedNowMs()` (src/clock.cts)
+  // opens with `if (!process.env.MSD_TEST_MODE) return null;`, so MSD_NOW_MS ALONE is
   // silently discarded and every `last_updated` below is stamped from the live wall clock
   // instead. That is what put a real timestamp into a document this block asserts over,
   // and an instant ending `...:35.149Z` contains the substring `35.1` — reddening
@@ -5392,12 +5392,12 @@ describe('#3395: planned-phase refreshes the stale Phase line and persists --nam
   // assertion to `## Current Position` below is what makes it HARMLESS even when a pinned
   // value does collide. Both are needed: either alone leaves the defect latent.
   const PINNED_INSTANT = '2026-08-14T15:00:00.000Z';
-  const PINNED_ENV = { GSD_TEST_MODE: '1', GSD_NOW_MS: String(Date.parse(PINNED_INSTANT)) };
+  const PINNED_ENV = { MSD_TEST_MODE: '1', MSD_NOW_MS: String(Date.parse(PINNED_INSTANT)) };
 
   // An instant chosen to sit INSIDE that collision window on purpose, so the regression
   // below reproduces the CI failure deterministically instead of 1-in-600.
   const COLLIDING_INSTANT = '2026-08-14T15:00:35.149Z';
-  const COLLIDING_ENV = { GSD_TEST_MODE: '1', GSD_NOW_MS: String(Date.parse(COLLIDING_INSTANT)) };
+  const COLLIDING_ENV = { MSD_TEST_MODE: '1', MSD_NOW_MS: String(Date.parse(COLLIDING_INSTANT)) };
 
   function frontmatterBlock(stateContent) {
     const m = stateContent.match(/^---\r?\n([\s\S]*?)\r?\n---/);
@@ -5453,7 +5453,7 @@ describe('#3395: planned-phase refreshes the stale Phase line and persists --nam
 
   test('issue repro: stale body Phase line is refreshed and current_phase stays coherent end to end', () => {
     writeStalePhaseLineFixture();
-    const result = runGsdTools(['state', 'planned-phase', '--phase', '35.3', '--plans', '3'], tmpDir, PINNED_ENV);
+    const result = runMsdTools(['state', 'planned-phase', '--phase', '35.3', '--plans', '3'], tmpDir, PINNED_ENV);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const stateContent = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
@@ -5469,24 +5469,24 @@ describe('#3395: planned-phase refreshes the stale Phase line and persists --nam
     assert.ok(/Phase: 35\.3 — READY TO EXECUTE/m.test(stateContent),
       `Current Position Phase line must read "Phase: 35.3 — READY TO EXECUTE"; STATE.md was:\n${stateContent}`);
     // The read path must agree with the write path.
-    const json = JSON.parse(runGsdTools(['state', 'json', '--raw'], tmpDir, PINNED_ENV).output);
+    const json = JSON.parse(runMsdTools(['state', 'json', '--raw'], tmpDir, PINNED_ENV).output);
     assert.strictEqual(json.current_phase, '35.3',
       `state json must report the refreshed phase, got: ${json.current_phase}`);
   });
 
-  test('regression: PINNED_ENV actually pins the clock — GSD_NOW_MS needs GSD_TEST_MODE', () => {
+  test('regression: PINNED_ENV actually pins the clock — MSD_NOW_MS needs MSD_TEST_MODE', () => {
     writeStalePhaseLineFixture();
-    const result = runGsdTools(['state', 'planned-phase', '--phase', '35.3', '--plans', '3'], tmpDir, PINNED_ENV);
+    const result = runMsdTools(['state', 'planned-phase', '--phase', '35.3', '--plans', '3'], tmpDir, PINNED_ENV);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const fm = frontmatterBlock(fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8'));
     assert.ok(fm.includes(PINNED_INSTANT),
-      `last_updated must be the pinned instant ${PINNED_INSTANT} — GSD_NOW_MS is only honored when GSD_TEST_MODE is set too (src/clock.cts _pinnedNowMs); frontmatter was:\n${fm}`);
+      `last_updated must be the pinned instant ${PINNED_INSTANT} — MSD_NOW_MS is only honored when MSD_TEST_MODE is set too (src/clock.cts _pinnedNowMs); frontmatter was:\n${fm}`);
   });
 
   test('regression: a last_updated containing the phase-number substring does not trip the stale-prose check', () => {
     writeStalePhaseLineFixture();
-    const result = runGsdTools(['state', 'planned-phase', '--phase', '35.3', '--plans', '3'], tmpDir, COLLIDING_ENV);
+    const result = runMsdTools(['state', 'planned-phase', '--phase', '35.3', '--plans', '3'], tmpDir, COLLIDING_ENV);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const stateContent = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
@@ -5586,7 +5586,7 @@ describe('#3395: planned-phase refreshes the stale Phase line and persists --nam
 
   test('--name is persisted into the Phase line and frontmatter, not silently dropped', () => {
     writeStalePhaseLineFixture();
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['state', 'planned-phase', '--phase', '36', '--name', 'Core Foundation', '--plans', '5'],
       tmpDir,
       PINNED_ENV,
@@ -5607,7 +5607,7 @@ describe('#3395: planned-phase refreshes the stale Phase line and persists --nam
 
   test('--name containing a parenthetical survives intact in frontmatter (#2736 mirror)', () => {
     writeStalePhaseLineFixture();
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['state', 'planned-phase', '--phase', '36', '--name', 'auth (oauth) refresh', '--plans', '5'],
       tmpDir,
       PINNED_ENV,
@@ -5641,7 +5641,7 @@ describe('#3395: planned-phase refreshes the stale Phase line and persists --nam
         '',
       ].join('\n'),
     );
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['state', 'planned-phase', '--phase', '2', '--name', 'Core', '--plans', '5'],
       tmpDir,
       PINNED_ENV,
@@ -5666,7 +5666,7 @@ describe('#3395: planned-phase refreshes the stale Phase line and persists --nam
         '',
       ].join('\n'),
     );
-    const result = runGsdTools(['state', 'planned-phase', '--phase', '3', '--plans', '5'], tmpDir, PINNED_ENV);
+    const result = runMsdTools(['state', 'planned-phase', '--phase', '3', '--plans', '5'], tmpDir, PINNED_ENV);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const stateContent = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
@@ -5725,7 +5725,7 @@ Progress: [##########] 20%
       makeStateMd('Complete ✓')
     );
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['state', 'planned-phase', '--phase', '2', '--name', 'Core', '--plans', '5'],
       tmpDir
     );
@@ -5776,7 +5776,7 @@ Progress: [##########] 20%
       makeStateMd('Blocked on infra review')
     );
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['state', 'planned-phase', '--phase', '2', '--name', 'Core', '--plans', '5'],
       tmpDir
     );
@@ -5803,7 +5803,7 @@ Progress: [##########] 20%
       makeStateMd('Blocked on infra review')
     );
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['state', 'planned-phase', '--phase', '2', '--name', 'Core', '--plans', '5'],
       tmpDir
     );
@@ -5851,7 +5851,7 @@ describe('state validate command', () => {
     fs.mkdirSync(phaseDir, { recursive: true });
     writePassedVerification(tmpDir, '02-state-validation-drift-diagnostics', '02');
 
-    const result = runGsdTools('state validate', tmpDir);
+    const result = runMsdTools('state validate', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const output = JSON.parse(result.output);
     assert.strictEqual(output.valid, false, 'passed verification must invalidate executing state');
@@ -5874,7 +5874,7 @@ describe('state validate command', () => {
       { recursive: true },
     );
 
-    const result = runGsdTools('state validate', tmpDir);
+    const result = runMsdTools('state validate', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const output = JSON.parse(result.output);
     assert.strictEqual(output.valid, true, 'equivalent phase identities without disk drift must stay valid');
@@ -5896,7 +5896,7 @@ describe('state validate command', () => {
     fs.mkdirSync(path.join(tmpDir, '.planning', 'phases', '02-legacy'), { recursive: true });
     writePassedVerification(tmpDir, '02-legacy', '02');
 
-    const result = runGsdTools('state validate', tmpDir);
+    const result = runMsdTools('state validate', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const output = JSON.parse(result.output);
     assert.strictEqual(output.valid, false, 'legacy phase fallback must expose verification drift');
@@ -5921,7 +5921,7 @@ describe('state validate command', () => {
     fs.mkdirSync(path.join(tmpDir, '.planning', 'phases', '02-canonical'), { recursive: true });
     writePassedVerification(tmpDir, '02-canonical', '02');
 
-    const result = runGsdTools('state validate', tmpDir);
+    const result = runMsdTools('state validate', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const output = JSON.parse(result.output);
     assert.strictEqual(output.valid, false, 'canonical phase fallback must expose verification drift');
@@ -5952,7 +5952,7 @@ describe('state validate command', () => {
     fs.mkdirSync(path.join(tmpDir, '.planning', 'phases', '02-state-validation'), { recursive: true });
     writePassedVerification(tmpDir, '02-state-validation', '02');
 
-    const result = runGsdTools('state validate', tmpDir);
+    const result = runMsdTools('state validate', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const output = JSON.parse(result.output);
     assert.strictEqual(output.valid, false, 'conflicting sources must invalidate the result');
@@ -5972,7 +5972,7 @@ describe('state validate command', () => {
       ['# Project State', '', 'Status: Planning', ''].join('\n'),
     );
 
-    const result = runGsdTools('state validate', tmpDir);
+    const result = runMsdTools('state validate', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const output = JSON.parse(result.output);
     assert.strictEqual(output.valid, false, 'missing phase source must not validate cleanly');
@@ -5996,7 +5996,7 @@ describe('state validate command', () => {
       ].join('\n'),
     );
 
-    const result = runGsdTools('state validate', tmpDir);
+    const result = runMsdTools('state validate', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const output = JSON.parse(result.output);
     assert.strictEqual(output.valid, false, 'non-scalar phase source must not validate cleanly');
@@ -6013,7 +6013,7 @@ describe('state validate command', () => {
       ['---', 'current_phase: 2', 'status: planning', '---', '', '# Project State', ''].join('\n'),
     );
 
-    const result = runGsdTools('state validate', tmpDir);
+    const result = runMsdTools('state validate', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const output = JSON.parse(result.output);
     assert.strictEqual(output.valid, false, 'missing phases root must not validate cleanly');
@@ -6028,7 +6028,7 @@ describe('state validate command', () => {
       ['---', 'current_phase: 2', 'status: planning', '---', '', '# Project State', ''].join('\n'),
     );
 
-    const result = runGsdTools('state validate', tmpDir);
+    const result = runMsdTools('state validate', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const output = JSON.parse(result.output);
     assert.strictEqual(output.valid, false, 'missing phase-directory match must not validate cleanly');
@@ -6057,7 +6057,7 @@ describe('state validate command', () => {
       ['---', 'status: passed', '---', '', '# Outside verification', ''].join('\n'),
     );
 
-    const result = runGsdTools('state validate', tmpDir);
+    const result = runMsdTools('state validate', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const output = JSON.parse(result.output);
     assert.strictEqual(output.valid, false, 'crafted phase reference must fail closed');
@@ -6081,7 +6081,7 @@ describe('state validate command', () => {
     fs.writeFileSync(path.join(phaseDir, '02-02-SUMMARY.md'), '# Summary\n');
     fs.writeFileSync(path.join(phaseDir, '02-VERIFICATION.md'), '---\nstatus: passed\n---\n# Verification\n');
 
-    const result = runGsdTools('state validate', tmpDir);
+    const result = runMsdTools('state validate', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const output = JSON.parse(result.output);
     assert.ok(output.warnings.length > 0, 'Should have warnings when executing but verification passed');
@@ -6105,7 +6105,7 @@ describe('state validate command', () => {
       fs.writeFileSync(path.join(phaseDir, `01-${padded}-SUMMARY.md`), '# Summary\n');
     }
 
-    const result = runGsdTools('state validate', tmpDir);
+    const result = runMsdTools('state validate', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const output = JSON.parse(result.output);
     assert.ok(output.warnings.length > 0, 'Should have warnings for plan count mismatch');
@@ -6131,7 +6131,7 @@ describe('state validate command', () => {
     fs.writeFileSync(path.join(phaseDir, '01-01-PLAN.md'), '# Plan\n');
     fs.writeFileSync(path.join(phaseDir, '01-02-PLAN.md'), '# Plan\n');
 
-    const result = runGsdTools('state validate', tmpDir);
+    const result = runMsdTools('state validate', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const output = JSON.parse(result.output);
     assert.strictEqual(output.valid, true, 'Should be valid');
@@ -6147,7 +6147,7 @@ describe('state validate command', () => {
     const phaseDir = path.join(tmpDir, '.planning', 'phases', '02-core');
     fs.mkdirSync(phaseDir, { recursive: true });
 
-    const result = runGsdTools('state validate', tmpDir);
+    const result = runMsdTools('state validate', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const output = JSON.parse(result.output);
     assert.strictEqual(output.valid, true, 'Should be valid, legacy extractor should not read the archive');
@@ -6155,7 +6155,7 @@ describe('state validate command', () => {
   });
 
   test('missing STATE.md returns graceful error', () => {
-    const result = runGsdTools('state validate', tmpDir);
+    const result = runMsdTools('state validate', tmpDir);
     assert.ok(result.success, 'Should not crash');
     const output = JSON.parse(result.output);
     assert.ok(output.error, 'Should return error field');
@@ -6185,7 +6185,7 @@ describe('#3310 state validate — S0NN coded diagnostics', () => {
   test('S001: STATE.md corrupt (NUL byte) fires with the verbatim textEncodingError message', () => {
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), Buffer.from('# Project State\0corrupt'));
 
-    const output = JSON.parse(runGsdTools('state validate', tmpDir).output);
+    const output = JSON.parse(runMsdTools('state validate', tmpDir).output);
     assert.strictEqual(output.valid, false);
     assert.strictEqual(output.warnings.length, 1);
     const [s001] = output.warnings;
@@ -6201,7 +6201,7 @@ describe('#3310 state validate — S0NN coded diagnostics', () => {
       ['# Project State', '', '**Status:** Planning', ''].join('\n'),
     );
 
-    const output = JSON.parse(runGsdTools('state validate', tmpDir).output);
+    const output = JSON.parse(runMsdTools('state validate', tmpDir).output);
     assert.strictEqual(output.valid, false);
     const s002 = findWarning(output, 'S002');
     assert.ok(s002);
@@ -6228,7 +6228,7 @@ describe('#3310 state validate — S0NN coded diagnostics', () => {
     );
     fs.mkdirSync(path.join(tmpDir, '.planning', 'phases', '02-core'), { recursive: true });
 
-    const output = JSON.parse(runGsdTools('state validate', tmpDir).output);
+    const output = JSON.parse(runMsdTools('state validate', tmpDir).output);
     assert.strictEqual(output.valid, false);
     const s003 = findWarning(output, 'S003');
     assert.ok(s003);
@@ -6245,7 +6245,7 @@ describe('#3310 state validate — S0NN coded diagnostics', () => {
       path.join(tmpDir, '.planning', 'STATE.md'),
       ['---', 'current_phase: 2', 'status: planning', '---', '', '# Project State', ''].join('\n'),
     );
-    const missingRootOutput = JSON.parse(runGsdTools('state validate', tmpDir).output);
+    const missingRootOutput = JSON.parse(runMsdTools('state validate', tmpDir).output);
     const missingRootS004 = findWarning(missingRootOutput, 'S004');
     assert.ok(missingRootS004, 'S004 must fire when phases/ root is missing');
     assert.strictEqual(missingRootS004.severity, SEVERITY.WARNING);
@@ -6259,7 +6259,7 @@ describe('#3310 state validate — S0NN coded diagnostics', () => {
       path.join(tmpDir, '.planning', 'STATE.md'),
       ['---', 'current_phase: 2', 'status: planning', '---', '', '# Project State', ''].join('\n'),
     );
-    const notFoundOutput = JSON.parse(runGsdTools('state validate', tmpDir).output);
+    const notFoundOutput = JSON.parse(runMsdTools('state validate', tmpDir).output);
     const notFoundS004 = findWarning(notFoundOutput, 'S004');
     assert.ok(notFoundS004, 'S004 must fire when no phase directory matches');
     assertNoDriftKey(notFoundOutput);
@@ -6281,7 +6281,7 @@ describe('#3310 state validate — S0NN coded diagnostics', () => {
     fs.writeFileSync(path.join(phaseDir, '01-01-PLAN.md'), '# Plan\n');
     fs.writeFileSync(path.join(phaseDir, '01-02-PLAN.md'), '# Plan\n');
 
-    const output = JSON.parse(runGsdTools('state validate', tmpDir).output);
+    const output = JSON.parse(runMsdTools('state validate', tmpDir).output);
     assert.strictEqual(output.valid, false);
     const s005 = findWarning(output, 'S005');
     assert.ok(s005);
@@ -6305,7 +6305,7 @@ describe('#3310 state validate — S0NN coded diagnostics', () => {
     fs.writeFileSync(path.join(phaseDir, '01-01-PLAN.md'), '# Plan\n');
     fs.writeFileSync(path.join(phaseDir, '01-VERIFICATION.md'), '---\nstatus: passed\n---\n# Verification\n');
 
-    const output = JSON.parse(runGsdTools('state validate', tmpDir).output);
+    const output = JSON.parse(runMsdTools('state validate', tmpDir).output);
     assert.strictEqual(output.valid, false);
     const s006 = findWarning(output, 'S006');
     assert.ok(s006);
@@ -6328,7 +6328,7 @@ describe('#3310 state validate — S0NN coded diagnostics', () => {
     // No VERIFICATION.md — otherwise S006 would cover it instead (see the
     // production code's own "Only warn if no verification exists" guard).
 
-    const output = JSON.parse(runGsdTools('state validate', tmpDir).output);
+    const output = JSON.parse(runMsdTools('state validate', tmpDir).output);
     assert.strictEqual(output.valid, false);
     const s007 = findWarning(output, 'S007');
     assert.ok(s007);
@@ -6350,7 +6350,7 @@ describe('#3310 state validate — S0NN coded diagnostics', () => {
     // Cross-phase stray sitting in phase 01's directory — token "02", not "01".
     fs.writeFileSync(path.join(phaseDir, '02-VERIFICATION.md'), '---\nstatus: passed\n---\n# Verification\n');
 
-    const output = JSON.parse(runGsdTools('state validate', tmpDir).output);
+    const output = JSON.parse(runMsdTools('state validate', tmpDir).output);
     assert.strictEqual(output.valid, false);
     const s006Warnings = (output.warnings || []).filter((w) => w.code === 'S006');
     assert.strictEqual(s006Warnings.length, 1,
@@ -6378,7 +6378,7 @@ describe('#3310 state validate — S0NN coded diagnostics', () => {
     // ("all plans summarized but still executing") must still fire.
     fs.writeFileSync(path.join(phaseDir, '02-VERIFICATION.md'), '---\nstatus: passed\n---\n# Verification\n');
 
-    const output = JSON.parse(runGsdTools('state validate', tmpDir).output);
+    const output = JSON.parse(runMsdTools('state validate', tmpDir).output);
     assert.strictEqual(output.valid, false);
     const s007 = findWarning(output, 'S007');
     assert.ok(s007,
@@ -6399,7 +6399,7 @@ describe('#3310 state validate — S0NN coded diagnostics', () => {
     fs.writeFileSync(path.join(phaseDir, '01-01-PLAN.md'), '# Plan\n');
     fs.writeFileSync(path.join(phaseDir, '01-VERIFICATION.md'), '---\nstatus: passed\n---\n# Verification\n');
 
-    const output = JSON.parse(runGsdTools('state validate', tmpDir).output);
+    const output = JSON.parse(runMsdTools('state validate', tmpDir).output);
     assert.strictEqual(output.valid, false);
     const s006 = findWarning(output, 'S006');
     assert.ok(s006, `S006 must still fire for the phase's own file in a non-canonical dir; got: ${JSON.stringify(output.warnings)}`);
@@ -6420,7 +6420,7 @@ describe('#3310 state validate — S0NN coded diagnostics', () => {
     // never match it, silently losing S006 drift detection.
     fs.writeFileSync(path.join(phaseDir, 'VERIFICATION.md'), '---\nstatus: passed\n---\n# Verification\n');
 
-    const output = JSON.parse(runGsdTools('state validate', tmpDir).output);
+    const output = JSON.parse(runMsdTools('state validate', tmpDir).output);
     assert.strictEqual(output.valid, false);
     const s006 = findWarning(output, 'S006');
     assert.ok(s006, `S006 must fire for a bare VERIFICATION.md; got: ${JSON.stringify(output.warnings)}`);
@@ -6446,7 +6446,7 @@ describe('#3310 state validate — S0NN coded diagnostics', () => {
     fs.writeFileSync(path.join(phaseDir, '03-01-PLAN.md'), '# Plan\n');
     fs.writeFileSync(path.join(phaseDir, '03_VERIFICATION.md'), '---\nstatus: passed\n---\n# Verification\n');
 
-    const output = JSON.parse(runGsdTools('state validate', tmpDir).output);
+    const output = JSON.parse(runMsdTools('state validate', tmpDir).output);
     const s006 = findWarning(output, 'S006');
     assert.ok(s006, `S006 must fire for "03_VERIFICATION.md" in its own phase dir; got: ${JSON.stringify(output.warnings)}`);
     const s007 = findWarning(output, 'S007');
@@ -6462,7 +6462,7 @@ describe('#3310 state validate — S0NN coded diagnostics', () => {
     const phaseDir = path.join(tmpDir, '.planning', 'phases', '01-setup');
     fs.mkdirSync(phaseDir, { recursive: true });
     fs.writeFileSync(path.join(phaseDir, '01-01-PLAN.md'), '# Plan\n');
-    const clean = JSON.parse(runGsdTools('state validate', tmpDir).output);
+    const clean = JSON.parse(runMsdTools('state validate', tmpDir).output);
     assert.ok(!('drift' in clean));
     assert.ok(!Object.keys(clean).includes('drift'));
 
@@ -6471,20 +6471,20 @@ describe('#3310 state validate — S0NN coded diagnostics', () => {
       path.join(tmpDir, '.planning', 'STATE.md'),
       `# Project State\n\n**Status:** Executing Phase 1\n**Current Phase:** 1\n**Total Plans in Phase:** 5\n`,
     );
-    const warned = JSON.parse(runGsdTools('state validate', tmpDir).output);
+    const warned = JSON.parse(runMsdTools('state validate', tmpDir).output);
     assert.ok(!('drift' in warned));
     assert.ok(!Object.keys(warned).includes('drift'));
 
     // Error shape (S001, corrupt STATE.md).
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), Buffer.from('# Project State\0bad'));
-    const corrupt = JSON.parse(runGsdTools('state validate', tmpDir).output);
+    const corrupt = JSON.parse(runMsdTools('state validate', tmpDir).output);
     assert.ok(!('drift' in corrupt));
     assert.ok(!Object.keys(corrupt).includes('drift'));
 
     // `{error: 'STATE.md not found'}` pre-check shape.
     cleanup(tmpDir);
     tmpDir = createFixture();
-    const missing = JSON.parse(runGsdTools('state validate', tmpDir).output);
+    const missing = JSON.parse(runMsdTools('state validate', tmpDir).output);
     assert.ok(!('drift' in missing));
     assert.ok(!Object.keys(missing).includes('drift'));
   });
@@ -6543,7 +6543,7 @@ describe('#3696 state validate — last_activity invariant (S008/S009) and --str
   }
 
   function validate(args = 'state validate') {
-    const result = runGsdTools(args, tmpDir);
+    const result = runMsdTools(args, tmpDir);
     return { result, output: JSON.parse(result.output) };
   }
 
@@ -6644,7 +6644,7 @@ describe('#3696 state validate — last_activity invariant (S008/S009) and --str
     // Parity assertion (CLAUDE.md "Generative Fix Divergence"): the predicate has
     // ONE owner and both surfaces import it. This fails the moment a second copy
     // appears and drifts.
-    const smartEntry = require('../gsd-core/bin/lib/smart-entry.cjs');
+    const smartEntry = require('../msd-core/bin/lib/smart-entry.cjs');
     assert.strictEqual(
       typeof stateDocument.isRealCalendarDate,
       'function',
@@ -6783,7 +6783,7 @@ describe('#3696 state validate — last_activity invariant (S008/S009) and --str
     // fine there while S008 called it unreadable — the same
     // two-surfaces-disagree defect #3696 exists to close, pointing the other
     // way. Asserted against the real reader, not against a restatement of it.
-    const smartEntry = require('../gsd-core/bin/lib/smart-entry.cjs');
+    const smartEntry = require('../msd-core/bin/lib/smart-entry.cjs');
     const value = '2026-08-24 Shipped feature X without a dash separator';
 
     if (typeof smartEntry.parseActivityTimestamp === 'function') {
@@ -7033,7 +7033,7 @@ describe('#3187 state validate — scope field (matrix section B)', () => {
     fs.writeFileSync(path.join(phaseDir, '02-01-PLAN.md'), '# Plan\n');
     fs.writeFileSync(path.join(phaseDir, '02-02-PLAN.md'), '# Plan\n');
 
-    const result = runGsdTools('state validate', tmpDir);
+    const result = runMsdTools('state validate', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const output = JSON.parse(result.output);
     // The RIGHT reason to fail before the fix: valid was true and no
@@ -7068,7 +7068,7 @@ describe('#3187 state validate — scope field (matrix section B)', () => {
     fs.writeFileSync(path.join(phaseDir, '02-01-PLAN.md'), '# Plan\n');
     fs.writeFileSync(path.join(phaseDir, '02-02-PLAN.md'), '# Plan\n');
 
-    const result = runGsdTools('state validate', tmpDir);
+    const result = runMsdTools('state validate', tmpDir);
     const output = JSON.parse(result.output);
     assert.strictEqual(output.valid, true);
     assert.strictEqual(output.warnings.length, 0);
@@ -7093,7 +7093,7 @@ describe('#3187 state validate — scope field (matrix section B)', () => {
     fs.mkdirSync(phaseDir, { recursive: true });
     fs.writeFileSync(path.join(phaseDir, '01-01-PLAN.md'), '# Plan\n');
 
-    const output = JSON.parse(runGsdTools('state validate', tmpDir).output);
+    const output = JSON.parse(runMsdTools('state validate', tmpDir).output);
     assert.strictEqual(output.valid, false);
     const s005 = findWarning(output, 'S005');
     assert.ok(s005, 'S005 must fire for the body-resolved plan-count drift');
@@ -7110,7 +7110,7 @@ describe('#3187 state validate — scope field (matrix section B)', () => {
       ['# Project State', '', '**Status:** Planning', ''].join('\n'),
     );
 
-    const output = JSON.parse(runGsdTools('state validate', tmpDir).output);
+    const output = JSON.parse(runMsdTools('state validate', tmpDir).output);
     assert.strictEqual(output.valid, false);
     const s002 = findWarning(output, 'S002');
     assert.ok(s002, 'S002 must fire when the phase is unresolvable');
@@ -7131,7 +7131,7 @@ describe('#3187 state validate — scope field (matrix section B)', () => {
     );
     // phases/ exists (createFixture) but has no matching 99-* directory.
 
-    const output = JSON.parse(runGsdTools('state validate', tmpDir).output);
+    const output = JSON.parse(runMsdTools('state validate', tmpDir).output);
     assert.strictEqual(output.valid, false);
     const s004 = findWarning(output, 'S004');
     assert.ok(s004, 'S004 must fire when no phase directory matches');
@@ -7243,14 +7243,14 @@ describe('#3187 state validate — scope field (matrix section B)', () => {
   });
 
   test('B8: absent STATE.md unchanged', () => {
-    const output = JSON.parse(runGsdTools('state validate', tmpDir).output);
+    const output = JSON.parse(runMsdTools('state validate', tmpDir).output);
     assert.strictEqual(output.error, 'STATE.md not found');
     assert.strictEqual(output.scope, undefined);
   });
 
   test('B9: binary STATE.md still fails loud (existing #2701 path unchanged, no scope key added)', () => {
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), Buffer.from('# State\0\0\0binary'));
-    const output = JSON.parse(runGsdTools('state validate', tmpDir).output);
+    const output = JSON.parse(runMsdTools('state validate', tmpDir).output);
     assert.strictEqual(output.valid, false);
     assert.strictEqual(output.warnings.length, 1);
     const [s001] = output.warnings;
@@ -7276,8 +7276,8 @@ describe('#3187 state validate — scope field (matrix section B)', () => {
     fs.mkdirSync(phaseDir, { recursive: true });
     fs.writeFileSync(path.join(phaseDir, '01-01-PLAN.md'), '# Plan\n');
 
-    const withoutFlag = runGsdTools('state validate', tmpDir).output;
-    const withRaw = runGsdTools('state validate --raw', tmpDir).output;
+    const withoutFlag = runMsdTools('state validate', tmpDir).output;
+    const withRaw = runMsdTools('state validate --raw', tmpDir).output;
     assert.deepEqual(JSON.parse(withoutFlag), JSON.parse(withRaw));
   });
 
@@ -7300,7 +7300,7 @@ describe('#3187 state validate — scope field (matrix section B)', () => {
       for (let i = 1; i <= n; i++) {
         fs.writeFileSync(path.join(phaseDir, `01-${String(i).padStart(2, '0')}-PLAN.md`), '# Plan\n');
       }
-      const output = JSON.parse(runGsdTools('state validate', dir).output);
+      const output = JSON.parse(runMsdTools('state validate', dir).output);
       assert.strictEqual(output.valid, true, `n=${n} matching disk must be valid`);
       assert.strictEqual(output.warnings.length, 0, `n=${n} matching disk must have no warnings`);
       assert.strictEqual(output.scope, SCOPE.COMPLETE);
@@ -7325,7 +7325,7 @@ describe('#3187 state validate — scope field (matrix section B)', () => {
       for (let i = 1; i <= n + 1; i++) {
         fs.writeFileSync(path.join(phaseDir, `01-${String(i).padStart(2, '0')}-PLAN.md`), '# Plan\n');
       }
-      const output = JSON.parse(runGsdTools('state validate', dir).output);
+      const output = JSON.parse(runMsdTools('state validate', dir).output);
       assert.strictEqual(output.valid, false, `n=${n} vs disk n+1 must be flagged`);
       // The boundary values (n, n+1) are what this loop proves flow through
       // correctly; `.includes()` on the interpolated counts, not full-string
@@ -7370,7 +7370,7 @@ describe('#3187 state validate — scope field (matrix section B)', () => {
     fs.mkdirSync(phaseDir, { recursive: true });
     fs.writeFileSync(path.join(phaseDir, '01-01-PLAN.md'), '# Plan\n');
 
-    const stateCjsPath = require.resolve('../gsd-core/bin/lib/state.cjs');
+    const stateCjsPath = require.resolve('../msd-core/bin/lib/state.cjs');
     delete require.cache[stateCjsPath];
     mock.method(frontmatterLib, 'extractFrontmatter', () => {
       throw new Error('simulated frontmatter parse failure');
@@ -7422,7 +7422,7 @@ describe('#3187 chain-owner identity — every consumer agrees with stateFieldVa
     const statePath = path.join(tmpDir, '.planning', 'STATE.md');
     fs.writeFileSync(statePath, content);
 
-    const output = JSON.parse(runGsdTools('state-snapshot', tmpDir).output);
+    const output = JSON.parse(runMsdTools('state-snapshot', tmpDir).output);
     const fm = frontmatterLib.extractFrontmatter(content, statePath);
     const body = frontmatterLib.stripFrontmatter(content);
 
@@ -7465,7 +7465,7 @@ describe('#3187 chain-owner identity — every consumer agrees with stateFieldVa
     fs.mkdirSync(phase2Dir, { recursive: true });
     fs.writeFileSync(path.join(phase2Dir, '02-01-PLAN.md'), '# Plan\n');
 
-    const output = JSON.parse(runGsdTools('state validate', tmpDir).output);
+    const output = JSON.parse(runMsdTools('state validate', tmpDir).output);
     assert.strictEqual(output.valid, false, 'conflicting phase sources must not validate cleanly');
     const s003 = findWarning(output, 'S003');
     assert.ok(s003, 'S003 must fire for conflicting phase sources');
@@ -7493,7 +7493,7 @@ describe('#3187 chain-owner identity — every consumer agrees with stateFieldVa
     assert.strictEqual(ownerPhase, '7');
 
     const keepRecent = 2;
-    const output = JSON.parse(runGsdTools(`state prune --keep-recent ${keepRecent} --dry-run`, tmpDir).output);
+    const output = JSON.parse(runMsdTools(`state prune --keep-recent ${keepRecent} --dry-run`, tmpDir).output);
     assert.strictEqual(output.cutoff_phase, Number(ownerPhase) - keepRecent);
   });
 
@@ -7522,7 +7522,7 @@ describe('#3187 chain-owner identity — every consumer agrees with stateFieldVa
       stateDocument.stateFieldValue(fm, body, 'current_phase', 'Current Phase').value ??
       stateDocument.stateFieldValue(fm, body, null, 'Phase').value;
 
-    const output = JSON.parse(runGsdTools('smart-entry --json', tmpDir).output);
+    const output = JSON.parse(runMsdTools('smart-entry --json', tmpDir).output);
     assert.strictEqual(output.signals.current_phase, ownerPhaseRaw);
   });
 
@@ -7581,7 +7581,7 @@ describe('#3187 chain-owner identity — every consumer agrees with stateFieldVa
     const ownerPhase = stateDocument.stateFieldValue(fm, body, 'current_phase', 'Current Phase').value;
     assert.strictEqual(ownerPhase, '5');
 
-    const output = JSON.parse(runGsdTools(['state', 'complete-phase', '--phase', '3'], tmpDir).output);
+    const output = JSON.parse(runMsdTools(['state', 'complete-phase', '--phase', '3'], tmpDir).output);
     assert.strictEqual(output.idempotent, true, 'requested phase 3 precedes the owner-resolved current phase 5 (from frontmatter, not the shadowed body value 1), so the guard must fire');
   });
 
@@ -7608,28 +7608,28 @@ describe('#3187 chain-owner identity — every consumer agrees with stateFieldVa
     assert.strictEqual(ownerPhase, '6');
 
     // C1: state snapshot
-    const snapshot = JSON.parse(runGsdTools('state-snapshot', tmpDir).output);
+    const snapshot = JSON.parse(runMsdTools('state-snapshot', tmpDir).output);
     assert.strictEqual(snapshot.current_phase, ownerPhase);
 
     // C2: state validate (indirect — valid+no-warnings only holds if phase 6 was used)
-    const validate = JSON.parse(runGsdTools('state validate', tmpDir).output);
+    const validate = JSON.parse(runMsdTools('state validate', tmpDir).output);
     assert.strictEqual(validate.valid, true);
     assert.strictEqual(validate.warnings.length, 0);
     assert.strictEqual(validate.scope, SCOPE.COMPLETE);
 
     // C3: state prune (cutoff_phase + keepRecent must equal the owner phase)
     const keepRecent = 2;
-    const prune = JSON.parse(runGsdTools(`state prune --keep-recent ${keepRecent} --dry-run`, tmpDir).output);
+    const prune = JSON.parse(runMsdTools(`state prune --keep-recent ${keepRecent} --dry-run`, tmpDir).output);
     assert.strictEqual(prune.cutoff_phase + keepRecent, Number(ownerPhase));
 
     // C4: smart-entry
-    const smartEntry = JSON.parse(runGsdTools('smart-entry --json', tmpDir).output);
+    const smartEntry = JSON.parse(runMsdTools('smart-entry --json', tmpDir).output);
     assert.strictEqual(smartEntry.signals.current_phase, ownerPhase);
 
     // C6: complete-phase idempotency guard (no frontmatter in this fixture,
     // so this row does not exercise the frontmatter tier — see C6's own test
     // for that divergent-frontmatter case).
-    const complete = JSON.parse(runGsdTools(['state', 'complete-phase', '--phase', '3'], tmpDir).output);
+    const complete = JSON.parse(runMsdTools(['state', 'complete-phase', '--phase', '3'], tmpDir).output);
     assert.strictEqual(complete.idempotent, true);
 
     // C5 (workstream inventory) is intentionally NOT folded into this
@@ -7674,7 +7674,7 @@ describe('state sync command', () => {
     fs.writeFileSync(path.join(phase2Dir, '02-03-PLAN.md'), '# Plan\n');
     fs.writeFileSync(path.join(phase2Dir, '02-01-SUMMARY.md'), '# Summary\n');
 
-    const result = runGsdTools('state sync', tmpDir);
+    const result = runMsdTools('state sync', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const output = JSON.parse(result.output);
     assert.ok(output.synced, 'Should report synced');
@@ -7696,10 +7696,10 @@ describe('state sync command', () => {
     fs.writeFileSync(path.join(phaseDir, '01-02-PLAN.md'), '# Plan\n');
     fs.writeFileSync(path.join(phaseDir, '01-01-SUMMARY.md'), '# Summary\n');
 
-    runGsdTools('state sync', tmpDir);
+    runMsdTools('state sync', tmpDir);
     const afterFirst = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
 
-    runGsdTools('state sync', tmpDir);
+    runMsdTools('state sync', tmpDir);
     const afterSecond = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
 
     // Strip frontmatter timestamps which will differ
@@ -7720,7 +7720,7 @@ describe('state sync command', () => {
 
     const before = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
 
-    const result = runGsdTools('state sync --verify', tmpDir);
+    const result = runMsdTools('state sync --verify', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const output = JSON.parse(result.output);
     assert.ok(output.changes && output.changes.length > 0, 'Should report changes');
@@ -7737,7 +7737,7 @@ describe('state sync command', () => {
   test('C3 (#3469): --verify does not write even when the body would win over a curated frontmatter value', () => {
     const content = [
       '---',
-      'gsd_state_version: 1.0',
+      'msd_state_version: 1.0',
       'stopped_at: "curated stale value"',
       '---',
       '',
@@ -7750,7 +7750,7 @@ describe('state sync command', () => {
     ].join('\n');
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), content);
 
-    const result = runGsdTools('state sync --verify', tmpDir);
+    const result = runMsdTools('state sync --verify', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const output = JSON.parse(result.output);
     assert.strictEqual(output.dry_run, true);
@@ -7767,7 +7767,7 @@ describe('state sync command', () => {
 // frontmatter when both are present") with every OTHER gate green. state
 // sync exists to re-derive frontmatter FROM the body; routing it through
 // preservation would defeat the command. Test matrix:
-// .gsd/phase/refactor-3469-one-write-seam/50-test-matrix.md
+// .msd/phase/refactor-3469-one-write-seam/50-test-matrix.md
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe('ADR-3408 §8.3 Matrix C: cmdStateSync — the sanctioned exception (#3469)', () => {
@@ -7782,7 +7782,7 @@ describe('ADR-3408 §8.3 Matrix C: cmdStateSync — the sanctioned exception (#3
   test('C1: body annotation wins over existing (differing) frontmatter — the whole point of `state sync`', () => {
     const content = [
       '---',
-      'gsd_state_version: 1.0',
+      'msd_state_version: 1.0',
       'stopped_at: "curated stale value — must NOT survive"',
       '---',
       '',
@@ -7795,7 +7795,7 @@ describe('ADR-3408 §8.3 Matrix C: cmdStateSync — the sanctioned exception (#3
     ].join('\n');
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), content);
 
-    const result = runGsdTools('state sync', tmpDir);
+    const result = runMsdTools('state sync', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const state = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
@@ -7813,7 +7813,7 @@ describe('ADR-3408 §8.3 Matrix C: cmdStateSync — the sanctioned exception (#3
   test('C2: a stale-looking frontmatter current_phase_name loses to a fresh body Phase: name', () => {
     const content = [
       '---',
-      'gsd_state_version: 1.0',
+      'msd_state_version: 1.0',
       'current_phase: "1"',
       'current_phase_name: Old Stale Name',
       '---',
@@ -7827,7 +7827,7 @@ describe('ADR-3408 §8.3 Matrix C: cmdStateSync — the sanctioned exception (#3
     ].join('\n');
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), content);
 
-    const result = runGsdTools('state sync', tmpDir);
+    const result = runMsdTools('state sync', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const state = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
@@ -7849,7 +7849,7 @@ describe('ADR-3408 §8.3 Matrix C: cmdStateSync — the sanctioned exception (#3
   test('C4: cmdStateSync carries no preservation_warnings key and never restores a curated value (unchanged by #3469)', () => {
     const content = [
       '---',
-      'gsd_state_version: 1.0',
+      'msd_state_version: 1.0',
       'stopped_at: "curated stale value — must NOT survive"',
       '---',
       '',
@@ -7862,7 +7862,7 @@ describe('ADR-3408 §8.3 Matrix C: cmdStateSync — the sanctioned exception (#3
     ].join('\n');
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), content);
 
-    const result = runGsdTools('state sync', tmpDir);
+    const result = runMsdTools('state sync', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const output = JSON.parse(result.output);
     assert.ok(
@@ -7878,10 +7878,10 @@ describe('ADR-3408 §8.3 Matrix C: cmdStateSync — the sanctioned exception (#3
 
 // ═════════════════════════════════════════════════════════════════════════════
 // ADR-3408 §8.5 Matrix (#3471): stale-but-present, and the report residue.
-// Design: .gsd/phase/refactor-3471-stale-but-present/40-design.md
-// Matrix: .gsd/phase/refactor-3471-stale-but-present/50-test-matrix.md
+// Design: .msd/phase/refactor-3471-stale-but-present/40-design.md
+// Matrix: .msd/phase/refactor-3471-stale-but-present/50-test-matrix.md
 //
-// As-built (probe-verified against gsd-core/bin/lib/state.cjs, not guessed):
+// As-built (probe-verified against msd-core/bin/lib/state.cjs, not guessed):
 //  - The six #905 empty-only guards in `syncStateFrontmatter` are GATED behind
 //    a `sanctionedPermanentEmptyFallback` param, not deleted outright.
 //    `writeStateMd` (state sync / REGENERATE_STATE) passes `true`;
@@ -7922,10 +7922,10 @@ describe('ADR-3408 §8.5 Matrix (#3471): stale-but-present, and the report resid
   // A1/A2/A3").
   describe('Section A — deleting the six guards (D1)', () => {
     test('A1: derived empty, body source UNCHANGED, curated frontmatter present — restored via the executor', (t) => {
-      const tmp = createTempDir('gsd-3471-a1-');
+      const tmp = createTempDir('msd-3471-a1-');
       t.after(() => cleanup(tmp));
       const original = [
-        '---', 'gsd_state_version: 1.0', 'current_phase: "5"', 'current_phase_name: Curated Name', '---', '',
+        '---', 'msd_state_version: 1.0', 'current_phase: "5"', 'current_phase_name: Curated Name', '---', '',
         '# Project State', '', '## Current Position', '', 'Status: Executing', '',
       ].join('\n');
       // Change something OTHER than the Phase line, so this is a real write
@@ -7948,9 +7948,9 @@ describe('ADR-3408 §8.5 Matrix (#3471): stale-but-present, and the report resid
     // over these six field names is easy to quietly shorten; six named tests
     // are not (matrix's own stated rationale).
     function a2Case(curatedFrontmatterLine, body) {
-      const original = ['---', 'gsd_state_version: 1.0', curatedFrontmatterLine, '---', '', '# Project State', '', ...body].join('\n');
+      const original = ['---', 'msd_state_version: 1.0', curatedFrontmatterLine, '---', '', '# Project State', '', ...body].join('\n');
       const transformed = original.replace('Executing', 'Verifying');
-      const tmp = createTempDir('gsd-3471-a2-');
+      const tmp = createTempDir('msd-3471-a2-');
       const statePath = path.join(tmp, 'STATE.md');
       const divergedFields = [];
       const out = stateLib.syncAndPreserveStateMd(original, transformed, statePath, tmp, { resync: false, divergedFields });
@@ -8016,9 +8016,9 @@ describe('ADR-3408 §8.5 Matrix (#3471): stale-but-present, and the report resid
     });
 
     test('A3: derived empty, no curated value — stays empty, no throw', (t) => {
-      const tmp = createTempDir('gsd-3471-a3-');
+      const tmp = createTempDir('msd-3471-a3-');
       t.after(() => cleanup(tmp));
-      const original = ['---', 'gsd_state_version: 1.0', '---', '', '# Project State', '', '## Current Position', '', 'Status: Executing', ''].join('\n');
+      const original = ['---', 'msd_state_version: 1.0', '---', '', '# Project State', '', '## Current Position', '', 'Status: Executing', ''].join('\n');
       const transformed = original.replace('Status: Executing', 'Status: Verifying');
       const statePath = path.join(tmp, 'STATE.md');
       const divergedFields = [];
@@ -8044,10 +8044,10 @@ describe('ADR-3408 §8.5 Matrix (#3471): stale-but-present, and the report resid
     // block must NOT clobber curated" — #3242). Empirically verified against
     // the compiled lib before writing this assertion.
     test('A4: progress partially derived (block present, some keys missing) vs curated — derived wins for derive-flagged keys, curated survives for ratchet-protected keys', (t) => {
-      const tmp = createTempDir('gsd-3471-a4-');
+      const tmp = createTempDir('msd-3471-a4-');
       t.after(() => cleanup(tmp));
       const original = [
-        '---', 'gsd_state_version: 1.0',
+        '---', 'msd_state_version: 1.0',
         'progress:', '  total_phases: 3', '  completed_phases: 2', '  total_plans: 5', '  completed_plans: 4', '  percent: 80',
         '---', '', '# Project State', '', '## Current Position', '', 'Total Phases: 3', '',
       ].join('\n');
@@ -8070,10 +8070,10 @@ describe('ADR-3408 §8.5 Matrix (#3471): stale-but-present, and the report resid
     // the delta rule, AND the discard must be reported in `divergedFields`,
     // never silently persist the stale curated value (the bug D1 closes).
     test('A5: derived empty because the transform DELETED the body line (delta CHANGED) — derived wins, and the discard is reported', (t) => {
-      const tmp = createTempDir('gsd-3471-a5-');
+      const tmp = createTempDir('msd-3471-a5-');
       t.after(() => cleanup(tmp));
       const original = [
-        '---', 'gsd_state_version: 1.0', 'current_phase: "5"', 'current_phase_name: Curated Name', '---', '',
+        '---', 'msd_state_version: 1.0', 'current_phase: "5"', 'current_phase_name: Curated Name', '---', '',
         '# Project State', '', '## Current Position', '', 'Phase: 5 (Curated Name)', '',
       ].join('\n');
       const transformed = original.replace('Phase: 5 (Curated Name)\n', '');
@@ -8101,10 +8101,10 @@ describe('ADR-3408 §8.5 Matrix (#3471): stale-but-present, and the report resid
     // to fresher curated frontmatter" case. If this test goes red, Phase 4
     // broke what the epic was for.
     test('A6: derived non-empty and STALE, delta unchanged, fresher frontmatter wins — must not regress', (t) => {
-      const tmp = createTempDir('gsd-3471-a6-');
+      const tmp = createTempDir('msd-3471-a6-');
       t.after(() => cleanup(tmp));
       const original = [
-        '---', 'gsd_state_version: 1.0', 'current_phase_name: Fresh Curated Name', '---', '',
+        '---', 'msd_state_version: 1.0', 'current_phase_name: Fresh Curated Name', '---', '',
         '# Project State', '', '## Current Position', '', 'Phase: 3 (Stale Body Name)', '',
       ].join('\n');
       const statePath = path.join(tmp, 'STATE.md');
@@ -8124,10 +8124,10 @@ describe('ADR-3408 §8.5 Matrix (#3471): stale-but-present, and the report resid
     });
 
     test('A7: #2202 unknown-key carry-forward still works on the write seam', (t) => {
-      const tmp = createTempDir('gsd-3471-a7-');
+      const tmp = createTempDir('msd-3471-a7-');
       t.after(() => cleanup(tmp));
       const original = [
-        '---', 'gsd_state_version: 1.0', 'custom_unknown_key: preserved-value', '---', '',
+        '---', 'msd_state_version: 1.0', 'custom_unknown_key: preserved-value', '---', '',
         '# Project State', '', '## Current Position', '', 'Status: Executing', '',
       ].join('\n');
       const transformed = original.replace('Executing', 'Verifying');
@@ -8146,8 +8146,8 @@ describe('ADR-3408 §8.5 Matrix (#3471): stale-but-present, and the report resid
     // structured `code`/`receivedType`, never on prose (CONTRIBUTING.md,
     // "Prohibited: Raw Text Matching on Test Outputs").
     test('A8: passing a boolean in the options slot throws a structured error instead of silently degrading', () => {
-      const tmp = createTempDir('gsd-3471-a8-');
-      const original = ['---', 'gsd_state_version: 1.0', '---', '', '# Project State', '', '## Current Position', '', 'Status: Executing', ''].join('\n');
+      const tmp = createTempDir('msd-3471-a8-');
+      const original = ['---', 'msd_state_version: 1.0', '---', '', '# Project State', '', '## Current Position', '', 'Status: Executing', ''].join('\n');
       const transformed = original.replace('Status: Executing', 'Status: Verifying');
       const statePath = path.join(tmp, 'STATE.md');
       cleanup(tmp);
@@ -8186,12 +8186,12 @@ describe('ADR-3408 §8.5 Matrix (#3471): stale-but-present, and the report resid
     // preserve-when-unchanged executor the write path uses.
     test('C1a: stale non-empty body current_phase_name loses to fresher curated frontmatter in `state json`', () => {
       const content = [
-        '---', 'gsd_state_version: 1.0', 'current_phase_name: Fresh Curated Name', '---', '',
+        '---', 'msd_state_version: 1.0', 'current_phase_name: Fresh Curated Name', '---', '',
         '# Project State', '', '## Current Position', '', 'Phase: 3 (Stale Body Name)', '',
       ].join('\n');
       fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), content);
 
-      const result = runGsdTools(['state', 'json'], tmpDir);
+      const result = runMsdTools(['state', 'json'], tmpDir);
       assert.ok(result.success, `Command failed: ${result.error}`);
       const output = JSON.parse(result.output);
       assert.strictEqual(output.current_phase_name, 'Fresh Curated Name', '#3395\'s shape, now closed outside the write seam too');
@@ -8203,12 +8203,12 @@ describe('ADR-3408 §8.5 Matrix (#3471): stale-but-present, and the report resid
     // wins over ANY disagreeing derived value, same as the other five fields.
     test('C1b: a real (non-"unknown") curated status wins over a disagreeing derived body Status in `state json`', () => {
       const content = [
-        '---', 'gsd_state_version: 1.0', 'status: verifying', '---', '',
+        '---', 'msd_state_version: 1.0', 'status: verifying', '---', '',
         '# Project State', '', '## Current Position', '', 'Status: Executing', '',
       ].join('\n');
       fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), content);
 
-      const result = runGsdTools(['state', 'json'], tmpDir);
+      const result = runMsdTools(['state', 'json'], tmpDir);
       assert.ok(result.success, `Command failed: ${result.error}`);
       const output = JSON.parse(result.output);
       assert.strictEqual(
@@ -8220,12 +8220,12 @@ describe('ADR-3408 §8.5 Matrix (#3471): stale-but-present, and the report resid
 
     test('C2: derived empty, curated present — falls back, unchanged', () => {
       const content = [
-        '---', 'gsd_state_version: 1.0', 'current_phase: "5"', 'current_phase_name: Curated Name', 'current_plan: 05-02', '---', '',
+        '---', 'msd_state_version: 1.0', 'current_phase: "5"', 'current_phase_name: Curated Name', 'current_plan: 05-02', '---', '',
         '# Project State', '', '## Current Position', '', '(nothing recognizable here)', '',
       ].join('\n');
       fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), content);
 
-      const result = runGsdTools(['state', 'json'], tmpDir);
+      const result = runMsdTools(['state', 'json'], tmpDir);
       assert.ok(result.success, `Command failed: ${result.error}`);
       const output = JSON.parse(result.output);
       assert.strictEqual(output.current_phase, '5');
@@ -8239,13 +8239,13 @@ describe('ADR-3408 §8.5 Matrix (#3471): stale-but-present, and the report resid
     // D3's new six fields, proving the two coexist without interference.
     test('C3: shouldPreserveExistingProgress cross-milestone progress preservation survives D3 untouched, alongside a D3-governed field', () => {
       const content = [
-        '---', 'gsd_state_version: 1.0', 'stopped_at: "curated stop must survive"',
+        '---', 'msd_state_version: 1.0', 'stopped_at: "curated stop must survive"',
         'progress:', '  total_phases: 3', '  completed_phases: 2', '  total_plans: 20', '  completed_plans: 18', '  percent: 90',
         '---', '', '# Project State', '', '## Session', '', '**Last session:** 2026-01-01', '',
       ].join('\n');
       fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), content);
 
-      const result = runGsdTools(['state', 'json'], tmpDir);
+      const result = runMsdTools(['state', 'json'], tmpDir);
       assert.ok(result.success, `Command failed: ${result.error}`);
       const output = JSON.parse(result.output);
       assert.strictEqual(output.progress.completed_plans, 18, 'shouldPreserveExistingProgress must still preserve the higher curated count');
@@ -8254,14 +8254,14 @@ describe('ADR-3408 §8.5 Matrix (#3471): stale-but-present, and the report resid
 
     test('C4: `state json` never writes — STATE.md is byte-identical before and after', () => {
       const content = [
-        '---', 'gsd_state_version: 1.0', 'current_phase_name: Fresh Curated Name', '---', '',
+        '---', 'msd_state_version: 1.0', 'current_phase_name: Fresh Curated Name', '---', '',
         '# Project State', '', '## Current Position', '', 'Phase: 3 (Stale Body Name)', '',
       ].join('\n');
       const statePath = path.join(tmpDir, '.planning', 'STATE.md');
       fs.writeFileSync(statePath, content);
       const before = fs.readFileSync(statePath, 'utf8');
 
-      const result = runGsdTools(['state', 'json'], tmpDir);
+      const result = runMsdTools(['state', 'json'], tmpDir);
       assert.ok(result.success, `Command failed: ${result.error}`);
 
       const after = fs.readFileSync(statePath, 'utf8');
@@ -8280,11 +8280,11 @@ describe('ADR-3408 §8.5 Matrix (#3471): stale-but-present, and the report resid
     // fields, so only the gated `sanctionedPermanentEmptyFallback` fallback
     // (not the deleted-on-the-write-seam guards) can be keeping them alive.
     test('D1: `state sync` still restores all six curated fields (plus last_activity_desc) from a blank body — the sanctioned fallback must survive D1\'s guard deletion', (t) => {
-      const tmp = createTempDir('gsd-3471-d1-');
+      const tmp = createTempDir('msd-3471-d1-');
       t.after(() => cleanup(tmp));
       const statePath = path.join(tmp, 'STATE.md');
       const original = [
-        '---', 'gsd_state_version: 1.0',
+        '---', 'msd_state_version: 1.0',
         'current_phase: "5"', 'current_phase_name: Curated Name', 'current_plan: 05-02-plan',
         'stopped_at: Phase 5, curated stop', 'paused_at: Phase 5, curated pause',
         'last_activity_desc: curated activity desc',
@@ -8315,11 +8315,11 @@ describe('ADR-3408 §8.5 Matrix (#3471): stale-but-present, and the report resid
       t.mock.timers.enable(['Date']);
       t.mock.timers.setTime(PINNED_MS);
 
-      const tmp = createTempDir('gsd-3471-d2-');
+      const tmp = createTempDir('msd-3471-d2-');
       t.after(() => cleanup(tmp));
       const statePath = path.join(tmp, 'STATE.md');
       const original = [
-        '---', 'gsd_state_version: 1.0',
+        '---', 'msd_state_version: 1.0',
         'current_phase: "5"', 'current_phase_name: Curated Name', 'current_plan: 05-02-plan',
         'stopped_at: Phase 5, curated stop', 'paused_at: Phase 5, curated pause',
         'last_activity_desc: curated activity desc',
@@ -8332,7 +8332,7 @@ describe('ADR-3408 §8.5 Matrix (#3471): stale-but-present, and the report resid
       }), tmp);
 
       const expected = [
-        '---', 'gsd_state_version: "1.0"', 'status: unknown', 'last_updated: "2023-11-14T22:13:20.000Z"',
+        '---', 'msd_state_version: "1.0"', 'status: unknown', 'last_updated: "2023-11-14T22:13:20.000Z"',
         'stopped_at: Phase 5, curated stop', 'paused_at: Phase 5, curated pause',
         'current_phase: 5', 'current_phase_name: Curated Name', 'current_plan: 05-02-plan',
         'last_activity_desc: curated activity desc',
@@ -8347,11 +8347,11 @@ describe('ADR-3408 §8.5 Matrix (#3471): stale-but-present, and the report resid
     // none of the discarded curated values can leak through, regardless of
     // `sanctionedPermanentEmptyFallback`.
     test('D3: REGENERATE_STATE\'s writeStateMd shape discards ALL prior curated values — factory reset, no preservation', (t) => {
-      const tmp = createTempDir('gsd-3471-d3-');
+      const tmp = createTempDir('msd-3471-d3-');
       t.after(() => cleanup(tmp));
       const statePath = path.join(tmp, 'STATE.md');
       const oldCurated = [
-        '---', 'gsd_state_version: 1.0', 'current_phase: "5"',
+        '---', 'msd_state_version: 1.0', 'current_phase: "5"',
         'current_phase_name: Curated Name To Discard', 'stopped_at: should not survive regenerate',
         'paused_at: should not survive regenerate', 'current_plan: should not survive regenerate',
         '---', '', '# Project State', '',
@@ -8403,12 +8403,12 @@ describe('ADR-3408 §8.5 Matrix (#3471): stale-but-present, and the report resid
     // rule for a `preserve-when-unchanged` field instead of `preserve-always`.
     test('E1: cmdStateUpdate — `updated` reflects the persisted change, and a field restored to its ORIGINAL value is not reported', () => {
       const content = [
-        '---', 'gsd_state_version: 1.0', 'current_phase_name: Curated Name', '---', '',
+        '---', 'msd_state_version: 1.0', 'current_phase_name: Curated Name', '---', '',
         '# Project State', '', '## Current Position', '', 'Status: Executing', '',
       ].join('\n');
       fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), content);
 
-      const result = runGsdTools(['state', 'update', 'Status', 'Verifying'], tmpDir);
+      const result = runMsdTools(['state', 'update', 'Status', 'Verifying'], tmpDir);
       assert.ok(result.success, `Command failed: ${result.error}`);
       const output = JSON.parse(result.output);
       assert.strictEqual(output.updated, true);
@@ -8438,12 +8438,12 @@ describe('ADR-3408 §8.5 Matrix (#3471): stale-but-present, and the report resid
     // `progress.*` leaves are reported here.
     test('E2: cmdStateAdvancePlan — `updated` names only the fields whose persisted value actually changed (happy path)', () => {
       const content = [
-        '---', 'gsd_state_version: 1.0', '---', '',
+        '---', 'msd_state_version: 1.0', '---', '',
         '# Project State', '', '## Current Position', '', 'Current Plan: 1', 'Total Plans in Phase: 3', 'Status: Executing', '',
       ].join('\n');
       fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), content);
 
-      const result = runGsdTools(['state', 'advance-plan'], tmpDir);
+      const result = runMsdTools(['state', 'advance-plan'], tmpDir);
       assert.ok(result.success, `Command failed: ${result.error}`);
       const output = JSON.parse(result.output);
       assert.deepStrictEqual(output.updated.slice().sort(), ['Current Plan', 'Current Position', 'Status']);
@@ -8467,12 +8467,12 @@ describe('ADR-3408 §8.5 Matrix (#3471): stale-but-present, and the report resid
     // `state planned-phase`, which DOES rewrite the Phase line) now covers.
     test('E6: cmdStateAdvancePlan — a curated field restored to its ORIGINAL value is not reported (that direction is covered by row 8 instead)', () => {
       const content = [
-        '---', 'gsd_state_version: 1.0', 'current_phase: "99"', 'current_phase_name: Curated Stale Name', '---', '',
+        '---', 'msd_state_version: 1.0', 'current_phase: "99"', 'current_phase_name: Curated Stale Name', '---', '',
         '# Project State', '', '## Current Position', '', 'Phase: 1 (Old Name)', 'Current Plan: 3', 'Total Plans in Phase: 3', 'Status: Executing', '',
       ].join('\n');
       fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), content);
 
-      const result = runGsdTools(['state', 'advance-plan'], tmpDir);
+      const result = runMsdTools(['state', 'advance-plan'], tmpDir);
       assert.ok(result.success, `Command failed: ${result.error}`);
       const output = JSON.parse(result.output);
       assert.ok(!output.updated.includes('Current Phase'), `'Current Phase' round-trips to its original value and must not be reported: ${JSON.stringify(output.updated)}`);
@@ -8498,12 +8498,12 @@ describe('ADR-3408 §8.5 Matrix (#3471): stale-but-present, and the report resid
     // `valueOf`'s inability to resolve a whole-section field name.
     test('E3: cmdStateBeginPhase — `updated` names only the fields whose persisted value actually changed (happy path)', () => {
       const content = [
-        '---', 'gsd_state_version: 1.0', '---', '',
+        '---', 'msd_state_version: 1.0', '---', '',
         '# Project State', '', '## Current Position', '', 'Status: Not started', '', '## Session', '',
       ].join('\n');
       fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), content);
 
-      const result = runGsdTools(['state', 'begin-phase', '--phase', '2', '--name', 'Build', '--plans', '4'], tmpDir);
+      const result = runMsdTools(['state', 'begin-phase', '--phase', '2', '--name', 'Build', '--plans', '4'], tmpDir);
       assert.ok(result.success, `Command failed: ${result.error}`);
       const output = JSON.parse(result.output);
       assert.deepStrictEqual(output.updated.slice().sort(), ['Current Position', 'Status']);
@@ -8517,12 +8517,12 @@ describe('ADR-3408 §8.5 Matrix (#3471): stale-but-present, and the report resid
     // same reason as E3 above.
     test('E3 (preservation): cmdStateBeginPhase — a curated field round-tripped to its ORIGINAL value is not reported', () => {
       const content = [
-        '---', 'gsd_state_version: 1.0', 'stopped_at: "curated stop must survive"', '---', '',
+        '---', 'msd_state_version: 1.0', 'stopped_at: "curated stop must survive"', '---', '',
         '# Project State', '', '## Current Position', '', 'Status: Not started', '', '## Session', '',
       ].join('\n');
       fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), content);
 
-      const result = runGsdTools(['state', 'begin-phase', '--phase', '2', '--name', 'Build', '--plans', '4'], tmpDir);
+      const result = runMsdTools(['state', 'begin-phase', '--phase', '2', '--name', 'Build', '--plans', '4'], tmpDir);
       assert.ok(result.success, `Command failed: ${result.error}`);
       const output = JSON.parse(result.output);
       assert.deepStrictEqual(output.updated.slice().sort(), ['Current Position', 'Status']);
@@ -8533,12 +8533,12 @@ describe('ADR-3408 §8.5 Matrix (#3471): stale-but-present, and the report resid
 
     test('E4: cmdStateRecordSession — `updated` names only the fields whose persisted value actually changed (happy path)', () => {
       const content = [
-        '---', 'gsd_state_version: 1.0', '---', '',
+        '---', 'msd_state_version: 1.0', '---', '',
         '# Project State', '', '## Session', '', '**Last session:** old', '',
       ].join('\n');
       fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), content);
 
-      const result = runGsdTools(['state', 'record-session', '--stopped-at', 'Phase 1 complete'], tmpDir);
+      const result = runMsdTools(['state', 'record-session', '--stopped-at', 'Phase 1 complete'], tmpDir);
       assert.ok(result.success, `Command failed: ${result.error}`);
       const output = JSON.parse(result.output);
       assert.deepStrictEqual(output.updated.slice().sort(), ['Last session', 'Stopped At']);
@@ -8551,12 +8551,12 @@ describe('ADR-3408 §8.5 Matrix (#3471): stale-but-present, and the report resid
     // rule — the same class as E1/E6.
     test('E4 (preservation): cmdStateRecordSession — a curated field round-tripped to its ORIGINAL value is not reported', () => {
       const content = [
-        '---', 'gsd_state_version: 1.0', 'current_phase_name: Curated Name', '---', '',
+        '---', 'msd_state_version: 1.0', 'current_phase_name: Curated Name', '---', '',
         '# Project State', '', '## Session', '', '**Last session:** old', '',
       ].join('\n');
       fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), content);
 
-      const result = runGsdTools(['state', 'record-session', '--stopped-at', 'Phase 1 complete'], tmpDir);
+      const result = runMsdTools(['state', 'record-session', '--stopped-at', 'Phase 1 complete'], tmpDir);
       assert.ok(result.success, `Command failed: ${result.error}`);
       const output = JSON.parse(result.output);
       assert.deepStrictEqual(output.updated.slice().sort(), ['Last session', 'Stopped At']);
@@ -8579,12 +8579,12 @@ describe('ADR-3408 §8.5 Matrix (#3471): stale-but-present, and the report resid
     // differs from the pre-write snapshot.
     test('E8a: cmdStatePlannedPhase reconciles the same way as cmdStateBeginPhase (traced, not assumed)', () => {
       const content = [
-        '---', 'gsd_state_version: 1.0', 'stopped_at: "curated stop must survive"', '---', '',
+        '---', 'msd_state_version: 1.0', 'stopped_at: "curated stop must survive"', '---', '',
         '# Project State', '', '## Current Position', '', 'Status: Not started', '',
       ].join('\n');
       fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), content);
 
-      const result = runGsdTools(['state', 'planned-phase', '--phase', '2', '--name', 'Build', '--plans', '4'], tmpDir);
+      const result = runMsdTools(['state', 'planned-phase', '--phase', '2', '--name', 'Build', '--plans', '4'], tmpDir);
       assert.ok(result.success, `Command failed: ${result.error}`);
       const output = JSON.parse(result.output);
       assert.deepStrictEqual(output.updated, []);
@@ -8608,12 +8608,12 @@ describe('ADR-3408 §8.5 Matrix (#3471): stale-but-present, and the report resid
     // survives the write; it is simply no longer reported as an "update".
     test('E8b: cmdStateCompletePhase (legacy) reconciles field entries and passes the "Current Position" section entry through unconditionally', () => {
       const content = [
-        '---', 'gsd_state_version: 1.0', 'paused_at: "curated pause must survive"', 'current_phase: 1', '---', '',
+        '---', 'msd_state_version: 1.0', 'paused_at: "curated pause must survive"', 'current_phase: 1', '---', '',
         '# Project State', '', '## Current Position', '', 'Phase: 1', 'Status: Executing', 'Last activity: 2026-01-01', '',
       ].join('\n');
       fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), content);
 
-      const result = runGsdTools(['state', 'complete-phase'], tmpDir);
+      const result = runMsdTools(['state', 'complete-phase'], tmpDir);
       assert.ok(result.success, `Command failed: ${result.error}`);
       const output = JSON.parse(result.output);
       assert.ok(output.updated.includes('Current Position'), 'the whole-section entry must not be dropped as a false negative by field-shaped reconciliation');
@@ -8648,7 +8648,7 @@ describe('ADR-3408 §8.5 Matrix (#3471): stale-but-present, and the report resid
     };
 
     function buildDoc(field, curated, derived) {
-      const fmLines = ['gsd_state_version: 1.0'];
+      const fmLines = ['msd_state_version: 1.0'];
       if (curated !== null) fmLines.push(`${field}: ${JSON.stringify(curated)}`);
       const spec = derived !== null ? FIELD_BODY[field](derived) : null;
       const sections = spec
@@ -8687,7 +8687,7 @@ describe('ADR-3408 §8.5 Matrix (#3471): stale-but-present, and the report resid
             const writeVal = writeFm[field] !== undefined && writeFm[field] !== null ? String(writeFm[field]) : null;
 
             // Read-side: the real `state json` CLI, on the SAME on-disk document.
-            const jsonResult = runGsdTools(['state', 'json'], tmp);
+            const jsonResult = runMsdTools(['state', 'json'], tmp);
             if (!jsonResult.success) {
               throw new Error(`state json failed: field=${field} curated=${JSON.stringify(curated)} derived=${JSON.stringify(derived)}\n${jsonResult.error}`);
             }
@@ -8853,7 +8853,7 @@ describe('ADR-3408 §8.5 Matrix (#3471): stale-but-present, and the report resid
 // (never try/finally in the test body per repo convention).
 describe('#3873 row 9: bodyLabelFor still throws for an unwired preserve-when-unchanged row', () => {
   test('unwiredLabelRowStillThrowsFromTheSchema', (t) => {
-    const FAKE_FIELD = '__gsd_3873_unwired_probe__';
+    const FAKE_FIELD = '__msd_3873_unwired_probe__';
     assert.strictEqual(
       Object.prototype.hasOwnProperty.call(stateLib._FRONTMATTER_KEY_TO_BODY_LABEL, FAKE_FIELD),
       false,
@@ -8890,7 +8890,7 @@ describe('#3873 row 9: bodyLabelFor still throws for an unwired preserve-when-un
 // failure re-throws with the seed spelled out so it names its own replay.
 describe('#3873 row 29 (property): every projection agrees with its schema row', () => {
   test('everyProjectionAgreesWithItsSchemaRow', () => {
-    const { STATE_FIELD_SCHEMA } = require('../gsd-core/bin/lib/state-md-schema.cjs');
+    const { STATE_FIELD_SCHEMA } = require('../msd-core/bin/lib/state-md-schema.cjs');
     const schemaKeys = Object.keys(STATE_FIELD_SCHEMA);
     // Sanity: a property over zero keys would pass vacuously (CLAUDE.md's
     // Test Cleanup rule against vacuous-truth tests).
@@ -8946,8 +8946,8 @@ describe('#3873 row 29 (property): every projection agrees with its schema row',
 // not assert a closure the normalizer does not enforce.
 describe('#3873 phase-3 row 26: status enum matches the real normalizer contract', () => {
   test('statusEnumIsExactlyTheLifecycleSet', () => {
-    const { STATUS_LIFECYCLE_ENUM } = require('../gsd-core/bin/lib/state-md-schema.cjs');
-    const { normalizeStateStatus } = require('../gsd-core/bin/lib/state-document.cjs');
+    const { STATUS_LIFECYCLE_ENUM } = require('../msd-core/bin/lib/state-md-schema.cjs');
+    const { normalizeStateStatus } = require('../msd-core/bin/lib/state-document.cjs');
 
     assert.ok(STATUS_LIFECYCLE_ENUM.length > 0, 'STATUS_LIFECYCLE_ENUM must be non-empty for this test to be meaningful');
 
@@ -8994,7 +8994,7 @@ describe('stopped_at frontmatter not overwritten by historical prose (bug #2444)
     fs.writeFileSync(
       path.join(tmpDir, '.planning', 'STATE.md'),
       `---
-gsd_state_version: '1.0'
+msd_state_version: '1.0'
 status: executing
 stopped_at: Phase 3, Plan 2 — current correct value
 ---
@@ -9015,7 +9015,7 @@ Stopped At: Phase 3, Plan 2 — current correct value
 `
     );
 
-    const result = runGsdTools('state sync', tmpDir);
+    const result = runMsdTools('state sync', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const stateContent = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
@@ -9038,7 +9038,7 @@ Stopped At: Phase 3, Plan 2 — current correct value
     fs.writeFileSync(
       path.join(tmpDir, '.planning', 'STATE.md'),
       `---
-gsd_state_version: '1.0'
+msd_state_version: '1.0'
 status: executing
 ---
 
@@ -9058,10 +9058,10 @@ Stopped At: Phase 3, Plan 1 — real current value
 `
     );
 
-    const syncResult = runGsdTools('state sync', tmpDir);
+    const syncResult = runMsdTools('state sync', tmpDir);
     assert.ok(syncResult.success, `state sync failed: ${syncResult.error}`);
 
-    const jsonResult = runGsdTools('state json', tmpDir);
+    const jsonResult = runMsdTools('state json', tmpDir);
     assert.ok(jsonResult.success, `state json failed: ${jsonResult.error}`);
     const output = JSON.parse(jsonResult.output);
 
@@ -9109,7 +9109,7 @@ describe('last_activity / paused_at frontmatter not overwritten by historical pr
       path.join(tmpDir, '.planning', 'STATE.md'),
       [
         '---',
-        "gsd_state_version: '1.0'",
+        "msd_state_version: '1.0'",
         'status: executing',
         "last_activity: '2026-07-23'",
         '---',
@@ -9131,7 +9131,7 @@ describe('last_activity / paused_at frontmatter not overwritten by historical pr
       ].join('\n')
     );
 
-    const syncResult = runGsdTools('state sync', tmpDir);
+    const syncResult = runMsdTools('state sync', tmpDir);
     assert.ok(syncResult.success, `state sync failed: ${syncResult.error}`);
 
     const stateContent = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
@@ -9151,7 +9151,7 @@ describe('last_activity / paused_at frontmatter not overwritten by historical pr
       path.join(tmpDir, '.planning', 'STATE.md'),
       [
         '---',
-        "gsd_state_version: '1.0'",
+        "msd_state_version: '1.0'",
         'status: executing',
         "paused_at: '2026-07-22'",
         '---',
@@ -9173,7 +9173,7 @@ describe('last_activity / paused_at frontmatter not overwritten by historical pr
       ].join('\n')
     );
 
-    const syncResult = runGsdTools('state sync', tmpDir);
+    const syncResult = runMsdTools('state sync', tmpDir);
     assert.ok(syncResult.success, `state sync failed: ${syncResult.error}`);
 
     const stateContent = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
@@ -9195,7 +9195,7 @@ describe('last_activity / paused_at frontmatter not overwritten by historical pr
       path.join(tmpDir, '.planning', 'STATE.md'),
       [
         '---',
-        "gsd_state_version: '1.0'",
+        "msd_state_version: '1.0'",
         'status: executing',
         "last_activity: '2026-07-23'",
         '---',
@@ -9212,7 +9212,7 @@ describe('last_activity / paused_at frontmatter not overwritten by historical pr
       ].join('\n')
     );
 
-    const jsonResult = runGsdTools('state json', tmpDir);
+    const jsonResult = runMsdTools('state json', tmpDir);
     assert.ok(jsonResult.success, `state json failed: ${jsonResult.error}`);
     const parsed = JSON.parse(jsonResult.output);
 
@@ -9257,7 +9257,7 @@ describe('#3258: Group 2 preserve-when-unchanged beats the weaker absent-fallbac
       path.join(tmpDir, '.planning', 'STATE.md'),
       [
         '---',
-        "gsd_state_version: '1.0'",
+        "msd_state_version: '1.0'",
         "current_phase: '4'",
         "current_plan: '5'",
         "paused_at: '2026-02-02'",
@@ -9289,7 +9289,7 @@ describe('#3258: Group 2 preserve-when-unchanged beats the weaker absent-fallbac
     // `state update` on Status is a body-only RMW write (resync=false) that does
     // NOT touch the Paused At body source. The stale body value (2026-01-01)
     // must not overwrite the curated frontmatter value (2026-02-02).
-    const result = runGsdTools('state update Status "Executing"', tmpDir);
+    const result = runMsdTools('state update Status "Executing"', tmpDir);
     assert.ok(result.success, `state update failed: ${result.error}`);
 
     const fm = frontmatterBlock(fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8'));
@@ -9301,7 +9301,7 @@ describe('#3258: Group 2 preserve-when-unchanged beats the weaker absent-fallbac
 
   test('current_plan: curated frontmatter value survives a body-only write that leaves the body source unchanged', () => {
     writeGroup2Fixture();
-    runGsdTools('state update Status "Executing"', tmpDir);
+    runMsdTools('state update Status "Executing"', tmpDir);
 
     const fm = frontmatterBlock(fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8'));
     assert.ok(/current_plan:[^\n]*5/.test(fm),
@@ -9312,7 +9312,7 @@ describe('#3258: Group 2 preserve-when-unchanged beats the weaker absent-fallbac
 
   test('current_phase: curated frontmatter value survives a body-only write that leaves the body source unchanged', () => {
     writeGroup2Fixture();
-    runGsdTools('state update Status "Executing"', tmpDir);
+    runMsdTools('state update Status "Executing"', tmpDir);
 
     const fm = frontmatterBlock(fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8'));
     assert.ok(/current_phase:[^\n]*4/.test(fm),
@@ -9326,7 +9326,7 @@ describe('#3258: Group 2 preserve-when-unchanged beats the weaker absent-fallbac
     // win — preserve-when-unchanged must not freeze a field that a transition
     // intentionally moved. Drive it via `state update "Current Plan"`.
     writeGroup2Fixture();
-    const result = runGsdTools('state update "Current Plan" "7"', tmpDir);
+    const result = runMsdTools('state update "Current Plan" "7"', tmpDir);
     assert.ok(result.success, `state update failed: ${result.error}`);
 
     const fm = frontmatterBlock(fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8'));
@@ -9396,7 +9396,7 @@ describe('stale phase dirs do not corrupt phase counts (bug #2445)', () => {
     fs.mkdirSync(newPhaseDir, { recursive: true });
     fs.writeFileSync(path.join(newPhaseDir, '01-01-PLAN.md'), '# new plan\n');
 
-    const result = runGsdTools('state json', tmpDir);
+    const result = runMsdTools('state json', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const output = JSON.parse(result.output);
 
@@ -9446,7 +9446,7 @@ describe('stale phase dirs do not corrupt phase counts (bug #2445)', () => {
       fs.mkdirSync(path.join(phasesDir, dir), { recursive: true });
     }
 
-    const result = runGsdTools('init new-milestone', tmpDir);
+    const result = runMsdTools('init new-milestone', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const output = JSON.parse(result.output);
 
@@ -9501,7 +9501,7 @@ describe('state complete-phase: decorated Phase fallback (#2761 nitpick)', () =>
     ].join('\n');
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), stateMd);
 
-    const result = runGsdTools('state complete-phase', tmpDir);
+    const result = runMsdTools('state complete-phase', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const updated = fs.readFileSync(
@@ -9543,7 +9543,7 @@ describe('state complete-phase: decorated Phase fallback (#2761 nitpick)', () =>
     ].join('\n');
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), stateMd);
 
-    const result = runGsdTools('state complete-phase', tmpDir);
+    const result = runMsdTools('state complete-phase', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const updated = fs.readFileSync(
@@ -9575,7 +9575,7 @@ describe('state complete-phase: decorated Phase fallback (#2761 nitpick)', () =>
     const statePath = path.join(tmpDir, '.planning', 'STATE.md');
     fs.writeFileSync(statePath, stateMd);
 
-    const result = runGsdTools('state complete-phase', tmpDir);
+    const result = runMsdTools('state complete-phase', tmpDir);
     assert.ok(result.success, 'command should return JSON error payload, not crash');
     const output = JSON.parse(result.output);
     assert.ok(output.error, 'expected clear resolution error');
@@ -9608,7 +9608,7 @@ describe('state complete-phase: decorated Phase fallback (#2761 nitpick)', () =>
     const statePath = path.join(tmpDir, '.planning', 'STATE.md');
     fs.writeFileSync(statePath, stateMd);
 
-    const result = runGsdTools('state complete-phase', tmpDir);
+    const result = runMsdTools('state complete-phase', tmpDir);
     assert.ok(result.success, 'command should return JSON error payload, not crash');
     const output = JSON.parse(result.output);
     assert.ok(output.error, 'expected a resolution error, not a phase mined from the version string');
@@ -9637,7 +9637,7 @@ describe('state complete-phase: decorated Phase fallback (#2761 nitpick)', () =>
     const statePath = path.join(tmpDir, '.planning', 'STATE.md');
     fs.writeFileSync(statePath, stateMd);
 
-    const result = runGsdTools('state complete-phase --phase 3.3', tmpDir);
+    const result = runMsdTools('state complete-phase --phase 3.3', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const after = fs.readFileSync(statePath, 'utf-8');
@@ -9654,9 +9654,9 @@ describe('state complete-phase: decorated Phase fallback (#2761 nitpick)', () =>
 //
 // `query state.add-roadmap-evolution` was unreachable: the CJS state router
 // listed it in its `unsupported` map with a message pointing back at the exact
-// command that just failed ("...is SDK-only. Use: gsd-tools query
+// command that just failed ("...is SDK-only. Use: msd-tools query
 // state.add-roadmap-evolution ..."), and no CJS handler existed after the SDK
-// retirement (ADR-0174). Every `/gsd:phase insert` and `/gsd:phase --edit` run
+// retirement (ADR-0174). Every `/msd:phase insert` and `/msd:phase --edit` run
 // hit a circular dead end. The fix re-implements `cmdStateAddRoadmapEvolution`
 // in CJS and wires it into the state router. These cases follow the CLI/parser
 // QA matrix in CONTRIBUTING.md (all invocations use argv arrays, no shell).
@@ -9698,7 +9698,7 @@ describe('state add-roadmap-evolution (bug #1140)', () => {
   test('query state.add-roadmap-evolution no longer routes to the circular SDK-only rejection', () => {
     writeState(tmpDir, STATE_WITH_ACC_CONTEXT);
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['query', 'state.add-roadmap-evolution',
         '--phase', '103.2', '--action', 'inserted', '--after', '103.1',
         '--note', 'test', '--urgent'],
@@ -9718,7 +9718,7 @@ describe('state add-roadmap-evolution (bug #1140)', () => {
   test('appends an entry, creating the ### Roadmap Evolution subsection under ## Accumulated Context', () => {
     writeState(tmpDir, STATE_WITH_ACC_CONTEXT);
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['state', 'add-roadmap-evolution',
         '--phase', '103.2', '--action', 'inserted', '--after', '103.1',
         '--note', 'Add OAuth login', '--urgent'],
@@ -9741,7 +9741,7 @@ describe('state add-roadmap-evolution (bug #1140)', () => {
   test('omitting --urgent and --after produces a plain entry', () => {
     writeState(tmpDir, STATE_WITH_ACC_CONTEXT);
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['state', 'add-roadmap-evolution', '--phase', '103.2', '--action', 'edited',
         '--note', 'edited fields: goal, depends_on'],
       tmpDir
@@ -9767,7 +9767,7 @@ describe('state add-roadmap-evolution (bug #1140)', () => {
 - do the thing
 `);
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['state', 'add-roadmap-evolution', '--phase', '4', '--action', 'added', '--note', 'caching layer'],
       tmpDir
     );
@@ -9790,7 +9790,7 @@ describe('state add-roadmap-evolution (bug #1140)', () => {
 **Current Phase:** 1
 `);
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['state', 'add-roadmap-evolution', '--phase', '2', '--action', 'inserted', '--after', '1', '--note', 'bootstrap'],
       tmpDir
     );
@@ -9819,7 +9819,7 @@ describe('state add-roadmap-evolution (bug #1140)', () => {
 - DECOY entry that must never be touched
 `);
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['state', 'add-roadmap-evolution', '--phase', '8', '--action', 'inserted', '--note', 'real entry'],
       tmpDir
     );
@@ -9839,7 +9839,7 @@ describe('state add-roadmap-evolution (bug #1140)', () => {
     const notePath = path.join(tmpDir, 'note.txt');
     fs.writeFileSync(notePath, 'line one\nline two\nline three\n');
 
-    const first = runGsdTools(
+    const first = runMsdTools(
       ['state', 'add-roadmap-evolution', '--phase', '9', '--action', 'edited', '--note-file', notePath],
       tmpDir
     );
@@ -9849,7 +9849,7 @@ describe('state add-roadmap-evolution (bug #1140)', () => {
     assert.ok(state.includes('- Phase 9 edited: line one line two line three'), `note not flattened:\n${state}`);
     assert.ok(!/\r?\n\s*line two/.test(state), 'continuation lines must not spill outside the bullet');
 
-    const second = runGsdTools(
+    const second = runMsdTools(
       ['state', 'add-roadmap-evolution', '--phase', '9', '--action', 'edited', '--note-file', notePath],
       tmpDir
     );
@@ -9862,11 +9862,11 @@ describe('state add-roadmap-evolution (bug #1140)', () => {
     const args = ['state', 'add-roadmap-evolution', '--phase', '103.2', '--action', 'inserted',
       '--after', '103.1', '--note', 'Add OAuth login', '--urgent'];
 
-    const first = runGsdTools(args, tmpDir);
+    const first = runMsdTools(args, tmpDir);
     assert.ok(first.success, `first call failed: ${first.error}`);
     assert.strictEqual(JSON.parse(first.output).added, true);
 
-    const second = runGsdTools(args, tmpDir);
+    const second = runMsdTools(args, tmpDir);
     assert.ok(second.success, `second call failed: ${second.error}`);
     const parsed = JSON.parse(second.output);
     assert.strictEqual(parsed.added, false, 'replay must not add');
@@ -9890,7 +9890,7 @@ describe('state add-roadmap-evolution (bug #1140)', () => {
     ].join('\r\n');
     writeState(tmpDir, crlf);
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['state', 'add-roadmap-evolution', '--phase', '4', '--action', 'inserted', '--note', 'crlf safe'],
       tmpDir
     );
@@ -9910,7 +9910,7 @@ describe('state add-roadmap-evolution (bug #1140)', () => {
     writeState(tmpDir, STATE_WITH_ACC_CONTEXT);
     const before = readState(tmpDir);
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['state', 'add-roadmap-evolution', '--phase', '5', '--action', 'inserted'],
       tmpDir
     );
@@ -9925,7 +9925,7 @@ describe('state add-roadmap-evolution (bug #1140)', () => {
     writeState(tmpDir, STATE_WITH_ACC_CONTEXT);
     const before = readState(tmpDir);
 
-    runGsdTools(['state', 'add-roadmap-evolution', '--phase', '5', '--action', 'inserted', '--note', ''], tmpDir);
+    runMsdTools(['state', 'add-roadmap-evolution', '--phase', '5', '--action', 'inserted', '--note', ''], tmpDir);
     assert.strictEqual(readState(tmpDir), before, 'STATE.md must be untouched for empty note');
   });
 
@@ -9933,7 +9933,7 @@ describe('state add-roadmap-evolution (bug #1140)', () => {
     writeState(tmpDir, STATE_WITH_ACC_CONTEXT);
     const before = readState(tmpDir);
 
-    runGsdTools(['state', 'add-roadmap-evolution', '--phase', '5', '--action', 'inserted', '--note', '   '], tmpDir);
+    runMsdTools(['state', 'add-roadmap-evolution', '--phase', '5', '--action', 'inserted', '--note', '   '], tmpDir);
     assert.strictEqual(readState(tmpDir), before, 'STATE.md must be untouched for whitespace-only note');
   });
 
@@ -9941,14 +9941,14 @@ describe('state add-roadmap-evolution (bug #1140)', () => {
     writeState(tmpDir, STATE_WITH_ACC_CONTEXT);
     const before = readState(tmpDir);
 
-    runGsdTools(['state', 'add-roadmap-evolution', '--phase', '5', '--note', '--weird'], tmpDir);
+    runMsdTools(['state', 'add-roadmap-evolution', '--phase', '5', '--note', '--weird'], tmpDir);
     assert.strictEqual(readState(tmpDir), before, 'flag-shaped value must not be consumed as the note');
   });
 
   test('duplicate --phase flags do not crash; first value wins', () => {
     writeState(tmpDir, STATE_WITH_ACC_CONTEXT);
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['state', 'add-roadmap-evolution', '--phase', '7', '--phase', '9', '--action', 'inserted', '--note', 'dup flags'],
       tmpDir
     );
@@ -9964,9 +9964,9 @@ describe('state add-roadmap-evolution (bug #1140)', () => {
     // Probe path lives under the test's tmpDir (no hardcoded /tmp literal, which
     // the Windows-parity guard forbids). If command substitution executed, this
     // file would exist afterward.
-    const probe = path.join(tmpDir, 'gsd-pwn-1140');
+    const probe = path.join(tmpDir, 'msd-pwn-1140');
     const hostile = `pwn $(touch ${probe}) \`id\` ; rm -rf / && echo done`;
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['state', 'add-roadmap-evolution', '--phase', '5', '--action', 'inserted', '--note', hostile],
       tmpDir
     );
@@ -9980,7 +9980,7 @@ describe('state add-roadmap-evolution (bug #1140)', () => {
     writeState(tmpDir, STATE_WITH_ACC_CONTEXT);
 
     const note = 'café — 日本語 — 🚀 reroute';
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['state', 'add-roadmap-evolution', '--phase', '5', '--action', 'edited', '--note', note],
       tmpDir
     );
@@ -9993,7 +9993,7 @@ describe('state add-roadmap-evolution (bug #1140)', () => {
     // eslint-disable-next-line local/no-raw-rmsync-in-tests -- deleting a single fixture file to simulate the missing-STATE.md case, not a temp-dir teardown
     fs.rmSync(path.join(tmpDir, '.planning', 'STATE.md'), { force: true });
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['state', 'add-roadmap-evolution', '--phase', '5', '--action', 'inserted', '--note', 'x'],
       tmpDir
     );
@@ -10021,11 +10021,11 @@ function buildTableFormatState(opts) {
 
   return [
     '---',
-    'gsd_state_version: 1.0',
+    'msd_state_version: 1.0',
     'status: planning',
     '---',
     '',
-    '# GSD State',
+    '# MSD State',
     '',
     '## Current Position',
     '',
@@ -10055,11 +10055,11 @@ function buildBoldFormatState(opts) {
 
   return [
     '---',
-    'gsd_state_version: 1.0',
+    'msd_state_version: 1.0',
     'status: planning',
     '---',
     '',
-    '# GSD State',
+    '# MSD State',
     '',
     '## Current Position',
     '',
@@ -10074,7 +10074,7 @@ describe('regressions: table-format STATE.md (#1162)', () => {
   let statePath;
 
   beforeEach(() => {
-    tmpDir = createTempProject('gsd-1162-');
+    tmpDir = createTempProject('msd-1162-');
     statePath = path.join(tmpDir, '.planning', 'STATE.md');
   });
 
@@ -10087,7 +10087,7 @@ describe('regressions: table-format STATE.md (#1162)', () => {
   test('state update rewrites table-cell Status value', () => {
     fs.writeFileSync(statePath, buildTableFormatState({ status: 'Ready to plan' }));
 
-    const result = runGsdTools(['state', 'update', 'Status', 'Ready to execute'], tmpDir);
+    const result = runMsdTools(['state', 'update', 'Status', 'Ready to execute'], tmpDir);
 
     // Command must report success
     assert.ok(result.success, `Command failed: ${result.error}`);
@@ -10110,7 +10110,7 @@ describe('regressions: table-format STATE.md (#1162)', () => {
   test('state update rewrites table-cell value for arbitrary field', () => {
     fs.writeFileSync(statePath, buildTableFormatState({ lastActivity: '2026-01-01' }));
 
-    const result = runGsdTools(['state', 'update', 'Last Activity', '2026-06-13'], tmpDir);
+    const result = runMsdTools(['state', 'update', 'Last Activity', '2026-06-13'], tmpDir);
 
     assert.ok(result.success, `Command failed: ${result.error}`);
     const parsed = JSON.parse(result.output);
@@ -10127,7 +10127,7 @@ describe('regressions: table-format STATE.md (#1162)', () => {
     // Table may have lowercase "status" in the first cell
     const content = [
       '---',
-      'gsd_state_version: 1.0',
+      'msd_state_version: 1.0',
       '---',
       '',
       '## Current Position',
@@ -10139,7 +10139,7 @@ describe('regressions: table-format STATE.md (#1162)', () => {
     ].join('\n');
     fs.writeFileSync(statePath, content);
 
-    const result = runGsdTools(['state', 'update', 'status', 'Ready to execute'], tmpDir);
+    const result = runMsdTools(['state', 'update', 'status', 'Ready to execute'], tmpDir);
 
     assert.ok(result.success, `Command failed: ${result.error}`);
     const parsed = JSON.parse(result.output);
@@ -10156,7 +10156,7 @@ describe('regressions: table-format STATE.md (#1162)', () => {
     const originalContent = buildTableFormatState();
     fs.writeFileSync(statePath, originalContent);
 
-    const result = runGsdTools(['state', 'update', '---', 'injected'], tmpDir);
+    const result = runMsdTools(['state', 'update', '---', 'injected'], tmpDir);
 
     // The validator rejects '---' as an invalid field name — command must fail
     // OR, if somehow the command succeeds, updated must be false.
@@ -10178,7 +10178,7 @@ describe('regressions: table-format STATE.md (#1162)', () => {
   test('state update bold-format still works after table support added', () => {
     fs.writeFileSync(statePath, buildBoldFormatState({ status: 'Ready to plan' }));
 
-    const result = runGsdTools(['state', 'update', 'Status', 'Ready to execute'], tmpDir);
+    const result = runMsdTools(['state', 'update', 'Status', 'Ready to execute'], tmpDir);
 
     assert.ok(result.success, `Command failed: ${result.error}`);
     const parsed = JSON.parse(result.output);
@@ -10198,11 +10198,11 @@ describe('regressions: table-format STATE.md (#1162)', () => {
     // verify it also handles the table format.
     const content = [
       '---',
-      'gsd_state_version: 1.0',
+      'msd_state_version: 1.0',
       'status: planning',
       '---',
       '',
-      '# GSD State',
+      '# MSD State',
       '',
       '**Status:** Ready to plan',
       '**Total Plans in Phase:** 0',
@@ -10231,7 +10231,7 @@ describe('regressions: table-format STATE.md (#1162)', () => {
     // cmdStatePlannedPhase falls back to STATE.md's own current phase (1
     // here) when no --phase is given, so the assertion below never actually
     // exercised phase/plan-count plumbing. Corrected to the real flags.
-    const result = runGsdTools(['state', 'planned-phase', '--phase', '1', '--plans', '1'], tmpDir);
+    const result = runMsdTools(['state', 'planned-phase', '--phase', '1', '--plans', '1'], tmpDir);
 
     assert.ok(result.success, `Command failed: ${result.error}`);
 
@@ -10248,7 +10248,7 @@ describe('regressions: table-format STATE.md (#1162)', () => {
   test('table field with extra whitespace in cells is handled', () => {
     const content = [
       '---',
-      'gsd_state_version: 1.0',
+      'msd_state_version: 1.0',
       '---',
       '',
       '## Current Position',
@@ -10258,7 +10258,7 @@ describe('regressions: table-format STATE.md (#1162)', () => {
     ].join('\n');
     fs.writeFileSync(statePath, content);
 
-    const result = runGsdTools(['state', 'update', 'Status', 'Ready to execute'], tmpDir);
+    const result = runMsdTools(['state', 'update', 'Status', 'Ready to execute'], tmpDir);
 
     assert.ok(result.success, `Command failed: ${result.error}`);
     const parsed = JSON.parse(result.output);
@@ -10272,7 +10272,7 @@ describe('regressions: table-format STATE.md (#1162)', () => {
     // Escaped-pipe values are out of scope for single-token status fields.
     const content = [
       '---',
-      'gsd_state_version: 1.0',
+      'msd_state_version: 1.0',
       '---',
       '',
       '## Current Position',
@@ -10284,7 +10284,7 @@ describe('regressions: table-format STATE.md (#1162)', () => {
     fs.writeFileSync(statePath, content);
 
     // Normal replacement — verify Phase row is untouched
-    const result = runGsdTools(['state', 'update', 'Status', 'Ready to execute'], tmpDir);
+    const result = runMsdTools(['state', 'update', 'Status', 'Ready to execute'], tmpDir);
 
     assert.ok(result.success, `Command failed: ${result.error}`);
     const written = fs.readFileSync(statePath, 'utf-8');
@@ -10295,7 +10295,7 @@ describe('regressions: table-format STATE.md (#1162)', () => {
     const content = buildTableFormatState({ status: 'Ready to plan' }).replace(/\r?\n/g, '\r\n');
     fs.writeFileSync(statePath, content);
 
-    const result = runGsdTools(['state', 'update', 'Status', 'Ready to execute'], tmpDir);
+    const result = runMsdTools(['state', 'update', 'Status', 'Ready to execute'], tmpDir);
 
     assert.ok(result.success, `Command failed: ${result.error}`);
     const parsed = JSON.parse(result.output);
@@ -10304,9 +10304,9 @@ describe('regressions: table-format STATE.md (#1162)', () => {
 
   test('missing STATE.md returns updated:false gracefully', () => {
     // No STATE.md written — verify the command does not throw
-    const missingDir = createTempProject('gsd-1162-missing-');
+    const missingDir = createTempProject('msd-1162-missing-');
     try {
-      const result = runGsdTools(['state', 'update', 'Status', 'Ready to execute'], missingDir);
+      const result = runMsdTools(['state', 'update', 'Status', 'Ready to execute'], missingDir);
       const parsed = JSON.parse(result.output);
       assert.equal(parsed.updated, false, 'missing STATE.md should return updated:false');
     } finally {
@@ -10320,7 +10320,7 @@ describe('regressions: table-format STATE.md (#1162) — updateCurrentPositionFi
   let statePath;
 
   beforeEach(() => {
-    tmpDir = createTempProject('gsd-1162-f2-');
+    tmpDir = createTempProject('msd-1162-f2-');
     statePath = path.join(tmpDir, '.planning', 'STATE.md');
   });
 
@@ -10338,11 +10338,11 @@ describe('regressions: table-format STATE.md (#1162) — updateCurrentPositionFi
     } = opts || {};
     return [
       '---',
-      'gsd_state_version: 1.0',
+      'msd_state_version: 1.0',
       'status: planning',
       '---',
       '',
-      '# GSD State',
+      '# MSD State',
       '',
       '**Status:** Ready to plan',
       '**Total Plans in Phase:** 0',
@@ -10374,7 +10374,7 @@ describe('regressions: table-format STATE.md (#1162) — updateCurrentPositionFi
 
     // #3884: `--plan-count` / bare positional never worked — see the (a)
     // Finding-2a-sibling note on the earlier occurrence of this pattern.
-    const result = runGsdTools(['state', 'planned-phase', '--phase', '2', '--plans', '1'], tmpDir);
+    const result = runMsdTools(['state', 'planned-phase', '--phase', '2', '--plans', '1'], tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const written = fs.readFileSync(statePath, 'utf-8');
@@ -10402,7 +10402,7 @@ describe('regressions: table-format STATE.md (#1162) — updateCurrentPositionFi
 
     // #3884: `--plan-count` / bare positional never worked — see the note on
     // the first occurrence of this pattern above.
-    const result = runGsdTools(['state', 'planned-phase', '--phase', '2', '--plans', '1'], tmpDir);
+    const result = runMsdTools(['state', 'planned-phase', '--phase', '2', '--plans', '1'], tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const written = fs.readFileSync(statePath, 'utf-8');
@@ -10425,7 +10425,7 @@ describe('regressions: table-format STATE.md (#1162) — updateCurrentPositionFi
 
     // #3884: `--plan-count` / bare positional never worked — see the note on
     // the first occurrence of this pattern above.
-    const result = runGsdTools(['state', 'planned-phase', '--phase', '2', '--plans', '1'], tmpDir);
+    const result = runMsdTools(['state', 'planned-phase', '--phase', '2', '--plans', '1'], tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const written = fs.readFileSync(statePath, 'utf-8');
@@ -10472,7 +10472,7 @@ describe('regressions: table-format STATE.md (#1162) — updateCurrentPositionFi
  */
 
 function make1255TempProject(stateContent) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-1255-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-1255-'));
   const planningDir = path.join(dir, '.planning');
   fs.mkdirSync(planningDir, { recursive: true });
   // Minimal ROADMAP so buildStateFrontmatter can resolve phase counts
@@ -10491,7 +10491,7 @@ function make1255TempProject(stateContent) {
 // This is the form a hand-edited or legacy STATE.md might use, and is a
 // supported body format (do NOT silently rewrite to inline).
 const TABLE_STATUS_PLANNING_1255 = `---
-gsd_state_version: '1.0'
+msd_state_version: '1.0'
 status: planning
 ---
 
@@ -10517,7 +10517,7 @@ status: planning
 
 // STATE.md with Status as pipe-table but execution already in progress (complete-phase scenario)
 const TABLE_STATUS_EXECUTING_1255 = `---
-gsd_state_version: '1.0'
+msd_state_version: '1.0'
 status: executing
 ---
 
@@ -10546,7 +10546,7 @@ describe('#1255 — begin/complete-phase advance status for pipe-table STATE.md'
   test('begin-phase advances frontmatter status planning→executing when body Status is pipe-table', () => {
     const dir = make1255TempProject(TABLE_STATUS_PLANNING_1255);
     try {
-      const result = runGsdTools(
+      const result = runMsdTools(
         ['state', 'begin-phase', '--phase', '1', '--name', 'setup', '--plans', '3'],
         dir
       );
@@ -10572,7 +10572,7 @@ describe('#1255 — begin/complete-phase advance status for pipe-table STATE.md'
   test('begin-phase updates body pipe-table Status cell to Executing Phase N', () => {
     const dir = make1255TempProject(TABLE_STATUS_PLANNING_1255);
     try {
-      runGsdTools(
+      runMsdTools(
         ['state', 'begin-phase', '--phase', '1', '--name', 'setup', '--plans', '3'],
         dir
       );
@@ -10591,7 +10591,7 @@ describe('#1255 — begin/complete-phase advance status for pipe-table STATE.md'
   test('begin-phase updates Current Position pipe-table Status and Last activity cells correctly', () => {
     const dir = make1255TempProject(TABLE_STATUS_PLANNING_1255);
     try {
-      runGsdTools(
+      runMsdTools(
         ['state', 'begin-phase', '--phase', '1', '--name', 'setup', '--plans', '3'],
         dir
       );
@@ -10622,7 +10622,7 @@ describe('#1255 — begin/complete-phase advance status for pipe-table STATE.md'
   test('complete-phase advances frontmatter status executing→completed when body Status is pipe-table', () => {
     const dir = make1255TempProject(TABLE_STATUS_EXECUTING_1255);
     try {
-      const result = runGsdTools(
+      const result = runMsdTools(
         ['state', 'complete-phase', '--phase', '1'],
         dir
       );
@@ -10648,7 +10648,7 @@ describe('#1255 — begin/complete-phase advance status for pipe-table STATE.md'
   test('complete-phase updates body pipe-table Status cell to Phase N complete', () => {
     const dir = make1255TempProject(TABLE_STATUS_EXECUTING_1255);
     try {
-      runGsdTools(
+      runMsdTools(
         ['state', 'complete-phase', '--phase', '1'],
         dir
       );
@@ -10666,7 +10666,7 @@ describe('#1255 — begin/complete-phase advance status for pipe-table STATE.md'
   test('complete-phase updates Current Position pipe-table Phase/Status/Last-activity cells correctly', () => {
     const dir = make1255TempProject(TABLE_STATUS_EXECUTING_1255);
     try {
-      runGsdTools(
+      runMsdTools(
         ['state', 'complete-phase', '--phase', '1'],
         dir
       );
@@ -10706,7 +10706,7 @@ describe('#1255 — begin/complete-phase advance status for pipe-table STATE.md'
   // Regression guard: inline Status format must still work (existing behavior unchanged)
   test('begin-phase still works correctly with inline Status: format (regression guard)', () => {
     const inlineStateMd = `---
-gsd_state_version: '1.0'
+msd_state_version: '1.0'
 status: planning
 ---
 
@@ -10728,7 +10728,7 @@ Last activity: 2026-06-01 -- Roadmap created
 `;
     const dir = make1255TempProject(inlineStateMd);
     try {
-      const result = runGsdTools(
+      const result = runMsdTools(
         ['state', 'begin-phase', '--phase', '1', '--name', 'setup', '--plans', '3'],
         dir
       );
@@ -10779,7 +10779,7 @@ Last activity: 2026-06-01 -- Roadmap created
 // After planned-phase the body Status should become 'Ready to execute' and
 // frontmatter status should advance accordingly.
 const TABLE_STATUS_PLANNING_1257 = `---
-gsd_state_version: '1.0'
+msd_state_version: '1.0'
 status: planning
 ---
 
@@ -10804,7 +10804,7 @@ status: planning
 `;
 
 function make1257TempProject(stateContent) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-1257-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-1257-'));
   const planningDir = path.join(dir, '.planning');
   fs.mkdirSync(planningDir, { recursive: true });
   // Minimal ROADMAP so phase resolution can proceed
@@ -10832,7 +10832,7 @@ describe('#1257 — planned-phase and begin-phase pipe-table regressions', () =>
     // table cell, which has no pipe-table else-branch in planned-phase.)
     const dir = make1257TempProject(TABLE_STATUS_PLANNING_1257);
     try {
-      const result = runGsdTools(
+      const result = runMsdTools(
         ['state', 'planned-phase', '--phase', '1', '--plans', '3'],
         dir
       );
@@ -10862,7 +10862,7 @@ describe('#1257 — planned-phase and begin-phase pipe-table regressions', () =>
     // (syncStateFrontmatter maps 'ready to execute' → 'executing'.)
     const dir = make1257TempProject(TABLE_STATUS_PLANNING_1257);
     try {
-      runGsdTools(
+      runMsdTools(
         ['state', 'planned-phase', '--phase', '1', '--plans', '3'],
         dir
       );
@@ -10891,7 +10891,7 @@ describe('#1257 — planned-phase and begin-phase pipe-table regressions', () =>
     // inline `Phase: N — EXECUTING` line to the section instead of updating the cell.
     const dir = make1257TempProject(TABLE_STATUS_PLANNING_1257);
     try {
-      const result = runGsdTools(
+      const result = runMsdTools(
         ['state', 'begin-phase', '--phase', '1', '--name', 'setup', '--plans', '3'],
         dir
       );
@@ -10927,7 +10927,7 @@ describe('#1257 — planned-phase and begin-phase pipe-table regressions', () =>
     // Phase\nPlan, neither touching the existing table | Plan | cell.
     const dir = make1257TempProject(TABLE_STATUS_PLANNING_1257);
     try {
-      runGsdTools(
+      runMsdTools(
         ['state', 'begin-phase', '--phase', '1', '--name', 'setup', '--plans', '3'],
         dir
       );
@@ -10972,7 +10972,7 @@ describe('T6 section-splice characterization — record-session', () => {
   // Fixtures used across these tests
   const STATE_WITH_SESSION = [
     '---',
-    "gsd_state_version: '1.0'",
+    "msd_state_version: '1.0'",
     'milestone: v1.0',
     'milestone_name: TestMilestone',
     'status: executing',
@@ -11016,7 +11016,7 @@ describe('T6 section-splice characterization — record-session', () => {
     const d = createTempProject();
     try {
       fs.writeFileSync(path.join(d, '.planning', 'STATE.md'), STATE_NO_SESSION_LABELS);
-      const result = runGsdTools(['state', 'record-session'], d);
+      const result = runMsdTools(['state', 'record-session'], d);
       assert.ok(!result.success, 'bare record-session must exit non-zero');
       assert.match(result.error, /stopped-at or resume-file required for state record-session/);
       const after = fs.readFileSync(path.join(d, '.planning', 'STATE.md'), 'utf-8');
@@ -11030,7 +11030,7 @@ describe('T6 section-splice characterization — record-session', () => {
     const d = createTempProject();
     try {
       fs.writeFileSync(path.join(d, '.planning', 'STATE.md'), STATE_WITH_SESSION);
-      const result = runGsdTools(['state', 'record-session', '--stopped-at', '14.3'], d);
+      const result = runMsdTools(['state', 'record-session', '--stopped-at', '14.3'], d);
       assert.ok(result.success, `Command failed: ${result.error}`);
       const output = JSON.parse(result.output);
       assert.strictEqual(output.recorded, true, 'recorded must be true when session fields found');
@@ -11048,7 +11048,7 @@ describe('T6 section-splice characterization — record-session', () => {
     const d = createTempProject();
     try {
       fs.writeFileSync(path.join(d, '.planning', 'STATE.md'), STATE_WITH_SESSION);
-      const result = runGsdTools(['state', 'record-session', '--resume-file', 'plan-3.md'], d);
+      const result = runMsdTools(['state', 'record-session', '--resume-file', 'plan-3.md'], d);
       assert.ok(result.success, `Command failed: ${result.error}`);
       const output = JSON.parse(result.output);
       assert.strictEqual(output.recorded, true, 'recorded must be true');
@@ -11075,7 +11075,7 @@ describe('T6 section-splice characterization — record-session', () => {
 
   const STATE_CRLF_SESSION_MISSING_RESUME = [
     '---',
-    "gsd_state_version: '1.0'",
+    "msd_state_version: '1.0'",
     'milestone: v1.0',
     'milestone_name: TestMilestone',
     'status: executing',
@@ -11097,7 +11097,7 @@ describe('T6 section-splice characterization — record-session', () => {
     const d = createTempProject();
     try {
       fs.writeFileSync(path.join(d, '.planning', 'STATE.md'), STATE_CRLF_SESSION_MISSING_RESUME);
-      const result = runGsdTools(['state', 'record-session', '--resume-file', 'plan-3.md'], d);
+      const result = runMsdTools(['state', 'record-session', '--resume-file', 'plan-3.md'], d);
       assert.ok(result.success, `Command failed: ${result.error}`);
       const output = JSON.parse(result.output);
 
@@ -11136,7 +11136,7 @@ describe('T6 section-splice characterization — record-session', () => {
     const d = createTempProject();
     try {
       fs.writeFileSync(path.join(d, '.planning', 'STATE.md'), STATE_CRLF_SESSION_MISSING_STOPPED);
-      const result = runGsdTools(['state', 'record-session', '--stopped-at', '14.3'], d);
+      const result = runMsdTools(['state', 'record-session', '--stopped-at', '14.3'], d);
       assert.ok(result.success, `Command failed: ${result.error}`);
 
       const after = fs.readFileSync(path.join(d, '.planning', 'STATE.md'), 'utf-8');
@@ -11167,7 +11167,7 @@ describe('T6 section-splice characterization — record-session', () => {
     const d = createTempProject();
     try {
       fs.writeFileSync(path.join(d, '.planning', 'STATE.md'), STATE_CRLF_CONTINUITY);
-      const result = runGsdTools(['state', 'record-session', '--resume-file', 'plan-9.md'], d);
+      const result = runMsdTools(['state', 'record-session', '--resume-file', 'plan-9.md'], d);
       assert.ok(result.success, `Command failed: ${result.error}`);
 
       const after = fs.readFileSync(path.join(d, '.planning', 'STATE.md'), 'utf-8');
@@ -11208,7 +11208,7 @@ describe('T6 section-splice characterization — record-session', () => {
     const d = createTempProject();
     try {
       fs.writeFileSync(path.join(d, '.planning', 'STATE.md'), STATE_MIXED_LF_FM_CRLF_BODY);
-      const result = runGsdTools(['state', 'record-session', '--resume-file', 'plan-mix.md'], d);
+      const result = runMsdTools(['state', 'record-session', '--resume-file', 'plan-mix.md'], d);
       assert.ok(result.success, `Command failed: ${result.error}`);
 
       const after = fs.readFileSync(path.join(d, '.planning', 'STATE.md'), 'utf-8');
@@ -11225,7 +11225,7 @@ describe('T6 section-splice characterization — record-session', () => {
 describe('T6 section-splice characterization — add-decision', () => {
   const STATE_INLINE = [
     '---',
-    "gsd_state_version: '1.0'",
+    "msd_state_version: '1.0'",
     'milestone: v1.0',
     'milestone_name: TestMilestone',
     'status: executing',
@@ -11245,7 +11245,7 @@ describe('T6 section-splice characterization — add-decision', () => {
 
   const STATE_TRAILING_BLANKS = [
     '---',
-    "gsd_state_version: '1.0'",
+    "msd_state_version: '1.0'",
     'status: planning',
     '---',
     '',
@@ -11272,7 +11272,7 @@ describe('T6 section-splice characterization — add-decision', () => {
 
   const STATE_NO_DECISIONS = [
     '---',
-    "gsd_state_version: '1.0'",
+    "msd_state_version: '1.0'",
     'status: planning',
     '---',
     '',
@@ -11288,7 +11288,7 @@ describe('T6 section-splice characterization — add-decision', () => {
     const d = createTempProject();
     try {
       fs.writeFileSync(path.join(d, '.planning', 'STATE.md'), STATE_INLINE);
-      const result = runGsdTools(['state', 'add-decision', '--phase', '2', '--summary', 'Use Docker for builds'], d);
+      const result = runMsdTools(['state', 'add-decision', '--phase', '2', '--summary', 'Use Docker for builds'], d);
       assert.ok(result.success, `Command failed: ${result.error}`);
       const output = JSON.parse(result.output);
       assert.strictEqual(output.added, true, 'added must be true');
@@ -11304,7 +11304,7 @@ describe('T6 section-splice characterization — add-decision', () => {
     const d = createTempProject();
     try {
       fs.writeFileSync(path.join(d, '.planning', 'STATE.md'), STATE_TRAILING_BLANKS);
-      const result = runGsdTools(['state', 'add-decision', '--phase', '3', '--summary', 'Add monitoring'], d);
+      const result = runMsdTools(['state', 'add-decision', '--phase', '3', '--summary', 'Add monitoring'], d);
       assert.ok(result.success, `Command failed: ${result.error}`);
       const output = JSON.parse(result.output);
       assert.strictEqual(output.added, true, 'added must be true');
@@ -11320,7 +11320,7 @@ describe('T6 section-splice characterization — add-decision', () => {
     const d = createTempProject();
     try {
       fs.writeFileSync(path.join(d, '.planning', 'STATE.md'), STATE_NO_DECISIONS);
-      const result = runGsdTools(['state', 'add-decision', '--phase', '1', '--summary', 'Use Node.js'], d);
+      const result = runMsdTools(['state', 'add-decision', '--phase', '1', '--summary', 'Use Node.js'], d);
       assert.ok(result.success, `Command failed: ${result.error}`);
       const output = JSON.parse(result.output);
       assert.strictEqual(output.added, true, 'added must be true');
@@ -11335,7 +11335,7 @@ describe('T6 section-splice characterization — add-decision', () => {
 describe('T6 section-splice characterization — add-blocker', () => {
   const STATE_INLINE_WITH_BLOCKERS = [
     '---',
-    "gsd_state_version: '1.0'",
+    "msd_state_version: '1.0'",
     'status: executing',
     '---',
     '',
@@ -11351,7 +11351,7 @@ describe('T6 section-splice characterization — add-blocker', () => {
     '',
   ].join('\n');
 
-  const STATE_CRLF = '---\r\ngsd_state_version: 1.0\r\nstatus: executing\r\n---\r\n\r\n# Project State\r\n\r\n## Current Position\r\n\r\nStatus: Executing Phase 2\r\nLast Activity: 2026-01-01\r\n\r\n### Blockers\r\n\r\nNone.\r\n';
+  const STATE_CRLF = '---\r\nmsd_state_version: 1.0\r\nstatus: executing\r\n---\r\n\r\n# Project State\r\n\r\n## Current Position\r\n\r\nStatus: Executing Phase 2\r\nLast Activity: 2026-01-01\r\n\r\n### Blockers\r\n\r\nNone.\r\n';
 
   const STATE_NO_BLOCKERS_SECTION = [
     '# Project State',
@@ -11366,7 +11366,7 @@ describe('T6 section-splice characterization — add-blocker', () => {
     const d = createTempProject();
     try {
       fs.writeFileSync(path.join(d, '.planning', 'STATE.md'), STATE_INLINE_WITH_BLOCKERS);
-      const result = runGsdTools(['state', 'add-blocker', '--text', 'Flaky CI on Windows'], d);
+      const result = runMsdTools(['state', 'add-blocker', '--text', 'Flaky CI on Windows'], d);
       assert.ok(result.success, `Command failed: ${result.error}`);
       const output = JSON.parse(result.output);
       assert.strictEqual(output.added, true, 'added must be true');
@@ -11382,7 +11382,7 @@ describe('T6 section-splice characterization — add-blocker', () => {
     const d = createTempProject();
     try {
       fs.writeFileSync(path.join(d, '.planning', 'STATE.md'), STATE_CRLF);
-      const result = runGsdTools(['state', 'add-blocker', '--text', 'NFS mount issue'], d);
+      const result = runMsdTools(['state', 'add-blocker', '--text', 'NFS mount issue'], d);
       assert.ok(result.success, `Command failed: ${result.error}`);
       const output = JSON.parse(result.output);
       assert.strictEqual(output.added, true, 'added must be true');
@@ -11397,7 +11397,7 @@ describe('T6 section-splice characterization — add-blocker', () => {
     const d = createTempProject();
     try {
       fs.writeFileSync(path.join(d, '.planning', 'STATE.md'), STATE_NO_BLOCKERS_SECTION);
-      const result = runGsdTools(['state', 'add-blocker', '--text', 'Build pipeline broken'], d);
+      const result = runMsdTools(['state', 'add-blocker', '--text', 'Build pipeline broken'], d);
       assert.ok(result.success, `Command failed: ${result.error}`);
       const output = JSON.parse(result.output);
       assert.strictEqual(output.added, true, 'added must be true');
@@ -11412,7 +11412,7 @@ describe('T6 section-splice characterization — add-blocker', () => {
 describe('T6 section-splice characterization — resolve-blocker', () => {
   const STATE_WITH_BLOCKERS = [
     '---',
-    "gsd_state_version: '1.0'",
+    "msd_state_version: '1.0'",
     'status: planning',
     '---',
     '',
@@ -11438,7 +11438,7 @@ describe('T6 section-splice characterization — resolve-blocker', () => {
     const d = createTempProject();
     try {
       fs.writeFileSync(path.join(d, '.planning', 'STATE.md'), STATE_WITH_BLOCKERS);
-      const result = runGsdTools(['state', 'resolve-blocker', '--text', 'Bug in auth service'], d);
+      const result = runMsdTools(['state', 'resolve-blocker', '--text', 'Bug in auth service'], d);
       assert.ok(result.success, `Command failed: ${result.error}`);
       const output = JSON.parse(result.output);
       assert.strictEqual(output.resolved, true, 'resolved must be true');
@@ -11455,7 +11455,7 @@ describe('T6 section-splice characterization — resolve-blocker', () => {
 describe('T6 section-splice characterization — add-roadmap-evolution', () => {
   const STATE_NESTED_ACC = [
     '---',
-    "gsd_state_version: '1.0'",
+    "msd_state_version: '1.0'",
     'status: executing',
     '---',
     '',
@@ -11498,7 +11498,7 @@ describe('T6 section-splice characterization — add-roadmap-evolution', () => {
 
   const STATE_INLINE_WITH_ROAD_EVO = [
     '---',
-    "gsd_state_version: '1.0'",
+    "msd_state_version: '1.0'",
     'status: executing',
     '---',
     '',
@@ -11514,7 +11514,7 @@ describe('T6 section-splice characterization — add-roadmap-evolution', () => {
 
   const STATE_NO_ACC_SECTION = [
     '---',
-    "gsd_state_version: '1.0'",
+    "msd_state_version: '1.0'",
     'status: planning',
     '---',
     '',
@@ -11526,11 +11526,11 @@ describe('T6 section-splice characterization — add-roadmap-evolution', () => {
     '',
   ].join('\n');
 
-  const STATE_CRLF_ROAD = '---\r\ngsd_state_version: 1.0\r\nstatus: executing\r\n---\r\n\r\n# Project State\r\n\r\n## Accumulated Context\r\n\r\n### Roadmap Evolution\r\n\r\n- Phase 1 added: Initial migration\r\n';
+  const STATE_CRLF_ROAD = '---\r\nmsd_state_version: 1.0\r\nstatus: executing\r\n---\r\n\r\n# Project State\r\n\r\n## Accumulated Context\r\n\r\n### Roadmap Evolution\r\n\r\n- Phase 1 added: Initial migration\r\n';
 
   const STATE_POST_MILESTONE = [
     '---',
-    "gsd_state_version: '1.0'",
+    "msd_state_version: '1.0'",
     'milestone: v2.0',
     'milestone_name: NextMilestone',
     'status: planning',
@@ -11563,7 +11563,7 @@ describe('T6 section-splice characterization — add-roadmap-evolution', () => {
     const d = createTempProject();
     try {
       fs.writeFileSync(path.join(d, '.planning', 'STATE.md'), STATE_NESTED_ACC);
-      const result = runGsdTools(['state', 'add-roadmap-evolution', '--phase', '4', '--action', 'added', '--note', 'New API endpoint'], d);
+      const result = runMsdTools(['state', 'add-roadmap-evolution', '--phase', '4', '--action', 'added', '--note', 'New API endpoint'], d);
       assert.ok(result.success, `Command failed: ${result.error}`);
       const output = JSON.parse(result.output);
       assert.strictEqual(output.added, true, 'added must be true');
@@ -11583,7 +11583,7 @@ describe('T6 section-splice characterization — add-roadmap-evolution', () => {
     const d = createTempProject();
     try {
       fs.writeFileSync(path.join(d, '.planning', 'STATE.md'), STATE_INLINE_WITH_ROAD_EVO);
-      const result = runGsdTools(['state', 'add-roadmap-evolution', '--phase', '3', '--action', 'changed', '--note', 'Scope updated significantly'], d);
+      const result = runMsdTools(['state', 'add-roadmap-evolution', '--phase', '3', '--action', 'changed', '--note', 'Scope updated significantly'], d);
       assert.ok(result.success, `Command failed: ${result.error}`);
       const output = JSON.parse(result.output);
       assert.strictEqual(output.added, true, 'added must be true');
@@ -11598,7 +11598,7 @@ describe('T6 section-splice characterization — add-roadmap-evolution', () => {
     const d = createTempProject();
     try {
       fs.writeFileSync(path.join(d, '.planning', 'STATE.md'), STATE_NO_ACC_SECTION);
-      const result = runGsdTools(['state', 'add-roadmap-evolution', '--phase', '1', '--action', 'added', '--note', 'Initial setup'], d);
+      const result = runMsdTools(['state', 'add-roadmap-evolution', '--phase', '1', '--action', 'added', '--note', 'Initial setup'], d);
       assert.ok(result.success, `Command failed: ${result.error}`);
       const output = JSON.parse(result.output);
       assert.strictEqual(output.added, true, 'added must be true');
@@ -11614,7 +11614,7 @@ describe('T6 section-splice characterization — add-roadmap-evolution', () => {
     const d = createTempProject();
     try {
       fs.writeFileSync(path.join(d, '.planning', 'STATE.md'), STATE_CRLF_ROAD);
-      const result = runGsdTools(['state', 'add-roadmap-evolution', '--phase', '2', '--action', 'changed', '--note', 'CRLF test case'], d);
+      const result = runMsdTools(['state', 'add-roadmap-evolution', '--phase', '2', '--action', 'changed', '--note', 'CRLF test case'], d);
       assert.ok(result.success, `Command failed: ${result.error}`);
       const output = JSON.parse(result.output);
       assert.strictEqual(output.added, true, 'added must be true');
@@ -11630,7 +11630,7 @@ describe('T6 section-splice characterization — add-roadmap-evolution', () => {
     const d = createTempProject();
     try {
       fs.writeFileSync(path.join(d, '.planning', 'STATE.md'), STATE_POST_MILESTONE);
-      const result = runGsdTools(['state', 'add-roadmap-evolution', '--phase', '2', '--action', 'added', '--note', 'New phase inserted'], d);
+      const result = runMsdTools(['state', 'add-roadmap-evolution', '--phase', '2', '--action', 'added', '--note', 'New phase inserted'], d);
       assert.ok(result.success, `Command failed: ${result.error}`);
       const output = JSON.parse(result.output);
       assert.strictEqual(output.added, true, 'added must be true');
@@ -11648,7 +11648,7 @@ describe('T6 section-splice characterization — add-roadmap-evolution', () => {
 describe('T6 section-splice characterization — begin-phase', () => {
   const STATE_INLINE_POS = [
     '---',
-    "gsd_state_version: '1.0'",
+    "msd_state_version: '1.0'",
     'milestone: v1.0',
     'milestone_name: TestMilestone',
     'status: executing',
@@ -11680,7 +11680,7 @@ describe('T6 section-splice characterization — begin-phase', () => {
 
   const STATE_NO_CURRENT_POS = [
     '---',
-    "gsd_state_version: '1.0'",
+    "msd_state_version: '1.0'",
     'status: planning',
     '---',
     '',
@@ -11700,7 +11700,7 @@ describe('T6 section-splice characterization — begin-phase', () => {
     const d = createTempProject();
     try {
       fs.writeFileSync(path.join(d, '.planning', 'STATE.md'), STATE_INLINE_POS);
-      const result = runGsdTools(['state', 'begin-phase', '--phase', '2', '--name', 'Build', '--plans', '4'], d);
+      const result = runMsdTools(['state', 'begin-phase', '--phase', '2', '--name', 'Build', '--plans', '4'], d);
       assert.ok(result.success, `Command failed: ${result.error}`);
       const output = JSON.parse(result.output);
       assert.ok(Array.isArray(output.updated), 'updated must be an array');
@@ -11720,7 +11720,7 @@ describe('T6 section-splice characterization — begin-phase', () => {
     const d = createTempProject();
     try {
       fs.writeFileSync(path.join(d, '.planning', 'STATE.md'), STATE_NO_FRONTMATTER_POS);
-      const result = runGsdTools(['state', 'begin-phase', '--phase', '3', '--plans', '2'], d);
+      const result = runMsdTools(['state', 'begin-phase', '--phase', '3', '--plans', '2'], d);
       assert.ok(result.success, `Command failed: ${result.error}`);
       const output = JSON.parse(result.output);
       assert.ok(Array.isArray(output.updated), 'updated must be an array');
@@ -11735,7 +11735,7 @@ describe('T6 section-splice characterization — begin-phase', () => {
     const d = createTempProject();
     try {
       fs.writeFileSync(path.join(d, '.planning', 'STATE.md'), STATE_NO_CURRENT_POS);
-      const result = runGsdTools(['state', 'begin-phase', '--phase', '1', '--name', 'Setup', '--plans', '3'], d);
+      const result = runMsdTools(['state', 'begin-phase', '--phase', '1', '--name', 'Setup', '--plans', '3'], d);
       assert.ok(result.success, `Command failed: ${result.error}`);
       const output = JSON.parse(result.output);
       // Expect phase, phase_name and plan_count in response even if fields weren't updated
@@ -11750,7 +11750,7 @@ describe('T6 section-splice characterization — begin-phase', () => {
 describe('T6 section-splice characterization — complete-phase', () => {
   const STATE_INLINE_EXEC = [
     '---',
-    "gsd_state_version: '1.0'",
+    "msd_state_version: '1.0'",
     'status: executing',
     '---',
     '',
@@ -11767,7 +11767,7 @@ describe('T6 section-splice characterization — complete-phase', () => {
 
   const STATE_TRAILING_BLANKS_EXEC = [
     '---',
-    "gsd_state_version: '1.0'",
+    "msd_state_version: '1.0'",
     'status: planning',
     '---',
     '',
@@ -11787,13 +11787,13 @@ describe('T6 section-splice characterization — complete-phase', () => {
     '',
   ].join('\n');
 
-  const STATE_CRLF_EXEC = '---\r\ngsd_state_version: 1.0\r\nstatus: executing\r\n---\r\n\r\n# Project State\r\n\r\n## Current Position\r\n\r\nStatus: Executing Phase 2\r\nLast Activity: 2026-01-01\r\n';
+  const STATE_CRLF_EXEC = '---\r\nmsd_state_version: 1.0\r\nstatus: executing\r\n---\r\n\r\n# Project State\r\n\r\n## Current Position\r\n\r\nStatus: Executing Phase 2\r\nLast Activity: 2026-01-01\r\n';
 
   test('complete-phase marks current phase complete and sets frontmatter status (inline fixture)', () => {
     const d = createTempProject();
     try {
       fs.writeFileSync(path.join(d, '.planning', 'STATE.md'), STATE_INLINE_EXEC);
-      const result = runGsdTools(['state', 'complete-phase'], d);
+      const result = runMsdTools(['state', 'complete-phase'], d);
       assert.ok(result.success, `Command failed: ${result.error}`);
       const output = JSON.parse(result.output);
       assert.ok(Array.isArray(output.updated), 'updated must be an array');
@@ -11810,7 +11810,7 @@ describe('T6 section-splice characterization — complete-phase', () => {
     const d = createTempProject();
     try {
       fs.writeFileSync(path.join(d, '.planning', 'STATE.md'), STATE_TRAILING_BLANKS_EXEC);
-      const result = runGsdTools(['state', 'complete-phase'], d);
+      const result = runMsdTools(['state', 'complete-phase'], d);
       assert.ok(result.success, `Command failed: ${result.error}`);
       const output = JSON.parse(result.output);
       assert.ok(Array.isArray(output.updated), 'updated must be an array');
@@ -11825,7 +11825,7 @@ describe('T6 section-splice characterization — complete-phase', () => {
     const d = createTempProject();
     try {
       fs.writeFileSync(path.join(d, '.planning', 'STATE.md'), STATE_CRLF_EXEC);
-      const result = runGsdTools(['state', 'complete-phase', '--phase', '2'], d);
+      const result = runMsdTools(['state', 'complete-phase', '--phase', '2'], d);
       assert.ok(result.success, `Command failed: ${result.error}`);
       const output = JSON.parse(result.output);
       assert.ok(Array.isArray(output.updated), 'updated must be an array');
@@ -11901,13 +11901,13 @@ describe('#3578: complete-phase does not overwrite milestone status when phases 
       tmpDir,
       [
         '---',
-        "gsd_state_version: '1.0'",
+        "msd_state_version: '1.0'",
         'milestone: v1.0',
         'milestone_name: Test Milestone',
         'status: executing',
         '---',
         '',
-        '# GSD State',
+        '# MSD State',
         '',
         '## Configuration',
         `Current Phase: ${phase}`,
@@ -11930,7 +11930,7 @@ describe('#3578: complete-phase does not overwrite milestone status when phases 
     seed4PhaseMilestone(2);
     writeStateAtPhase(2);
 
-    const result = runGsdTools(['state', 'complete-phase', '--phase', '2'], tmpDir);
+    const result = runMsdTools(['state', 'complete-phase', '--phase', '2'], tmpDir);
     assert.ok(result.success, `complete-phase failed: ${result.error || result.output}`);
 
     const after = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
@@ -11940,7 +11940,7 @@ describe('#3578: complete-phase does not overwrite milestone status when phases 
       `status must not be 'completed' while phases remain open; got frontmatter:\n${after}`,
     );
 
-    const jsonResult = runGsdTools('state json', tmpDir);
+    const jsonResult = runMsdTools('state json', tmpDir);
     assert.ok(jsonResult.success, `state json failed: ${jsonResult.error}`);
     const output = JSON.parse(jsonResult.output);
     assert.strictEqual(Number(output.progress.completed_phases), 2, 'completed_phases must still be 2');
@@ -11951,7 +11951,7 @@ describe('#3578: complete-phase does not overwrite milestone status when phases 
     seed4PhaseMilestone(3);
     writeStateAtPhase(3);
 
-    const result = runGsdTools(['state', 'complete-phase', '--phase', '3'], tmpDir);
+    const result = runMsdTools(['state', 'complete-phase', '--phase', '3'], tmpDir);
     assert.ok(result.success, `complete-phase failed: ${result.error || result.output}`);
 
     const after = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
@@ -11966,7 +11966,7 @@ describe('#3578: complete-phase does not overwrite milestone status when phases 
     seed4PhaseMilestone(4);
     writeStateAtPhase(4);
 
-    const result = runGsdTools(['state', 'complete-phase', '--phase', '4'], tmpDir);
+    const result = runMsdTools(['state', 'complete-phase', '--phase', '4'], tmpDir);
     assert.ok(result.success, `complete-phase failed: ${result.error || result.output}`);
 
     const after = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
@@ -11984,7 +11984,7 @@ describe('#3578: complete-phase does not overwrite milestone status when phases 
     const before = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
     const beforeName = frontmatterLib.extractFrontmatter(before).milestone_name;
 
-    const result = runGsdTools(['state', 'complete-phase', '--phase', '2'], tmpDir);
+    const result = runMsdTools(['state', 'complete-phase', '--phase', '2'], tmpDir);
     assert.ok(result.success, `complete-phase failed: ${result.error || result.output}`);
 
     const after = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
@@ -12017,13 +12017,13 @@ describe('#3578: complete-phase does not overwrite milestone status when phases 
       tmpDir,
       [
         '---',
-        "gsd_state_version: '1.0'",
+        "msd_state_version: '1.0'",
         'milestone: v2.0',
         'milestone_name: Solo Milestone',
         'status: executing',
         '---',
         '',
-        '# GSD State',
+        '# MSD State',
         '',
         '## Configuration',
         'Current Phase: 1',
@@ -12033,7 +12033,7 @@ describe('#3578: complete-phase does not overwrite milestone status when phases 
       ].join('\n'),
     );
 
-    const result = runGsdTools(['state', 'complete-phase', '--phase', '1'], tmpDir);
+    const result = runMsdTools(['state', 'complete-phase', '--phase', '1'], tmpDir);
     assert.ok(result.success, `complete-phase failed: ${result.error || result.output}`);
 
     const after = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
@@ -12082,7 +12082,7 @@ describe('#3578: complete-phase does not overwrite milestone status when phases 
   // they diverge). The guard's anchored regex
   // /^\s*phase\s+\S+\s+complete\s*$/i lives in src/state.cts and hand-copies
   // the SHAPE of the prose cmdStateCompletePhase writes to the body Status
-  // field (`Phase ${N} complete`, gsd-core/bin/lib/state.cjs) rather than
+  // field (`Phase ${N} complete`, msd-core/bin/lib/state.cjs) rather than
   // sharing a constant with it. If that prose is ever reworded, the guard
   // silently stops matching and the #3578 regression returns undetected by
   // every other test in this block (they only assert the guard's downstream
@@ -12091,7 +12091,7 @@ describe('#3578: complete-phase does not overwrite milestone status when phases 
     seed4PhaseMilestone(2);
     writeStateAtPhase(2);
 
-    const result = runGsdTools(['state', 'complete-phase', '--phase', '2'], tmpDir);
+    const result = runMsdTools(['state', 'complete-phase', '--phase', '2'], tmpDir);
     assert.ok(result.success, `complete-phase failed: ${result.error || result.output}`);
 
     const after = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
@@ -12124,7 +12124,7 @@ describe('#3578: complete-phase does not overwrite milestone status when phases 
     seed4PhaseDirsNoRoadmap(4);
     writeStateAtPhase(4, ['Total Phases: 2']);
 
-    const result = runGsdTools(['state', 'complete-phase', '--phase', '4'], tmpDir);
+    const result = runMsdTools(['state', 'complete-phase', '--phase', '4'], tmpDir);
     assert.ok(result.success, `complete-phase failed: ${result.error || result.output}`);
 
     const after = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
@@ -12134,7 +12134,7 @@ describe('#3578: complete-phase does not overwrite milestone status when phases 
       `guard must not demote when the counters are withheld as untrustworthy; got frontmatter:\n${after}`,
     );
 
-    const jsonResult = runGsdTools('state json', tmpDir);
+    const jsonResult = runMsdTools('state json', tmpDir);
     assert.ok(jsonResult.success, `state json failed: ${jsonResult.error}`);
     const output = JSON.parse(jsonResult.output);
     assert.strictEqual(
@@ -12156,7 +12156,7 @@ describe('#3578: complete-phase does not overwrite milestone status when phases 
     seed4PhaseDirsNoRoadmap(2);
     writeStateAtPhase(2);
 
-    const result = runGsdTools(['state', 'complete-phase', '--phase', '2'], tmpDir);
+    const result = runMsdTools(['state', 'complete-phase', '--phase', '2'], tmpDir);
     assert.ok(result.success, `complete-phase failed: ${result.error || result.output}`);
 
     const after = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
@@ -12166,7 +12166,7 @@ describe('#3578: complete-phase does not overwrite milestone status when phases 
       `guard must not fire without a trustworthy totalPhases; got frontmatter:\n${after}`,
     );
 
-    const jsonResult = runGsdTools('state json', tmpDir);
+    const jsonResult = runMsdTools('state json', tmpDir);
     assert.ok(jsonResult.success, `state json failed: ${jsonResult.error}`);
     const output = JSON.parse(jsonResult.output);
     // #4094: the withhold now covers all four counters (same untrustworthy
@@ -12184,7 +12184,7 @@ describe('#3578: complete-phase does not overwrite milestone status when phases 
     );
   });
 
-  test('#3578 AC4: gsd_invoke_command (MCP dispatch) yields the same non-completed status as the CLI route (2 of 4 case)', () => {
+  test('#3578 AC4: msd_invoke_command (MCP dispatch) yields the same non-completed status as the CLI route (2 of 4 case)', () => {
     seed4PhaseMilestone(2);
     writeStateAtPhase(2);
 
@@ -12193,13 +12193,13 @@ describe('#3578: complete-phase does not overwrite milestone status when phases 
         jsonrpc: '2.0',
         id: 100,
         method: 'tools/call',
-        params: { name: 'gsd_invoke_command', arguments: { family: 'state', subcommand: 'complete-phase', args: ['--phase', '2'] } },
+        params: { name: 'msd_invoke_command', arguments: { family: 'state', subcommand: 'complete-phase', args: ['--phase', '2'] } },
       },
       { cwd: tmpDir },
     );
     assert.notStrictEqual(res.result.isError, true, `MCP dispatch must succeed: ${JSON.stringify(res.result)}`);
     // Same command, reached through a different dispatch surface (real
-    // subprocess spawn via dispatchGsdCommand -> gsd-tools.cjs), must produce
+    // subprocess spawn via dispatchMsdCommand -> msd-tools.cjs), must produce
     // the same on-disk effect as the CLI route above.
     JSON.parse(res.result.content[0].text);
 
@@ -12215,7 +12215,7 @@ describe('#3578: complete-phase does not overwrite milestone status when phases 
 describe('T6 section-splice characterization — milestone-switch', () => {
   const STATE_INLINE_MS = [
     '---',
-    "gsd_state_version: '1.0'",
+    "msd_state_version: '1.0'",
     'milestone: v1.0',
     'milestone_name: OldMilestone',
     'status: executing',
@@ -12233,7 +12233,7 @@ describe('T6 section-splice characterization — milestone-switch', () => {
 
   const STATE_NO_POSITION_MS = [
     '---',
-    "gsd_state_version: '1.0'",
+    "msd_state_version: '1.0'",
     'milestone: v1.0',
     'milestone_name: OldMilestone',
     'status: planning',
@@ -12255,7 +12255,7 @@ describe('T6 section-splice characterization — milestone-switch', () => {
     const d = createTempProject();
     try {
       fs.writeFileSync(path.join(d, '.planning', 'STATE.md'), STATE_INLINE_MS);
-      const result = runGsdTools(['state', 'milestone-switch', '--milestone', 'v2.0', '--name', 'NextMilestone'], d);
+      const result = runMsdTools(['state', 'milestone-switch', '--milestone', 'v2.0', '--name', 'NextMilestone'], d);
       assert.ok(result.success, `Command failed: ${result.error}`);
       const output = JSON.parse(result.output);
       assert.strictEqual(output.switched, true, 'switched must be true');
@@ -12273,7 +12273,7 @@ describe('T6 section-splice characterization — milestone-switch', () => {
     const d = createTempProject();
     try {
       fs.writeFileSync(path.join(d, '.planning', 'STATE.md'), STATE_NO_POSITION_MS);
-      const result = runGsdTools(['state', 'milestone-switch', '--milestone', 'v3.0'], d);
+      const result = runMsdTools(['state', 'milestone-switch', '--milestone', 'v3.0'], d);
       assert.ok(result.success, `Command failed: ${result.error}`);
       const output = JSON.parse(result.output);
       assert.strictEqual(output.switched, true, 'switched must be true');
@@ -12306,7 +12306,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { runGsdTools, createTempProject, cleanup } = require('./helpers.cjs');
+const { runMsdTools, createTempProject, cleanup } = require('./helpers.cjs');
 
 function buildStateWithProgress({ percent = 50 } = {}) {
   const barWidth = 10;
@@ -12314,7 +12314,7 @@ function buildStateWithProgress({ percent = 50 } = {}) {
   const bar = '█'.repeat(filled) + '░'.repeat(barWidth - filled);
   return [
     '---',
-    'gsd_state_version: 1.0',
+    'msd_state_version: 1.0',
     'milestone: v1.0',
     'milestone_name: Test',
     'current_phase: "3"',
@@ -12325,7 +12325,7 @@ function buildStateWithProgress({ percent = 50 } = {}) {
     `  percent: ${percent}`,
     '---',
     '',
-    '# GSD State',
+    '# MSD State',
     '',
     '**Current Phase:** 3',
     '**Total Plans in Phase:** 4',
@@ -12373,7 +12373,7 @@ describe('#1761: state sync leaves Progress untouched when milestone is unbounde
     }
 
     const before = readBodyProgress(statePath);
-    const result = runGsdTools('state sync', tmpDir);
+    const result = runMsdTools('state sync', tmpDir);
     assert.ok(result.success, `state sync failed: ${result.error}`);
     const after = readBodyProgress(statePath);
 
@@ -12401,14 +12401,14 @@ describe('#1761 read-path: state json does not conflate progress when milestone 
     const statePath = path.join(tmpDir, '.planning', 'STATE.md');
     fs.writeFileSync(statePath, [
       '---',
-      'gsd_state_version: 1.0',
+      'msd_state_version: 1.0',
       'milestone: v2.0',
       'milestone_name: Second',
       'current_phase: "2"',
       'status: executing',
       '---',
       '',
-      '# GSD State',
+      '# MSD State',
       '**Current Phase:** 2',
       '**Status:** Executing Phase 2',
       '',
@@ -12433,7 +12433,7 @@ describe('#1761 read-path: state json does not conflate progress when milestone 
     fs.writeFileSync(path.join(dir01, '01-PLAN.md'), '# Plan\n');
     fs.writeFileSync(path.join(dir01, '01-SUMMARY.md'), '# Summary\n');
 
-    const result = runGsdTools('state json --raw', tmpDir);
+    const result = runMsdTools('state json --raw', tmpDir);
     assert.ok(result.success, `state json failed: ${result.error}`);
     const out = JSON.parse(result.output);
 
@@ -12456,14 +12456,14 @@ describe('#1761 read-path: state json does not conflate progress when milestone 
     const statePath = path.join(tmpDir, '.planning', 'STATE.md');
     fs.writeFileSync(statePath, [
       '---',
-      'gsd_state_version: 1.0',
+      'msd_state_version: 1.0',
       'milestone: v1.0',
       'milestone_name: First',
       'current_phase: "1"',
       'status: executing',
       '---',
       '',
-      '# GSD State',
+      '# MSD State',
       '**Current Phase:** 1',
       '**Status:** Executing Phase 1',
       '',
@@ -12480,7 +12480,7 @@ describe('#1761 read-path: state json does not conflate progress when milestone 
     fs.writeFileSync(path.join(dir01, '01-PLAN.md'), '# Plan\n');
     fs.writeFileSync(path.join(dir01, '01-SUMMARY.md'), '# Summary\n');
 
-    const result = runGsdTools('state json --raw', tmpDir);
+    const result = runMsdTools('state json --raw', tmpDir);
     assert.ok(result.success, `state json failed: ${result.error}`);
     const out = JSON.parse(result.output);
     assert.ok(
@@ -12505,11 +12505,11 @@ describe('#1761 read-path: state json does not conflate progress when milestone 
   const { describe: __foldDescribe } = require('node:test');
   __foldDescribe("folded:bug-2630-state-frontmatter-milestone-switch (consolidation epic #1969 B2 #1971)", () => {
 /**
- * GSD Tools Tests — Bug #2630
+ * MSD Tools Tests — Bug #2630
  *
  * Regression guard: `state milestone-switch` resets STATE.md YAML frontmatter
  * (milestone, milestone_name, status, progress.*) AND the `## Current Position`
- * body in a single atomic write. Prior to the fix, the `/gsd:new-milestone`
+ * body in a single atomic write. Prior to the fix, the `/msd:new-milestone`
  * workflow rewrote the body but left the frontmatter pointing at the previous
  * milestone, so every downstream reader (state.json, getMilestoneInfo, etc.)
  * reported the stale milestone.
@@ -12519,10 +12519,10 @@ const { test, describe, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { runGsdTools, createTempProject, cleanup } = require('./helpers.cjs');
+const { runMsdTools, createTempProject, cleanup } = require('./helpers.cjs');
 
 const STALE_STATE = `---
-gsd_state_version: 1.0
+msd_state_version: 1.0
 milestone: v1.0
 milestone_name: Foundation
 status: completed
@@ -12577,7 +12577,7 @@ describe('state milestone-switch (#2630)', () => {
   });
 
   test('writes new milestone into frontmatter and resets progress + Current Position', () => {
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['state', 'milestone-switch', '--milestone', 'v1.1', '--name', 'Notifications'],
       tmpDir,
     );
@@ -12614,11 +12614,11 @@ describe('state milestone-switch (#2630)', () => {
   });
 
   test('rejects missing --milestone', () => {
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['state', 'milestone-switch', '--name', 'Something'],
       tmpDir,
     );
-    // gsd-tools emits JSON with { error: ... } to stdout even on error paths.
+    // msd-tools emits JSON with { error: ... } to stdout even on error paths.
     const combined = (result.output || '') + (result.error || '');
     assert.match(combined, /milestone required/i);
   });
@@ -12637,7 +12637,7 @@ describe('state milestone-switch (#2630)', () => {
 // Regression tests for issue #3286 — three bugs in state.cjs:
 //
 // Bug A: cmdStateRecordMetric / cmdStateAddDecision return { recorded: false }
-//   with exit code 0 when their target section is absent. gsd-executor treats
+//   with exit code 0 when their target section is absent. msd-executor treats
 //   exit 0 as success, silently losing metrics/decisions across an entire phase.
 //   Fix: auto-create the missing section (Bug B subsumes A — silent no-op
 //   disappears). When auto-created, JSON must include created: true.
@@ -12654,7 +12654,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { runGsdTools, createTempProject, cleanup } = require('./helpers.cjs');
+const { runMsdTools, createTempProject, cleanup } = require('./helpers.cjs');
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Fixtures
@@ -12663,7 +12663,7 @@ const { runGsdTools, createTempProject, cleanup } = require('./helpers.cjs');
 /** Build a minimal STATE.md with all canonical sections */
 function buildFullStateMd() {
   return [
-    '# GSD State',
+    '# MSD State',
     '',
     '## Configuration',
     'Current Phase: 1',
@@ -12692,7 +12692,7 @@ function buildFullStateMd() {
 /** Build a STATE.md WITHOUT Performance Metrics or Decisions sections */
 function buildBareboneStateMd() {
   return [
-    '# GSD State',
+    '# MSD State',
     '',
     '## Configuration',
     'Current Phase: 1',
@@ -12724,7 +12724,7 @@ describe('#3286 Bug B: record-metric auto-creates ## Performance Metrics when mi
     const statePath = path.join(tmpDir, '.planning', 'STATE.md');
     fs.writeFileSync(statePath, buildBareboneStateMd());
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['state', 'record-metric', '--phase', '1', '--plan', '1', '--duration', '45min'],
       tmpDir,
     );
@@ -12739,7 +12739,7 @@ describe('#3286 Bug B: record-metric auto-creates ## Performance Metrics when mi
     const statePath = path.join(tmpDir, '.planning', 'STATE.md');
     fs.writeFileSync(statePath, buildBareboneStateMd());
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['state', 'record-metric', '--phase', '1', '--plan', '1', '--duration', '45min'],
       tmpDir,
     );
@@ -12753,14 +12753,14 @@ describe('#3286 Bug B: record-metric auto-creates ## Performance Metrics when mi
     const statePath = path.join(tmpDir, '.planning', 'STATE.md');
     fs.writeFileSync(statePath, buildBareboneStateMd());
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['state', 'record-metric', '--phase', '1', '--plan', '2', '--duration', '30min', '--tasks', '5'],
       tmpDir,
     );
     assert.ok(result.success, `record-metric must succeed, got: ${result.error}`);
 
     // Verify the metric appeared in the file by calling state get to read the section
-    const getResult = runGsdTools(['state', 'get', 'Performance Metrics'], tmpDir);
+    const getResult = runMsdTools(['state', 'get', 'Performance Metrics'], tmpDir);
     assert.ok(getResult.success, `state get must succeed, got: ${getResult.error}`);
 
     // Parse JSON to check structural content (no .includes on raw file)
@@ -12777,7 +12777,7 @@ describe('#3286 Bug B: record-metric auto-creates ## Performance Metrics when mi
     const statePath = path.join(tmpDir, '.planning', 'STATE.md');
     fs.writeFileSync(statePath, buildFullStateMd());
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['state', 'record-metric', '--phase', '2', '--plan', '1', '--duration', '1h'],
       tmpDir,
     );
@@ -12804,7 +12804,7 @@ describe('#3286 Bug B: add-decision auto-creates ## Decisions when missing', () 
     const statePath = path.join(tmpDir, '.planning', 'STATE.md');
     fs.writeFileSync(statePath, buildBareboneStateMd());
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['state', 'add-decision', '--phase', '1', '--summary', 'Use TypeScript for type safety'],
       tmpDir,
     );
@@ -12818,7 +12818,7 @@ describe('#3286 Bug B: add-decision auto-creates ## Decisions when missing', () 
     const statePath = path.join(tmpDir, '.planning', 'STATE.md');
     fs.writeFileSync(statePath, buildBareboneStateMd());
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['state', 'add-decision', '--phase', '1', '--summary', 'Use Redis for caching'],
       tmpDir,
     );
@@ -12833,14 +12833,14 @@ describe('#3286 Bug B: add-decision auto-creates ## Decisions when missing', () 
     fs.writeFileSync(statePath, buildBareboneStateMd());
 
     const summary = 'Adopt PostgreSQL over MySQL for JSONB support';
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['state', 'add-decision', '--phase', '2', '--summary', summary],
       tmpDir,
     );
     assert.ok(result.success, `add-decision must succeed, got: ${result.error}`);
 
     // Verify via state get (structured), not raw file grep
-    const getResult = runGsdTools(['state', 'get', 'Decisions'], tmpDir);
+    const getResult = runMsdTools(['state', 'get', 'Decisions'], tmpDir);
     assert.ok(getResult.success, `state get Decisions must succeed, got: ${getResult.error}`);
 
     const sectionContent = JSON.parse(getResult.output);
@@ -12855,7 +12855,7 @@ describe('#3286 Bug B: add-decision auto-creates ## Decisions when missing', () 
     const statePath = path.join(tmpDir, '.planning', 'STATE.md');
     fs.writeFileSync(statePath, buildFullStateMd());
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['state', 'add-decision', '--phase', '1', '--summary', 'Use monorepo layout'],
       tmpDir,
     );
@@ -12886,7 +12886,7 @@ describe('#3286 Bug A: record-metric / add-decision never silently no-op', () =>
     // Minimal state — no Performance Metrics section
     fs.writeFileSync(statePath, buildBareboneStateMd());
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['state', 'record-metric', '--phase', '1', '--plan', '1', '--duration', '20min'],
       tmpDir,
     );
@@ -12905,7 +12905,7 @@ describe('#3286 Bug A: record-metric / add-decision never silently no-op', () =>
     const statePath = path.join(tmpDir, '.planning', 'STATE.md');
     fs.writeFileSync(statePath, buildBareboneStateMd());
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['state', 'add-decision', '--phase', '1', '--summary', 'Prefer composition over inheritance'],
       tmpDir,
     );
@@ -12946,7 +12946,7 @@ describe('#3286 Bug C: record-metric / add-decision honor --ws routing', () => {
   });
 
   test('record-metric --ws foo writes to workstream STATE.md, not root', () => {
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['state', 'record-metric', '--phase', '1', '--plan', '1', '--duration', '10min', '--ws', 'foo'],
       tmpDir,
     );
@@ -12956,7 +12956,7 @@ describe('#3286 Bug C: record-metric / add-decision honor --ws routing', () => {
     assert.strictEqual(parsed.recorded, true, `recorded must be true`);
 
     // Workstream STATE.md should have the row; root STATE.md should NOT
-    const rootGet = runGsdTools(['state', 'get', 'Performance Metrics'], tmpDir);
+    const rootGet = runMsdTools(['state', 'get', 'Performance Metrics'], tmpDir);
     assert.ok(rootGet.success, `state get root must succeed, got: ${rootGet.error}`);
     const rootContent = JSON.parse(rootGet.output)['Performance Metrics'] || '';
     assert.ok(
@@ -12964,7 +12964,7 @@ describe('#3286 Bug C: record-metric / add-decision honor --ws routing', () => {
       `Root STATE.md must NOT have the metric row. Got: ${rootContent}`,
     );
 
-    const wsGet = runGsdTools(['state', 'get', 'Performance Metrics', '--ws', 'foo'], tmpDir);
+    const wsGet = runMsdTools(['state', 'get', 'Performance Metrics', '--ws', 'foo'], tmpDir);
     assert.ok(wsGet.success, `state get --ws foo must succeed, got: ${wsGet.error}`);
     const wsContent = JSON.parse(wsGet.output)['Performance Metrics'] || '';
     assert.ok(
@@ -12975,7 +12975,7 @@ describe('#3286 Bug C: record-metric / add-decision honor --ws routing', () => {
 
   test('add-decision --ws foo writes to workstream STATE.md, not root', () => {
     const summary = 'Adopt event-sourcing for audit trail';
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['state', 'add-decision', '--phase', '1', '--summary', summary, '--ws', 'foo'],
       tmpDir,
     );
@@ -12985,7 +12985,7 @@ describe('#3286 Bug C: record-metric / add-decision honor --ws routing', () => {
     assert.strictEqual(parsed.added, true, `added must be true`);
 
     // Root STATE.md must NOT have the decision
-    const rootGet = runGsdTools(['state', 'get', 'Decisions'], tmpDir);
+    const rootGet = runMsdTools(['state', 'get', 'Decisions'], tmpDir);
     assert.ok(rootGet.success, `state get root must succeed, got: ${rootGet.error}`);
     const rootContent = JSON.parse(rootGet.output)['Decisions'] || '';
     assert.ok(
@@ -12994,7 +12994,7 @@ describe('#3286 Bug C: record-metric / add-decision honor --ws routing', () => {
     );
 
     // Workstream STATE.md must have the decision
-    const wsGet = runGsdTools(['state', 'get', 'Decisions', '--ws', 'foo'], tmpDir);
+    const wsGet = runMsdTools(['state', 'get', 'Decisions', '--ws', 'foo'], tmpDir);
     assert.ok(wsGet.success, `state get --ws foo must succeed, got: ${wsGet.error}`);
     const wsContent = JSON.parse(wsGet.output)['Decisions'] || '';
     assert.ok(
@@ -13009,7 +13009,7 @@ describe('#3286 Bug C: record-metric / add-decision honor --ws routing', () => {
     fs.mkdirSync(wsDir, { recursive: true });
     fs.writeFileSync(path.join(wsDir, 'STATE.md'), buildBareboneStateMd());
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['state', 'record-metric', '--phase', '1', '--plan', '1', '--duration', '5min', '--ws', 'bar'],
       tmpDir,
     );
@@ -13020,7 +13020,7 @@ describe('#3286 Bug C: record-metric / add-decision honor --ws routing', () => {
     assert.strictEqual(parsed.created, true, `created must be true when section auto-created in workstream`);
 
     // Root STATE.md must remain untouched
-    const rootGet = runGsdTools(['state', 'get', 'Performance Metrics'], tmpDir);
+    const rootGet = runMsdTools(['state', 'get', 'Performance Metrics'], tmpDir);
     assert.ok(rootGet.success);
     const rootContent = JSON.parse(rootGet.output)['Performance Metrics'] || '';
     assert.ok(
@@ -13045,7 +13045,7 @@ const { describe, test, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { createTempProject, cleanup, runGsdTools } = require('./helpers.cjs');
+const { createTempProject, cleanup, runMsdTools } = require('./helpers.cjs');
 
 function seedState(tmpDir, planLine = '1 of 2') {
   const state = `# Project State
@@ -13120,7 +13120,7 @@ describe('bug #3454: state mutation must preserve literal $N amounts', () => {
 
   test('state advance-plan keeps Current Position dollar amount literal', () => {
     seedState(tmpDir, '1 of 20');
-    const result = runGsdTools(['state', 'advance-plan'], tmpDir);
+    const result = runMsdTools(['state', 'advance-plan'], tmpDir);
     assert.equal(result.success, true, `state advance-plan failed: ${result.error || result.output}`);
 
     const parsed = parseStateFile(tmpDir);
@@ -13131,7 +13131,7 @@ describe('bug #3454: state mutation must preserve literal $N amounts', () => {
 
   test('state begin-phase keeps Current Position dollar amount literal', () => {
     seedState(tmpDir);
-    const result = runGsdTools(['state', 'begin-phase', '--phase', '1', '--name', 'setup', '--plans', '2'], tmpDir);
+    const result = runMsdTools(['state', 'begin-phase', '--phase', '1', '--name', 'setup', '--plans', '2'], tmpDir);
     assert.equal(result.success, true, `state begin-phase failed: ${result.error || result.output}`);
 
     const parsed = parseStateFile(tmpDir);
@@ -13142,7 +13142,7 @@ describe('bug #3454: state mutation must preserve literal $N amounts', () => {
 
   test('state complete-phase keeps Current Position dollar amount literal', () => {
     seedState(tmpDir);
-    const result = runGsdTools(['state', 'complete-phase', '--phase', '1'], tmpDir);
+    const result = runMsdTools(['state', 'complete-phase', '--phase', '1'], tmpDir);
     assert.equal(result.success, true, `state complete-phase failed: ${result.error || result.output}`);
 
     const parsed = parseStateFile(tmpDir);
@@ -13156,7 +13156,7 @@ describe('bug #3454: state mutation must preserve literal $N amounts', () => {
     const statePath = path.join(tmpDir, '.planning', 'STATE.md');
     let stabilizedSize = null;
     for (let i = 0; i < 8; i += 1) {
-      const result = runGsdTools(['state', 'advance-plan'], tmpDir);
+      const result = runMsdTools(['state', 'advance-plan'], tmpDir);
       assert.equal(result.success, true, `iteration ${i + 1} failed: ${result.error || result.output}`);
       if (i === 0) stabilizedSize = fs.statSync(statePath).size;
     }
@@ -13181,7 +13181,7 @@ describe('bug #3454: state mutation must preserve literal $N amounts', () => {
 /**
  * Regression test for #3489
  *
- *   `gsd state complete-phase --phase <N>` was non-idempotent. Re-invoking it
+ *   `msd state complete-phase --phase <N>` was non-idempotent. Re-invoking it
  *   on a phase already marked complete in STATE.md silently rolled STATE.md
  *   back to that phase's moment-of-completion — overwriting Status, Last
  *   Activity, Current Position and the body Status/Phase with stale values
@@ -13196,8 +13196,8 @@ const { describe, test, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { createTempProject, cleanup, runGsdTools } = require('./helpers.cjs');
-const { stateExtractField } = require('../gsd-core/bin/lib/state-document.cjs');
+const { createTempProject, cleanup, runMsdTools } = require('./helpers.cjs');
+const { stateExtractField } = require('../msd-core/bin/lib/state-document.cjs');
 
 describe('bug #3489: state complete-phase must be idempotent', () => {
   let tmpDir;
@@ -13214,7 +13214,7 @@ describe('bug #3489: state complete-phase must be idempotent', () => {
     // STATE.md as it would appear AFTER phase 02.2 was legitimately completed
     // AND a follow-up Phase 02.2.1 has since been inserted as in-progress.
     // Re-invoking `state complete-phase --phase 02.2` from a downstream tool
-    // (e.g. a re-run of /gsd-execute-phase) must NOT regress this content.
+    // (e.g. a re-run of /msd-execute-phase) must NOT regress this content.
     const stateMd = [
       '---',
       'milestone: v1.0',
@@ -13239,7 +13239,7 @@ describe('bug #3489: state complete-phase must be idempotent', () => {
     fs.writeFileSync(statePath, stateMd, 'utf8');
     const before = fs.readFileSync(statePath, 'utf8');
 
-    const result = runGsdTools(['state', 'complete-phase', '--phase', '02.2'], tmpDir);
+    const result = runMsdTools(['state', 'complete-phase', '--phase', '02.2'], tmpDir);
     assert.ok(result.success, `command should not error, got: ${result.error || result.output}`);
 
     const after = fs.readFileSync(statePath, 'utf8');
@@ -13283,7 +13283,7 @@ describe('bug #3489: state complete-phase must be idempotent', () => {
     const statePath = path.join(tmpDir, '.planning', 'STATE.md');
     fs.writeFileSync(statePath, stateMd, 'utf8');
 
-    const result = runGsdTools(['state', 'complete-phase', '--phase', '03'], tmpDir);
+    const result = runMsdTools(['state', 'complete-phase', '--phase', '03'], tmpDir);
     assert.ok(result.success, `command failed: ${result.error || result.output}`);
 
     const after = fs.readFileSync(statePath, 'utf8');
@@ -13324,7 +13324,7 @@ describe('bug #3489: state complete-phase must be idempotent', () => {
     fs.writeFileSync(statePath, stateMd, 'utf8');
     const before = fs.readFileSync(statePath, 'utf8');
 
-    const stateCjsPath = require.resolve('../gsd-core/bin/lib/state.cjs');
+    const stateCjsPath = require.resolve('../msd-core/bin/lib/state.cjs');
     delete require.cache[stateCjsPath];
     mock.method(frontmatterLib, 'extractFrontmatter', () => {
       throw new Error('simulated frontmatter parse failure');
@@ -13392,19 +13392,19 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { cleanup } = require('./helpers.cjs');
-const { stateExtractField } = require('../gsd-core/bin/lib/state-document.cjs');
-const { collectSection } = require('../gsd-core/bin/lib/markdown-sectionizer.cjs');
-const { stripFrontmatter } = require('../gsd-core/bin/lib/frontmatter.cjs');
+const { stateExtractField } = require('../msd-core/bin/lib/state-document.cjs');
+const { collectSection } = require('../msd-core/bin/lib/markdown-sectionizer.cjs');
+const { stripFrontmatter } = require('../msd-core/bin/lib/frontmatter.cjs');
 
 const ROOT = path.join(__dirname, '..');
-const TOOLS_PATH = path.join(ROOT, 'gsd-core', 'bin', 'gsd-tools.cjs');
+const TOOLS_PATH = path.join(ROOT, 'msd-core', 'bin', 'msd-tools.cjs');
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
 function makeTempPlanning(stateContent) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-397-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-397-'));
   const planningDir = path.join(dir, '.planning');
   fs.mkdirSync(planningDir, { recursive: true });
   fs.writeFileSync(path.join(planningDir, 'STATE.md'), stateContent, 'utf8');
@@ -13415,12 +13415,12 @@ function readState(dir) {
   return fs.readFileSync(path.join(dir, '.planning', 'STATE.md'), 'utf8');
 }
 
-function runGsdState(args, cwd) {
+function runMsdState(args, cwd) {
   const { runNode } = require('./helpers/process-seam.cjs');
   const { PROBE_TIMEOUT_MS } = require('./helpers/timeouts.cjs');
   const env = {
     ...process.env,
-    GSD_SESSION_KEY: '',
+    MSD_SESSION_KEY: '',
     CODEX_THREAD_ID: '',
     CLAUDE_SESSION_ID: '',
     CLAUDE_CODE_SSE_PORT: '',
@@ -13436,7 +13436,7 @@ function runGsdState(args, cwd) {
 // ---------------------------------------------------------------------------
 
 // Case 1: Resume File is executor-authored (not a template default)
-const STATE_EXECUTOR_RESUME_FILE = `# GSD State
+const STATE_EXECUTOR_RESUME_FILE = `# MSD State
 
 ## Configuration
 Current Phase: 2
@@ -13458,7 +13458,7 @@ Stopped At: Phase 2 Plan 1 complete
 `;
 
 // Case 2: Resume File is 'None' (the known template default)
-const STATE_DEFAULT_RESUME_FILE = `# GSD State
+const STATE_DEFAULT_RESUME_FILE = `# MSD State
 
 ## Configuration
 Current Phase: 2
@@ -13481,7 +13481,7 @@ Stopped At: Phase 2 Plan 1 complete
 
 // Cases 4 & 7: Status is executor-authored in both Configuration and Current Position.
 // Current Plan=2, Total Plans=2 → triggers the phase-complete branch of advance-plan.
-const STATE_EXECUTOR_STATUS = `# GSD State
+const STATE_EXECUTOR_STATUS = `# MSD State
 
 ## Configuration
 Current Phase: 3
@@ -13503,7 +13503,7 @@ Resume File: None
 
 // Case 5: Status IS a known template default ('Ready to execute').
 // Current Plan=2, Total Plans=2 → triggers the phase-complete branch.
-const STATE_DEFAULT_STATUS = `# GSD State
+const STATE_DEFAULT_STATUS = `# MSD State
 
 ## Configuration
 Current Phase: 3
@@ -13525,7 +13525,7 @@ Resume File: None
 
 // Case 6: The only Last Activity field in the document is executor-authored
 // (a narrative, not a bare ISO date). Current Plan=1, Total=3 → advance branch.
-const STATE_EXECUTOR_LAST_ACTIVITY = `# GSD State
+const STATE_EXECUTOR_LAST_ACTIVITY = `# MSD State
 
 ## Configuration
 Current Phase: 2
@@ -13548,7 +13548,7 @@ Resume File: None
 
 // Case 7: Current Position has executor-authored Status and Last activity.
 // Current Plan=2, Total=3 → advance branch.
-const STATE_EXECUTOR_CURRENT_POSITION = `# GSD State
+const STATE_EXECUTOR_CURRENT_POSITION = `# MSD State
 
 ## Configuration
 Current Phase: 4
@@ -13578,7 +13578,7 @@ describe('bug #397: executor-authored STATE.md fields must be preserved', () => 
   test('case 1: record-session without --resume-file preserves executor-authored Resume File', () => {
     const dir = makeTempPlanning(STATE_EXECUTOR_RESUME_FILE);
     try {
-      const r = runGsdState(['record-session', '--stopped-at', 'Plan 1 complete'], dir);
+      const r = runMsdState(['record-session', '--stopped-at', 'Plan 1 complete'], dir);
       assert.ok(r.success, `record-session failed: ${r.error}`);
       const after = readState(dir);
       const resumeFile = stateExtractField(after, 'Resume File');
@@ -13597,7 +13597,7 @@ describe('bug #397: executor-authored STATE.md fields must be preserved', () => 
   test('case 2: record-session without --resume-file keeps "None" when it is already "None"', () => {
     const dir = makeTempPlanning(STATE_DEFAULT_RESUME_FILE);
     try {
-      const r = runGsdState(['record-session', '--stopped-at', 'Plan complete'], dir);
+      const r = runMsdState(['record-session', '--stopped-at', 'Plan complete'], dir);
       assert.ok(r.success, `record-session failed: ${r.error}`);
       const after = readState(dir);
       const resumeFile = stateExtractField(after, 'Resume File');
@@ -13616,7 +13616,7 @@ describe('bug #397: executor-authored STATE.md fields must be preserved', () => 
   test('case 3: record-session with --resume-file sets the explicit value', () => {
     const dir = makeTempPlanning(STATE_EXECUTOR_RESUME_FILE);
     try {
-      const r = runGsdState(['record-session', '--resume-file', '/tmp/new-resume.md'], dir);
+      const r = runMsdState(['record-session', '--resume-file', '/tmp/new-resume.md'], dir);
       assert.ok(r.success, `record-session failed: ${r.error}`);
       const after = readState(dir);
       const resumeFile = stateExtractField(after, 'Resume File');
@@ -13636,7 +13636,7 @@ describe('bug #397: executor-authored STATE.md fields must be preserved', () => 
     const dir = makeTempPlanning(STATE_EXECUTOR_STATUS);
     try {
       // Current Plan=2, Total=2 → phase-complete branch
-      const r = runGsdState(['advance-plan'], dir);
+      const r = runMsdState(['advance-plan'], dir);
       assert.ok(r.success, `advance-plan failed: ${r.error}`);
       const after = readState(dir);
       // The Configuration-level Status must not be clobbered. Scope extraction
@@ -13663,7 +13663,7 @@ describe('bug #397: executor-authored STATE.md fields must be preserved', () => 
     const dir = makeTempPlanning(STATE_DEFAULT_STATUS);
     try {
       // Current Plan=2, Total=2 → phase-complete branch
-      const r = runGsdState(['advance-plan'], dir);
+      const r = runMsdState(['advance-plan'], dir);
       assert.ok(r.success, `advance-plan failed: ${r.error}`);
       const after = readState(dir);
       // Scope extraction to the body (frontmatter stripped): stateExtractField's
@@ -13695,7 +13695,7 @@ describe('bug #397: executor-authored STATE.md fields must be preserved', () => 
     const dir = makeTempPlanning(STATE_EXECUTOR_LAST_ACTIVITY);
     try {
       // Current Plan=1, Total=3 → advance branch
-      const r = runGsdState(['advance-plan'], dir);
+      const r = runMsdState(['advance-plan'], dir);
       assert.ok(r.success, `advance-plan failed: ${r.error}`);
       const after = readState(dir);
       // The top-level Last Activity (in Configuration section) must be preserved
@@ -13716,7 +13716,7 @@ describe('bug #397: executor-authored STATE.md fields must be preserved', () => 
     const dir = makeTempPlanning(STATE_EXECUTOR_CURRENT_POSITION);
     try {
       // Current Plan=2, Total=3 → advance branch
-      const r = runGsdState(['advance-plan'], dir);
+      const r = runMsdState(['advance-plan'], dir);
       assert.ok(r.success, `advance-plan failed: ${r.error}`);
       const after = readState(dir);
       const section = collectSection(after, (h) => h.text.trim() === 'Current Position');
@@ -13772,7 +13772,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { runGsdTools, createTempProject, createTempDir, cleanup, parseFrontmatter } = require('./helpers.cjs');
+const { runMsdTools, createTempProject, createTempDir, cleanup, parseFrontmatter } = require('./helpers.cjs');
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Fixture builders
@@ -13798,7 +13798,7 @@ function buildStateMdWithoutBodyAnnotations(opts) {
 
   return [
     '---',
-    'gsd_state_version: 1.0',
+    'msd_state_version: 1.0',
     `current_phase: ${currentPhase}`,
     `current_phase_name: ${currentPhaseName}`,
     `current_plan: ${currentPlan}`,
@@ -13811,7 +13811,7 @@ function buildStateMdWithoutBodyAnnotations(opts) {
     `  percent: ${progressPercent}`,
     '---',
     '',
-    '# GSD State',
+    '# MSD State',
     '',
     '## Configuration',
     // Intentionally omitting "Current Phase:", "Current Phase Name:",
@@ -13847,10 +13847,10 @@ describe('#905: syncStateFrontmatter preserves scalars when body annotations are
     const statePath = path.join(tmpDir, '.planning', 'STATE.md');
     fs.writeFileSync(statePath, buildStateMdWithoutBodyAnnotations({ currentPhase: 3 }));
 
-    const syncResult = runGsdTools('state sync', tmpDir);
+    const syncResult = runMsdTools('state sync', tmpDir);
     assert.ok(syncResult.success, `state sync failed: ${syncResult.error}`);
 
-    const jsonResult = runGsdTools('state json', tmpDir);
+    const jsonResult = runMsdTools('state json', tmpDir);
     assert.ok(jsonResult.success, `state json failed: ${jsonResult.error}`);
 
     const fm = JSON.parse(jsonResult.output);
@@ -13865,10 +13865,10 @@ describe('#905: syncStateFrontmatter preserves scalars when body annotations are
     const statePath = path.join(tmpDir, '.planning', 'STATE.md');
     fs.writeFileSync(statePath, buildStateMdWithoutBodyAnnotations({ currentPhaseName: 'Implementation' }));
 
-    const syncResult = runGsdTools('state sync', tmpDir);
+    const syncResult = runMsdTools('state sync', tmpDir);
     assert.ok(syncResult.success, `state sync failed: ${syncResult.error}`);
 
-    const jsonResult = runGsdTools('state json', tmpDir);
+    const jsonResult = runMsdTools('state json', tmpDir);
     assert.ok(jsonResult.success, `state json failed: ${jsonResult.error}`);
 
     const fm = JSON.parse(jsonResult.output);
@@ -13883,10 +13883,10 @@ describe('#905: syncStateFrontmatter preserves scalars when body annotations are
     const statePath = path.join(tmpDir, '.planning', 'STATE.md');
     fs.writeFileSync(statePath, buildStateMdWithoutBodyAnnotations({ currentPlan: 2 }));
 
-    const syncResult = runGsdTools('state sync', tmpDir);
+    const syncResult = runMsdTools('state sync', tmpDir);
     assert.ok(syncResult.success, `state sync failed: ${syncResult.error}`);
 
-    const jsonResult = runGsdTools('state json', tmpDir);
+    const jsonResult = runMsdTools('state json', tmpDir);
     assert.ok(jsonResult.success, `state json failed: ${jsonResult.error}`);
 
     const fm = JSON.parse(jsonResult.output);
@@ -13909,13 +13909,13 @@ describe('#905: syncStateFrontmatter preserves scalars when body annotations are
     const initial = fs.readFileSync(statePath, 'utf8');
     fs.writeFileSync(statePath, initial.replace('Last Activity: 2026-01-01', 'Last Activity: 2026-01-01'));
 
-    const updateResult = runGsdTools(
+    const updateResult = runMsdTools(
       ['state', 'update', 'Last Activity', '2026-06-08'],
       tmpDir,
     );
     assert.ok(updateResult.success, `state update failed: ${updateResult.error}`);
 
-    const jsonResult = runGsdTools('state json', tmpDir);
+    const jsonResult = runMsdTools('state json', tmpDir);
     assert.ok(jsonResult.success, `state json failed: ${jsonResult.error}`);
 
     const fm = JSON.parse(jsonResult.output);
@@ -13936,13 +13936,13 @@ describe('#905: syncStateFrontmatter preserves scalars when body annotations are
     const statePath = path.join(tmpDir, '.planning', 'STATE.md');
     fs.writeFileSync(statePath, buildStateMdWithoutBodyAnnotations({ currentPhase: 7 }));
 
-    const updateResult = runGsdTools(
+    const updateResult = runMsdTools(
       ['state', 'update', 'Last Activity', '2026-06-08'],
       tmpDir,
     );
     assert.ok(updateResult.success, `state update failed: ${updateResult.error}`);
 
-    const jsonResult = runGsdTools('state json', tmpDir);
+    const jsonResult = runMsdTools('state json', tmpDir);
     assert.ok(jsonResult.success, `state json failed: ${jsonResult.error}`);
 
     const fm = JSON.parse(jsonResult.output);
@@ -13963,14 +13963,14 @@ describe('#905: syncStateFrontmatter preserves scalars when body annotations are
     // Frontmatter says phase 3; body says phase 5. Body should win.
     fs.writeFileSync(statePath, [
       '---',
-      'gsd_state_version: 1.0',
+      'msd_state_version: 1.0',
       'current_phase: 3',
       'current_phase_name: Old Phase',
       'current_plan: 1',
       'status: executing',
       '---',
       '',
-      '# GSD State',
+      '# MSD State',
       '',
       '## Configuration',
       'Current Phase: 5',
@@ -13981,7 +13981,7 @@ describe('#905: syncStateFrontmatter preserves scalars when body annotations are
       '',
     ].join('\n'));
 
-    const syncResult = runGsdTools('state sync', tmpDir);
+    const syncResult = runMsdTools('state sync', tmpDir);
     assert.ok(syncResult.success, `state sync failed: ${syncResult.error}`);
 
     // Assert on raw file: body-derived values must be written to frontmatter,
@@ -14012,7 +14012,7 @@ describe('#905: syncStateFrontmatter preserves scalars when body annotations are
     // (the existsSync guard at line ~927 short-circuits the disk scan). The
     // existing frontmatter's progress must then survive the writeStateMd call.
     // Use createTempDir (no phases dir) and set up .planning/ manually.
-    const dir = createTempDir('gsd-905-nophasesdir-');
+    const dir = createTempDir('msd-905-nophasesdir-');
     try {
       fs.mkdirSync(path.join(dir, '.planning'), { recursive: true });
       const statePath = path.join(dir, '.planning', 'STATE.md');
@@ -14021,7 +14021,7 @@ describe('#905: syncStateFrontmatter preserves scalars when body annotations are
       // the progress block is ONLY in frontmatter (no ROADMAP, no phases dir).
       fs.writeFileSync(statePath, [
         '---',
-        'gsd_state_version: 1.0',
+        'msd_state_version: 1.0',
         'current_phase: 2',
         'status: executing',
         'progress:',
@@ -14032,7 +14032,7 @@ describe('#905: syncStateFrontmatter preserves scalars when body annotations are
         '  percent: 38',
         '---',
         '',
-        '# GSD State',
+        '# MSD State',
         '',
         '## Configuration',
         'Current Phase: 2',
@@ -14045,7 +14045,7 @@ describe('#905: syncStateFrontmatter preserves scalars when body annotations are
       // Progress/Total Phases/Total Plans fields, but resync:false for Last Activity)
       // This calls syncStateFrontmatter; without phases dir, buildStateFrontmatter
       // produces no progress → !derivedFm['progress'] guard fires → existing preserved.
-      const updateResult = runGsdTools(
+      const updateResult = runMsdTools(
         ['state', 'update', 'Last Activity', '2026-06-08'],
         dir,
       );
@@ -14100,7 +14100,7 @@ describe('bug #4488: state update reports updated:true, not a false "not found",
     const statePath = path.join(tmpDir, '.planning', 'STATE.md');
     fs.writeFileSync(statePath, [
       '---',
-      'gsd_state_version: "1.0"',
+      'msd_state_version: "1.0"',
       'current_phase: 1',
       'current_phase_name: Test Phase',
       'status: planning',
@@ -14117,7 +14117,7 @@ describe('bug #4488: state update reports updated:true, not a false "not found",
       '',
     ].join('\n'), 'utf-8');
 
-    const result = runGsdTools('state update "Last Activity" "2026-09-07"', tmpDir);
+    const result = runMsdTools('state update "Last Activity" "2026-09-07"', tmpDir);
     assert.ok(result.success, `state update failed: ${result.error}`);
 
     const json = JSON.parse(result.output);
@@ -14144,7 +14144,7 @@ describe('bug #4488: state update reports updated:true, not a false "not found",
     const statePath = path.join(tmpDir, '.planning', 'STATE.md');
     fs.writeFileSync(statePath, [
       '---',
-      'gsd_state_version: "1.0"',
+      'msd_state_version: "1.0"',
       'last_activity: 2026-09-07',
       '---',
       '',
@@ -14154,7 +14154,7 @@ describe('bug #4488: state update reports updated:true, not a false "not found",
       '',
     ].join('\n'), 'utf-8');
 
-    const result = runGsdTools('state update "Last Activity" "2026-09-08"', tmpDir);
+    const result = runMsdTools('state update "Last Activity" "2026-09-08"', tmpDir);
     assert.ok(result.success, `state update failed: ${result.error}`);
     const json = JSON.parse(result.output);
     assert.strictEqual(json.updated, true);
@@ -14170,7 +14170,7 @@ describe('bug #4488: state update reports updated:true, not a false "not found",
     const statePath = path.join(tmpDir, '.planning', 'STATE.md');
     fs.writeFileSync(statePath, [
       '---',
-      'gsd_state_version: "1.0"',
+      'msd_state_version: "1.0"',
       '---',
       '',
       '## Current Position',
@@ -14179,7 +14179,7 @@ describe('bug #4488: state update reports updated:true, not a false "not found",
       '',
     ].join('\n'), 'utf-8');
 
-    const result = runGsdTools('state update "Last Activity" "2026-09-08"', tmpDir);
+    const result = runMsdTools('state update "Last Activity" "2026-09-08"', tmpDir);
     assert.ok(result.success, `state update failed: ${result.error}`);
     const json = JSON.parse(result.output);
     assert.strictEqual(json.updated, false);
@@ -14198,7 +14198,7 @@ describe('bug #4488: state update reports updated:true, not a false "not found",
     const statePath = path.join(tmpDir, '.planning', 'STATE.md');
     fs.writeFileSync(statePath, [
       '---',
-      'gsd_state_version: "1.0"',
+      'msd_state_version: "1.0"',
       'current_phase: 1',
       'current_phase_name: Test Phase',
       'status: planning',
@@ -14211,7 +14211,7 @@ describe('bug #4488: state update reports updated:true, not a false "not found",
       '',
     ].join('\n'), 'utf-8');
 
-    const result = runGsdTools('state update last_activity 2026-09-07', tmpDir);
+    const result = runMsdTools('state update last_activity 2026-09-07', tmpDir);
     assert.ok(result.success, `state update failed: ${result.error}`);
     const json = JSON.parse(result.output);
     assert.strictEqual(
@@ -14236,7 +14236,7 @@ describe('bug #4488: state update reports updated:true, not a false "not found",
 function buildStateMd1230({ fmStatus = 'completed', fmStoppedAt = null, bodyStatus = 'Verifying Phase 3', bodyStoppedAt = null } = {}) {
   const fmLines = [
     '---',
-    'gsd_state_version: 1.0',
+    'msd_state_version: 1.0',
     `status: ${fmStatus}`,
   ];
   if (fmStoppedAt) fmLines.push(`stopped_at: "${fmStoppedAt}"`);
@@ -14244,7 +14244,7 @@ function buildStateMd1230({ fmStatus = 'completed', fmStoppedAt = null, bodyStat
 
   const bodyLines = [
     '',
-    '# GSD State',
+    '# MSD State',
     '',
     '## Configuration',
     `Status: ${bodyStatus}`,
@@ -14278,7 +14278,7 @@ describe('bug #1230: readModifyWriteStateMd preserves frontmatter status/stopped
     // frontmatter status: completed; body Status: Verifying Phase 3 (derives 'verifying')
     fs.writeFileSync(statePath, buildStateMd1230({ fmStatus: 'completed', bodyStatus: 'Verifying Phase 3' }));
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['state', 'record-session', '--stopped-at', 'Phase 3 final review checkpoint'],
       tmpDir,
     );
@@ -14299,7 +14299,7 @@ describe('bug #1230: readModifyWriteStateMd preserves frontmatter status/stopped
     const statePath = path.join(tmpDir, '.planning', 'STATE.md');
     fs.writeFileSync(statePath, buildStateMd1230({ fmStatus: 'completed', bodyStatus: 'Verifying Phase 3' }));
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['state', 'add-decision', '--phase', '3', '--summary', 'Use Node 22'],
       tmpDir,
     );
@@ -14328,11 +14328,11 @@ describe('bug #1230: readModifyWriteStateMd preserves frontmatter status/stopped
     // normalizeStateStatus → 'executing' must be written to frontmatter.
     const content = [
       '---',
-      'gsd_state_version: 1.0',
+      'msd_state_version: 1.0',
       'milestone: v1.0',
       '---',
       '',
-      '# GSD State',
+      '# MSD State',
       '',
       '## Configuration',
       'Status: Ready to execute',
@@ -14351,7 +14351,7 @@ describe('bug #1230: readModifyWriteStateMd preserves frontmatter status/stopped
     ].join('\n');
     fs.writeFileSync(statePath, content);
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['state', 'begin-phase', '--phase', '3', '--name', 'Execution'],
       tmpDir,
     );
@@ -14379,12 +14379,12 @@ describe('bug #1230: readModifyWriteStateMd preserves frontmatter status/stopped
     const statePath = path.join(tmpDir, '.planning', 'STATE.md');
     const content = [
       '---',
-      'gsd_state_version: 1.0',
+      'msd_state_version: 1.0',
       'status: completed',
       'stopped_at: "Phase 7 verified PASS"',
       '---',
       '',
-      '# GSD State',
+      '# MSD State',
       '',
       '## Configuration',
       'Status: Phase 3 complete',
@@ -14403,7 +14403,7 @@ describe('bug #1230: readModifyWriteStateMd preserves frontmatter status/stopped
 
     // add-decision does NOT touch ## Session Stopped at → pre and post body value identical
     // ("Phase 3 work" unchanged) → delta fires → frontmatter "Phase 7 verified PASS" preserved.
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['state', 'add-decision', '--phase', '3', '--summary', 'Preserve stopped_at check'],
       tmpDir,
     );
@@ -14432,14 +14432,14 @@ describe('bug #1230: readModifyWriteStateMd preserves frontmatter status/stopped
     // Realistic STATE.md: frontmatter status: executing, body Status: Executing Phase 1 (inline format)
     const content = [
       '---',
-      'gsd_state_version: 1.0',
+      'msd_state_version: 1.0',
       'status: executing',
       'current_phase: 1',
       'current_phase_name: Planning',
       'current_plan: 1',
       '---',
       '',
-      '# GSD State',
+      '# MSD State',
       '',
       '## Configuration',
       'Status: Executing Phase 1',
@@ -14456,7 +14456,7 @@ describe('bug #1230: readModifyWriteStateMd preserves frontmatter status/stopped
     // → pre and post body Status differ → delta does NOT fire → syncStateFrontmatter
     // re-derives status from new body value → frontmatter status must reflect 'executing'
     // (still 'executing' after begin-phase 2 is a correct transition).
-    const beginResult = runGsdTools(
+    const beginResult = runMsdTools(
       ['state', 'begin-phase', '--phase', '2', '--name', 'Implementation'],
       tmpDir,
     );
@@ -14476,7 +14476,7 @@ describe('bug #1230: readModifyWriteStateMd preserves frontmatter status/stopped
     // Stronger check: if we then run a command that changes Status to a DIFFERENT value,
     // the frontmatter MUST reflect the new body-derived status (not be frozen).
     // Use state update to change Status to "Phase 2 complete" → derives 'completed'.
-    const updateResult = runGsdTools(
+    const updateResult = runMsdTools(
       ['state', 'update', 'Status', 'Phase 2 complete'],
       tmpDir,
     );
@@ -14502,7 +14502,7 @@ describe('bug #1230: readModifyWriteStateMd preserves frontmatter status/stopped
       'utf-8',
     );
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['state', 'milestone-switch', '--milestone', 'v2.0', '--name', 'Next'],
       tmpDir,
     );
@@ -14538,7 +14538,7 @@ describe('ADR-3408 §8.3 Matrix A1/A2/A3 (property): the shared write-seam compo
   function baseStateMd(phaseNum, phaseName) {
     return [
       '---',
-      'gsd_state_version: 1.0',
+      'msd_state_version: 1.0',
       `current_phase: "${phaseNum}"`,
       `current_phase_name: ${phaseName}`,
       'status: executing',
@@ -14576,7 +14576,7 @@ describe('ADR-3408 §8.3 Matrix A1/A2/A3 (property): the shared write-seam compo
         fc.boolean(), // resync
         fc.boolean(), // withAuthoritativeFm
         (phaseNum, phaseName, touchPhaseLine, resync, withAuthoritativeFm) => {
-          const tmp = createTempDir('gsd-a1a2a3-');
+          const tmp = createTempDir('msd-a1a2a3-');
           t.after(() => cleanup(tmp));
 
           const original = baseStateMd(phaseNum, phaseName);
@@ -14662,7 +14662,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { runGsdTools, createTempProject, cleanup, parseFrontmatter } = require('./helpers.cjs');
+const { runMsdTools, createTempProject, cleanup, parseFrontmatter } = require('./helpers.cjs');
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Fixture builders
@@ -14687,7 +14687,7 @@ function buildStateMdWithStaleSectionAndRealFrontmatter(opts) {
 
   return [
     '---',
-    'gsd_state_version: 1.0',
+    'msd_state_version: 1.0',
     'milestone: v2.0',
     `milestone_name: ${milestoneName}`,
     'status: executing',
@@ -14701,7 +14701,7 @@ function buildStateMdWithStaleSectionAndRealFrontmatter(opts) {
     '  percent: 40',
     '---',
     '',
-    '# GSD State',
+    '# MSD State',
     '',
     '## Current Position',
     '',
@@ -14730,14 +14730,14 @@ function buildStateMdWithStaleSectionAndRealFrontmatter(opts) {
 function buildStateMdWithoutSessionSection() {
   return [
     '---',
-    'gsd_state_version: 1.0',
+    'msd_state_version: 1.0',
     'milestone: v1.0',
     'milestone_name: Foundation',
     'status: executing',
     'last_updated: 2026-01-01T00:00:00.000Z',
     '---',
     '',
-    '# GSD State',
+    '# MSD State',
     '',
     '## Current Position',
     '',
@@ -14759,14 +14759,14 @@ function buildStateMdWithoutSessionSection() {
 function buildStateMdWithCanonicalSessionSection() {
   return [
     '---',
-    'gsd_state_version: 1.0',
+    'msd_state_version: 1.0',
     'milestone: v1.0',
     'milestone_name: Foundation',
     'status: executing',
     'last_updated: 2026-01-01T00:00:00.000Z',
     '---',
     '',
-    '# GSD State',
+    '# MSD State',
     '',
     '## Session',
     '',
@@ -14804,7 +14804,7 @@ describe('#948: zero-match state patch must not rewrite STATE.md', () => {
     fs.writeFileSync(statePath, original);
 
     // Patch a field that does NOT exist in the file — zero matches expected.
-    const result = runGsdTools('state patch --NonExistentFieldXYZ "some value"', tmpDir);
+    const result = runMsdTools('state patch --NonExistentFieldXYZ "some value"', tmpDir);
     assert.ok(result.success, `state patch should exit 0: ${result.error}`);
 
     const patchOutput = JSON.parse(result.output);
@@ -14822,7 +14822,7 @@ describe('#948: zero-match state patch must not rewrite STATE.md', () => {
     });
     fs.writeFileSync(statePath, original);
 
-    runGsdTools('state patch --NonExistentField "value"', tmpDir);
+    runMsdTools('state patch --NonExistentField "value"', tmpDir);
 
     const after = fs.readFileSync(statePath, 'utf-8');
     const fm = parseFrontmatter(after);
@@ -14841,7 +14841,7 @@ describe('#948: zero-match state patch must not rewrite STATE.md', () => {
     });
     fs.writeFileSync(statePath, original);
 
-    runGsdTools('state patch --NonExistentField "value"', tmpDir);
+    runMsdTools('state patch --NonExistentField "value"', tmpDir);
 
     // The byte-identity test already covers this; this test confirms the key
     // field specifically is intact.
@@ -14857,7 +14857,7 @@ describe('#948: zero-match state patch must not rewrite STATE.md', () => {
     });
     fs.writeFileSync(statePath, original);
 
-    runGsdTools('state patch --NonExistentField "value"', tmpDir);
+    runMsdTools('state patch --NonExistentField "value"', tmpDir);
 
     const after = fs.readFileSync(statePath, 'utf-8');
     const fm = parseFrontmatter(after);
@@ -14869,14 +14869,14 @@ describe('#948: zero-match state patch must not rewrite STATE.md', () => {
     const statePath = path.join(tmpDir, '.planning', 'STATE.md');
     const fixture = [
       '---',
-      'gsd_state_version: 1.0',
+      'msd_state_version: 1.0',
       'milestone: v1.0',
       'milestone_name: Foundation',
       'status: executing',
       'last_updated: 2026-01-01T00:00:00.000Z',
       '---',
       '',
-      '# GSD State',
+      '# MSD State',
       '',
       '**Status:** In Progress',
       '**Last Activity:** 2026-01-01',
@@ -14884,7 +14884,7 @@ describe('#948: zero-match state patch must not rewrite STATE.md', () => {
     ].join('\n');
     fs.writeFileSync(statePath, fixture);
 
-    const result = runGsdTools('state patch --Status "Phase complete — ready for verification"', tmpDir);
+    const result = runMsdTools('state patch --Status "Phase complete — ready for verification"', tmpDir);
     assert.ok(result.success, `state patch should succeed: ${result.error}`);
 
     const patchOutput = JSON.parse(result.output);
@@ -14917,13 +14917,13 @@ describe('#948: syncStateFrontmatter preserves milestone_name when derived is te
     // will fall back to the 'milestone' placeholder — must not overwrite.
     const content = [
       '---',
-      'gsd_state_version: 1.0',
+      'msd_state_version: 1.0',
       'milestone: v2.5',
       'milestone_name: Very Real Project Name',
       'status: executing',
       '---',
       '',
-      '# GSD State',
+      '# MSD State',
       '',
       'Status: Executing Phase 1',
       'Last Activity: 2026-01-01',
@@ -14931,7 +14931,7 @@ describe('#948: syncStateFrontmatter preserves milestone_name when derived is te
     ].join('\n');
     fs.writeFileSync(statePath, content);
 
-    const result = runGsdTools('state sync', tmpDir);
+    const result = runMsdTools('state sync', tmpDir);
     assert.ok(result.success, `state sync failed: ${result.error}`);
 
     const after = fs.readFileSync(statePath, 'utf-8');
@@ -14948,13 +14948,13 @@ describe('#948: syncStateFrontmatter preserves milestone_name when derived is te
     const statePath = path.join(tmpDir, '.planning', 'STATE.md');
     const content = [
       '---',
-      'gsd_state_version: 1.0',
+      'msd_state_version: 1.0',
       'milestone: v2.5',
       'milestone_name: Very Real Project Name',
       'status: executing',
       '---',
       '',
-      '# GSD State',
+      '# MSD State',
       '',
       'Status: Executing Phase 1',
       'Last Activity: 2026-01-01',
@@ -14962,7 +14962,7 @@ describe('#948: syncStateFrontmatter preserves milestone_name when derived is te
     ].join('\n');
     fs.writeFileSync(statePath, content);
 
-    const result = runGsdTools('state sync', tmpDir);
+    const result = runMsdTools('state sync', tmpDir);
     assert.ok(result.success, `state sync failed: ${result.error}`);
 
     const after = fs.readFileSync(statePath, 'utf-8');
@@ -14992,10 +14992,10 @@ describe('#944: record-session persists values even when body lacks session labe
     fs.writeFileSync(statePath, buildStateMdWithoutSessionSection());
 
     const PINNED_MS = Date.parse('2026-06-09T12:00:00.000Z');
-    const result = runGsdTools(
+    const result = runMsdTools(
       'state record-session --stopped-at "Phase 2, Plan 3" --resume-file ".planning/phases/02/02-03-PLAN.md"',
       tmpDir,
-      { GSD_TEST_MODE: '1', GSD_NOW_MS: String(PINNED_MS) },
+      { MSD_TEST_MODE: '1', MSD_NOW_MS: String(PINNED_MS) },
     );
     assert.ok(result.success, `state record-session should exit 0: ${result.error}`);
 
@@ -15016,7 +15016,7 @@ describe('#944: record-session persists values even when body lacks session labe
     const statePath = path.join(tmpDir, '.planning', 'STATE.md');
     fs.writeFileSync(statePath, buildStateMdWithoutSessionSection());
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       'state record-session --stopped-at "Phase 5, Plan 1"',
       tmpDir,
     );
@@ -15033,14 +15033,14 @@ describe('#944: record-session persists values even when body lacks session labe
     // Session section exists but uses non-canonical label shapes (table, alternate caps)
     const nonCanonical = [
       '---',
-      'gsd_state_version: 1.0',
+      'msd_state_version: 1.0',
       'milestone: v1.0',
       'milestone_name: Foundation',
       'status: executing',
       'last_updated: 2026-01-01T00:00:00.000Z',
       '---',
       '',
-      '# GSD State',
+      '# MSD State',
       '',
       '## Session Info',
       '',
@@ -15053,10 +15053,10 @@ describe('#944: record-session persists values even when body lacks session labe
     fs.writeFileSync(statePath, nonCanonical);
 
     const PINNED_MS = Date.parse('2026-06-09T15:00:00.000Z');
-    const result = runGsdTools(
+    const result = runMsdTools(
       'state record-session --stopped-at "Phase 3, Plan 2" --resume-file "none.md"',
       tmpDir,
-      { GSD_TEST_MODE: '1', GSD_NOW_MS: String(PINNED_MS) },
+      { MSD_TEST_MODE: '1', MSD_NOW_MS: String(PINNED_MS) },
     );
     assert.ok(result.success, `should exit 0: ${result.error}`);
 
@@ -15081,7 +15081,7 @@ describe('#944: record-session persists values even when body lacks session labe
     fs.writeFileSync(statePath, buildStateMdWithoutSessionSection());
     const before = fs.readFileSync(statePath, 'utf-8');
 
-    const result = runGsdTools('state record-session', tmpDir);
+    const result = runMsdTools('state record-session', tmpDir);
     assert.ok(!result.success, 'should exit non-zero: usage error');
     assert.match(result.error, /stopped-at or resume-file required for state record-session/);
     assert.strictEqual(fs.readFileSync(statePath, 'utf-8'), before,
@@ -15093,10 +15093,10 @@ describe('#944: record-session persists values even when body lacks session labe
     fs.writeFileSync(statePath, buildStateMdWithCanonicalSessionSection());
 
     const PINNED_MS = Date.parse('2026-06-09T18:00:00.000Z');
-    const result = runGsdTools(
+    const result = runMsdTools(
       'state record-session --stopped-at "Phase 2, Plan 4" --resume-file ".planning/phases/02/02-04-PLAN.md"',
       tmpDir,
-      { GSD_TEST_MODE: '1', GSD_NOW_MS: String(PINNED_MS) },
+      { MSD_TEST_MODE: '1', MSD_NOW_MS: String(PINNED_MS) },
     );
     assert.ok(result.success, `should exit 0: ${result.error}`);
 
@@ -15130,7 +15130,7 @@ describe('#948/#944: adversarial fixture variants', () => {
     const original = buildStateMdWithStaleSectionAndRealFrontmatter({}).replace(/\n/g, '\r\n');
     fs.writeFileSync(statePath, original);
 
-    runGsdTools('state patch --NonExistentFieldXYZ "value"', tmpDir);
+    runMsdTools('state patch --NonExistentFieldXYZ "value"', tmpDir);
 
     const after = fs.readFileSync(statePath, 'utf-8');
     assert.strictEqual(after, original, 'CRLF file must be byte-identical after zero-match patch');
@@ -15140,17 +15140,17 @@ describe('#948/#944: adversarial fixture variants', () => {
     const statePath = path.join(tmpDir, '.planning', 'STATE.md');
     const minimal = [
       '---',
-      'gsd_state_version: 1.0',
+      'msd_state_version: 1.0',
       '---',
       '',
-      '# GSD State',
+      '# MSD State',
       '',
       '**Status:** In Progress',
       '',
     ].join('\n');
     fs.writeFileSync(statePath, minimal);
 
-    const result = runGsdTools('state patch --NonExistentField "value"', tmpDir);
+    const result = runMsdTools('state patch --NonExistentField "value"', tmpDir);
     assert.ok(result.success, `should exit 0: ${result.error}`);
 
     const patchOutput = JSON.parse(result.output);
@@ -15162,14 +15162,14 @@ describe('#948/#944: adversarial fixture variants', () => {
     // Body is entirely empty (only frontmatter)
     const emptyBody = [
       '---',
-      'gsd_state_version: 1.0',
+      'msd_state_version: 1.0',
       'status: planning',
       '---',
       '',
     ].join('\n');
     fs.writeFileSync(statePath, emptyBody);
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       'state record-session --stopped-at "Phase 1, Plan 1"',
       tmpDir,
     );
@@ -15211,14 +15211,14 @@ describe('#944 adversarial: existing ## Session heading must be updated in place
     const statePath = path.join(tmpDir, '.planning', 'STATE.md');
     const nonCanonicalWithHeading = [
       '---',
-      'gsd_state_version: 1.0',
+      'msd_state_version: 1.0',
       'milestone: v1.0',
       'milestone_name: Foundation',
       'status: executing',
       'last_updated: 2026-01-01T00:00:00.000Z',
       '---',
       '',
-      '# GSD State',
+      '# MSD State',
       '',
       '## Session',
       '',
@@ -15235,10 +15235,10 @@ describe('#944 adversarial: existing ## Session heading must be updated in place
     fs.writeFileSync(statePath, nonCanonicalWithHeading);
 
     const PINNED_MS = Date.parse('2026-06-09T20:00:00.000Z');
-    const result = runGsdTools(
+    const result = runMsdTools(
       'state record-session --stopped-at "Phase 4, Plan 2" --resume-file "resume.md"',
       tmpDir,
-      { GSD_TEST_MODE: '1', GSD_NOW_MS: String(PINNED_MS) },
+      { MSD_TEST_MODE: '1', MSD_NOW_MS: String(PINNED_MS) },
     );
     assert.ok(result.success, `record-session should exit 0: ${result.error}`);
 
@@ -15260,14 +15260,14 @@ describe('#944 adversarial: existing ## Session heading must be updated in place
     const statePath = path.join(tmpDir, '.planning', 'STATE.md');
     const nonCanonicalWithHeading = [
       '---',
-      'gsd_state_version: 1.0',
+      'msd_state_version: 1.0',
       'milestone: v1.0',
       'milestone_name: Foundation',
       'status: executing',
       'last_updated: 2026-01-01T00:00:00.000Z',
       '---',
       '',
-      '# GSD State',
+      '# MSD State',
       '',
       '## Session',
       '',
@@ -15280,15 +15280,15 @@ describe('#944 adversarial: existing ## Session heading must be updated in place
     fs.writeFileSync(statePath, nonCanonicalWithHeading);
 
     const PINNED_MS = Date.parse('2026-06-09T20:30:00.000Z');
-    runGsdTools(
+    runMsdTools(
       'state record-session --stopped-at "Phase 4, Plan 2" --resume-file "resume.md"',
       tmpDir,
-      { GSD_TEST_MODE: '1', GSD_NOW_MS: String(PINNED_MS) },
+      { MSD_TEST_MODE: '1', MSD_NOW_MS: String(PINNED_MS) },
     );
 
     // (c) state-snapshot must see the written stopped_at in the session block
     // (via buildStateFrontmatter frontmatter OR body Session section, first match)
-    const snapshotResult = runGsdTools('state-snapshot', tmpDir);
+    const snapshotResult = runMsdTools('state-snapshot', tmpDir);
     assert.ok(snapshotResult.success, `state-snapshot should exit 0: ${snapshotResult.error}`);
     const snapshot = JSON.parse(snapshotResult.output);
     assert.strictEqual(
@@ -15309,14 +15309,14 @@ describe('#944 adversarial: existing ## Session heading must be updated in place
     fs.writeFileSync(statePath, buildStateMdWithoutSessionSection());
 
     const PINNED_MS = Date.parse('2026-06-09T21:00:00.000Z');
-    const recResult = runGsdTools(
+    const recResult = runMsdTools(
       'state record-session --stopped-at "Phase 1, Plan 1"',
       tmpDir,
-      { GSD_TEST_MODE: '1', GSD_NOW_MS: String(PINNED_MS) },
+      { MSD_TEST_MODE: '1', MSD_NOW_MS: String(PINNED_MS) },
     );
     assert.ok(recResult.success, `record-session should exit 0: ${recResult.error}`);
 
-    const snapshotResult = runGsdTools('state-snapshot', tmpDir);
+    const snapshotResult = runMsdTools('state-snapshot', tmpDir);
     assert.ok(snapshotResult.success, `state-snapshot should exit 0: ${snapshotResult.error}`);
     const snapshot = JSON.parse(snapshotResult.output);
     assert.notStrictEqual(
@@ -15350,7 +15350,7 @@ describe('#1101: record-session updates ## Session Continuity in place (no dupli
   function buildWorkstreamContinuity() {
     return [
       '---',
-      'gsd_state_version: 1.0',
+      'msd_state_version: 1.0',
       'milestone: v1.0',
       'milestone_name: Foundation',
       'status: executing',
@@ -15371,10 +15371,10 @@ describe('#1101: record-session updates ## Session Continuity in place (no dupli
     fs.writeFileSync(statePath, buildWorkstreamContinuity());
 
     const PINNED_MS = Date.parse('2026-06-12T12:00:00.000Z');
-    const result = runGsdTools(
+    const result = runMsdTools(
       'state record-session --stopped-at "Phase 1 context gathered" --resume-file ".planning/phases/01/01-CONTEXT.md"',
       tmpDir,
-      { GSD_TEST_MODE: '1', GSD_NOW_MS: String(PINNED_MS) },
+      { MSD_TEST_MODE: '1', MSD_NOW_MS: String(PINNED_MS) },
     );
     assert.ok(result.success, `record-session should exit 0: ${result.error}`);
     const out = JSON.parse(result.output);
@@ -15396,7 +15396,7 @@ describe('#1101: record-session updates ## Session Continuity in place (no dupli
     assert.strictEqual(fm.stopped_at, 'Phase 1 context gathered',
       'frontmatter stopped_at must be derived from the ## Session Continuity section');
     // The cmdStateSnapshot reader (separate code path) must also resolve it.
-    const snap = runGsdTools('state-snapshot', tmpDir);
+    const snap = runMsdTools('state-snapshot', tmpDir);
     assert.ok(snap.success, `state-snapshot should exit 0: ${snap.error}`);
     const snapshot = JSON.parse(snap.output);
     assert.strictEqual(snapshot.session.stopped_at, 'Phase 1 context gathered',
@@ -15407,7 +15407,7 @@ describe('#1101: record-session updates ## Session Continuity in place (no dupli
     const statePath = path.join(tmpDir, '.planning', 'STATE.md');
     const withProse = [
       '---',
-      'gsd_state_version: 1.0',
+      'msd_state_version: 1.0',
       'milestone: v1.0',
       'milestone_name: Foundation',
       'status: executing',
@@ -15424,10 +15424,10 @@ describe('#1101: record-session updates ## Session Continuity in place (no dupli
     fs.writeFileSync(statePath, withProse);
 
     const PINNED_MS = Date.parse('2026-06-12T13:00:00.000Z');
-    const result = runGsdTools(
+    const result = runMsdTools(
       'state record-session --stopped-at "Phase 2 done" --resume-file "none.md"',
       tmpDir,
-      { GSD_TEST_MODE: '1', GSD_NOW_MS: String(PINNED_MS) },
+      { MSD_TEST_MODE: '1', MSD_NOW_MS: String(PINNED_MS) },
     );
     assert.ok(result.success, `record-session should exit 0: ${result.error}`);
     const out = JSON.parse(result.output);
@@ -15449,10 +15449,10 @@ describe('#1101: record-session updates ## Session Continuity in place (no dupli
     fs.writeFileSync(statePath, buildStateMdWithCanonicalSessionSection());
 
     const PINNED_MS = Date.parse('2026-06-12T14:00:00.000Z');
-    const result = runGsdTools(
+    const result = runMsdTools(
       'state record-session --stopped-at "Phase 9, Plan 9" --resume-file "r.md"',
       tmpDir,
-      { GSD_TEST_MODE: '1', GSD_NOW_MS: String(PINNED_MS) },
+      { MSD_TEST_MODE: '1', MSD_NOW_MS: String(PINNED_MS) },
     );
     assert.ok(result.success, `record-session should exit 0: ${result.error}`);
     const after = fs.readFileSync(statePath, 'utf-8');
@@ -15468,7 +15468,7 @@ describe('#1101: record-session updates ## Session Continuity in place (no dupli
     const statePath = path.join(tmpDir, '.planning', 'STATE.md');
     const duplicate = [
       '---',
-      'gsd_state_version: 1.0',
+      'msd_state_version: 1.0',
       'milestone: v1.0',
       'milestone_name: Foundation',
       'status: executing',
@@ -15490,7 +15490,7 @@ describe('#1101: record-session updates ## Session Continuity in place (no dupli
     ].join('\n');
     fs.writeFileSync(statePath, duplicate);
 
-    const snap = runGsdTools('state-snapshot', tmpDir);
+    const snap = runMsdTools('state-snapshot', tmpDir);
     assert.ok(snap.success, `state-snapshot should exit 0: ${snap.error}`);
     const snapshot = JSON.parse(snap.output);
     assert.strictEqual(snapshot.session.stopped_at, 'FRESH-canonical-value',
@@ -15503,7 +15503,7 @@ describe('#1101: record-session updates ## Session Continuity in place (no dupli
     const statePath = path.join(tmpDir, '.planning', 'STATE.md');
     const h3Only = [
       '---',
-      'gsd_state_version: 1.0',
+      'msd_state_version: 1.0',
       'milestone: v1.0',
       'milestone_name: Foundation',
       'status: executing',
@@ -15519,7 +15519,7 @@ describe('#1101: record-session updates ## Session Continuity in place (no dupli
     ].join('\n');
     fs.writeFileSync(statePath, h3Only);
 
-    const snap = runGsdTools('state-snapshot', tmpDir);
+    const snap = runMsdTools('state-snapshot', tmpDir);
     assert.ok(snap.success, `state-snapshot should exit 0: ${snap.error}`);
     const snapshot = JSON.parse(snap.output);
     assert.strictEqual(snapshot.session.last_date, null,
@@ -15537,7 +15537,7 @@ describe('#1101: record-session updates ## Session Continuity in place (no dupli
   const { describe: __foldDescribe } = require('node:test');
   __foldDescribe("folded:bug-3275-fmstr-non-string-scalars (consolidation epic #1969 B2 #1971)", () => {
 /**
- * GSD Tools Tests — Bug #3275 (CR finding)
+ * MSD Tools Tests — Bug #3275 (CR finding)
  *
  * Regression guard: `state-snapshot` must prefer YAML frontmatter scalar
  * values even when those scalars are numeric (e.g. current_phase: 19) or
@@ -15553,7 +15553,7 @@ const { test, describe, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { runGsdTools, createTempProject, cleanup } = require('./helpers.cjs');
+const { runMsdTools, createTempProject, cleanup } = require('./helpers.cjs');
 
 describe('state-snapshot: fmStr accepts non-string YAML scalars (#3275 CR)', () => {
   let tmpDir;
@@ -15571,7 +15571,7 @@ describe('state-snapshot: fmStr accepts non-string YAML scalars (#3275 CR)', () 
     // fmStr must not drop the frontmatter value when it is a number.
     const stateMd = [
       '---',
-      'gsd_state_version: 1.0',
+      'msd_state_version: 1.0',
       'current_phase: 19',
       '---',
       '',
@@ -15584,7 +15584,7 @@ describe('state-snapshot: fmStr accepts non-string YAML scalars (#3275 CR)', () 
 
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), stateMd);
 
-    const result = runGsdTools('state-snapshot', tmpDir);
+    const result = runMsdTools('state-snapshot', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -15595,7 +15595,7 @@ describe('state-snapshot: fmStr accepts non-string YAML scalars (#3275 CR)', () 
   test('numeric total_phases in frontmatter wins over body extraction', () => {
     const stateMd = [
       '---',
-      'gsd_state_version: 1.0',
+      'msd_state_version: 1.0',
       'total_phases: 7',
       '---',
       '',
@@ -15608,7 +15608,7 @@ describe('state-snapshot: fmStr accepts non-string YAML scalars (#3275 CR)', () 
 
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), stateMd);
 
-    const result = runGsdTools('state-snapshot', tmpDir);
+    const result = runMsdTools('state-snapshot', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -15619,7 +15619,7 @@ describe('state-snapshot: fmStr accepts non-string YAML scalars (#3275 CR)', () 
   test('numeric total_plans_in_phase in frontmatter wins over body extraction', () => {
     const stateMd = [
       '---',
-      'gsd_state_version: 1.0',
+      'msd_state_version: 1.0',
       'total_plans_in_phase: 5',
       '---',
       '',
@@ -15632,7 +15632,7 @@ describe('state-snapshot: fmStr accepts non-string YAML scalars (#3275 CR)', () 
 
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), stateMd);
 
-    const result = runGsdTools('state-snapshot', tmpDir);
+    const result = runMsdTools('state-snapshot', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -15642,7 +15642,7 @@ describe('state-snapshot: fmStr accepts non-string YAML scalars (#3275 CR)', () 
   test('string current_phase in frontmatter still works (no regression)', () => {
     const stateMd = [
       '---',
-      'gsd_state_version: 1.0',
+      'msd_state_version: 1.0',
       "current_phase: '19'",
       '---',
       '',
@@ -15655,7 +15655,7 @@ describe('state-snapshot: fmStr accepts non-string YAML scalars (#3275 CR)', () 
 
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), stateMd);
 
-    const result = runGsdTools('state-snapshot', tmpDir);
+    const result = runMsdTools('state-snapshot', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -15674,7 +15674,7 @@ describe('state-snapshot: fmStr accepts non-string YAML scalars (#3275 CR)', () 
 
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), stateMd);
 
-    const result = runGsdTools('state-snapshot', tmpDir);
+    const result = runMsdTools('state-snapshot', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -15693,11 +15693,11 @@ describe('state-snapshot: fmStr accepts non-string YAML scalars (#3275 CR)', () 
   const { describe: __foldDescribe } = require('node:test');
   __foldDescribe("folded:bug-3257-nested-plans-undercount (consolidation epic #1969 B2 #1971)", () => {
 /**
- * GSD Tools Tests — Bug #3257
+ * MSD Tools Tests — Bug #3257
  *
  * Regression guard: `buildStateFrontmatter` must count plan/summary files in
  * the nested `phases/<N>-<slug>/plans/<N>-PLAN-<NN>-<slug>.md` layout (written
- * by gsd-plan-phase post-#3139). Prior to this fix, the loop did a flat
+ * by msd-plan-phase post-#3139). Prior to this fix, the loop did a flat
  * `readdirSync` on the phase directory and missed every file inside the
  * `plans/` subdirectory, so `progress.total_plans` and
  * `progress.completed_plans` were silently under-counted on every state
@@ -15708,7 +15708,7 @@ const { test, describe, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { runGsdTools, createTempProject, cleanup } = require('./helpers.cjs');
+const { runMsdTools, createTempProject, cleanup } = require('./helpers.cjs');
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helpers
@@ -15797,10 +15797,10 @@ describe('buildStateFrontmatter nested plans/ layout (#3257)', () => {
     writeRoadmap(tmpDir, [1, 2]);
     writeStateFile(tmpDir, { phase: '02' });
 
-    const result = runGsdTools('state update "Last Activity" "2026-05-08"', tmpDir);
+    const result = runMsdTools('state update "Last Activity" "2026-05-08"', tmpDir);
     assert.ok(result.success, `state update failed: ${result.error}`);
 
-    const jsonResult = runGsdTools('state json', tmpDir);
+    const jsonResult = runMsdTools('state json', tmpDir);
     assert.ok(jsonResult.success, `state json failed: ${jsonResult.error}`);
 
     const progress = JSON.parse(jsonResult.output).progress;
@@ -15822,10 +15822,10 @@ describe('buildStateFrontmatter nested plans/ layout (#3257)', () => {
     writeRoadmap(tmpDir, [1]);
     writeStateFile(tmpDir, { phase: '01' });
 
-    const result = runGsdTools('state update "Last Activity" "2026-05-08"', tmpDir);
+    const result = runMsdTools('state update "Last Activity" "2026-05-08"', tmpDir);
     assert.ok(result.success, `state update failed: ${result.error}`);
 
-    const jsonResult = runGsdTools('state json', tmpDir);
+    const jsonResult = runMsdTools('state json', tmpDir);
     assert.ok(jsonResult.success, `state json failed: ${jsonResult.error}`);
 
     const progress = JSON.parse(jsonResult.output).progress;
@@ -15851,10 +15851,10 @@ describe('buildStateFrontmatter nested plans/ layout (#3257)', () => {
     writeRoadmap(tmpDir, [1]);
     writeStateFile(tmpDir, { phase: '01' });
 
-    const result = runGsdTools('state update "Last Activity" "2026-05-08"', tmpDir);
+    const result = runMsdTools('state update "Last Activity" "2026-05-08"', tmpDir);
     assert.ok(result.success, `state update failed: ${result.error}`);
 
-    const jsonResult = runGsdTools('state json', tmpDir);
+    const jsonResult = runMsdTools('state json', tmpDir);
     assert.ok(jsonResult.success, `state json failed: ${jsonResult.error}`);
 
     const progress = JSON.parse(jsonResult.output).progress;
@@ -15882,10 +15882,10 @@ describe('buildStateFrontmatter nested plans/ layout (#3257)', () => {
     writeRoadmap(tmpDir, [1]);
     writeStateFile(tmpDir, { phase: '01' });
 
-    const result = runGsdTools('state update "Last Activity" "2026-05-08"', tmpDir);
+    const result = runMsdTools('state update "Last Activity" "2026-05-08"', tmpDir);
     assert.ok(result.success, `state update failed: ${result.error}`);
 
-    const jsonResult = runGsdTools('state json', tmpDir);
+    const jsonResult = runMsdTools('state json', tmpDir);
     assert.ok(jsonResult.success, `state json failed: ${jsonResult.error}`);
 
     const progress = JSON.parse(jsonResult.output).progress;
@@ -15910,10 +15910,10 @@ describe('buildStateFrontmatter nested plans/ layout (#3257)', () => {
     writeRoadmap(tmpDir, [1]);
     writeStateFile(tmpDir, { phase: '01' });
 
-    const result = runGsdTools('state update "Last Activity" "2026-05-08"', tmpDir);
+    const result = runMsdTools('state update "Last Activity" "2026-05-08"', tmpDir);
     assert.ok(result.success, `state update failed: ${result.error}`);
 
-    const jsonResult = runGsdTools('state json', tmpDir);
+    const jsonResult = runMsdTools('state json', tmpDir);
     assert.ok(jsonResult.success, `state json failed: ${jsonResult.error}`);
 
     const progress = JSON.parse(jsonResult.output).progress;
@@ -15935,10 +15935,10 @@ describe('buildStateFrontmatter nested plans/ layout (#3257)', () => {
     writeRoadmap(tmpDir, [1]);
     writeStateFile(tmpDir, { phase: '01' });
 
-    const result = runGsdTools('state update "Last Activity" "2026-05-08"', tmpDir);
+    const result = runMsdTools('state update "Last Activity" "2026-05-08"', tmpDir);
     assert.ok(result.success, `state update failed: ${result.error}`);
 
-    const jsonResult = runGsdTools('state json', tmpDir);
+    const jsonResult = runMsdTools('state json', tmpDir);
     assert.ok(jsonResult.success, `state json failed: ${jsonResult.error}`);
 
     const progress = JSON.parse(jsonResult.output).progress;
@@ -15961,10 +15961,10 @@ describe('buildStateFrontmatter nested plans/ layout (#3257)', () => {
     writeRoadmap(tmpDir, [1]);
     writeStateFile(tmpDir, { phase: '01' });
 
-    const result = runGsdTools('state update "Last Activity" "2026-05-08"', tmpDir);
+    const result = runMsdTools('state update "Last Activity" "2026-05-08"', tmpDir);
     assert.ok(result.success, `state update failed: ${result.error}`);
 
-    const jsonResult = runGsdTools('state json', tmpDir);
+    const jsonResult = runMsdTools('state json', tmpDir);
     assert.ok(jsonResult.success, `state json failed: ${jsonResult.error}`);
 
     const progress = JSON.parse(jsonResult.output).progress;
@@ -16001,10 +16001,10 @@ describe('buildStateFrontmatter nested plans/ layout (#3257)', () => {
     writeRoadmap(tmpDir, [1, 2]);
     writeStateFile(tmpDir, { phase: '02' });
 
-    const result = runGsdTools('state update "Last Activity" "2026-05-08"', tmpDir);
+    const result = runMsdTools('state update "Last Activity" "2026-05-08"', tmpDir);
     assert.ok(result.success, `state update failed: ${result.error}`);
 
-    const jsonResult = runGsdTools('state json', tmpDir);
+    const jsonResult = runMsdTools('state json', tmpDir);
     assert.ok(jsonResult.success, `state json failed: ${jsonResult.error}`);
 
     const progress = JSON.parse(jsonResult.output).progress;
@@ -16058,7 +16058,7 @@ describe('cmdStateValidate nested plans/ layout (#3257)', () => {
     ].join('\n');
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), stateContent, 'utf-8');
 
-    const result = runGsdTools('state validate', tmpDir);
+    const result = runMsdTools('state validate', tmpDir);
     assert.ok(result.success, `state validate failed: ${result.error}`);
 
     const parsed = JSON.parse(result.output);
@@ -16089,7 +16089,7 @@ describe('cmdStateValidate nested plans/ layout (#3257)', () => {
     ].join('\n');
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), stateContent, 'utf-8');
 
-    const result = runGsdTools('state validate', tmpDir);
+    const result = runMsdTools('state validate', tmpDir);
     assert.ok(result.success, `state validate failed: ${result.error}`);
 
     const parsed = JSON.parse(result.output);
@@ -16126,7 +16126,7 @@ describe('cmdStateValidate nested plans/ layout (#3257)', () => {
     ].join('\n');
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), stateContent, 'utf-8');
 
-    const result = runGsdTools('state validate', tmpDir);
+    const result = runMsdTools('state validate', tmpDir);
     assert.ok(result.success, `state validate failed: ${result.error}`);
 
     const parsed = JSON.parse(result.output);
@@ -16181,7 +16181,7 @@ describe('cmdStateSync nested plans/ layout (#3257)', () => {
     ].join('\n');
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), stateContent, 'utf-8');
 
-    const result = runGsdTools('state sync', tmpDir);
+    const result = runMsdTools('state sync', tmpDir);
     assert.ok(result.success, `state sync failed: ${result.error}`);
 
     const parsed = JSON.parse(result.output);
@@ -16215,7 +16215,7 @@ describe('cmdStateSync nested plans/ layout (#3257)', () => {
     ].join('\n');
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), stateContent, 'utf-8');
 
-    const result = runGsdTools('state sync --verify', tmpDir);
+    const result = runMsdTools('state sync --verify', tmpDir);
     assert.ok(result.success, `state sync --verify failed: ${result.error}`);
 
     const parsed = JSON.parse(result.output);
@@ -16227,7 +16227,7 @@ describe('cmdStateSync nested plans/ layout (#3257)', () => {
     // STATE.md must be unchanged (dry-run): re-run sync --verify and confirm the
     // same pending change is still reported (if STATE.md had been written, the
     // change would have been applied and the second run would show no changes).
-    const result2 = runGsdTools('state sync --verify', tmpDir);
+    const result2 = runMsdTools('state sync --verify', tmpDir);
     assert.ok(result2.success, `second dry-run failed: ${result2.error}`);
     const parsed2 = JSON.parse(result2.output);
     const planCountChange2 = parsed2.changes.find(c => c.startsWith('Total Plans in Phase:'));
@@ -16280,7 +16280,7 @@ describe('cmdStateSync nested plans/ layout (#3257)', () => {
     // is withheld ("milestone phase scope is unreadable, not COMPLETE").
     fs.writeFileSync(path.join(tmpDir, '.planning', 'ROADMAP.md'), '# Roadmap\n');
 
-    const result = runGsdTools('state sync', tmpDir);
+    const result = runMsdTools('state sync', tmpDir);
     assert.ok(result.success, `state sync failed: ${result.error}`);
 
     const parsed = JSON.parse(result.output);
@@ -16337,7 +16337,7 @@ const { test, describe, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { runGsdTools, createTempProject, cleanup } = require('./helpers.cjs');
+const { runMsdTools, createTempProject, cleanup } = require('./helpers.cjs');
 
 const ROADMAP = `# Roadmap
 
@@ -16368,7 +16368,7 @@ Doing another thing.
 `;
 
 const STATE = `---
-gsd_state_version: 1.0
+msd_state_version: 1.0
 milestone: v3.0
 milestone_name: Active Milestone
 status: in_progress
@@ -16410,7 +16410,7 @@ describe('flat "## Phase Details" milestone leak (#501)', () => {
   });
 
   test('state json counts only the active milestone phases, not the flat Phase Details list', () => {
-    const result = runGsdTools(['state', 'json'], tmpDir);
+    const result = runMsdTools(['state', 'json'], tmpDir);
     assert.equal(result.success, true, result.error || result.output);
     const state = JSON.parse(result.output);
     assert.equal(
@@ -16426,7 +16426,7 @@ describe('flat "## Phase Details" milestone leak (#501)', () => {
     // phases listed in the FULL roadmap, so they must NOT be reported as
     // "exists on disk but not in ROADMAP" orphans. (#501 — validate must be
     // milestone-aware.)
-    const result = runGsdTools(['validate', 'consistency'], tmpDir);
+    const result = runMsdTools(['validate', 'consistency'], tmpDir);
     const payload = JSON.parse(result.output);
     const warnings = payload.warnings || [];
     const orphanWarnings = warnings.filter((w) => /exists on disk but not in ROADMAP/i.test(w.message));
@@ -16451,7 +16451,7 @@ describe('flat "## Phase Details" milestone leak (#501)', () => {
     // check compared active disk phases against the active-milestone scope.
     // Shipped phase dirs in the active phases/ dir must be checked against the
     // FULL roadmap so they are not false W007 orphans. (#501)
-    const result = runGsdTools(['validate', 'health'], tmpDir);
+    const result = runMsdTools(['validate', 'health'], tmpDir);
     const payload = JSON.parse(result.output);
     const warnings = payload.warnings || [];
     const w007Orphans = warnings.filter(
@@ -16484,7 +16484,7 @@ describe('flat "## Phase Details" milestone leak (#501)', () => {
  * The disk scan cache in buildStateFrontmatter must be invalidated on
  * writeStateMd to prevent stale reads if multiple state-mutating
  * operations occur within the same Node process. This matters for:
- *   - SDK callers that require() gsd-tools.cjs as a module
+ *   - SDK callers that require() msd-tools.cjs as a module
  *   - Future dispatcher extensions that handle compound operations
  *   - Tests that import state.cjs directly
  */
@@ -16497,7 +16497,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 
-const state = require('../gsd-core/bin/lib/state.cjs');
+const state = require('../msd-core/bin/lib/state.cjs');
 const { cleanup } = require('./helpers.cjs');
 
 describe('buildStateFrontmatter cache invalidation (#1967)', () => {
@@ -16507,7 +16507,7 @@ describe('buildStateFrontmatter cache invalidation (#1967)', () => {
   let statePath;
 
   beforeEach(() => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-1967-cache-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-1967-cache-'));
     planningDir = path.join(tmpDir, '.planning');
     phasesDir = path.join(planningDir, 'phases');
     fs.mkdirSync(phasesDir, { recursive: true });
@@ -16623,17 +16623,17 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { cleanup } = require('./helpers.cjs');
-const { stateExtractField } = require('../gsd-core/bin/lib/state-document.cjs');
+const { stateExtractField } = require('../msd-core/bin/lib/state-document.cjs');
 
 const ROOT = path.join(__dirname, '..');
 
 // Load the state.cjs module internals via the command router
 function requireStateCjs() {
-  return require(path.join(ROOT, 'gsd-core', 'bin', 'lib', 'state.cjs'));
+  return require(path.join(ROOT, 'msd-core', 'bin', 'lib', 'state.cjs'));
 }
 
 function makeTempPlanning(stateContent) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-3127-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-3127-'));
   const planningDir = path.join(dir, '.planning');
   fs.mkdirSync(planningDir, { recursive: true });
   fs.writeFileSync(path.join(planningDir, 'STATE.md'), stateContent, 'utf8');
@@ -16641,7 +16641,7 @@ function makeTempPlanning(stateContent) {
 }
 
 // A STATE.md that is mid-flight on Phase 5 (Plan 3 of 8 in progress)
-const MID_FLIGHT_STATE = `# GSD State
+const MID_FLIGHT_STATE = `# MSD State
 
 ## Configuration
 Current Phase: 5
@@ -16668,7 +16668,7 @@ stopped_at: Phase 5 Plan 02 SHIPPED — Wave 2 GREEN detailed narrative here; re
 `;
 
 // A STATE.md that is NOT yet executing (plan-phase just ran)
-const PRE_EXECUTE_STATE = `# GSD State
+const PRE_EXECUTE_STATE = `# MSD State
 
 ## Configuration
 Current Phase: 5
@@ -16748,7 +16748,7 @@ describe('bug #3127: state.begin-phase idempotency guard', () => {
     }
   });
 
-  test('begin-phase always updates Last Activity date (safe on resume, pinned via GSD_NOW_MS)', () => {
+  test('begin-phase always updates Last Activity date (safe on resume, pinned via MSD_NOW_MS)', () => {
     const stateModule = requireStateCjs();
     const { cmdStateBeginPhase } = stateModule;
     if (!cmdStateBeginPhase) return;
@@ -16757,10 +16757,10 @@ describe('bug #3127: state.begin-phase idempotency guard', () => {
     const PINNED_MS = Date.parse('2020-11-25T09:00:00.000Z');
     const PINNED_DATE = '2020-11-25';
     // Pin the in-process clock via env vars before calling the function directly.
-    const origTestMode = process.env.GSD_TEST_MODE;
-    const origNowMs = process.env.GSD_NOW_MS;
-    process.env.GSD_TEST_MODE = '1';
-    process.env.GSD_NOW_MS = String(PINNED_MS);
+    const origTestMode = process.env.MSD_TEST_MODE;
+    const origNowMs = process.env.MSD_NOW_MS;
+    process.env.MSD_TEST_MODE = '1';
+    process.env.MSD_NOW_MS = String(PINNED_MS);
     try {
       cmdStateBeginPhase(dir, '5', 'test-phase', 8, false);
       const after = fs.readFileSync(path.join(dir, '.planning', 'STATE.md'), 'utf8');
@@ -16771,10 +16771,10 @@ describe('bug #3127: state.begin-phase idempotency guard', () => {
       );
     } finally {
       // Restore env vars before cleanup to avoid leaking state to other tests.
-      if (origTestMode === undefined) delete process.env.GSD_TEST_MODE;
-      else process.env.GSD_TEST_MODE = origTestMode;
-      if (origNowMs === undefined) delete process.env.GSD_NOW_MS;
-      else process.env.GSD_NOW_MS = origNowMs;
+      if (origTestMode === undefined) delete process.env.MSD_TEST_MODE;
+      else process.env.MSD_TEST_MODE = origTestMode;
+      if (origNowMs === undefined) delete process.env.MSD_NOW_MS;
+      else process.env.MSD_NOW_MS = origNowMs;
       cleanup(dir);
     }
   });
@@ -16822,8 +16822,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { runGsdTools, createTempProject, cleanup } = require('./helpers.cjs');
-const { deriveProgressFromRoadmap } = require('../gsd-core/bin/lib/phase-lifecycle.cjs');
+const { runMsdTools, createTempProject, cleanup } = require('./helpers.cjs');
+const { deriveProgressFromRoadmap } = require('../msd-core/bin/lib/phase-lifecycle.cjs');
 
 // ─── Scenario A: deriveProgressFromRoadmap unit test ────────────────────────
 //
@@ -16831,7 +16831,7 @@ const { deriveProgressFromRoadmap } = require('../gsd-core/bin/lib/phase-lifecyc
 // regexes to the markdown-table schema registry (TABLE_SCHEMAS.RoadmapProgress),
 // which resolves the Progress table by exact column-name match. These fixtures'
 // second column is renamed "Plans" -> "Plans Complete" to match the canonical
-// header (gsd-core/templates/roadmap.md) the schema now requires; the assertions
+// header (msd-core/templates/roadmap.md) the schema now requires; the assertions
 // (999.x exclusion, Complete-row counting) are unchanged.
 
 describe('bug #1445 — deriveProgressFromRoadmap excludes 999.x rows', () => {
@@ -16916,7 +16916,7 @@ describe('bug #1445 — deriveProgressFromRoadmap excludes 999.x rows', () => {
 
 describe('#2137 regression: deriveProgressFromRoadmap parses the milestone-grouped 5-column table', () => {
   test("the template's own 5-column milestone-grouped Progress block parses non-null", () => {
-    // Byte-identical to gsd-core/templates/roadmap.md's "Milestone-Grouped
+    // Byte-identical to msd-core/templates/roadmap.md's "Milestone-Grouped
     // Roadmap" Progress block — the exact shape that silently returned all-null.
     const roadmap = [
       '## Progress',
@@ -17127,12 +17127,12 @@ describe('bug #1445 — state json excludes 999.x phase headings from total_phas
       path.join(planning, 'STATE.md'),
       [
         '---',
-        'gsd_state_version: 1.0',
+        'msd_state_version: 1.0',
         'milestone: v1.0',
         'status: executing',
         '---',
         '',
-        '# GSD State',
+        '# MSD State',
         '',
         '## Configuration',
         'Current Phase: 1',
@@ -17159,7 +17159,7 @@ describe('bug #1445 — state json excludes 999.x phase headings from total_phas
   });
 
   test('state json total_phases is 3, not 5 (999.x dirs and headings excluded)', () => {
-    const result = runGsdTools(['state', 'json'], tmpDir);
+    const result = runMsdTools(['state', 'json'], tmpDir);
     assert.ok(result.success, `state json failed: ${result.error}`);
     const state = JSON.parse(result.output);
     assert.ok(state.progress, 'state json must return a progress block');
@@ -17210,7 +17210,7 @@ describe('fix #1580 — milestone complete ignores the 999 backlog sentinel', ()
   });
 
   test('completes WITHOUT --force despite a Phase 999 backlog heading', () => {
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['milestone', 'complete', 'v1.0', '--name', 'Regression', '--confirm'],
       tmpDir,
     );
@@ -17264,7 +17264,7 @@ describe('fix #1580 — roadmap analyze excludes the 999 backlog sentinel', () =
   });
 
   test('next_phase is never 999 and phase_count excludes the sentinel', () => {
-    const result = runGsdTools(['roadmap', 'analyze', '--raw'], tmpDir);
+    const result = runMsdTools(['roadmap', 'analyze', '--raw'], tmpDir);
     assert.ok(result.success, `roadmap analyze failed: ${result.error}`);
     const analysis = JSON.parse(result.output);
     assert.notEqual(
@@ -17318,8 +17318,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { runGsdTools, createTempProject, cleanup } = require('./helpers.cjs');
-const { shouldPreserveExistingProgress } = require('../gsd-core/bin/lib/state-document.cjs');
+const { runMsdTools, createTempProject, cleanup } = require('./helpers.cjs');
+const { shouldPreserveExistingProgress } = require('../msd-core/bin/lib/state-document.cjs');
 
 // ─── Scenario A: unit test ───────────────────────────────────────────────────
 
@@ -17390,7 +17390,7 @@ describe('bug #1446 — state sync writes corrected (lower) total_phases', () =>
       path.join(planning, 'STATE.md'),
       [
         '---',
-        'gsd_state_version: 1.0',
+        'msd_state_version: 1.0',
         'milestone: v1.0',
         'status: executing',
         'progress:',
@@ -17401,7 +17401,7 @@ describe('bug #1446 — state sync writes corrected (lower) total_phases', () =>
         '  percent: 40',
         '---',
         '',
-        '# GSD State',
+        '# MSD State',
         '',
         '## Configuration',
         'Current Phase: 3',
@@ -17432,10 +17432,10 @@ describe('bug #1446 — state sync writes corrected (lower) total_phases', () =>
   });
 
   test('state sync corrects total_phases from 10 to 3', () => {
-    const syncResult = runGsdTools(['state', 'sync'], tmpDir);
+    const syncResult = runMsdTools(['state', 'sync'], tmpDir);
     assert.ok(syncResult.success, `state sync failed: ${syncResult.error}`);
 
-    const jsonResult = runGsdTools(['state', 'json'], tmpDir);
+    const jsonResult = runMsdTools(['state', 'json'], tmpDir);
     assert.ok(jsonResult.success, `state json failed: ${jsonResult.error}`);
     const state = JSON.parse(jsonResult.output);
 
@@ -17498,10 +17498,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { runGsdTools, createTempProject, cleanup } = require('./helpers.cjs');
+const { runMsdTools, createTempProject, cleanup } = require('./helpers.cjs');
 const fc = require('./helpers/fast-check-setup.cjs');
-const { _extractRetiredPhaseNumbers } = require('../gsd-core/bin/lib/state.cjs');
-const { normalizePhaseName } = require('../gsd-core/bin/lib/phase-id.cjs');
+const { _extractRetiredPhaseNumbers } = require('../msd-core/bin/lib/state.cjs');
+const { normalizePhaseName } = require('../msd-core/bin/lib/phase-id.cjs');
 
 // Six phases, all shipped, except Phase 04 which is retired/folded into 05.
 // Phases 01-03,05,06 have PLAN+SUMMARY (complete); Phase 04 keeps a directory
@@ -17515,12 +17515,12 @@ function seedProject(prefix, roadmap, completeDirs) {
     path.join(planning, 'STATE.md'),
     [
       '---',
-      'gsd_state_version: 1.0',
+      'msd_state_version: 1.0',
       'milestone: v1.0',
       'status: executing',
       '---',
       '',
-      '# GSD State',
+      '# MSD State',
       '',
       '## Configuration',
       'Current Phase: 6',
@@ -17586,7 +17586,7 @@ describe('bug #1514 — retired/folded phase excluded from progress.total_phases
       'folded into Phase 05',
     );
     tmpDir = seedProject('bug-1514-a-', rm, ALL_COMPLETE);
-    const result = runGsdTools(['state', 'json'], tmpDir);
+    const result = runMsdTools(['state', 'json'], tmpDir);
     assert.ok(result.success, `state json failed: ${result.error}`);
     const { progress } = JSON.parse(result.output);
     assert.equal(progress.total_phases, 5, `total_phases must exclude the retired phase. Got ${progress.total_phases}`);
@@ -17602,7 +17602,7 @@ describe('bug #1514 — retired/folded phase excluded from progress.total_phases
       '~~folded into Phase 05; retired~~',
     );
     tmpDir = seedProject('bug-1514-b-', rm, ALL_COMPLETE);
-    const result = runGsdTools(['state', 'json'], tmpDir);
+    const result = runMsdTools(['state', 'json'], tmpDir);
     assert.ok(result.success, `state json failed: ${result.error}`);
     const { progress } = JSON.parse(result.output);
     assert.equal(progress.total_phases, 5, `only Phase 04 is retired; Phase 05 must still count. Got ${progress.total_phases}`);
@@ -17613,7 +17613,7 @@ describe('bug #1514 — retired/folded phase excluded from progress.total_phases
   test('regression: no strikethrough → all 6 phases counted (6/6, 100)', () => {
     const rm = roadmap('- [x] **Phase 04: Delta** — done', 'd');
     tmpDir = seedProject('bug-1514-c-', rm, [...ALL_COMPLETE, '04-delta']);
-    const result = runGsdTools(['state', 'json'], tmpDir);
+    const result = runMsdTools(['state', 'json'], tmpDir);
     assert.ok(result.success, `state json failed: ${result.error}`);
     const { progress } = JSON.parse(result.output);
     assert.equal(progress.total_phases, 6, `no retired phase: all 6 counted. Got ${progress.total_phases}`);
@@ -17634,7 +17634,7 @@ describe('bug #1514 — retired/folded phase excluded from progress.total_phases
     // Seed a stuck Progress line that the inflated denominator would "agree" with.
     const statePath = path.join(tmpDir, '.planning', 'STATE.md');
     fs.appendFileSync(statePath, '\nProgress: [████████░░] 83%\n', 'utf-8');
-    const result = runGsdTools(['state', 'sync', '--verify'], tmpDir);
+    const result = runMsdTools(['state', 'sync', '--verify'], tmpDir);
     assert.ok(result.success, `state sync --verify failed: ${result.error}`);
     const { changes } = JSON.parse(result.output);
     const progressChange = (changes || []).find((c) => /Progress:/.test(c));
@@ -17668,7 +17668,7 @@ function seedFromSpecs(prefix, specs) {
   fs.writeFileSync(path.join(planning, 'config.json'), '{}', 'utf-8');
   fs.writeFileSync(
     path.join(planning, 'STATE.md'),
-    ['---', 'gsd_state_version: 1.0', 'milestone: v1.0', 'status: executing', '---', '', '# GSD State', '', '## Configuration', 'Current Phase: 1'].join('\n'),
+    ['---', 'msd_state_version: 1.0', 'milestone: v1.0', 'status: executing', '---', '', '# MSD State', '', '## Configuration', 'Current Phase: 1'].join('\n'),
     'utf-8',
   );
   for (const s of specs) {
@@ -17703,7 +17703,7 @@ describe('bug #1514 — retired exclusion across phase shapes', () => {
       { id: 'PROJ-42', retired: true, dir: 'PROJ-42-d' },
       { id: 'PROJ-43', dir: 'PROJ-43-c', shipped: true },
     ]);
-    const result = runGsdTools(['state', 'json'], tmpDir);
+    const result = runMsdTools(['state', 'json'], tmpDir);
     assert.ok(result.success, `state json failed: ${result.error}`);
     const { progress } = JSON.parse(result.output);
     assert.equal(progress.total_phases, 2, `retired project-code phase must be excluded. Got ${progress.total_phases}`);
@@ -17720,7 +17720,7 @@ describe('bug #1514 — retired exclusion across phase shapes', () => {
       { id: '05.1', retired: true },
       { id: '06', dir: '06-f', shipped: true },
     ]);
-    const result = runGsdTools(['state', 'json'], tmpDir);
+    const result = runMsdTools(['state', 'json'], tmpDir);
     assert.ok(result.success, `state json failed: ${result.error}`);
     const { progress } = JSON.parse(result.output);
     assert.equal(progress.total_phases, 3, `3 retired of 6 → total 3. Got ${progress.total_phases}`);
@@ -17734,7 +17734,7 @@ describe('bug #1514 — retired exclusion across phase shapes', () => {
       { id: '02', retired: true, dir: '02-b' },
       { id: '03', retired: true, dir: '03-c' },
     ]);
-    const result = runGsdTools(['state', 'json'], tmpDir);
+    const result = runMsdTools(['state', 'json'], tmpDir);
     assert.ok(result.success, `state json failed: ${result.error}`);
     const { progress } = JSON.parse(result.output);
     assert.equal(progress.total_phases, 0, `all phases retired → denominator 0. Got ${progress.total_phases}`);
@@ -17762,7 +17762,7 @@ describe('bug #1514 — retired exclusion across phase shapes', () => {
     fs.writeFileSync(path.join(planning, 'config.json'), '{}', 'utf-8');
     fs.writeFileSync(
       path.join(planning, 'STATE.md'),
-      ['---', 'gsd_state_version: 1.0', 'milestone: v1.0', 'status: executing', '---', '', '# GSD State', '', '## Configuration', 'Current Phase: 3'].join('\n'),
+      ['---', 'msd_state_version: 1.0', 'milestone: v1.0', 'status: executing', '---', '', '# MSD State', '', '## Configuration', 'Current Phase: 3'].join('\n'),
       'utf-8',
     );
     for (const d of ['01-a', '02-b', '03-c']) {
@@ -17775,7 +17775,7 @@ describe('bug #1514 — retired exclusion across phase shapes', () => {
       fs.writeFileSync(path.join(dir, `${d}-VERIFICATION.md`), '---\nstatus: passed\n---\n# Verification\n', 'utf-8');
     }
     tmpDir = tmp;
-    const result = runGsdTools(['state', 'json'], tmpDir);
+    const result = runMsdTools(['state', 'json'], tmpDir);
     assert.ok(result.success, `state json failed: ${result.error}`);
     const { progress } = JSON.parse(result.output);
     assert.equal(progress.total_phases, 3, `struck prose in a goal line must not retire Phase 02. Got ${progress.total_phases}`);
@@ -17837,7 +17837,7 @@ describe('bug #1514 — extractRetiredPhaseNumbers property: returns exactly the
 // directions). Only completed_phases and completed_plans keep ratchet behaviour.
 
 describe('bug #2440 — shouldPreserveExistingProgress does not ratchet total_plans', () => {
-  const { shouldPreserveExistingProgress } = require('../gsd-core/bin/lib/state-document.cjs');
+  const { shouldPreserveExistingProgress } = require('../msd-core/bin/lib/state-document.cjs');
 
   test('existing total_plans:50 > derived:64 → returns false (upward correction)', () => {
     const existing = { total_phases: 2, completed_phases: 1, total_plans: 50, completed_plans: 49 };
@@ -17874,8 +17874,8 @@ describe('bug #2440 — shouldPreserveExistingProgress does not ratchet total_pl
 
 describe('syncStateFrontmatter — state_head commit provenance (#2573)', () => {
   const { runGit } = require('./helpers/process-seam.cjs');
-  const { syncStateFrontmatter } = require('../gsd-core/bin/lib/state.cjs');
-  const { extractFrontmatter } = require('../gsd-core/bin/lib/frontmatter.cjs');
+  const { syncStateFrontmatter } = require('../msd-core/bin/lib/state.cjs');
+  const { extractFrontmatter } = require('../msd-core/bin/lib/frontmatter.cjs');
   const { createTempGitProject: mkGit } = require('./helpers.cjs');
 
   const dirs = [];
@@ -17894,7 +17894,7 @@ describe('syncStateFrontmatter — state_head commit provenance (#2573)', () => 
   ].join('\n');
 
   test('stamps state_head with the full HEAD sha of the project repo', () => {
-    const dir = track(mkGit('gsd-2573-'));
+    const dir = track(mkGit('msd-2573-'));
     const head = runGit(['rev-parse', 'HEAD'], { cwd: dir }).stdout.trim();
 
     const synced = syncStateFrontmatter(MINIMAL_STATE, dir);
@@ -17907,7 +17907,7 @@ describe('syncStateFrontmatter — state_head commit provenance (#2573)', () => 
   test('omits state_head entirely when the project is not a git repo (degrade, never throw)', () => {
     // trek-e's approval condition 3: degrade to no-signal rather than throwing
     // when the commit is unresolvable. A non-repo is the canonical case.
-    const dir = track(createTempProject('gsd-2573-nogit-'));
+    const dir = track(createTempProject('msd-2573-nogit-'));
 
     let synced;
     assert.doesNotThrow(() => { synced = syncStateFrontmatter(MINIMAL_STATE, dir); },
@@ -17940,7 +17940,7 @@ describe('syncStateFrontmatter — state_head commit provenance (#2573)', () => 
       '',
     ].join('\n');
 
-    const dir = track(createTempProject('gsd-2573-stale-stamp-'));
+    const dir = track(createTempProject('msd-2573-stale-stamp-'));
 
     let synced;
     assert.doesNotThrow(() => { synced = syncStateFrontmatter(STAMPED_STATE, dir); },
@@ -17956,7 +17956,7 @@ describe('syncStateFrontmatter — state_head commit provenance (#2573)', () => 
     // side effect of ANY state write, so state_head means "written at this
     // commit", never "STATE's content is accurate". Pinning it here so nobody
     // later builds a gate on the derived commit distance.
-    const dir = track(mkGit('gsd-2573-restamp-'));
+    const dir = track(mkGit('msd-2573-restamp-'));
     const first = extractFrontmatter(syncStateFrontmatter(MINIMAL_STATE, dir)).state_head;
 
     fs.writeFileSync(path.join(dir, 'unrelated.txt'), 'change\n');
@@ -17990,7 +17990,7 @@ describe('syncStateFrontmatter — state_head commit provenance (#2573)', () => 
       '',
     ].join('\n');
 
-    const dir = track(createTempProject('gsd-2622-b1-'));
+    const dir = track(createTempProject('msd-2622-b1-'));
     const fm = extractFrontmatter(syncStateFrontmatter(STATE_WITH_ACTIVITY, dir));
 
     assert.strictEqual(fm.last_activity, '2026-01-15',
@@ -18014,13 +18014,13 @@ describe('readStateHeadFreshness — property invariants (#2573)', () => {
   const os = require('node:os');
   const path = require('node:path');
   const { cleanup } = require('./helpers.cjs');
-  const { readStateHeadFreshness } = require('../gsd-core/bin/lib/state.cjs');
+  const { readStateHeadFreshness } = require('../msd-core/bin/lib/state.cjs');
 
   const propDirs = [];
   after(() => { while (propDirs.length) cleanup(propDirs.pop()); });
 
   function gitRepo() {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-2573-prop-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-2573-prop-'));
     propDirs.push(dir);
     runGit(['init', '-q'], { cwd: dir });
     runGit(['config', 'user.email', 't@t.com'], { cwd: dir });
@@ -18088,7 +18088,7 @@ const HEX_RE = /^[0-9a-f]{4,40}$/i;
     // as commit_stale:false — "known fresh" for a codebase that was rewound.
     // That collapses the exact unknown-vs-fresh distinction the tri-state exists
     // to preserve, so a non-ancestor stamp must come back null.
-    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-2573-nonanc-'));
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-2573-nonanc-'));
     propDirs.push(d);
     const g = (argv) => runGit(argv, { cwd: d }).stdout;
     g(['init', '-q']); g(['config', 'user.email', 't@t.com']); g(['config', 'user.name', 'T']);
@@ -18116,7 +18116,7 @@ const HEX_RE = /^[0-9a-f]{4,40}$/i;
 
   test('(g) a project whose nearest .git is an ANCESTOR repo resolves to unknown, never "known fresh"', () => {
     // #2573 degrade path D5. `git rev-parse HEAD` walks UP from cwd to the
-    // nearest enclosing .git — nothing pins that repo to the project. A GSD
+    // nearest enclosing .git — nothing pins that repo to the project. A MSD
     // project living under an unrelated repo (a dotfiles/notes checkout, or the
     // outer workspace of a planning.sub_repos layout) measures its freshness
     // against a repo it has no relationship to.
@@ -18125,7 +18125,7 @@ const HEX_RE = /^[0-9a-f]{4,40}$/i;
     // check passes, rev-list returns 0, and the tri-state reports
     // commit_stale:false — "known fresh" for a directory that is not in that
     // repo at all. Same invariant violation as (f), reached by another route.
-    const outer = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-2573-ancestor-'));
+    const outer = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-2573-ancestor-'));
     propDirs.push(outer);
     const g = (argv) => runGit(argv, { cwd: outer }).stdout;
     g(['init', '-q']); g(['config', 'user.email', 't@t.com']); g(['config', 'user.name', 'T']);
@@ -18152,7 +18152,7 @@ const HEX_RE = /^[0-9a-f]{4,40}$/i;
     // any symlinked checkout, Windows casing. A raw string compare would report a
     // perfectly normal project as unknown — the inverse of the bug (g) fixes, and
     // exactly what broke the macOS and Windows CI shards.
-    const realDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-2573-symreal-'));
+    const realDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-2573-symreal-'));
     propDirs.push(realDir);
     const g = (argv) => runGit(argv, { cwd: realDir }).stdout;
     g(['init', '-q']); g(['config', 'user.email', 't@t.com']); g(['config', 'user.name', 'T']);
@@ -18162,7 +18162,7 @@ const HEX_RE = /^[0-9a-f]{4,40}$/i;
     g(['add', '-A']); g(['commit', '-q', '-m', 'base']);
     const head = g(['rev-parse', 'HEAD']).trim();
 
-    const linkDir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-2573-symlink-')), 'proj');
+    const linkDir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'msd-2573-symlink-')), 'proj');
     propDirs.push(path.dirname(linkDir));
     try {
       fs.symlinkSync(realDir, linkDir, 'dir');
@@ -18189,7 +18189,7 @@ const HEX_RE = /^[0-9a-f]{4,40}$/i;
     // route. docs/CONFIGURATION.md describes sub_repos as scoping work per
     // sub-repo "instead of treating the outer repo as a monorepo", so an outer
     // wrapper that is itself a repo is a supported layout, not a contrived one.
-    const outer = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-2573-subrepos-'));
+    const outer = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-2573-subrepos-'));
     propDirs.push(outer);
     const g = (argv) => runGit(argv, { cwd: outer }).stdout;
     g(['init', '-q']); g(['config', 'user.email', 't@t.com']); g(['config', 'user.name', 'T']);
@@ -18227,7 +18227,7 @@ const HEX_RE = /^[0-9a-f]{4,40}$/i;
     // absent sub_repos must leave the normal path untouched — a check that
     // degraded every project to unknown would "pass" (i) while destroying the
     // feature, which is the failure mode this pins.
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-2573-plain-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-2573-plain-'));
     propDirs.push(dir);
     const g = (argv) => runGit(argv, { cwd: dir }).stdout;
     g(['init', '-q']); g(['config', 'user.email', 't@t.com']); g(['config', 'user.name', 'T']);
@@ -18261,7 +18261,7 @@ describe('#3468 B7: the production caller wires every declared preserve-when-unc
   let statePath;
 
   beforeEach(() => {
-    tmpDir = createTempProject('gsd-3468-b7-');
+    tmpDir = createTempProject('msd-3468-b7-');
     statePath = path.join(tmpDir, '.planning', 'STATE.md');
   });
 
@@ -18300,7 +18300,7 @@ describe('#3468 B8: a drifted / malformed / unparseable STATE.md never reaches t
   let statePath;
 
   beforeEach(() => {
-    tmpDir = createTempProject('gsd-3468-b8-');
+    tmpDir = createTempProject('msd-3468-b8-');
     statePath = path.join(tmpDir, '.planning', 'STATE.md');
   });
 
@@ -18318,7 +18318,7 @@ describe('#3468 B8: a drifted / malformed / unparseable STATE.md never reaches t
       name: 'drifted: frontmatter current_phase disagrees with the body Phase: line',
       content: [
         '---',
-        'gsd_state_version: 1.0',
+        'msd_state_version: 1.0',
         'current_phase: "7"',
         'status: executing',
         '---',
@@ -18337,7 +18337,7 @@ describe('#3468 B8: a drifted / malformed / unparseable STATE.md never reaches t
       name: 'malformed: frontmatter fields carry the wrong YAML type',
       content: [
         '---',
-        'gsd_state_version: 1.0',
+        'msd_state_version: 1.0',
         'status: 42',
         'progress: "not-an-object"',
         'current_phase_name: [Unexpected, Array]',
@@ -18357,7 +18357,7 @@ describe('#3468 B8: a drifted / malformed / unparseable STATE.md never reaches t
       name: 'unparseable: frontmatter fence opens but never closes',
       content: [
         '---',
-        'gsd_state_version: 1.0',
+        'msd_state_version: 1.0',
         'status: executing',
         '',
         '# Project State (frontmatter never terminated above)',
@@ -18376,7 +18376,7 @@ describe('#3468 B8: a drifted / malformed / unparseable STATE.md never reaches t
     test(`B8: ${fixture.name}`, () => {
       fs.writeFileSync(statePath, fixture.content);
 
-      const result = runGsdTools(['state', 'sync', '--json-errors'], tmpDir);
+      const result = runMsdTools(['state', 'sync', '--json-errors'], tmpDir);
 
       if (result.success) {
         assert.doesNotThrow(
@@ -18435,7 +18435,7 @@ describe('#3468 B8: a drifted / malformed / unparseable STATE.md never reaches t
     const writeState = (d, content) => fs.writeFileSync(statePathIn(d), content);
 
     const run = (d, args) => {
-      const result = runGsdTools(args, d);
+      const result = runMsdTools(args, d);
       assert.ok(result.success, `command must succeed, got: ${result.error}`);
       return JSON.parse(result.output);
     };
@@ -18449,7 +18449,7 @@ describe('#3468 B8: a drifted / malformed / unparseable STATE.md never reaches t
 
     const STATE_WITH_FM_PHASE = [
       '---',
-      'gsd_state_version: 1.0',
+      'msd_state_version: 1.0',
       'current_phase: 3',
       'current_phase_name: Sourcing Coverage',
       'status: executing',
@@ -18518,7 +18518,7 @@ describe('#3468 B8: a drifted / malformed / unparseable STATE.md never reaches t
     test('add-roadmap-evolution CONTROL: no phase resolvable from any rung still writes a literal "?"', () => {
       writeState(tmpDir, [
         '---',
-        'gsd_state_version: 1.0',
+        'msd_state_version: 1.0',
         'status: executing',
         '---',
         '',
@@ -18544,7 +18544,7 @@ describe('#3468 B8: a drifted / malformed / unparseable STATE.md never reaches t
     test('add-roadmap-evolution CONTROL: a historical Phase row outside Current Position must not resolve (#1776)', () => {
       writeState(tmpDir, [
         '---',
-        'gsd_state_version: 1.0',
+        'msd_state_version: 1.0',
         'status: executing',
         '---',
         '',
@@ -18599,7 +18599,7 @@ describe('#3468 B8: a drifted / malformed / unparseable STATE.md never reaches t
     test('add-decision CONTROL: a historical Phase row outside Current Position must not resolve (#1776)', () => {
       writeState(tmpDir, [
         '---',
-        'gsd_state_version: 1.0',
+        'msd_state_version: 1.0',
         'status: executing',
         '---',
         '',
@@ -18679,7 +18679,7 @@ describe('#3699 state update — derived frontmatter keys explain themselves', (
 
   const FM = [
     '---',
-    'gsd_state_version: 1.0',
+    'msd_state_version: 1.0',
     'current_phase: 1',
     'current_phase_name: alpha',
     'status: executing',
@@ -18695,7 +18695,7 @@ describe('#3699 state update — derived frontmatter keys explain themselves', (
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), lines.join(eol));
   }
   function update(field, value) {
-    const result = runGsdTools(['state', 'update', field, value], tmpDir);
+    const result = runMsdTools(['state', 'update', field, value], tmpDir);
     return { result, output: JSON.parse(result.output) };
   }
   function stateText() {
@@ -18883,7 +18883,7 @@ describe('#3699 state update — derived frontmatter keys explain themselves', (
     const cases = [
       ['last_updated', /recomputed on every write/i],
       ['state_head', /recomputed on every write/i],
-      ['gsd_state_version', /recomputed on every write/i],
+      ['msd_state_version', /recomputed on every write/i],
       ['milestone', /ROADMAP\.md/i],
       ['milestone_name', /ROADMAP\.md/i],
       ['progress.percent', /scan of \.planning\/phases/i],
@@ -18924,7 +18924,7 @@ describe('#3699 state update — derived frontmatter keys explain themselves', (
     };
 
     writeState([
-      '---', 'gsd_state_version: 1.0', '---', '',
+      '---', 'msd_state_version: 1.0', '---', '',
       '# Project State', '',
       '## Current Position', '',
       'Current Phase: 7',
@@ -18955,7 +18955,7 @@ describe('#3699 state update — derived frontmatter keys explain themselves', (
 
     // paused_at, in its own fixture for the reason above.
     writeState([
-      '---', 'gsd_state_version: 1.0', '---', '',
+      '---', 'msd_state_version: 1.0', '---', '',
       '# Project State', '',
       '## Current Position', '',
       'Current Phase: 7',
@@ -18989,14 +18989,14 @@ describe('#3699 state update — derived frontmatter keys explain themselves', (
     // exclusion set below instead of the map. That is a smaller and far more
     // visible edit than silently forgetting the map, which is what this guards.
     const NOT_BODY_DERIVED = new Set([
-      'gsd_state_version', // schema constant
+      'msd_state_version', // schema constant
       'last_updated', 'state_head', // recomputed every write
       'milestone', 'milestone_name', // ROADMAP.md
       'progress', // disk scan
     ]);
 
     writeState([
-      '---', 'gsd_state_version: 1.0', '---', '',
+      '---', 'msd_state_version: 1.0', '---', '',
       '# Project State', '',
       '## Current Position', '',
       'Current Phase: 2', 'Current Phase Name: beta', 'Current Plan: 1',
@@ -19140,7 +19140,7 @@ describe('#3871 / #3756: curated progress must survive a write on an archived mi
       path.join(planningDir, 'STATE.md'),
       [
         '---',
-        'gsd_state_version: 1.0',
+        'msd_state_version: 1.0',
         'milestone: v1.0',
         'status: executing',
         'progress:',
@@ -19189,11 +19189,11 @@ describe('#3871 / #3756: curated progress must survive a write on an archived mi
   // frontmatter's `progress` key is dropped entirely (verified via
   // repro3756.js against the built lib, not merely inferred).
   test('recordSessionOnArchivedMilestoneDoesNotZeroProgress', (t) => {
-    const cwd = createTempDir('gsd-3871-record-session-');
+    const cwd = createTempDir('msd-3871-record-session-');
     t.after(() => cleanup(cwd));
     buildArchivedMilestoneFixture(cwd);
 
-    const result = runGsdTools(['state', 'record-session', '--stopped-at', 'Phase 5 complete'], cwd);
+    const result = runMsdTools(['state', 'record-session', '--stopped-at', 'Phase 5 complete'], cwd);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     assertCuratedProgressSurvived(cwd);
@@ -19204,11 +19204,11 @@ describe('#3871 / #3756: curated progress must survive a write on an archived mi
   // / applyPostSyncPreservation), not something specific to record-session.
   // THIS TEST MUST FAIL TODAY (#3756) for the same reason as above.
   test('addDecisionOnArchivedMilestoneDoesNotZeroProgress', (t) => {
-    const cwd = createTempDir('gsd-3871-add-decision-');
+    const cwd = createTempDir('msd-3871-add-decision-');
     t.after(() => cleanup(cwd));
     buildArchivedMilestoneFixture(cwd);
 
-    const result = runGsdTools(
+    const result = runMsdTools(
       ['state', 'add-decision', '--phase', '05-01', '--summary', 'Ship v1.0', '--rationale', 'milestone complete'],
       cwd,
     );
@@ -19223,7 +19223,7 @@ describe('#3871 / #3756: curated progress must survive a write on an archived mi
   // applyStatePreservation invent a nonzero progress block out of nothing.
   // This test MUST PASS both today and after the fix.
   test('newProjectWithNoPhasesKeepsZeroProgress', (t) => {
-    const cwd = createTempProject('gsd-3871-empty-');
+    const cwd = createTempProject('msd-3871-empty-');
     t.after(() => cleanup(cwd));
 
     fs.writeFileSync(
@@ -19240,7 +19240,7 @@ describe('#3871 / #3756: curated progress must survive a write on an archived mi
       ].join('\n'),
     );
 
-    const result = runGsdTools(['state', 'record-session', '--stopped-at', 'Nothing started yet'], cwd);
+    const result = runMsdTools(['state', 'record-session', '--stopped-at', 'Nothing started yet'], cwd);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const statePath = path.join(cwd, '.planning', 'STATE.md');
@@ -19274,7 +19274,7 @@ describe('#3871 / #3756: curated progress must survive a write on an archived mi
 
 // ═════════════════════════════════════════════════════════════════════════
 // #4129: progress.completed_phases is recomputed to a WRONG value on every
-// resyncing state write, and hand-fixes never survive (.gsd/bug/
+// resyncing state write, and hand-fixes never survive (.msd/bug/
 // fix-4129-completed-phases-recompute/{10-diagnosis,50-test-matrix}.md).
 //
 // The repro shape (issue rows 1/4): a completed phase whose SUMMARY was
@@ -19332,7 +19332,7 @@ describe('#4129: completed_phases derives from the ROADMAP authority and survive
 
     const stateLines = [
       '---',
-      'gsd_state_version: 1.0',
+      'msd_state_version: 1.0',
       'milestone: v1.0',
       'milestone_name: Programme',
       'status: executing',
@@ -19410,13 +19410,13 @@ describe('#4129: completed_phases derives from the ROADMAP authority and survive
   // stale-verification disk count 2 (percent 17 → 11), which is the issue's
   // "any hand-correction is silently reverted by the next one".
   test('handFixedCompletedPhasesSurvivesEveryResyncingWrite', (t) => {
-    const cwd = createTempDir('gsd-4129-handfix-');
+    const cwd = createTempDir('msd-4129-handfix-');
     t.after(() => cleanup(cwd));
     buildStaleVerificationFixture(cwd, 3);
 
     // Precondition — the drift is really in place: phase 1 routes stale, so
     // the disk numerator is 2 while ROADMAP + stored say 3.
-    const staleCheck = runGsdTools(['verification', 'status', path.join('.planning', 'phases', '01-p1')], cwd);
+    const staleCheck = runMsdTools(['verification', 'status', path.join('.planning', 'phases', '01-p1')], cwd);
     assert.ok(staleCheck.success, `verification status failed: ${staleCheck.error}`);
     assert.strictEqual(JSON.parse(staleCheck.output).status, 'stale', 'fixture precondition: phase 1 verification must route stale (newer summary)');
 
@@ -19425,7 +19425,7 @@ describe('#4129: completed_phases derives from the ROADMAP authority and survive
       ['state add-decision', ['state', 'add-decision', '--summary', 'Ship it']],
       ['state begin-phase', ['state', 'begin-phase', '--phase', '4', '--name', 'P4']],
     ]) {
-      const result = runGsdTools(args, cwd);
+      const result = runMsdTools(args, cwd);
       assert.ok(result.success, `${label} failed: ${result.error}`);
       const { progress, content } = readProgress(cwd);
       assert.strictEqual(
@@ -19444,11 +19444,11 @@ describe('#4129: completed_phases derives from the ROADMAP authority and survive
   // so this asserts on a STATE.md whose stored block is ABSENT: what json
   // reports is then exactly what buildStateFrontmatter derived.
   test('stateJsonDerivesCompletedPhasesFromRoadmapAuthority', (t) => {
-    const cwd = createTempDir('gsd-4129-jsonfloor-');
+    const cwd = createTempDir('msd-4129-jsonfloor-');
     t.after(() => cleanup(cwd));
     buildStaleVerificationFixture(cwd, 3, false);
 
-    const result = runGsdTools(['state', 'json'], cwd);
+    const result = runMsdTools(['state', 'json'], cwd);
     assert.ok(result.success, `state json failed: ${result.error}`);
     const reported = JSON.parse(result.output).progress;
     assert.strictEqual(
@@ -19462,11 +19462,11 @@ describe('#4129: completed_phases derives from the ROADMAP authority and survive
   // Row 3 — the flip side: a counter STUCK LOW (the issue's row-1 aftermath)
   // must move UP to the ROADMAP truth on the next write, not stay pinned.
   test('stuckLowCounterIncrementsToRoadmapTruthOnNextWrite', (t) => {
-    const cwd = createTempDir('gsd-4129-stucklow-');
+    const cwd = createTempDir('msd-4129-stucklow-');
     t.after(() => cleanup(cwd));
     buildStaleVerificationFixture(cwd, 2);
 
-    const result = runGsdTools(['state', 'record-session', '--stopped-at', 'x'], cwd);
+    const result = runMsdTools(['state', 'record-session', '--stopped-at', 'x'], cwd);
     assert.ok(result.success, `record-session failed: ${result.error}`);
     const { progress } = readProgress(cwd);
     assert.strictEqual(Number(progress.completed_phases), 3, '#4129: a stored 2 below the ROADMAP truth must rise to 3, not be re-derived as 2');
@@ -19478,7 +19478,7 @@ describe('#4129: completed_phases derives from the ROADMAP authority and survive
   // inert and the disk-verification count stands. The floor must not invent
   // a parser for checklist bullets (one-owner rule).
   test('floorIsInertWithoutCanonicalProgressTable', (t) => {
-    const cwd = createTempDir('gsd-4129-notable-');
+    const cwd = createTempDir('msd-4129-notable-');
     t.after(() => cleanup(cwd));
     buildStaleVerificationFixture(cwd, 2, false);
 
@@ -19492,7 +19492,7 @@ describe('#4129: completed_phases derives from the ROADMAP authority and survive
       .join('\n');
     fs.writeFileSync(roadmapPath, withoutTable);
 
-    const result = runGsdTools(['state', 'json'], cwd);
+    const result = runMsdTools(['state', 'json'], cwd);
     assert.ok(result.success, `state json failed: ${result.error}`);
     const reported = JSON.parse(result.output).progress;
     assert.strictEqual(
@@ -19505,7 +19505,7 @@ describe('#4129: completed_phases derives from the ROADMAP authority and survive
 
 // ═════════════════════════════════════════════════════════════════════════
 // #3872 / ADR-3473 §8.7: what a command reports it wrote
-// (.gsd/phase/feat-3872-transaction-diff-reporting/{40-design,50-test-matrix}.md)
+// (.msd/phase/feat-3872-transaction-diff-reporting/{40-design,50-test-matrix}.md)
 //
 // `reconcileReportedFields` (src/state.cts:3726-3794) decides what a
 // `state.*` command reports in its `updated` array. Rows below pin the
@@ -19534,7 +19534,7 @@ describe('#3872 / ADR-3473 §8.7: what a command reports it wrote', () => {
       path.join(planningDir, 'STATE.md'),
       [
         '---',
-        'gsd_state_version: 1.0',
+        'msd_state_version: 1.0',
         'milestone: v1.0',
         'status: executing',
         'progress:',
@@ -19564,7 +19564,7 @@ describe('#3872 / ADR-3473 §8.7: what a command reports it wrote', () => {
 
   describe('row 5 (PROVEN RED, CLI): dotted leaf `progress.total_plans` is silently dropped from `updated`', () => {
     test('reportsDottedLeafWhenPlanCountChanges', (t) => {
-      const cwd = createTempDir('gsd-3872-row5-');
+      const cwd = createTempDir('msd-3872-row5-');
       t.after(() => cleanup(cwd));
       // 5 real PLAN.md files on disk so the disk-scan-derived progress this
       // write's own ratchet-merge reads from (buildStateFrontmatter) actually
@@ -19575,7 +19575,7 @@ describe('#3872 / ADR-3473 §8.7: what a command reports it wrote', () => {
       const before = frontmatterLib.extractFrontmatter(fs.readFileSync(statePath, 'utf-8'));
       assert.strictEqual(Number(before.progress.total_plans), 0, 'setup: curated total_plans starts at 0');
 
-      const result = runGsdTools(['state', 'planned-phase', '--phase', '1', '--name', 'Foo', '--plans', '5'], cwd);
+      const result = runMsdTools(['state', 'planned-phase', '--phase', '1', '--name', 'Foo', '--plans', '5'], cwd);
       assert.ok(result.success, `Command failed: ${result.error}`);
       const output = JSON.parse(result.output);
 
@@ -19597,7 +19597,7 @@ describe('#3872 / ADR-3473 §8.7: what a command reports it wrote', () => {
 
   describe('row 27 (regression, same run as row 5): `Current Position` changed on disk but is absent from `updated`', () => {
     test('reportsCurrentPositionWhenItActuallyMoved', (t) => {
-      const cwd = createTempDir('gsd-3872-row27-');
+      const cwd = createTempDir('msd-3872-row27-');
       t.after(() => cleanup(cwd));
       buildPlannedPhaseFixture(cwd, { totalPlans: 0, completedPlans: 0, percent: 0, planFiles: { total: 5, completed: 0 } });
 
@@ -19605,7 +19605,7 @@ describe('#3872 / ADR-3473 §8.7: what a command reports it wrote', () => {
       const before = fs.readFileSync(statePath, 'utf-8');
       assert.ok(before.includes('Phase: 1\n'), 'setup: Current Position starts with the bare pre-plan Phase line');
 
-      const result = runGsdTools(['state', 'planned-phase', '--phase', '1', '--name', 'Foo', '--plans', '5'], cwd);
+      const result = runMsdTools(['state', 'planned-phase', '--phase', '1', '--name', 'Foo', '--plans', '5'], cwd);
       assert.ok(result.success, `Command failed: ${result.error}`);
       const output = JSON.parse(result.output);
 
@@ -19630,7 +19630,7 @@ describe('#3872 / ADR-3473 §8.7: what a command reports it wrote', () => {
 
   describe('row 4 (regression #3743/#3818): `progress` genuinely changed by this write is suppressed by the classification filter', () => {
     test('reportsProgressWhenItGenuinelyChanged', (t) => {
-      const cwd = createTempDir('gsd-3872-row4-');
+      const cwd = createTempDir('msd-3872-row4-');
       t.after(() => cleanup(cwd));
       // 3 plans on disk, all complete — curated block under-reports
       // completed_plans (2 of 3) and a stale 66% (isolates this from row 5's
@@ -19642,7 +19642,7 @@ describe('#3872 / ADR-3473 §8.7: what a command reports it wrote', () => {
       const before = frontmatterLib.extractFrontmatter(fs.readFileSync(statePath, 'utf-8'));
       assert.strictEqual(Number(before.progress.percent), 66, 'setup: curated percent starts at 66');
 
-      const result = runGsdTools(['state', 'planned-phase', '--phase', '1', '--name', 'Foo'], cwd);
+      const result = runMsdTools(['state', 'planned-phase', '--phase', '1', '--name', 'Foo'], cwd);
       assert.ok(result.success, `Command failed: ${result.error}`);
       const output = JSON.parse(result.output);
       assert.strictEqual(output.plan_count, null, 'setup: no --plans was passed, so the dotted-leaf mechanism (row 5) never engages');
@@ -19686,7 +19686,7 @@ describe('#3872 / ADR-3473 §8.7: what a command reports it wrote', () => {
     // Phase`, `Last Activity`, `Last Activity Description`, `Current Position`,
     // `progress.total_plans`. So the field is in NEITHER candidate set.
     test('reportsCurrentPhaseWhenTheWriteAdvancedIt', (t) => {
-      const cwd = createTempDir('gsd-3872-row8-');
+      const cwd = createTempDir('msd-3872-row8-');
       t.after(() => cleanup(cwd));
       const planningDir = path.join(cwd, '.planning');
       fs.mkdirSync(planningDir, { recursive: true });
@@ -19705,7 +19705,7 @@ describe('#3872 / ADR-3473 §8.7: what a command reports it wrote', () => {
         statePath,
         [
           '---',
-          'gsd_state_version: 1.0',
+          'msd_state_version: 1.0',
           'milestone: v1.0',
           'status: executing',
           'current_phase: "3"',
@@ -19740,7 +19740,7 @@ describe('#3872 / ADR-3473 §8.7: what a command reports it wrote', () => {
       //   BEFORE current_phase: 3
       //   CLI output: {"updated":["Status"],"phase":"4","plan_count":2}
       //   AFTER  current_phase: 4
-      const result = runGsdTools(['state', 'planned-phase', '--phase', '4', '--name', 'Bar', '--plans', '2'], cwd);
+      const result = runMsdTools(['state', 'planned-phase', '--phase', '4', '--name', 'Bar', '--plans', '2'], cwd);
       assert.ok(result.success, `Command failed: ${result.error}`);
       const output = JSON.parse(result.output);
 
@@ -19759,13 +19759,13 @@ describe('#3872 / ADR-3473 §8.7: what a command reports it wrote', () => {
 
   describe('row 13 (verdict guard, must PASS today and after): a fully-failed `state.patch` reports an empty `updated`', () => {
     test('aFullyFailedPatchStillReportsFailure', (t) => {
-      const cwd = createTempProject('gsd-3872-row13-');
+      const cwd = createTempProject('msd-3872-row13-');
       t.after(() => cleanup(cwd));
       fs.writeFileSync(
         path.join(cwd, '.planning', 'STATE.md'),
         [
           '---',
-          'gsd_state_version: 1.0',
+          'msd_state_version: 1.0',
           'status: planning',
           '---',
           '',
@@ -19785,7 +19785,7 @@ describe('#3872 / ADR-3473 §8.7: what a command reports it wrote', () => {
       // patchCore (src/state-transition.cts) routes it straight to `failed`
       // (never `updated`) — the every-field-fails case src/state.cts:607's
       // `updated.length > 0` success boolean guards against.
-      const result = runGsdTools(['query', 'state.patch', JSON.stringify({ 'Totally Fake Field': 'x' })], cwd);
+      const result = runMsdTools(['query', 'state.patch', JSON.stringify({ 'Totally Fake Field': 'x' })], cwd);
       assert.ok(result.success, `Command failed: ${result.error}`);
       const output = JSON.parse(result.output);
 
@@ -19804,7 +19804,7 @@ describe('#3872 / ADR-3473 §8.7: what a command reports it wrote', () => {
     // pins the other half: `state_head` DOES change once HEAD moves.
     test('identicalWritesDifferOnlyInLastUpdated', (t) => {
       const { createTempGitProject: mkGit } = require('./helpers.cjs');
-      const cwd = mkGit('gsd-3872-row12-');
+      const cwd = mkGit('msd-3872-row12-');
       t.after(() => cleanup(cwd));
 
       const statePath = path.join(cwd, '.planning', 'STATE.md');
@@ -19812,7 +19812,7 @@ describe('#3872 / ADR-3473 §8.7: what a command reports it wrote', () => {
         statePath,
         [
           '---',
-          'gsd_state_version: 1.0',
+          'msd_state_version: 1.0',
           'status: planning',
           '---',
           '',
@@ -19835,11 +19835,11 @@ describe('#3872 / ADR-3473 §8.7: what a command reports it wrote', () => {
       // Verified at the CLI (built lib), HEAD never moved between the calls:
       //   r1 state_head: 672631f4bf5c7547b86239e83fce37b2473e83af
       //   r2 state_head: 672631f4bf5c7547b86239e83fce37b2473e83af  (identical)
-      const result1 = runGsdTools(['state', 'record-session', '--stopped-at', 'Same stop text'], cwd);
+      const result1 = runMsdTools(['state', 'record-session', '--stopped-at', 'Same stop text'], cwd);
       assert.ok(result1.success, `first write failed: ${result1.error}`);
       const fm1 = frontmatterLib.extractFrontmatter(fs.readFileSync(statePath, 'utf-8'));
 
-      const result2 = runGsdTools(['state', 'record-session', '--stopped-at', 'Same stop text'], cwd);
+      const result2 = runMsdTools(['state', 'record-session', '--stopped-at', 'Same stop text'], cwd);
       assert.ok(result2.success, `second write failed: ${result2.error}`);
       const fm2 = frontmatterLib.extractFrontmatter(fs.readFileSync(statePath, 'utf-8'));
 
@@ -19871,7 +19871,7 @@ describe('#3872 / ADR-3473 §8.7: what a command reports it wrote', () => {
     test('stateHeadChangesWhenHeadMoves', (t) => {
       const { createTempGitProject: mkGit } = require('./helpers.cjs');
       const { gitOrThrow, GIT_FIXTURE_TIMEOUT_MS } = require('./helpers/git-fixture.cjs');
-      const cwd = mkGit('gsd-3872-row12-companion-');
+      const cwd = mkGit('msd-3872-row12-companion-');
       t.after(() => cleanup(cwd));
 
       const statePath = path.join(cwd, '.planning', 'STATE.md');
@@ -19879,7 +19879,7 @@ describe('#3872 / ADR-3473 §8.7: what a command reports it wrote', () => {
         statePath,
         [
           '---',
-          'gsd_state_version: 1.0',
+          'msd_state_version: 1.0',
           'status: planning',
           '---',
           '',
@@ -19894,7 +19894,7 @@ describe('#3872 / ADR-3473 §8.7: what a command reports it wrote', () => {
         ].join('\n'),
       );
 
-      const result1 = runGsdTools(['state', 'record-session', '--stopped-at', 'First stop'], cwd);
+      const result1 = runMsdTools(['state', 'record-session', '--stopped-at', 'First stop'], cwd);
       assert.ok(result1.success, `first write failed: ${result1.error}`);
       const fm1 = frontmatterLib.extractFrontmatter(fs.readFileSync(statePath, 'utf-8'));
 
@@ -19913,7 +19913,7 @@ describe('#3872 / ADR-3473 §8.7: what a command reports it wrote', () => {
       //   r1 state_head: 672631f4bf5c7547b86239e83fce37b2473e83af
       //   newHead:       ed5927d76a691323ef61d0a19573bb9f75dcd852
       //   r2 state_head: ed5927d76a691323ef61d0a19573bb9f75dcd852  (== newHead)
-      const result2 = runGsdTools(['state', 'record-session', '--stopped-at', 'Second stop'], cwd);
+      const result2 = runMsdTools(['state', 'record-session', '--stopped-at', 'Second stop'], cwd);
       assert.ok(result2.success, `second write failed: ${result2.error}`);
       const fm2 = frontmatterLib.extractFrontmatter(fs.readFileSync(statePath, 'utf-8'));
 
@@ -19936,7 +19936,7 @@ describe('#3872 / ADR-3473 §8.7: what a command reports it wrote', () => {
   // below, and rows 4/5 above).
   describe('generalized provenance rule: a derived leaf materializing from nothing is not a change, but one that genuinely moves still is', () => {
     test('derivedLeafMaterializationIsNotAChange', (t) => {
-      const cwd = createTempDir('gsd-3872-materialize-');
+      const cwd = createTempDir('msd-3872-materialize-');
       t.after(() => cleanup(cwd));
       const planningDir = path.join(cwd, '.planning');
       // Empty phases/ dir (present, zero subdirectories) + a STATE.md with NO
@@ -19947,7 +19947,7 @@ describe('#3872 / ADR-3473 §8.7: what a command reports it wrote', () => {
         path.join(planningDir, 'STATE.md'),
         [
           '---',
-          'gsd_state_version: 1.0',
+          'msd_state_version: 1.0',
           'status: executing',
           '---',
           '',
@@ -19964,7 +19964,7 @@ describe('#3872 / ADR-3473 §8.7: what a command reports it wrote', () => {
       const before = frontmatterLib.extractFrontmatter(fs.readFileSync(statePath, 'utf-8'));
       assert.strictEqual(before.progress, undefined, 'setup: no progress block before this write');
 
-      const result = runGsdTools(['state', 'record-session', '--stopped-at', 'Now stopped'], cwd);
+      const result = runMsdTools(['state', 'record-session', '--stopped-at', 'Now stopped'], cwd);
       assert.ok(result.success, `Command failed: ${result.error}`);
       const output = JSON.parse(result.output);
 
@@ -19981,7 +19981,7 @@ describe('#3872 / ADR-3473 §8.7: what a command reports it wrote', () => {
     });
 
     test('changedDerivedLeafIsStillAChange', (t) => {
-      const cwd = createTempDir('gsd-3872-genuine-change-');
+      const cwd = createTempDir('msd-3872-genuine-change-');
       t.after(() => cleanup(cwd));
       const planningDir = path.join(cwd, '.planning');
       const phaseDir = path.join(planningDir, 'phases', '01-foo');
@@ -20001,7 +20001,7 @@ describe('#3872 / ADR-3473 §8.7: what a command reports it wrote', () => {
         statePath,
         [
           '---',
-          'gsd_state_version: 1.0',
+          'msd_state_version: 1.0',
           'milestone: v1.0',
           'status: executing',
           'progress:',
@@ -20023,7 +20023,7 @@ describe('#3872 / ADR-3473 §8.7: what a command reports it wrote', () => {
       const before = frontmatterLib.extractFrontmatter(fs.readFileSync(statePath, 'utf-8'));
       assert.strictEqual(Number(before.progress.total_plans), 1, 'setup: curated total_plans starts at 1, present in the snapshot');
 
-      const result = runGsdTools(['state', 'record-session', '--stopped-at', 'Now stopped'], cwd);
+      const result = runMsdTools(['state', 'record-session', '--stopped-at', 'Now stopped'], cwd);
       assert.ok(result.success, `Command failed: ${result.error}`);
       const output = JSON.parse(result.output);
 
@@ -20039,9 +20039,9 @@ describe('#3872 / ADR-3473 §8.7: what a command reports it wrote', () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// ADR-3473 §8.6 test matrix rows 31-33 (.gsd/phase/feat-3871-state-transaction-
+// ADR-3473 §8.6 test matrix rows 31-33 (.msd/phase/feat-3871-state-transaction-
 // snapshot/50-test-matrix.md): consumer-output identity for the two
-// sanctioned `rebuild()` exceptions (`state sync`, `/gsd-health --repair`'s
+// sanctioned `rebuild()` exceptions (`state sync`, `/msd-health --repair`'s
 // REGENERATE_STATE) and the second producer of the same composition
 // (`phase complete`'s atomic-commit adapter in src/phase.cts).
 // ─────────────────────────────────────────────────────────────────────────────
@@ -20054,7 +20054,7 @@ describe('ADR-3473 §8.6 matrix row 31: state sync still lets the body win (#905
   test('stateSyncStillLetsTheBodyWin', () => {
     const content = [
       '---',
-      'gsd_state_version: 1.0',
+      'msd_state_version: 1.0',
       'stopped_at: "curated stale value — must NOT survive"',
       '---',
       '',
@@ -20067,7 +20067,7 @@ describe('ADR-3473 §8.6 matrix row 31: state sync still lets the body win (#905
     ].join('\n');
     fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), content);
 
-    const result = runGsdTools('state sync', tmpDir);
+    const result = runMsdTools('state sync', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const state = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
@@ -20083,7 +20083,7 @@ describe('ADR-3473 §8.6 matrix row 31: state sync still lets the body win (#905
 describe('ADR-3473 §8.6 matrix row 32: REGENERATE_STATE still factory-resets and tolerates NO frontmatter at all', () => {
   // NOTE — discrepancy from the brief's literal instruction, verified
   // empirically (not assumed): driving this through the real CLI
-  // (`runGsdTools('validate health --repair', ...)`) cannot exercise this
+  // (`runMsdTools('validate health --repair', ...)`) cannot exercise this
   // row. Two independent reasons, both confirmed against the built lib:
   //   1. `REMEDY_ACTION.REGENERATE_STATE`'s risk is DESTRUCTIVE
   //      (health-diagnostic-rules/root-existence.cjs's E004 rule), and
@@ -20109,7 +20109,7 @@ describe('ADR-3473 §8.6 matrix row 32: REGENERATE_STATE still factory-resets an
   // makes. This test drives that shape with a prior STATE.md carrying
   // literally NO frontmatter block (not merely a missing file).
   test('regenerateStateStillFactoryResetsAndToleratesNoFrontmatter', (t) => {
-    const tmp = createTempDir('gsd-3871-row32-');
+    const tmp = createTempDir('msd-3871-row32-');
     t.after(() => cleanup(tmp));
     const statePath = path.join(tmp, 'STATE.md');
     const noFrontmatterContent = [
@@ -20138,7 +20138,7 @@ describe('ADR-3473 §8.6 matrix row 32: REGENERATE_STATE still factory-resets an
 
     const onDisk = fs.readFileSync(statePath, 'utf8');
     const fm = frontmatterLib.extractFrontmatter(onDisk);
-    assert.ok(fm && fm.gsd_state_version, 'the factory reset must produce a fresh, well-formed frontmatter block');
+    assert.ok(fm && fm.msd_state_version, 'the factory reset must produce a fresh, well-formed frontmatter block');
     assert.strictEqual(fm.status, 'Resuming', 'the regenerated content must be what was written, not the old (nonexistent) curated content');
     assert.match(onDisk, /## Position/, 'the regenerated body must be the fresh factory-reset content, not the old prose');
   });
@@ -20190,7 +20190,7 @@ describe('ADR-3473 §8.6 matrix row 33: phase complete\'s adapter uses the ident
       path.join(planningDir, 'STATE.md'),
       [
         '---',
-        'gsd_state_version: 1.0',
+        'msd_state_version: 1.0',
         'paused_at: "curated pause note — must survive phase complete"',
         '---',
         '',
@@ -20213,7 +20213,7 @@ describe('ADR-3473 §8.6 matrix row 33: phase complete\'s adapter uses the ident
       ['---', 'status: passed', '---', '', '# Verification', ''].join('\n'),
     );
 
-    const result = runGsdTools(['phase', 'complete', '1'], tmpDir);
+    const result = runMsdTools(['phase', 'complete', '1'], tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const output = JSON.parse(result.output);
     assert.ok(
@@ -20263,7 +20263,7 @@ describe('#3834/#3835/#3836: current_phase_name / last_activity_desc preservatio
       path.join(planningDir, 'STATE.md'),
       [
         '---',
-        'gsd_state_version: 1.0',
+        'msd_state_version: 1.0',
         'milestone: v1.0',
         'milestone_name: Demo Milestone',
         'current_phase: 1',
@@ -20306,11 +20306,11 @@ describe('#3834/#3835/#3836: current_phase_name / last_activity_desc preservatio
   // against, so the rule cannot fire and the post-sync re-derivation harvests
   // the status fragment as if it were the curated name.
   test('plannedPhaseWithoutNameDoesNotClobberCuratedPhaseName', (t) => {
-    const cwd = createTempDir('gsd-3834-planned-phase-');
+    const cwd = createTempDir('msd-3834-planned-phase-');
     t.after(() => cleanup(cwd));
     buildCuratedNameFixture(cwd);
 
-    const result = runGsdTools(['state', 'planned-phase', '--phase', '2', '--plans', '3'], cwd);
+    const result = runMsdTools(['state', 'planned-phase', '--phase', '2', '--plans', '3'], cwd);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const statePath = path.join(cwd, '.planning', 'STATE.md');
@@ -20328,7 +20328,7 @@ describe('#3834/#3835/#3836: current_phase_name / last_activity_desc preservatio
   // defeats the same delta rule and DROPS the current_phase_name key from
   // persisted frontmatter entirely (not merely blanks it).
   test('completePhaseDoesNotDropCuratedPhaseName', (t) => {
-    const cwd = createTempDir('gsd-3835-complete-phase-');
+    const cwd = createTempDir('msd-3835-complete-phase-');
     t.after(() => cleanup(cwd));
     buildCuratedNameFixture(cwd);
     // Phase directories so `progress` is legitimately re-derived from disk
@@ -20342,7 +20342,7 @@ describe('#3834/#3835/#3836: current_phase_name / last_activity_desc preservatio
     fs.writeFileSync(path.join(phasesDir, '02-second-phase', '2-01-PLAN.md'), '---\nphase: 2\nplan: 01\n---\n# p\n');
     fs.writeFileSync(path.join(phasesDir, '03-third-phase', '3-01-PLAN.md'), '---\nphase: 3\nplan: 01\n---\n# p\n');
 
-    const result = runGsdTools(['state', 'complete-phase', '1'], cwd);
+    const result = runMsdTools(['state', 'complete-phase', '1'], cwd);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const statePath = path.join(cwd, '.planning', 'STATE.md');
@@ -20361,7 +20361,7 @@ describe('#3834/#3835/#3836: current_phase_name / last_activity_desc preservatio
   // path per #3258), so a stale body-prose "Last Activity Description:" line
   // beats a fresher curated frontmatter value on every `state json` read.
   test('stateJsonPreservesCuratedLastActivityDescOverStaleBodyProse', (t) => {
-    const cwd = createTempDir('gsd-3836-state-json-');
+    const cwd = createTempDir('msd-3836-state-json-');
     t.after(() => cleanup(cwd));
     const planningDir = path.join(cwd, '.planning');
     fs.mkdirSync(planningDir, { recursive: true });
@@ -20384,7 +20384,7 @@ describe('#3834/#3835/#3836: current_phase_name / last_activity_desc preservatio
       path.join(planningDir, 'STATE.md'),
       [
         '---',
-        'gsd_state_version: 1.0',
+        'msd_state_version: 1.0',
         'milestone: v1.0',
         'milestone_name: Demo Milestone',
         'current_phase: 2',
@@ -20418,7 +20418,7 @@ describe('#3834/#3835/#3836: current_phase_name / last_activity_desc preservatio
     );
 
     const before = fs.readFileSync(path.join(planningDir, 'STATE.md'), 'utf-8');
-    const result = runGsdTools(['state', 'json'], cwd);
+    const result = runMsdTools(['state', 'json'], cwd);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const after = fs.readFileSync(path.join(planningDir, 'STATE.md'), 'utf-8');
     assert.strictEqual(after, before, '`state json` is read-only and must not mutate STATE.md');
@@ -20434,7 +20434,7 @@ describe('#3834/#3835/#3836: current_phase_name / last_activity_desc preservatio
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ADR-3473 §8.7 (#3872): the transaction diff — remaining test-matrix rows
-// (`.gsd/phase/feat-3872-transaction-diff-reporting/50-test-matrix.md`). Rows
+// (`.msd/phase/feat-3872-transaction-diff-reporting/50-test-matrix.md`). Rows
 // 3, 4, 5, 8, 12, 13, 20, 27 and the row-12 companion are covered elsewhere
 // (tests/frontmatter.test.cjs's #1264 pin, and existing state.test.cjs A2f/
 // #3743/#3818 assertions) and are deliberately NOT duplicated here.
@@ -20444,7 +20444,7 @@ describe('ADR-3473 §8.7 (#3872): reconcileReportedFields / the transaction diff
   let statePath;
 
   beforeEach(() => {
-    tmpDir = createTempDir('gsd-3872-diff-');
+    tmpDir = createTempDir('msd-3872-diff-');
     statePath = path.join(tmpDir, 'STATE.md');
   });
 
@@ -20737,22 +20737,22 @@ describe('ADR-3473 §8.7 (#3872): reconcileReportedFields / the transaction diff
   // Row 10 — state_head IS reportable: it changes only when git HEAD actually
   // moved, so a git-backed fixture across a real commit must surface it.
   test('reportsStateHeadWhenHeadMoved', () => {
-    const dir = createTempGitProject('gsd-3872-statehead-');
+    const dir = createTempGitProject('msd-3872-statehead-');
     writeState(dir, ['---', 'status: "Paused"', '---', '', '# State', '', '**Status:** Paused', ''].join('\n'));
     gitOrThrow(['add', '-A'], { cwd: dir });
     gitOrThrow(['commit', '-m', 'seed state'], { cwd: dir });
 
     // Stabilizing write: the very first patch on a freshly-seeded fixture
-    // also reports gsd_state_version/progress.* from bootstrap resync noise,
+    // also reports msd_state_version/progress.* from bootstrap resync noise,
     // which is not this row's concern.
-    runGsdTools(['query', 'state.patch', JSON.stringify({ Status: 'In progress' })], dir);
+    runMsdTools(['query', 'state.patch', JSON.stringify({ Status: 'In progress' })], dir);
 
     // Advance HEAD with a real commit, unrelated to STATE.md.
     fs.writeFileSync(path.join(dir, 'dummy.txt'), 'x');
     gitOrThrow(['add', 'dummy.txt'], { cwd: dir });
     gitOrThrow(['commit', '-m', 'advance head'], { cwd: dir });
 
-    const result = runGsdTools(['query', 'state.patch', JSON.stringify({ Status: 'Executing' })], dir);
+    const result = runMsdTools(['query', 'state.patch', JSON.stringify({ Status: 'Executing' })], dir);
     assert.ok(result.success, `state.patch failed: ${result.error}`);
     const output = JSON.parse(result.output);
     assert.ok(
@@ -20765,13 +20765,13 @@ describe('ADR-3473 §8.7 (#3872): reconcileReportedFields / the transaction diff
   // (a) HEAD did not move between two writes in a git-backed tree, and
   // (b) the tree is not a git repo at all (state_head never appears at all).
   test('absentStateHeadIsNotAChange', () => {
-    const gitDir = createTempGitProject('gsd-3872-statehead-unmoved-');
+    const gitDir = createTempGitProject('msd-3872-statehead-unmoved-');
     writeState(gitDir, ['---', 'status: "Paused"', '---', '', '# State', '', '**Status:** Paused', ''].join('\n'));
     gitOrThrow(['add', '-A'], { cwd: gitDir });
     gitOrThrow(['commit', '-m', 'seed state'], { cwd: gitDir });
 
-    runGsdTools(['query', 'state.patch', JSON.stringify({ Status: 'In progress' })], gitDir);
-    const unmoved = runGsdTools(['query', 'state.patch', JSON.stringify({ Status: 'Executing' })], gitDir);
+    runMsdTools(['query', 'state.patch', JSON.stringify({ Status: 'In progress' })], gitDir);
+    const unmoved = runMsdTools(['query', 'state.patch', JSON.stringify({ Status: 'Executing' })], gitDir);
     assert.ok(unmoved.success, `state.patch failed: ${unmoved.error}`);
     const unmovedOutput = JSON.parse(unmoved.output);
     assert.ok(
@@ -20779,10 +20779,10 @@ describe('ADR-3473 §8.7 (#3872): reconcileReportedFields / the transaction diff
       `state_head must NOT be reported when HEAD did not move; got updated=${JSON.stringify(unmovedOutput.updated)}`,
     );
 
-    const plainDir = createTempProject('gsd-3872-statehead-nongit-');
+    const plainDir = createTempProject('msd-3872-statehead-nongit-');
     writeState(plainDir, ['---', 'status: "Paused"', '---', '', '# State', '', '**Status:** Paused', ''].join('\n'));
-    runGsdTools(['query', 'state.patch', JSON.stringify({ Status: 'In progress' })], plainDir);
-    const nonGit = runGsdTools(['query', 'state.patch', JSON.stringify({ Status: 'Executing' })], plainDir);
+    runMsdTools(['query', 'state.patch', JSON.stringify({ Status: 'In progress' })], plainDir);
+    const nonGit = runMsdTools(['query', 'state.patch', JSON.stringify({ Status: 'Executing' })], plainDir);
     assert.ok(nonGit.success, `state.patch failed: ${nonGit.error}`);
     const nonGitOutput = JSON.parse(nonGit.output);
     assert.ok(
@@ -20807,7 +20807,7 @@ describe('ADR-3473 §8.7 (#3872): reconcileReportedFields / the transaction diff
     {
       const dir = createFixture();
       writeState(dir, '# Project State\n\n**Status:** Ready\n');
-      const r = runGsdTools(['query', 'state.patch', JSON.stringify({ Status: 'Executing now' })], dir);
+      const r = runMsdTools(['query', 'state.patch', JSON.stringify({ Status: 'Executing now' })], dir);
       assert.ok(r.success, `state.patch failed: ${r.error}`);
       const out = JSON.parse(r.output);
       assertArrayOfStrings(out.updated, 'cmdStatePatch');
@@ -20819,7 +20819,7 @@ describe('ADR-3473 §8.7 (#3872): reconcileReportedFields / the transaction diff
     {
       const dir = createFixture();
       writeState(dir, '# Project State\n\n**Status:** Ready\n');
-      const r = runGsdTools(['state', 'update', 'Status', 'Executing now'], dir);
+      const r = runMsdTools(['state', 'update', 'Status', 'Executing now'], dir);
       assert.ok(r.success, `state update failed: ${r.error}`);
       const out = JSON.parse(r.output);
       assert.equal(typeof out.updated, 'boolean', 'cmdStateUpdate: updated is a single-field boolean, not an array');
@@ -20835,7 +20835,7 @@ describe('ADR-3473 §8.7 (#3872): reconcileReportedFields / the transaction diff
         '# Project State', '', '**Current Plan:** 1', '**Total Plans in Phase:** 3',
         '**Status:** Executing', '**Last Activity:** 2024-01-10',
       ].join('\n') + '\n');
-      const r = runGsdTools(['state', 'advance-plan'], dir);
+      const r = runMsdTools(['state', 'advance-plan'], dir);
       assert.ok(r.success, `advance-plan failed: ${r.error}`);
       const out = JSON.parse(r.output);
       assertArrayOfStrings(out.updated, 'cmdStateAdvancePlan');
@@ -20850,7 +20850,7 @@ describe('ADR-3473 §8.7 (#3872): reconcileReportedFields / the transaction diff
         '# Project State', '', '## Session Continuity', '',
         '**Last session:** 2024-01-10', '**Stopped at:** Phase 2, Plan 1', '**Resume file:** None',
       ].join('\n') + '\n');
-      const r = runGsdTools(['state', 'record-session', '--stopped-at', 'Phase 3, Plan 2'], dir);
+      const r = runMsdTools(['state', 'record-session', '--stopped-at', 'Phase 3, Plan 2'], dir);
       assert.ok(r.success, `record-session failed: ${r.error}`);
       const out = JSON.parse(r.output);
       assert.equal(out.recorded, true, 'cmdStateRecordSession: a genuine field write must record');
@@ -20871,7 +20871,7 @@ describe('ADR-3473 §8.7 (#3872): reconcileReportedFields / the transaction diff
     {
       const dir = createFixture();
       writeState(dir, phaseStateMd);
-      const r = runGsdTools(['state', 'begin-phase', '--phase', '1', '--name', 'setup', '--plans', '4'], dir);
+      const r = runMsdTools(['state', 'begin-phase', '--phase', '1', '--name', 'setup', '--plans', '4'], dir);
       assert.ok(r.success, `begin-phase failed: ${r.error}`);
       const out = JSON.parse(r.output);
       assertArrayOfStrings(out.updated, 'cmdStateBeginPhase');
@@ -20883,7 +20883,7 @@ describe('ADR-3473 §8.7 (#3872): reconcileReportedFields / the transaction diff
     {
       const dir = createFixture();
       writeState(dir, phaseStateMd);
-      const r = runGsdTools(['state', 'planned-phase', '--phase', '3', '--name', 'API', '--plans', '5'], dir);
+      const r = runMsdTools(['state', 'planned-phase', '--phase', '3', '--name', 'API', '--plans', '5'], dir);
       assert.ok(r.success, `planned-phase failed: ${r.error}`);
       const out = JSON.parse(r.output);
       assertArrayOfStrings(out.updated, 'cmdStatePlannedPhase');
@@ -20895,7 +20895,7 @@ describe('ADR-3473 §8.7 (#3872): reconcileReportedFields / the transaction diff
     {
       const dir = createFixture();
       writeState(dir, phaseStateMd);
-      const r = runGsdTools(['state', 'complete-phase', '--phase', '1'], dir);
+      const r = runMsdTools(['state', 'complete-phase', '--phase', '1'], dir);
       assert.ok(r.success, `complete-phase failed: ${r.error}`);
       const out = JSON.parse(r.output);
       assertArrayOfStrings(out.updated, 'cmdStateCompletePhase');
@@ -20961,7 +20961,7 @@ describe('state — consumer-output identity (ADR-3180 Decision 4(b), #3358)', (
   function stateMdWithPopulatedPhaseTwo() {
     return [
       '---',
-      "gsd_state_version: '1.0'",
+      "msd_state_version: '1.0'",
       'status: planning',
       'progress:',
       '  total_phases: 5',
@@ -20991,7 +20991,7 @@ describe('state — consumer-output identity (ADR-3180 Decision 4(b), #3358)', (
   // the previously-current phase block.
   //
   // Measured on this tree, 2026-08-26, against exactly this fixture:
-  //   $ gsd-tools query state.planned-phase 3 --cwd <tmp>
+  //   $ msd-tools query state.planned-phase 3 --cwd <tmp>
   //   {"updated":["Current Position","Current Phase Name"],"phase":null,"plan_count":null}
   //   exit 0
   // STATE.md's `## Current Position` block changed from:
@@ -21006,7 +21006,7 @@ describe('state — consumer-output identity (ADR-3180 Decision 4(b), #3358)', (
       const statePath = writeState(tmpDir, stateMdWithPopulatedPhaseTwo());
       const before = fs.readFileSync(statePath);
 
-      const result = runGsdTools('query state.planned-phase 3', tmpDir);
+      const result = runMsdTools('query state.planned-phase 3', tmpDir);
 
       assert.notStrictEqual(result.exitCode, 0, 'a positional argument past the boundary must exit non-zero');
       const after = fs.readFileSync(statePath);
@@ -21024,7 +21024,7 @@ describe('state — consumer-output identity (ADR-3180 Decision 4(b), #3358)', (
     try {
       const statePath = writeState(tmpDir, stateMdWithPopulatedPhaseTwo());
 
-      const result = runGsdTools('query state.planned-phase --phase 3 --name X --plans 2', tmpDir);
+      const result = runMsdTools('query state.planned-phase --phase 3 --name X --plans 2', tmpDir);
 
       assert.strictEqual(result.success, true, result.error);
       const after = fs.readFileSync(statePath, 'utf-8');
@@ -21041,7 +21041,7 @@ describe('state — consumer-output identity (ADR-3180 Decision 4(b), #3358)', (
     try {
       const statePath = writeState(tmpDir, [
         '---',
-        "gsd_state_version: '1.0'",
+        "msd_state_version: '1.0'",
         'status: planning',
         '---',
         '',
@@ -21056,7 +21056,7 @@ describe('state — consumer-output identity (ADR-3180 Decision 4(b), #3358)', (
       ].join('\n'));
       const before = fs.readFileSync(statePath, 'utf-8');
 
-      const result = runGsdTools(['query', 'state.add-decision', 'stray-token', '--summary', 'x'], tmpDir);
+      const result = runMsdTools(['query', 'state.add-decision', 'stray-token', '--summary', 'x'], tmpDir);
 
       assert.notStrictEqual(result.exitCode, 0, 'an extra positional argument must exit non-zero');
       const after = fs.readFileSync(statePath, 'utf-8');
@@ -21070,24 +21070,24 @@ describe('state — consumer-output identity (ADR-3180 Decision 4(b), #3358)', (
 
 // ═══════════════════════════════════════════════════════════════════════════
 // #3957 (epic #3473 B9) — a no-op decline reports the real condition.
-// .gsd/phase/enhance-3957-noop-real-condition/{40-design,50-test-matrix}.md
+// .msd/phase/enhance-3957-noop-real-condition/{40-design,50-test-matrix}.md
 // Rows 1-10 of the test matrix. Every `cmdState*` call here is IN-PROCESS
-// (not via runGsdTools's subprocess) because a subprocess's legacy result
+// (not via runMsdTools's subprocess) because a subprocess's legacy result
 // shape drops stderr on a clean (exit 0) run — see tests/helpers.cjs
 // toLegacyShape — and a no-op decline is exactly an exit-0 run that still
 // needs its stderr disclosure asserted.
 // ═══════════════════════════════════════════════════════════════════════════
 
 describe('#3957 (epic #3473 B9): no-op decline reports the real condition', () => {
-  const clockLib = require('../gsd-core/bin/lib/clock.cjs');
+  const clockLib = require('../msd-core/bin/lib/clock.cjs');
 
   /**
    * Mirrors captureStdout (top of file) but also captures any
-   * `[gsd-tools] WARNING:` disclosure written via `process.stderr.write`
+   * `[msd-tools] WARNING:` disclosure written via `process.stderr.write`
    * (declineNoOp's stderr mechanism, matching the pre-existing
    * cmdStateUpdateProgress decline arms and the
    * stateReplaceFieldWithFallback precedent above) — needed because
-   * subprocess-based runGsdTools drops stderr on a clean exit.
+   * subprocess-based runMsdTools drops stderr on a clean exit.
    */
   function captureCliIO(fn) {
     const originalStderrWrite = process.stderr.write.bind(process.stderr);
@@ -21123,7 +21123,7 @@ describe('#3957 (epic #3473 B9): no-op decline reports the real condition', () =
       fs.writeFileSync(path.join(phaseDir, '01-01-SUMMARY.md'), '# Summary\n');
       fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), [
         '---',
-        'gsd_state_version: 1.0',
+        'msd_state_version: 1.0',
         'milestone: v1.0',
         'status: executing',
         '---',
@@ -21150,7 +21150,7 @@ describe('#3957 (epic #3473 B9): no-op decline reports the real condition', () =
       assert.strictEqual(out.completed, 1, 'completed must be carried, not discarded');
       assert.strictEqual(out.total, 2, 'total must be carried, not discarded');
       assert.strictEqual(typeof out.percent, 'number', 'percent must be carried, not discarded');
-      assert.match(stderr, /^\[gsd-tools\] WARNING: state update-progress skipped — no Progress: line found in STATE\.md body/);
+      assert.match(stderr, /^\[msd-tools\] WARNING: state update-progress skipped — no Progress: line found in STATE\.md body/);
     });
 
     // Row 2: phase scope is not COMPLETE — a project with STATE.md but no
@@ -21166,7 +21166,7 @@ describe('#3957 (epic #3473 B9): no-op decline reports the real condition', () =
       const out = JSON.parse(stdout);
       assert.strictEqual(out.updated, false);
       assert.strictEqual(out.reason, `phase scope is ${SCOPE.UNREADABLE}, not complete`);
-      assert.match(stderr, /^\[gsd-tools\] WARNING: state update-progress skipped — phase scope is unreadable, not complete\./);
+      assert.match(stderr, /^\[msd-tools\] WARNING: state update-progress skipped — phase scope is unreadable, not complete\./);
     });
 
     // Row 3: phase scope IS complete, but 0 plans exist in current-milestone phases.
@@ -21179,7 +21179,7 @@ describe('#3957 (epic #3473 B9): no-op decline reports the real condition', () =
       // zero plan files inside it.
       fs.mkdirSync(path.join(tmpDir, '.planning', 'phases', '01-foo'), { recursive: true });
       fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), [
-        '---', 'gsd_state_version: 1.0', 'milestone: v1.0', 'status: executing', '---', '',
+        '---', 'msd_state_version: 1.0', 'milestone: v1.0', 'status: executing', '---', '',
         '# Project State', '',
       ].join('\n'));
 
@@ -21193,7 +21193,7 @@ describe('#3957 (epic #3473 B9): no-op decline reports the real condition', () =
         out.reason,
         'no plans found in current-milestone phases — STATE.md left unchanged (milestone archived?)',
       );
-      assert.match(stderr, /^\[gsd-tools\] WARNING: state update-progress skipped — no plans found in current-milestone phases \(0 plans\)\./);
+      assert.match(stderr, /^\[msd-tools\] WARNING: state update-progress skipped — no plans found in current-milestone phases \(0 plans\)\./);
     });
 
     // Row 4: computeUpdateProgressPreview withholds (#1761). Mirrors the
@@ -21234,7 +21234,7 @@ describe('#3957 (epic #3473 B9): no-op decline reports the real condition', () =
         fs.writeFileSync(path.join(dir, '01-SUMMARY.md'), '# Summary\n');
       }
       fs.writeFileSync(path.join(tmpDir, '.planning', 'STATE.md'), [
-        '---', 'gsd_state_version: 1.0', 'status: executing', '---', '',
+        '---', 'msd_state_version: 1.0', 'status: executing', '---', '',
         '# Project State', '', '**Progress:** [░░░░░░░░░░] 0%', '',
       ].join('\n'));
 
@@ -21245,7 +21245,7 @@ describe('#3957 (epic #3473 B9): no-op decline reports the real condition', () =
       const out = JSON.parse(stdout);
       assert.strictEqual(out.updated, false, `setup must reach the withheld arm; got ${stdout}`);
       assert.ok(out.reason, 'a withheld reason must be present');
-      assert.match(stderr, new RegExp(`^\\[gsd-tools\\] WARNING: state update-progress skipped — ${escapeRegex(out.reason)}\\n$`));
+      assert.match(stderr, new RegExp(`^\\[msd-tools\\] WARNING: state update-progress skipped — ${escapeRegex(out.reason)}\\n$`));
     });
   });
 
@@ -21267,7 +21267,7 @@ describe('#3957 (epic #3473 B9): no-op decline reports the real condition', () =
       assert.strictEqual(out.resolved, false);
       assert.strictEqual(out.reason, 'no Blockers/Concerns section found in STATE.md');
       assert.strictEqual(fs.readFileSync(statePath, 'utf-8'), before, 'STATE.md must be unchanged');
-      assert.match(stderr, /^\[gsd-tools\] WARNING: state resolve-blocker skipped — no Blockers\/Concerns section found in STATE\.md\./);
+      assert.match(stderr, /^\[msd-tools\] WARNING: state resolve-blocker skipped — no Blockers\/Concerns section found in STATE\.md\./);
     });
 
     // Row 6 (signature D — the false-success this issue fixes)
@@ -21284,7 +21284,7 @@ describe('#3957 (epic #3473 B9): no-op decline reports the real condition', () =
       assert.strictEqual(out.resolved, false, 'must not be a false success');
       assert.strictEqual(out.reason, 'no blocker matching nonexistent blocker found in the Blockers section');
       assert.strictEqual(fs.readFileSync(statePath, 'utf-8'), before, 'STATE.md bytes must be unchanged');
-      assert.match(stderr, /^\[gsd-tools\] WARNING: state resolve-blocker skipped — no blocker matching "nonexistent blocker" found in the Blockers section\./);
+      assert.match(stderr, /^\[msd-tools\] WARNING: state resolve-blocker skipped — no blocker matching "nonexistent blocker" found in the Blockers section\./);
     });
 
     // Row 7 (boundary — case-insensitive match must still be preserved)
@@ -21364,7 +21364,7 @@ describe('#3957 (epic #3473 B9): no-op decline reports the real condition', () =
         'the matched session field(s) already held the reported value — no bytes changed',
       );
       assert.strictEqual(fs.readFileSync(statePath, 'utf-8'), before, 'STATE.md bytes must be unchanged');
-      assert.match(stderr, /^\[gsd-tools\] WARNING: state record-session skipped — the matched session field\(s\) already held the reported value; no bytes changed\./);
+      assert.match(stderr, /^\[msd-tools\] WARNING: state record-session skipped — the matched session field\(s\) already held the reported value; no bytes changed\./);
     });
 
     // Row 10 (pre-existing coverage; verify the split above did not break
@@ -21396,7 +21396,7 @@ describe('#3957 (epic #3473 B9): no-op decline reports the real condition', () =
 
 // ═════════════════════════════════════════════════════════════════════════
 // #4138: `state begin-phase` writes a null-phase STATE.md when the required
-// --phase argument is missing (.gsd/bug/fix-4138-begin-phase-arg-validation/
+// --phase argument is missing (.msd/bug/fix-4138-begin-phase-arg-validation/
 // {10-diagnosis,50-test-matrix}.md). The verb's token validation rejects an
 // unexpected positional but lets a MISSING --phase through as null, which the
 // transition then serialises as the literal string "null" into three body
@@ -21461,7 +21461,7 @@ describe('#4138: state begin-phase guards its required --phase argument', () => 
       tmpDir,
       [
         '---',
-        "gsd_state_version: '1.0'",
+        "msd_state_version: '1.0'",
         'milestone: v1.0',
         'milestone_name: Test Milestone',
         'status: executing',
@@ -21505,7 +21505,7 @@ describe('#4138: state begin-phase guards its required --phase argument', () => 
     const before = seedBoundedProject();
     const statePath = path.join(tmpDir, '.planning', 'STATE.md');
 
-    const result = runGsdTools(['state', 'begin-phase'], tmpDir);
+    const result = runMsdTools(['state', 'begin-phase'], tmpDir);
 
     assert.strictEqual(result.success, false, '#4138: a missing --phase must fail the command');
     assert.notStrictEqual(result.exitCode, 0, '#4138: a usage error must exit non-zero');
@@ -21523,7 +21523,7 @@ describe('#4138: state begin-phase guards its required --phase argument', () => 
 
     // Row 12: no milestone claim leaked for the literal phase "null" — the
     // next VALID begin-phase must report no conflict (#3311 claim point).
-    const valid = runGsdTools(['state', 'begin-phase', '--phase', '3', '--name', 'gamma'], tmpDir);
+    const valid = runMsdTools(['state', 'begin-phase', '--phase', '3', '--name', 'gamma'], tmpDir);
     assert.ok(valid.success, `follow-up valid begin-phase failed: ${valid.error}`);
     const validOut = JSON.parse(valid.output);
     assert.strictEqual(validOut.milestone_conflict, null, '#4138: the errored call must not have claimed phase "null"');
@@ -21536,7 +21536,7 @@ describe('#4138: state begin-phase guards its required --phase argument', () => 
   test('beginPhaseFlagShapedPhaseValueFailsClosed', () => {
     const before = seedBoundedProject();
 
-    const result = runGsdTools(['state', 'begin-phase', '--phase', '--name', 'gamma'], tmpDir);
+    const result = runMsdTools(['state', 'begin-phase', '--phase', '--name', 'gamma'], tmpDir);
 
     assert.strictEqual(result.success, false, '#4138: a flag-shaped --phase value is a missing phase');
     assert.notStrictEqual(result.exitCode, 0, '#4138: usage error must exit non-zero');
@@ -21554,7 +21554,7 @@ describe('#4138: state begin-phase guards its required --phase argument', () => 
   test('beginPhaseEmptyPhaseValueFailsClosed', () => {
     const before = seedBoundedProject();
 
-    const result = runGsdTools(['state', 'begin-phase', '--phase', ''], tmpDir);
+    const result = runMsdTools(['state', 'begin-phase', '--phase', ''], tmpDir);
 
     assert.strictEqual(result.success, false, '#4138: an empty --phase is a missing phase');
     assert.notStrictEqual(result.exitCode, 0, '#4138: usage error must exit non-zero');
@@ -21570,7 +21570,7 @@ describe('#4138: state begin-phase guards its required --phase argument', () => 
   test('beginPhaseWhitespacePhaseValueFailsClosed', () => {
     const before = seedBoundedProject();
 
-    const result = runGsdTools(['state', 'begin-phase', '--phase', '   '], tmpDir);
+    const result = runMsdTools(['state', 'begin-phase', '--phase', '   '], tmpDir);
 
     assert.strictEqual(result.success, false, '#4138: a whitespace-only --phase is a missing phase');
     assert.notStrictEqual(result.exitCode, 0, '#4138: usage error must exit non-zero');
@@ -21587,7 +21587,7 @@ describe('#4138: state begin-phase guards its required --phase argument', () => 
   test('beginPhaseWithoutNameStillSucceeds', () => {
     seedBoundedProject();
 
-    const result = runGsdTools(['state', 'begin-phase', '--phase', '3'], tmpDir);
+    const result = runMsdTools(['state', 'begin-phase', '--phase', '3'], tmpDir);
 
     assert.ok(result.success, `begin-phase --phase 3 must succeed without --name: ${result.error}`);
     const out = JSON.parse(result.output);
@@ -21610,7 +21610,7 @@ describe('#4138: state begin-phase guards its required --phase argument', () => 
       tmpDir,
       [
         '---',
-        "gsd_state_version: '1.0'",
+        "msd_state_version: '1.0'",
         'milestone: v1.0',
         'milestone_name: Test Milestone',
         'status: planning',
@@ -21634,7 +21634,7 @@ describe('#4138: state begin-phase guards its required --phase argument', () => 
       ].join('\n'),
     );
 
-    const result = runGsdTools(['state', 'begin-phase', '--phase', '1', '--name', 'alpha', '--plans', '1'], tmpDir);
+    const result = runMsdTools(['state', 'begin-phase', '--phase', '1', '--name', 'alpha', '--plans', '1'], tmpDir);
 
     assert.ok(result.success, `first-phase begin must succeed: ${result.error}`);
     const after = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf8');
@@ -21648,13 +21648,13 @@ describe('#4138: state begin-phase guards its required --phase argument', () => 
 
   // #4138 row 7 (Defect 2 pin): a CORRECT invocation must never zero
   // progress.completed_phases / progress.percent — the issue's table shows
-  // 5/33 becoming 0/0 on gsd-core 1.12.0. On next the #4359 write-path
+  // 5/33 becoming 0/0 on msd-core 1.12.0. On next the #4359 write-path
   // ratchet keeps the curated completed counters; this row pins that contract
   // on the begin-phase verb so the zeroing class cannot return unnoticed.
   test('beginPhasePreservesSuppliedCompletedPhasesAndPercent', () => {
     seedBoundedProject();
 
-    const result = runGsdTools(['state', 'begin-phase', '--phase', '3', '--name', 'gamma'], tmpDir);
+    const result = runMsdTools(['state', 'begin-phase', '--phase', '3', '--name', 'gamma'], tmpDir);
 
     assert.ok(result.success, `begin-phase failed: ${result.error}`);
     const after = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf8');
@@ -21683,7 +21683,7 @@ describe('#4138: state begin-phase guards its required --phase argument', () => 
       tmpDir,
       [
         '---',
-        "gsd_state_version: '1.0'",
+        "msd_state_version: '1.0'",
         'milestone: v1.0',
         'milestone_name: Test Milestone',
         'status: executing',
@@ -21709,7 +21709,7 @@ describe('#4138: state begin-phase guards its required --phase argument', () => 
       ].join('\n'),
     );
 
-    const result = runGsdTools(['state', 'begin-phase', '--phase', '3', '--name', 'gamma'], tmpDir);
+    const result = runMsdTools(['state', 'begin-phase', '--phase', '3', '--name', 'gamma'], tmpDir);
 
     assert.ok(result.success, `resume begin-phase failed: ${result.error}`);
     const fm = frontmatterLib.extractFrontmatter(
@@ -21725,7 +21725,7 @@ describe('#4138: state begin-phase guards its required --phase argument', () => 
   test('beginPhaseNonNumericPlansStillFailsClosed', () => {
     const before = seedBoundedProject();
 
-    const result = runGsdTools(['state', 'begin-phase', '--phase', '3', '--plans', 'abc'], tmpDir);
+    const result = runMsdTools(['state', 'begin-phase', '--phase', '3', '--plans', 'abc'], tmpDir);
 
     assert.strictEqual(result.success, false, 'a non-numeric --plans must fail the command');
     assert.notStrictEqual(result.exitCode, 0, 'usage error must exit non-zero');
@@ -21789,7 +21789,7 @@ describe('#4823: Current Plan reset is scoped to the Current Position section', 
       '# Roadmap\n\n## Phase 2: API\n\n- [ ] Phase 2: API Layer\n'
     );
 
-    const result = runGsdTools('phase complete 2', tmpDir);
+    const result = runMsdTools('phase complete 2', tmpDir);
     assert.ok(result.success, `phase complete failed: ${result.error}`);
 
     const stateAfter = fs.readFileSync(statePath, 'utf-8');

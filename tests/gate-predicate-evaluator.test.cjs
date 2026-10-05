@@ -26,7 +26,7 @@ const {
   COMMAND_MAX_OUTPUT_CHARS,
   COMMAND_MAX_LENGTH,
   EVALUATOR_KINDS,
-} = require('../gsd-core/bin/lib/gate-predicate-evaluator.cjs');
+} = require('../msd-core/bin/lib/gate-predicate-evaluator.cjs');
 
 /**
  * NOT a subprocess spawn timeout. Fixture DATA: an arbitrary declarative

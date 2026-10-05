@@ -9,7 +9,7 @@ const path = require('node:path');
 
 describe('review workflow default reviewer selection contract (#3079)', () => {
   const workflow = fs.readFileSync(
-    path.join(process.cwd(), 'gsd-core', 'workflows', 'review.md'),
+    path.join(process.cwd(), 'msd-core', 'workflows', 'review.md'),
     'utf8'
   );
 
@@ -48,7 +48,7 @@ describe('review workflow default reviewer selection contract (#3079)', () => {
 
 describe('review workflow source-grounding requirement in build_prompt (#1318)', () => {
   const workflow = fs.readFileSync(
-    path.join(process.cwd(), 'gsd-core', 'workflows', 'review.md'),
+    path.join(process.cwd(), 'msd-core', 'workflows', 'review.md'),
     'utf8'
   );
 
@@ -174,9 +174,9 @@ describe('bug #687 → #2073: agy print mode is bounded, and its fallback chain 
   // cannot fire before agy creates a session (#2073 mode 3), which is the whole reason a second
   // bound existed. spawnSync's native timeout is always available, so the outer bound is now
   // unconditional on every platform. Strictly stronger; only the mechanism changed.
-  const { REVIEWER_LANES } = require('../gsd-core/bin/lib/review-lane-descriptor.cjs');
-  const { resolveLanePlan } = require('../gsd-core/bin/lib/review-lane-invocation.cjs');
-  const { runLane } = require('../gsd-core/bin/lib/review-lane-runner.cjs');
+  const { REVIEWER_LANES } = require('../msd-core/bin/lib/review-lane-descriptor.cjs');
+  const { resolveLanePlan } = require('../msd-core/bin/lib/review-lane-invocation.cjs');
+  const { runLane } = require('../msd-core/bin/lib/review-lane-runner.cjs');
   const lane = REVIEWER_LANES.find((l) => l.slug === 'antigravity');
   const planFor = () => {
     const r = resolveLanePlan({ lane, configGet: (k) => ({ 'review.models.agy': 'agy-m' })[k], runDir: '/run', repoRoot: '/repo' });
@@ -202,7 +202,7 @@ describe('bug #687 → #2073: agy print mode is bounded, and its fallback chain 
   test('uses a file-reference prompt, not inline "$(cat …)" (arg-list overflow, #2073)', () => {
     assert.equal(lane.invoke.promptChannel, 'argv-file-ref');
     const last = planFor().argv.slice(-1)[0];
-    assert.ok(last.includes('/run/gsd-review-prompt.md'));
+    assert.ok(last.includes('/run/msd-review-prompt.md'));
     assert.ok(last.length < 1000, 'the reference must never carry the prompt body');
   });
 
@@ -255,7 +255,7 @@ const path = require('node:path');
 
 describe('enh-773: automated codex exec invocations include --ephemeral (hook-trust bypass dropped by #2479)', () => {
   // Declared in the lane now rather than grepped out of review.md's bash lines.
-  const { REVIEWER_LANES } = require('../gsd-core/bin/lib/review-lane-descriptor.cjs');
+  const { REVIEWER_LANES } = require('../msd-core/bin/lib/review-lane-descriptor.cjs');
   const codex = REVIEWER_LANES.find((l) => l.slug === 'codex');
   const args = codex.invoke.args.join(' ');
 
@@ -289,7 +289,7 @@ describe('#1698 regression: codex review is captured via --output-last-message, 
   // `-o/--output-last-message <FILE>` writes only the final message — robust on
   // every platform — so each codex invocation must capture via -o and discard stdout.
   const workflow = fs.readFileSync(
-    path.join(process.cwd(), 'gsd-core', 'workflows', 'review.md'),
+    path.join(process.cwd(), 'msd-core', 'workflows', 'review.md'),
     'utf8'
   );
   const codexExecLines = workflow
@@ -299,8 +299,8 @@ describe('#1698 regression: codex review is captured via --output-last-message, 
   test('every codex exec invocation captures the review via -o <FILE>', () => {
     for (const line of codexExecLines) {
       assert.ok(
-        /\s-o\s+\{run_dir\}\/gsd-review-codex\.md\b/.test(line),
-        `codex exec invocation must capture the review via -o {run_dir}/gsd-review-codex.md:\n  ${line.trim()}`
+        /\s-o\s+\{run_dir\}\/msd-review-codex\.md\b/.test(line),
+        `codex exec invocation must capture the review via -o {run_dir}/msd-review-codex.md:\n  ${line.trim()}`
       );
     }
   });
@@ -308,7 +308,7 @@ describe('#1698 regression: codex review is captured via --output-last-message, 
   test('no codex exec invocation redirects stdout into the review file', () => {
     for (const line of codexExecLines) {
       assert.ok(
-        !/>\s*\{run_dir\}\/gsd-review-codex\.md\b/.test(line),
+        !/>\s*\{run_dir\}\/msd-review-codex\.md\b/.test(line),
         `codex exec must not redirect stdout into the review file (teardown noise pollutes it); use -o + >/dev/null:\n  ${line.trim()}`
       );
       assert.ok(
@@ -341,9 +341,9 @@ describe('bug #1936: OpenCode reviewer must not silently yield an empty review',
   // The agent can end its turn with ZERO output tokens, and `--format default` then drops the
   // assistant text entirely. Phase 5b (#2799) made the reconstruction a named first-party handler
   // rather than a jq pipeline in bash, so these assertions are behavioural over that handler.
-  const { REVIEWER_LANES } = require('../gsd-core/bin/lib/review-lane-descriptor.cjs');
-  const { resolveLanePlan } = require('../gsd-core/bin/lib/review-lane-invocation.cjs');
-  const { handleOpencodeOutput } = require('../gsd-core/bin/lib/review-lane-runner.cjs');
+  const { REVIEWER_LANES } = require('../msd-core/bin/lib/review-lane-descriptor.cjs');
+  const { resolveLanePlan } = require('../msd-core/bin/lib/review-lane-invocation.cjs');
+  const { handleOpencodeOutput } = require('../msd-core/bin/lib/review-lane-runner.cjs');
   const NL = String.fromCharCode(10);
   const lane = REVIEWER_LANES.find((l) => l.slug === 'opencode');
 

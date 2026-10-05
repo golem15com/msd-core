@@ -35,14 +35,14 @@ const { test, describe, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { runGsdTools, createTempProject, cleanup } = require('./helpers.cjs');
-const phaseIdHelpers = require('../gsd-core/bin/lib/phase-id.cjs');
+const { runMsdTools, createTempProject, cleanup } = require('./helpers.cjs');
+const phaseIdHelpers = require('../msd-core/bin/lib/phase-id.cjs');
 
 let tmpDir;
 
 const stateMd = () => [
   '---',
-  'gsd_state_version: 1.0',
+  'msd_state_version: 1.0',
   'milestone: v2.0',
   'milestone_name: Expansion',
   'status: executing',
@@ -58,7 +58,7 @@ const stateMd = () => [
   '',
 ].join('\n');
 
-function writeProject(roadmap, convention, dirs = ['GSD.02-01-setup']) {
+function writeProject(roadmap, convention, dirs = ['MSD.02-01-setup']) {
   const planning = path.join(tmpDir, '.planning');
   fs.writeFileSync(path.join(planning, 'ROADMAP.md'), roadmap, 'utf-8');
   fs.writeFileSync(path.join(planning, 'STATE.md'), stateMd(), 'utf-8');
@@ -111,7 +111,7 @@ function writeProject(roadmap, convention, dirs = ['GSD.02-01-setup']) {
  * The padding comes from the production `normalizePhaseName` itself (single
  * owner, no fixture drift). What stays fixture-local is the bracket-prefix
  * strip below — deliberately: production does NOT strip `{CODE}.` prefixes
- * (`normalizePhaseName('GSD.02-01')` returns it unchanged via the custom-id
+ * (`normalizePhaseName('MSD.02-01')` returns it unchanged via the custom-id
  * arm; scaffold echoes whatever `--phase` form it is given), so a repo's
  * artifact layout is unqualified or qualified depending on how phases were
  * scaffolded. This file's fixtures model the UNQUALIFIED layout; the
@@ -134,7 +134,7 @@ function verificationNameFor(dir) {
 
 /** total_phases as the READ path derives it. */
 function readTotal() {
-  const r = runGsdTools(['state', 'json'], tmpDir);
+  const r = runMsdTools(['state', 'json'], tmpDir);
   assert.ok(r.success, `state json failed: ${r.error}`);
   return JSON.parse(r.output).progress?.total_phases ?? null;
 }
@@ -144,7 +144,7 @@ function readTotal() {
  * of `state json`. This is the assertion that observes cmdStateSync at all.
  */
 function syncedTotal() {
-  const r = runGsdTools(['state', 'sync'], tmpDir);
+  const r = runMsdTools(['state', 'sync'], tmpDir);
   assert.ok(r.success, `state sync failed: ${r.error}`);
   const raw = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
   const m = raw.match(/^\s*total_phases:\s*(\d+)\s*$/m);
@@ -164,7 +164,7 @@ function syncedTotal() {
  * Percent is completed/total, so the denominator is visible here.
  */
 function syncedPercent() {
-  const r = runGsdTools(['state', 'sync'], tmpDir);
+  const r = runMsdTools(['state', 'sync'], tmpDir);
   assert.ok(r.success, `state sync failed: ${r.error}`);
   const raw = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
   // eslint-disable-next-line local/no-unbounded-quantifier -- parses the STATE.md this test just wrote, fixed-size fixture output, not adversarial input
@@ -175,7 +175,7 @@ function syncedPercent() {
 
 /** The explicit reason `state sync` withheld progress for an unsafe scope. */
 function syncSkipReason() {
-  const r = runGsdTools(['state', 'sync'], tmpDir);
+  const r = runMsdTools(['state', 'sync'], tmpDir);
   assert.ok(r.success, `state sync failed: ${r.error}`);
   const changes = JSON.parse(r.output).changes || [];
   const skipped = changes.find((change) => /^Progress: skipped/.test(change));
@@ -188,15 +188,15 @@ function syncSkipReason() {
 
 const BRACKET_ROADMAP = `# Roadmap
 
-## [GSD.02] v2.0
+## [MSD.02] v2.0
 
-### [GSD.02] 01: Setup
+### [MSD.02] 01: Setup
 **Goal:** a
 
-### [GSD.02] 05: Real work
+### [MSD.02] 05: Real work
 **Goal:** b
 
-### [GSD.02] 06: Follow-up
+### [MSD.02] 06: Follow-up
 **Goal:** c
 `;
 
@@ -233,19 +233,19 @@ describe('#612 PR-2: bracket phase headings enter total_phases', () => {
 ### Phase 1: Legacy one
 **Goal:** a
 
-### [GSD.02] 05: Bracket one
+### [MSD.02] 05: Bracket one
 **Goal:** b
 
 ### Phase Overview:
 `, 'bracket',
-    // #2761 Major 1: the default single dir ('GSD.02-01-setup') names a phase
+    // #2761 Major 1: the default single dir ('MSD.02-01-setup') names a phase
     // number ("01") this roadmap never declares — only "1" (legacy-labelled)
     // and "05" (bracket) are real — so post-Major-1 the disk-side milestone
     // filter correctly excludes it and `state sync` becomes a no-op (nothing
     // to write). Naming the ACTUAL bracket-declared phase here keeps this
     // test about what it says it's about (mixed heading-style counting), not
     // an accidental side effect of the disk-scan gating fixed elsewhere.
-    ['GSD.02-05-bracket-one']);
+    ['MSD.02-05-bracket-one']);
     assert.equal(readTotal(), 2, '`Phase Overview:` still excluded');
     assert.equal(syncedTotal(), 2);
   });
@@ -257,18 +257,18 @@ describe('#612 PR-2: bracket sentinels stay OUT of both derivations', () => {
 
   const SENTINEL_ROADMAP = `# Roadmap
 
-## [GSD.02] v2.0
+## [MSD.02] v2.0
 
-### [GSD.999] 01: Icebox item
+### [MSD.999] 01: Icebox item
 **Goal:** a
 
-### [GSD.00] 02: Pre-milestone
+### [MSD.00] 02: Pre-milestone
 **Goal:** b
 
-### [GSD.02] 05: Real work
+### [MSD.02] 05: Real work
 **Goal:** c
 
-### [GSD.02] 06: Follow-up
+### [MSD.02] 06: Follow-up
 **Goal:** d
 `;
 
@@ -289,13 +289,13 @@ describe('#612 PR-2: bracket sentinels stay OUT of both derivations', () => {
     // sentinel guard the denominator is 2 (05, 06) so the percent is 50;
     // without it the two sentinel headings inflate it to 4 and the percent
     // drops to 25.
-    writeProject(SENTINEL_ROADMAP, 'bracket', ['GSD.02-05-real-work']);
+    writeProject(SENTINEL_ROADMAP, 'bracket', ['MSD.02-05-real-work']);
     assert.equal(syncedPercent(), 50, 'sentinel headings must not inflate the sync denominator');
   });
 
   test('a LOWERCASE sentinel bracket is excluded from both', () => {
-    const doc = SENTINEL_ROADMAP.replace(/GSD\./g, 'gsd.');
-    writeProject(doc, 'bracket', ['gsd.02-05-real-work']);
+    const doc = SENTINEL_ROADMAP.replace(/MSD\./g, 'msd.');
+    writeProject(doc, 'bracket', ['msd.02-05-real-work']);
     assert.equal(readTotal(), 2);
     assert.equal(syncedTotal(), 2);
   });
@@ -303,14 +303,14 @@ describe('#612 PR-2: bracket sentinels stay OUT of both derivations', () => {
   test('G5: a 999 token under a real milestone is still a backlog sentinel', () => {
     writeProject(`# Roadmap
 
-## [GSD.02] v2.0
+## [MSD.02] v2.0
 
-### [GSD.02] 999: Late work
+### [MSD.02] 999: Late work
 **Goal:** a
 
-### [GSD.02] 05: Real
+### [MSD.02] 05: Real
 **Goal:** b
-`, 'bracket', ['GSD.02-05-real']);
+`, 'bracket', ['MSD.02-05-real']);
     // The composed rule: bracket-sentinel OR legacy 999 token.
     assert.equal(readTotal(), 1);
     assert.equal(syncedTotal(), 1);
@@ -327,43 +327,43 @@ describe('#612 PR-2: #1514 retired bracket phases leave the denominator', () => 
   // and a shipped bracket milestone could never reach 100%.
   const retiredRoadmap = (bullet, heading) => `# Roadmap
 
-## [GSD.02] v2.0
+## [MSD.02] v2.0
 
 - [x] ${bullet} — folded into 05; number retired
-- [ ] **[GSD.02] 05: Real work**
-- [ ] **[GSD.02] 06: Follow-up**
+- [ ] **[MSD.02] 05: Real work**
+- [ ] **[MSD.02] 06: Follow-up**
 
 ${heading}
 **Goal:** folded
 
-### [GSD.02] 05: Real work
+### [MSD.02] 05: Real work
 **Goal:** b
 
-### [GSD.02] 06: Follow-up
+### [MSD.02] 06: Follow-up
 **Goal:** c
 `;
 
   test('bullet-only strike (the canonical gesture) excludes the phase', () => {
     writeProject(
-      retiredRoadmap('~~**[GSD.02] 04: Delta**~~', '### [GSD.02] 04: Delta'), 'bracket',
+      retiredRoadmap('~~**[MSD.02] 04: Delta**~~', '### [MSD.02] 04: Delta'), 'bracket',
       // #2761 Major 1: name one of the two REAL (non-retired) phases so the
       // WRITE-path milestone filter has something to admit — the retired "04"
       // itself is deliberately never used here (that's a separate dedicated
       // test below).
-      ['GSD.02-05-real-work']);
+      ['MSD.02-05-real-work']);
     assert.equal(readTotal(), 2, 'the retired bracket phase must leave the denominator');
     assert.equal(syncedTotal(), 2);
   });
 
   test('unbolded bullet strike also excludes', () => {
     writeProject(
-      retiredRoadmap('~~[GSD.02] 04: Delta~~', '### [GSD.02] 04: Delta'), 'bracket');
+      retiredRoadmap('~~[MSD.02] 04: Delta~~', '### [MSD.02] 04: Delta'), 'bracket');
     assert.equal(readTotal(), 2);
   });
 
   test('a struck HEADING is excluded as well (it simply stops matching)', () => {
     writeProject(
-      retiredRoadmap('~~**[GSD.02] 04: Delta**~~', '#### ~~**[GSD.02] 04: Delta**~~'), 'bracket');
+      retiredRoadmap('~~**[MSD.02] 04: Delta**~~', '#### ~~**[MSD.02] 04: Delta**~~'), 'bracket');
     assert.equal(readTotal(), 2);
   });
 
@@ -391,8 +391,8 @@ ${heading}
     // The other half of the same comparison: the retired key has to match the
     // directory's key, and phaseKeyFromDir needs the convention to produce one.
     writeProject(
-      retiredRoadmap('~~**[GSD.02] 04: Delta**~~', '### [GSD.02] 04: Delta'), 'bracket',
-      ['GSD.02-04-delta', 'GSD.02-05-real-work', 'GSD.02-06-follow-up']);
+      retiredRoadmap('~~**[MSD.02] 04: Delta**~~', '### [MSD.02] 04: Delta'), 'bracket',
+      ['MSD.02-04-delta', 'MSD.02-05-real-work', 'MSD.02-06-follow-up']);
     // Three directories on disk, one of them retired. If phaseKeyFromDir cannot
     // key a bracket directory the retired one is counted anyway and the total is
     // 3 — the denominator a shipped bracket milestone could never work off.
@@ -460,7 +460,7 @@ describe('#612 PR-2: the ADR-canonical milestone heading scopes the milestone', 
   beforeEach(() => { tmpDir = createTempProject('adr-612-scope-'); });
   afterEach(() => { cleanup(tmpDir); });
 
-  // ADR-612 Decision 1 pins the bracket milestone heading as `## [GSD.02] Foundation`
+  // ADR-612 Decision 1 pins the bracket milestone heading as `## [MSD.02] Foundation`
   // — a NAME, with no version. Milestone scoping matches STATE's `milestone: v2.0`
   // STRING against a heading, so the canonical form matched nothing, scoping was
   // lost, and total_phases fell back to the on-disk directory count. Every earlier
@@ -470,51 +470,51 @@ describe('#612 PR-2: the ADR-canonical milestone heading scopes the milestone', 
 
 ${heading}
 
-### [GSD.02] 05: Real work
+### [MSD.02] 05: Real work
 **Goal:** a
 
-### [GSD.02] 06: Follow-up
+### [MSD.02] 06: Follow-up
 **Goal:** b
 
-### [GSD.02] 07: Third
+### [MSD.02] 07: Third
 **Goal:** c
 `;
 
   test('name-only heading: total_phases comes from the ROADMAP, not the dir count', () => {
-    writeProject(roadmap('## [GSD.02] Foundation'), 'bracket', ['GSD.02-05-real-work']);
+    writeProject(roadmap('## [MSD.02] Foundation'), 'bracket', ['MSD.02-05-real-work']);
     assert.equal(readTotal(), 3, 'three headings in scope, not one directory');
   });
 
   test('the dir count no longer drives the answer', () => {
     // The tell for the fallback: without scoping the total tracks the number of
     // directories instead of staying at the ROADMAP's phase count.
-    writeProject(roadmap('## [GSD.02] Foundation'), 'bracket',
-      ['GSD.02-05-real-work', 'GSD.02-06-follow-up']);
+    writeProject(roadmap('## [MSD.02] Foundation'), 'bracket',
+      ['MSD.02-05-real-work', 'MSD.02-06-follow-up']);
     assert.equal(readTotal(), 3);
   });
 
   test('the version-embedded heading still works', () => {
-    writeProject(roadmap('## [GSD.02] v2.0 — Foundation'), 'bracket', ['GSD.02-05-real-work']);
+    writeProject(roadmap('## [MSD.02] v2.0 — Foundation'), 'bracket', ['MSD.02-05-real-work']);
     assert.equal(readTotal(), 3);
   });
 
   test('an unpadded bracket milestone scopes NOTHING (emit-grammar strict)', () => {
-    // Post-unification an unpadded `[GSD.2]` is malformed: it is not a phase id,
+    // Post-unification an unpadded `[MSD.2]` is malformed: it is not a phase id,
     // so it must not bound or scope a milestone either. The tell is that the
     // bracket reading equals the null-convention reading — if either behaviour
     // flips, these two numbers diverge.
     // The tell is that the unpadded heading SCOPES NOTHING: with it, the reading
     // must equal the reading of a roadmap that has no milestone heading at all.
-    // If `[GSD.2]` ever starts scoping again, these two diverge.
-    const dirs = ['GSD.02-05-real-work'];
-    writeProject(roadmap('## [GSD.2] Foundation'), 'bracket', dirs);
+    // If `[MSD.2]` ever starts scoping again, these two diverge.
+    const dirs = ['MSD.02-05-real-work'];
+    writeProject(roadmap('## [MSD.2] Foundation'), 'bracket', dirs);
     const unpadded = readTotal();
     writeProject(roadmap('## Some heading with no milestone'), 'bracket', dirs);
     const unscoped = readTotal();
     assert.equal(unpadded, unscoped,
       'an unpadded bracket milestone must bound nothing, exactly like no milestone heading');
     // And the canonical spelling DOES scope, so the pair is not trivially equal.
-    writeProject(roadmap('## [GSD.02] Foundation'), 'bracket', dirs);
+    writeProject(roadmap('## [MSD.02] Foundation'), 'bracket', dirs);
     assert.equal(readTotal(), 3, 'the padded spelling scopes');
   });
 
@@ -528,21 +528,21 @@ ${heading}
     // rather than guessing.
     writeProject(`# Roadmap
 
-## [GSD.03] Later milestone
+## [MSD.03] Later milestone
 
-### [GSD.03] 09: Not scoped here
+### [MSD.03] 09: Not scoped here
 **Goal:** a
 
-## [GSD.04] Even later milestone
+## [MSD.04] Even later milestone
 
-### [GSD.04] 10: Also not scoped
+### [MSD.04] 10: Also not scoped
 **Goal:** b
-`, 'bracket', ['GSD.02-05-real-work']);
+`, 'bracket', ['MSD.02-05-real-work']);
     assert.equal(readTotal(), null, 'no phases for the asserted milestone — withheld, not computed');
   });
 
   test('a NON-bracket repo does not gain bracket scoping', () => {
-    writeProject(roadmap('## [GSD.02] Foundation'), undefined, ['GSD.02-05-real-work']);
+    writeProject(roadmap('## [MSD.02] Foundation'), undefined, ['MSD.02-05-real-work']);
     assert.equal(readTotal(), 1, 'no scoping, no counting — invisible as designed');
   });
 });
@@ -552,26 +552,26 @@ describe('#612 PR-2: labeled sentinels, composed sentinels, and the disk-side fi
   afterEach(() => { cleanup(tmpDir); });
 
   const analyze = () => {
-    const r = runGsdTools(['roadmap', 'analyze'], tmpDir);
+    const r = runMsdTools(['roadmap', 'analyze'], tmpDir);
     assert.ok(r.success, `roadmap analyze failed: ${r.error}`);
     return JSON.parse(r.output);
   };
 
   test('G3: a LABELED bracket sentinel is excluded from every counter', () => {
-    // `### [GSD.999] Phase 07:` fell through to the base alternative, which
+    // `### [MSD.999] Phase 07:` fell through to the base alternative, which
     // captures nothing — so analyze applied the legacy token rule and counted it
     // while state json excluded it. Two derivations of one ROADMAP disagreed.
     writeProject(`# Roadmap
 
-## [GSD.02] v2.0
+## [MSD.02] v2.0
 
-### [GSD.999] Phase 07: Icebox labeled
+### [MSD.999] Phase 07: Icebox labeled
 **Goal:** a
 
-### [GSD.999] 08: Icebox bare
+### [MSD.999] 08: Icebox bare
 **Goal:** b
 
-### [GSD.02] 01: Real
+### [MSD.02] 01: Real
 **Goal:** c
 `, 'bracket');
     const out = analyze();
@@ -586,22 +586,22 @@ describe('#612 PR-2: labeled sentinels, composed sentinels, and the disk-side fi
     // denominator entries.
     writeProject(`# Roadmap
 
-## [GSD.02] v2.0
+## [MSD.02] v2.0
 
-### [GSD.02] 01: One
+### [MSD.02] 01: One
 **Goal:** a
 
-### [GSD.02] 999: Backlog
+### [MSD.02] 999: Backlog
 **Goal:** b
 
-### [GSD.02] 0: Zero
+### [MSD.02] 0: Zero
 **Goal:** c
 `, 'bracket');
     const out = analyze();
     assert.deepEqual(out.phases.map(p => p.number), ['01'],
       'analyze excludes both the 999 and the 0 token, as it does for legacy headings');
     // DISCLOSED, pre-existing: the state counter's legacy token rule is 999-only
-    // — it has never excluded a bare `0` — so `[GSD.02] 0:` still reaches the
+    // — it has never excluded a bare `0` — so `[MSD.02] 0:` still reaches the
     // denominator there. Adding a 0 filter would move legacy totals, which is out
     // of scope; what this pin asserts is that the 999 rule was not DROPPED for
     // bracketed headings.
@@ -618,17 +618,17 @@ describe('#612 PR-2: labeled sentinels, composed sentinels, and the disk-side fi
     // the M-NN convention it supersedes.
     writeProject(`# Roadmap
 
-## [GSD.02] v2.0
+## [MSD.02] v2.0
 
-### [GSD.02] 01: One
+### [MSD.02] 01: One
 **Goal:** a
 
-### [GSD.02] 02: Two
+### [MSD.02] 02: Two
 **Goal:** b
 
-### [GSD.02] 03: Three
+### [MSD.02] 03: Three
 **Goal:** c
-`, 'bracket', ['GSD.01-01-prev', 'GSD.01-02-prev2', 'GSD.02-01-one', 'GSD.02-02-two', 'GSD.02-03-three']);
+`, 'bracket', ['MSD.01-01-prev', 'MSD.01-02-prev2', 'MSD.02-01-one', 'MSD.02-02-two', 'MSD.02-03-three']);
     assert.equal(readTotal(), 3, 'scoped to this milestone, not the whole disk');
   });
 });
@@ -658,14 +658,14 @@ describe('#612 PR-2: labeled sentinels, composed sentinels, and the disk-side fi
 // on the true base build (d04592de), the M-NN twin of the first shape below
 // reads `[3,0,1,0,0]` where flat legacy reads `[3,2,3,2,67]`; the divergence is
 // present identically at base and is untouched by this PR. It is a legacy defect
-// in a key space bracket directories cannot enter — `GSD.02-01-one` does not
+// in a key space bracket directories cannot enter — `MSD.02-01-one` does not
 // match that regex at all, so each bracket dir keys to its own name. The
 // source's own `phase-id-owner:` sanction at that line records the divergence.
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** The whole progress block as the READ path derives it. */
 function readProgress() {
-  const r = runGsdTools(['state', 'json'], tmpDir);
+  const r = runMsdTools(['state', 'json'], tmpDir);
   assert.ok(r.success, `state json failed: ${r.error}`);
   const p = JSON.parse(r.output).progress || {};
   return [p.total_phases, p.completed_phases, p.total_plans, p.completed_plans, p.percent];
@@ -687,7 +687,7 @@ function readProgress() {
  * json` → 3/2/3/2/67; with a `progress: 99…` block → 99/99/99/99/99.)
  */
 function syncedProgress() {
-  const r = runGsdTools(['state', 'sync'], tmpDir);
+  const r = runMsdTools(['state', 'sync'], tmpDir);
   assert.ok(r.success, `state sync failed: ${r.error}`);
   const raw = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
   const m = raw.match(
@@ -704,15 +704,15 @@ describe('#612 PR-2: the disk-side filter scopes bracket dirs — all five numbe
   // ── SHAPE 1: one milestone, three phases, three dirs, the first two complete ──
   const ONE_MILESTONE_BRACKET = `# Roadmap
 
-## [GSD.02] v2.0: Current
+## [MSD.02] v2.0: Current
 
-### [GSD.02] 01: One
+### [MSD.02] 01: One
 **Goal:** a
 
-### [GSD.02] 02: Two
+### [MSD.02] 02: Two
 **Goal:** b
 
-### [GSD.02] 03: Three
+### [MSD.02] 03: Three
 **Goal:** c
 `;
   const ONE_MILESTONE_LEGACY = `# Roadmap
@@ -743,7 +743,7 @@ describe('#612 PR-2: the disk-side filter scopes bracket dirs — all five numbe
 ### Phase 2-03: Three
 **Goal:** c
 `;
-  const ONE_BRACKET_DIRS = ['GSD.02-01-one', 'GSD.02-02-two', ['GSD.02-03-three', false]];
+  const ONE_BRACKET_DIRS = ['MSD.02-01-one', 'MSD.02-02-two', ['MSD.02-03-three', false]];
   const ONE_LEGACY_DIRS = ['01-one', '02-two', ['03-three', false]];
   const ONE_MNN_DIRS = ['02-01-one', '02-02-two', ['02-03-three', false]];
 
@@ -782,23 +782,23 @@ describe('#612 PR-2: the disk-side filter scopes bracket dirs — all five numbe
   // ── SHAPE 2: two milestones, scoped to v2.0, two stale prior-milestone dirs ──
   const TWO_MILESTONE_BRACKET = `# Roadmap
 
-## [GSD.01] v1.0: Prior
+## [MSD.01] v1.0: Prior
 
-### [GSD.01] 01: Old one
+### [MSD.01] 01: Old one
 **Goal:** a
 
-### [GSD.01] 02: Old two
+### [MSD.01] 02: Old two
 **Goal:** b
 
-## [GSD.02] v2.0: Current
+## [MSD.02] v2.0: Current
 
-### [GSD.02] 01: One
+### [MSD.02] 01: One
 **Goal:** c
 
-### [GSD.02] 02: Two
+### [MSD.02] 02: Two
 **Goal:** d
 
-### [GSD.02] 03: Three
+### [MSD.02] 03: Three
 **Goal:** e
 `;
   const TWO_MILESTONE_LEGACY = `# Roadmap
@@ -822,13 +822,13 @@ describe('#612 PR-2: the disk-side filter scopes bracket dirs — all five numbe
 ### Phase 05: Three
 **Goal:** e
 `;
-  const TWO_BRACKET_DIRS = ['GSD.01-01-old-one', 'GSD.01-02-old-two', 'GSD.02-01-one',
-    ['GSD.02-02-two', false], ['GSD.02-03-three', false]];
+  const TWO_BRACKET_DIRS = ['MSD.01-01-old-one', 'MSD.01-02-old-two', 'MSD.02-01-one',
+    ['MSD.02-02-two', false], ['MSD.02-03-three', false]];
   const TWO_LEGACY_DIRS = ['01-old-one', '02-old-two', '03-one', ['04-two', false], ['05-three', false]];
 
   test('shape 2 READ: the prior milestone dirs are excluded — 3/1/3/1/33', () => {
     // Both milestones number their phases 01/02/…, so the bare token cannot tell
-    // `GSD.01-01-old-one` from `GSD.02-01-one`. Only the milestone-qualified key
+    // `MSD.01-01-old-one` from `MSD.02-01-one`. Only the milestone-qualified key
     // separates them; matching on the token would read 5/3/5/3/60 instead.
     writeProject(TWO_MILESTONE_BRACKET, 'bracket', TWO_BRACKET_DIRS);
     assert.deepEqual(readProgress(), [3, 1, 3, 1, 33]);
@@ -911,18 +911,18 @@ describe('#612 PR-2: the disk-side filter scopes bracket dirs — all five numbe
 // R4-m3 — the milestone-qualified key is a string SPLICE, so a heading whose
 // token carries its own hyphen mis-parses into the wrong directory.
 //
-// `### [GSD.02] Phase 02-01:` spliced to `GSD.02-02-01`, which the qualified-key
+// `### [MSD.02] Phase 02-01:` spliced to `MSD.02-02-01`, which the qualified-key
 // grammar reads as milestone 02 / phase 02 — the trailing `-01` truncated, both
 // such headings collapsing to one key, and the heading claiming
-// `GSD.02-02-two` (the directory it does NOT name) while rejecting
-// `GSD.02-01-one` (the one it does).
+// `MSD.02-02-two` (the directory it does NOT name) while rejecting
+// `MSD.02-01-one` (the one it does).
 //
 // The oracle is the SAME ROADMAP read under `milestone-prefixed`, which is
 // base-identical on this shape — so the bracket acceptance vector must equal it.
 // Scope note: only the ACCEPTANCE VECTOR is claimed base-equivalent.
 // `total_phases` on this fixture does move 1 -> 2, because the bracket heading
 // count is the feature this PR ships; measured, that move is identical with and
-// without this guard, and identical to what the canonical `### [GSD.02] 01:`
+// without this guard, and identical to what the canonical `### [MSD.02] 01:`
 // spelling does (both read 2 with zero directories on disk, where base reads 0).
 // ─────────────────────────────────────────────────────────────────────────────
 describe('#612 PR-2: a hyphenated heading token forms no qualified key', () => {
@@ -931,19 +931,19 @@ describe('#612 PR-2: a hyphenated heading token forms no qualified key', () => {
 
   const MIXED = `# Roadmap
 
-## [GSD.02] v2.0: Current
+## [MSD.02] v2.0: Current
 
-### [GSD.02] Phase 02-01: One
+### [MSD.02] Phase 02-01: One
 **Goal:** a
 
-### [GSD.02] Phase 02-02: Two
+### [MSD.02] Phase 02-02: Two
 **Goal:** b
 `;
-  const DIRS = ['GSD.02-02-two', 'GSD.02-01-one', '02-01-mnn', '02-2026-photos', '46-6-rs-thing', '2-01-x'];
+  const DIRS = ['MSD.02-02-two', 'MSD.02-01-one', '02-01-mnn', '02-2026-photos', '46-6-rs-thing', '2-01-x'];
 
   /** The disk-side filter's own acceptance vector, read straight off the module. */
   const acceptance = () => {
-    const rp = require('../gsd-core/bin/lib/roadmap-parser.cjs');
+    const rp = require('../msd-core/bin/lib/roadmap-parser.cjs');
     const f = rp.getMilestonePhaseFilter(tmpDir);
     return Object.fromEntries(DIRS.map(d => [d, !!f(d)]));
   };
@@ -951,9 +951,9 @@ describe('#612 PR-2: a hyphenated heading token forms no qualified key', () => {
   test('the heading does not claim the directory it does not name', () => {
     writeProject(MIXED, 'bracket', DIRS);
     const a = acceptance();
-    assert.equal(a['GSD.02-02-two'], false,
-      '`[GSD.02] Phase 02-01` must not claim GSD.02-02-two by a truncated key');
-    assert.equal(a['GSD.02-01-one'], false,
+    assert.equal(a['MSD.02-02-two'], false,
+      '`[MSD.02] Phase 02-01` must not claim MSD.02-02-two by a truncated key');
+    assert.equal(a['MSD.02-01-one'], false,
       'and it does not resolve its own dir either — unqualified, exactly as at base');
     assert.equal(a['02-01-mnn'], true, 'the legacy fall-through is untouched');
   });
@@ -974,15 +974,15 @@ describe('#612 PR-2: a hyphenated heading token forms no qualified key', () => {
     // matching for the spelling the convention actually specifies.
     writeProject(`# Roadmap
 
-## [GSD.02] v2.0: Current
+## [MSD.02] v2.0: Current
 
-### [GSD.02] 01: One
+### [MSD.02] 01: One
 **Goal:** a
-`, 'bracket', ['GSD.02-01-one', 'GSD.01-01-old-one']);
-    const rp = require('../gsd-core/bin/lib/roadmap-parser.cjs');
+`, 'bracket', ['MSD.02-01-one', 'MSD.01-01-old-one']);
+    const rp = require('../msd-core/bin/lib/roadmap-parser.cjs');
     const f = rp.getMilestonePhaseFilter(tmpDir);
-    assert.equal(f('GSD.02-01-one'), true, 'the canonical qualified key still resolves');
-    assert.equal(f('GSD.01-01-old-one'), false, 'and still scopes out the foreign milestone');
+    assert.equal(f('MSD.02-01-one'), true, 'the canonical qualified key still resolves');
+    assert.equal(f('MSD.01-01-old-one'), false, 'and still scopes out the foreign milestone');
   });
 });
 
@@ -990,13 +990,13 @@ describe('#612 PR-2: a hyphenated heading token forms no qualified key', () => {
 // R4-m2 — extractCurrentMilestone must not throw.
 //
 // Its bracket-scoping fallback calls resolvePhaseIdConvention, which reaches
-// planningDir, which throws a plain Error for a GSD_PROJECT/GSD_WORKSTREAM
+// planningDir, which throws a plain Error for a MSD_PROJECT/MSD_WORKSTREAM
 // segment containing `/`, `\` or `..`. At base the only planningDir call in this
 // function sits inside the STATE-read try, so the function returned normally;
 // an unguarded call broke the never-throws invariant that getRoadmapPhaseInternal
 // and getMilestoneInfo carry #2245 / ADR-227 notes about.
 //
-// Module level on purpose: the CLI rejects a bad GSD_WORKSTREAM up front, so
+// Module level on purpose: the CLI rejects a bad MSD_WORKSTREAM up front, so
 // this contract is only observable to an in-process embedder — which is exactly
 // who the invariant protects.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1012,22 +1012,22 @@ describe('#612 PR-2: extractCurrentMilestone never throws on a poisoned env', ()
 ### Phase 01: Setup
 `;
 
-  test('a traversal segment in GSD_WORKSTREAM degrades instead of escaping', () => {
+  test('a traversal segment in MSD_WORKSTREAM degrades instead of escaping', () => {
     const dir = createTempProject('adr-612-envguard-');
     fs.writeFileSync(path.join(dir, '.planning', 'ROADMAP.md'), ROADMAP, 'utf-8');
     fs.writeFileSync(path.join(dir, '.planning', 'config.json'), '{}', 'utf-8');
-    const prior = process.env.GSD_WORKSTREAM;
+    const prior = process.env.MSD_WORKSTREAM;
     try {
-      process.env.GSD_WORKSTREAM = '../evil';
-      const rp = require('../gsd-core/bin/lib/roadmap-parser.cjs');
+      process.env.MSD_WORKSTREAM = '../evil';
+      const rp = require('../msd-core/bin/lib/roadmap-parser.cjs');
       const out = rp.extractCurrentMilestone(ROADMAP, dir);
       assert.equal(typeof out, 'string', 'must return content, not throw');
       assert.ok(out.length > 0);
     } finally {
       // Restore before anything else in this chunk runs — a leaked
-      // GSD_WORKSTREAM would poison every later test in the same process.
-      if (prior === undefined) delete process.env.GSD_WORKSTREAM;
-      else process.env.GSD_WORKSTREAM = prior;
+      // MSD_WORKSTREAM would poison every later test in the same process.
+      if (prior === undefined) delete process.env.MSD_WORKSTREAM;
+      else process.env.MSD_WORKSTREAM = prior;
       cleanup(dir);
     }
   });
@@ -1037,9 +1037,9 @@ describe('#612 PR-2: extractCurrentMilestone never throws on a poisoned env', ()
 
 /**
  * FIXED (#2761 B1, reviewer trek-e blocker). Every other bracket fixture in
- * this repo writes its milestone heading as `## [GSD.02] v2.0: Current` — with a
+ * this repo writes its milestone heading as `## [MSD.02] v2.0: Current` — with a
  * version. ADR-612's canonical form is a NAME and no version
- * (`## [GSD.02] Foundation`), which `isMilestoneBounded`'s own doc comment in
+ * (`## [MSD.02] Foundation`), which `isMilestoneBounded`'s own doc comment in
  * state.cts calls out as canonical. Until this fix, that form left the
  * disk-side filter unscoped: directories from BOTH the prior and the later
  * milestone were admitted into the current one.
@@ -1076,36 +1076,36 @@ describe('#612 PR-2 REGRESSION: a version-less bracket milestone scopes correctl
 
   const VERSIONLESS = `# Roadmap
 
-## [GSD.01] Prior Milestone
+## [MSD.01] Prior Milestone
 
-### [GSD.01] 01: Old one
+### [MSD.01] 01: Old one
 **Goal:** a
 
-## [GSD.02] Current Milestone
+## [MSD.02] Current Milestone
 
-### [GSD.02] 01: One
+### [MSD.02] 01: One
 **Goal:** b
 
-### [GSD.02] 02: Two
+### [MSD.02] 02: Two
 **Goal:** c
 
-## [GSD.03] Later Milestone
+## [MSD.03] Later Milestone
 
-### [GSD.03] 01: Later one
+### [MSD.03] 01: Later one
 **Goal:** d
 `;
   // Same roadmap, milestone headings carrying their version — the shape every
   // other fixture in this file uses, and the control that proves the difference
   // is the VERSION STRING and nothing else.
   const VERSIONED = VERSIONLESS
-    .replace('## [GSD.01] Prior Milestone', '## [GSD.01] v1.0: Prior Milestone')
-    .replace('## [GSD.02] Current Milestone', '## [GSD.02] v2.0: Current Milestone')
-    .replace('## [GSD.03] Later Milestone', '## [GSD.03] v3.0: Later Milestone');
+    .replace('## [MSD.01] Prior Milestone', '## [MSD.01] v1.0: Prior Milestone')
+    .replace('## [MSD.02] Current Milestone', '## [MSD.02] v2.0: Current Milestone')
+    .replace('## [MSD.03] Later Milestone', '## [MSD.03] v3.0: Later Milestone');
 
-  const DIRS = ['GSD.01-01-old-one', 'GSD.02-01-one', 'GSD.02-02-two', 'GSD.03-01-later-one'];
+  const DIRS = ['MSD.01-01-old-one', 'MSD.02-01-one', 'MSD.02-02-two', 'MSD.03-01-later-one'];
 
   const accepts = () => {
-    const rp = require('../gsd-core/bin/lib/roadmap-parser.cjs');
+    const rp = require('../msd-core/bin/lib/roadmap-parser.cjs');
     const f = rp.getMilestonePhaseFilter(tmpDir);
     return Object.fromEntries(DIRS.map(d => [d, !!f(d)]));
   };
@@ -1113,10 +1113,10 @@ describe('#612 PR-2 REGRESSION: a version-less bracket milestone scopes correctl
   test('CONTROL: with a version in the heading, scoping works in both directions', () => {
     writeProject(VERSIONED, 'bracket', DIRS);
     assert.deepEqual(accepts(), {
-      'GSD.01-01-old-one': false,
-      'GSD.02-01-one': true,
-      'GSD.02-02-two': true,
-      'GSD.03-01-later-one': false,
+      'MSD.01-01-old-one': false,
+      'MSD.02-01-one': true,
+      'MSD.02-02-two': true,
+      'MSD.03-01-later-one': false,
     });
   });
 
@@ -1125,22 +1125,22 @@ describe('#612 PR-2 REGRESSION: a version-less bracket milestone scopes correctl
     // fix makes the two shapes agree.
     writeProject(VERSIONLESS, 'bracket', DIRS);
     assert.deepEqual(accepts(), {
-      'GSD.01-01-old-one': false,
-      'GSD.02-01-one': true,
-      'GSD.02-02-two': true,
-      'GSD.03-01-later-one': false,
+      'MSD.01-01-old-one': false,
+      'MSD.02-01-one': true,
+      'MSD.02-02-two': true,
+      'MSD.03-01-later-one': false,
     });
   });
 
   test('without a version, the PRIOR milestone no longer leaks in (preambleCutoff)', () => {
     writeProject(VERSIONLESS, 'bracket', DIRS);
-    assert.equal(accepts()['GSD.01-01-old-one'], false,
+    assert.equal(accepts()['MSD.01-01-old-one'], false,
       'regression proof — pinned true before the #2761 B1 scoping fix');
   });
 
   test('without a version, the LATER milestone no longer leaks in (computeSectionEnd)', () => {
     writeProject(VERSIONLESS, 'bracket', DIRS);
-    assert.equal(accepts()['GSD.03-01-later-one'], false,
+    assert.equal(accepts()['MSD.03-01-later-one'], false,
       'regression proof — pinned true before the #2761 B1 scoping fix');
   });
 
@@ -1155,8 +1155,8 @@ describe('#612 PR-2 REGRESSION: a version-less bracket milestone scopes correctl
     // always resolve — that property held before and still holds after.
     writeProject(VERSIONLESS, 'bracket', DIRS);
     const a = accepts();
-    assert.equal(a['GSD.02-01-one'], true);
-    assert.equal(a['GSD.02-02-two'], true);
+    assert.equal(a['MSD.02-01-one'], true);
+    assert.equal(a['MSD.02-02-two'], true);
   });
 });
 
@@ -1185,7 +1185,7 @@ describe('#612 PR-2 B1 FOLLOW-UP: mixed heading shapes and boundary heading leve
   afterEach(() => { cleanup(tmpDir); });
 
   const acceptsFor = (dirs) => {
-    const rp = require('../gsd-core/bin/lib/roadmap-parser.cjs');
+    const rp = require('../msd-core/bin/lib/roadmap-parser.cjs');
     const f = rp.getMilestonePhaseFilter(tmpDir);
     return Object.fromEntries(dirs.map((d) => [d, !!f(d)]));
   };
@@ -1193,50 +1193,50 @@ describe('#612 PR-2 B1 FOLLOW-UP: mixed heading shapes and boundary heading leve
   test('mixed shape: version-bearing PRIOR + version-less CURRENT — prior stays out of the preamble leak set', () => {
     // The mid-migration shape: an already-versioned milestone sits before a
     // newer one that has not yet had its version added. anyMilestonePattern
-    // alone already finds GSD.01 here — it's the first (and only) version-
+    // alone already finds MSD.01 here — it's the first (and only) version-
     // bearing heading in the document — so this fixture pins that the
     // earliest-of-either comparison does not regress that pre-existing path
     // when the two patterns agree on the same heading, while computeSectionEnd
-    // still needs the bracket-boundary fix to correctly exclude GSD.03 (which
+    // still needs the bracket-boundary fix to correctly exclude MSD.03 (which
     // remains version-less).
     const roadmap = `# Roadmap
 
-## [GSD.01] v1.0: Prior Milestone
+## [MSD.01] v1.0: Prior Milestone
 
-### [GSD.01] 01: Old one
+### [MSD.01] 01: Old one
 **Goal:** a
 
-## [GSD.02] Current Milestone
+## [MSD.02] Current Milestone
 
-### [GSD.02] 01: One
+### [MSD.02] 01: One
 **Goal:** b
 
-### [GSD.02] 02: Two
+### [MSD.02] 02: Two
 **Goal:** c
 
-## [GSD.03] Later Milestone
+## [MSD.03] Later Milestone
 
-### [GSD.03] 01: Later one
+### [MSD.03] 01: Later one
 **Goal:** d
 `;
-    const dirs = ['GSD.01-01-old-one', 'GSD.02-01-one', 'GSD.02-02-two', 'GSD.03-01-later-one'];
+    const dirs = ['MSD.01-01-old-one', 'MSD.02-01-one', 'MSD.02-02-two', 'MSD.03-01-later-one'];
     writeProject(roadmap, 'bracket', dirs);
     assert.deepEqual(acceptsFor(dirs), {
-      'GSD.01-01-old-one': false,
-      'GSD.02-01-one': true,
-      'GSD.02-02-two': true,
-      'GSD.03-01-later-one': false,
+      'MSD.01-01-old-one': false,
+      'MSD.02-01-one': true,
+      'MSD.02-02-two': true,
+      'MSD.03-01-later-one': false,
     });
     assert.equal(readTotal(), 2);
   });
 
   test('boundary heading level: a level-3 CURRENT milestone heading still scopes correctly (kills the h.level<=2 equivalent-mutant)', () => {
     // The selected milestone heading is written with THREE hashes
-    // (`### [GSD.02] Foundation`) — unusual, but syntactically admitted by the
+    // (`### [MSD.02] Foundation`) — unusual, but syntactically admitted by the
     // same `#{1,3}` grammar every heading matcher in this function already
     // compiles. With level=3, `h.level > level` alone no longer excludes a
     // level-3 heading, so computeSectionEnd's own first phase heading
-    // (`### [GSD.02] 01: One`) — itself bracket-shaped — would ALSO satisfy the
+    // (`### [MSD.02] 01: One`) — itself bracket-shaped — would ALSO satisfy the
     // bracket-boundary test if the `h.level <= 2` conjunct were removed,
     // truncating the section to nothing but the bare milestone heading and
     // dropping BOTH of its own phases. A real PRIOR milestone precedes it so the
@@ -1247,31 +1247,31 @@ describe('#612 PR-2 B1 FOLLOW-UP: mixed heading shapes and boundary heading leve
     // directory on disk instead (the exact pre-#612 symptom).
     const roadmap = `# Roadmap
 
-## [GSD.01] v1.0: Prior Milestone
+## [MSD.01] v1.0: Prior Milestone
 
-### [GSD.01] 01: Old
+### [MSD.01] 01: Old
 **Goal:** z
 
-### [GSD.02] Foundation
+### [MSD.02] Foundation
 
-### [GSD.02] 01: One
+### [MSD.02] 01: One
 **Goal:** a
 
-### [GSD.02] 02: Two
+### [MSD.02] 02: Two
 **Goal:** b
 
-## [GSD.03] v3.0: Next Milestone
+## [MSD.03] v3.0: Next Milestone
 
-### [GSD.03] 01: Later
+### [MSD.03] 01: Later
 **Goal:** c
 `;
-    const dirs = ['GSD.01-01-old', 'GSD.02-01-one', 'GSD.02-02-two', 'GSD.03-01-later'];
+    const dirs = ['MSD.01-01-old', 'MSD.02-01-one', 'MSD.02-02-two', 'MSD.03-01-later'];
     writeProject(roadmap, 'bracket', dirs);
     assert.deepEqual(acceptsFor(dirs), {
-      'GSD.01-01-old': false,
-      'GSD.02-01-one': true,
-      'GSD.02-02-two': true,
-      'GSD.03-01-later': false,
+      'MSD.01-01-old': false,
+      'MSD.02-01-one': true,
+      'MSD.02-02-two': true,
+      'MSD.03-01-later': false,
     });
     assert.equal(readTotal(), 2);
   });
@@ -1281,25 +1281,25 @@ describe('#612 PR-2 B1 FOLLOW-UP: mixed heading shapes and boundary heading leve
     // sibling milestones) — distinct from the level-3 case above: this pins
     // that the `#{1,2}` bracket-boundary source tolerates level 1, not only the
     // ADR-canonical level 2.
-    const roadmap = `# [GSD.02] Foundation
+    const roadmap = `# [MSD.02] Foundation
 
-### [GSD.02] 01: One
+### [MSD.02] 01: One
 **Goal:** a
 
-### [GSD.02] 02: Two
+### [MSD.02] 02: Two
 **Goal:** b
 
-# [GSD.03] v3.0: Next Milestone
+# [MSD.03] v3.0: Next Milestone
 
-### [GSD.03] 01: Later
+### [MSD.03] 01: Later
 **Goal:** c
 `;
-    const dirs = ['GSD.02-01-one', 'GSD.02-02-two', 'GSD.03-01-later'];
+    const dirs = ['MSD.02-01-one', 'MSD.02-02-two', 'MSD.03-01-later'];
     writeProject(roadmap, 'bracket', dirs);
     assert.deepEqual(acceptsFor(dirs), {
-      'GSD.02-01-one': true,
-      'GSD.02-02-two': true,
-      'GSD.03-01-later': false,
+      'MSD.02-01-one': true,
+      'MSD.02-02-two': true,
+      'MSD.03-01-later': false,
     });
     assert.equal(readTotal(), 2);
   });
@@ -1313,8 +1313,8 @@ describe('#612 PR-2 B1 FOLLOW-UP: mixed heading shapes and boundary heading leve
 // recognise ANY `#{1,2} [CODE.MM]` heading as a milestone boundary. It did not
 // distinguish "a heading for a DIFFERENT milestone" (a real boundary) from "a
 // heading that merely CONTINUES the CURRENT milestone's own section" (e.g. a
-// version-less checklist/detail split: `## [GSD.02] Foundation (Phase
-// Details)`, or an ad-hoc continuation heading `## [GSD.02] Foundation —
+// version-less checklist/detail split: `## [MSD.02] Foundation (Phase
+// Details)`, or an ad-hoc continuation heading `## [MSD.02] Foundation —
 // continued`) — the latter is not a boundary at all. The `(Phase Details)`
 // re-append at `detailsMatch` below only searches `allMatches` (the
 // VERSION-STRING matches from the top of this function), so a version-less
@@ -1332,7 +1332,7 @@ describe('#612 PR-2 B1 round-2: a same-milestone continuation heading is not a b
   beforeEach(() => { tmpDir = createTempProject('adr-612-b1r2-'); });
   afterEach(() => { cleanup(tmpDir); });
 
-  const D = [['GSD.02-01-one', true], ['GSD.02-02-two', false]];
+  const D = [['MSD.02-01-one', true], ['MSD.02-02-two', false]];
 
   /**
    * Per the file header's oracle-hazard #2: pre-write a WRONG total_phases
@@ -1349,14 +1349,14 @@ describe('#612 PR-2 B1 round-2: a same-milestone continuation heading is not a b
   test('RED (repro8 case 1): version-bearing head + version-less "(Phase Details)" continuation — 2/1/50, not 1/1/100', () => {
     writeProject(`# Roadmap
 
-## [GSD.02] v2.0: Foundation
+## [MSD.02] v2.0: Foundation
 
-### [GSD.02] 01: One
+### [MSD.02] 01: One
 **Goal:** b
 
-## [GSD.02] Foundation (Phase Details)
+## [MSD.02] Foundation (Phase Details)
 
-### [GSD.02] 02: Two
+### [MSD.02] 02: Two
 **Goal:** c
 `, 'bracket', D);
     assert.equal(readTotal(), 2, 'pinned 1 before this fix — the continuation heading truncated the section');
@@ -1368,14 +1368,14 @@ describe('#612 PR-2 B1 round-2: a same-milestone continuation heading is not a b
   test('RED (repro5): fully version-less milestone split across two headings, no siblings — 2/1/50, not 1/1/100', () => {
     writeProject(`# Roadmap
 
-## [GSD.02] Foundation
+## [MSD.02] Foundation
 
-### [GSD.02] 01: One
+### [MSD.02] 01: One
 **Goal:** b
 
-## [GSD.02] Foundation — continued
+## [MSD.02] Foundation — continued
 
-### [GSD.02] 02: Two
+### [MSD.02] 02: Two
 **Goal:** c
 `, 'bracket', D);
     assert.equal(readTotal(), 2, 'pinned 1 before this fix');
@@ -1389,17 +1389,17 @@ describe('#612 PR-2 B1 round-2: a same-milestone continuation heading is not a b
   test('PIN (repro8 case 3): a trailing DIFFERENT-id icebox section still terminates the primary section — unchanged at 2/1/50', () => {
     writeProject(`# Roadmap
 
-## [GSD.02] v2.0: Foundation
+## [MSD.02] v2.0: Foundation
 
-### [GSD.02] 01: One
+### [MSD.02] 01: One
 **Goal:** b
 
-### [GSD.02] 02: Two
+### [MSD.02] 02: Two
 **Goal:** c
 
-## [GSD.999] Icebox
+## [MSD.999] Icebox
 
-### [GSD.999] 07: Someday
+### [MSD.999] 07: Someday
 **Goal:** z
 `, 'bracket', D);
     assert.equal(readTotal(), 2);
@@ -1413,42 +1413,42 @@ describe('#612 PR-2 B1 round-2: a same-milestone continuation heading is not a b
     // the (Phase Details) section a second time on top of the pre-existing
     // detailsMatch re-append — total_phases must read EXACTLY 2, not 4.
     const dirs = [
-      ['GSD.01-01-old', true],
-      ['GSD.02-01-one', true],
-      ['GSD.02-02-two', false],
-      ['GSD.03-01-later', true],
+      ['MSD.01-01-old', true],
+      ['MSD.02-01-one', true],
+      ['MSD.02-02-two', false],
+      ['MSD.03-01-later', true],
     ];
     writeProject(`# Roadmap
 
-## [GSD.01] v1.0: Prior
+## [MSD.01] v1.0: Prior
 
-### [GSD.01] 01: Old
+### [MSD.01] 01: Old
 **Goal:** a
 
-## [GSD.02] v2.0: Current
+## [MSD.02] v2.0: Current
 
-### [GSD.02] 01: One
+### [MSD.02] 01: One
 **Goal:** b
 
-## [GSD.03] v3.0: Later
+## [MSD.03] v3.0: Later
 
-### [GSD.03] 01: Later
+### [MSD.03] 01: Later
 **Goal:** d
 
-## [GSD.02] v2.0: Current (Phase Details)
+## [MSD.02] v2.0: Current (Phase Details)
 
-### [GSD.02] 02: Two
+### [MSD.02] 02: Two
 **Goal:** c
 
-## [GSD.999] Icebox
+## [MSD.999] Icebox
 
-### [GSD.999] 07: Someday
+### [MSD.999] 07: Someday
 **Goal:** z
 `, 'bracket', dirs);
     assert.equal(readTotal(), 2, 'exact — a regression here would double-count to 4');
     // NOTE: no syncedTotal()/syncedPercent() assertions here — this fixture
-    // carries dirs OUTSIDE the current milestone (GSD.01-01-old,
-    // GSD.03-01-later), which is exactly the shape that exposes Major 1
+    // carries dirs OUTSIDE the current milestone (MSD.01-01-old,
+    // MSD.03-01-later), which is exactly the shape that exposes Major 1
     // (cmdStateSync's body percent is computed from an unfiltered whole-disk
     // scan). Asserting the synced percent here before Major 1's fix lands
     // would fail on a DIFFERENT, not-yet-fixed defect. Covered once Major 1 is
@@ -1486,7 +1486,7 @@ describe('#612 PR-2 B2 round-2: the bracket boundary is a CONTENT discriminator,
   afterEach(() => { cleanup(tmpDir); });
 
   test('RED (repro2 case C): all milestones ###, all phases ####, version-less — total 2, completion scoped, percent withheld', () => {
-    // GSD.02 (asserted milestone) has 2 phases, both complete. isMilestoneBounded
+    // MSD.02 (asserted milestone) has 2 phases, both complete. isMilestoneBounded
     // already returns true at #{1,3} (state.cts, unaffected by this fix), so the
     // phase totals remain directly observable — pinned 4/3 (whole-disk
     // fallback) before this fix. Upstream #3573 now threads the asserted v2.0
@@ -1494,37 +1494,37 @@ describe('#612 PR-2 B2 round-2: the bracket boundary is a CONTENT discriminator,
     // version-less roadmap cannot resolve that versioned window, percentage
     // is withheld instead of manufacturing 100 from an UNSCOPED input.
     const dirs = [
-      ['GSD.01-01-old', true],
-      ['GSD.02-01-one', true],
-      ['GSD.02-02-two', true],
-      ['GSD.03-01-later', false],
+      ['MSD.01-01-old', true],
+      ['MSD.02-01-one', true],
+      ['MSD.02-02-two', true],
+      ['MSD.03-01-later', false],
     ];
     writeProject(`# Roadmap
 
-### [GSD.01] Prior Milestone
+### [MSD.01] Prior Milestone
 
-#### [GSD.01] 01: Old one
+#### [MSD.01] 01: Old one
 **Goal:** a
 
-### [GSD.02] Current Milestone
+### [MSD.02] Current Milestone
 
-#### [GSD.02] 01: One
+#### [MSD.02] 01: One
 **Goal:** b
 
-#### [GSD.02] 02: Two
+#### [MSD.02] 02: Two
 **Goal:** c
 
-### [GSD.03] Later Milestone
+### [MSD.03] Later Milestone
 
-#### [GSD.03] 01: Later one
+#### [MSD.03] 01: Later one
 **Goal:** d
 `, 'bracket', dirs);
     assert.equal(readTotal(), 2, 'pinned 4 before this fix (whole-doc fallback)');
-    const r = runGsdTools(['state', 'json'], tmpDir);
+    const r = runMsdTools(['state', 'json'], tmpDir);
     assert.ok(r.success, `state json failed: ${r.error}`);
     const progress = JSON.parse(r.output).progress;
     assert.equal(progress?.total_phases, 2, 'pinned 4 before this fix (whole-doc fallback)');
-    assert.equal(progress?.completed_phases, 2, 'both real GSD.02 phases are complete — scoping, not the whole disk, is what this fixture pins');
+    assert.equal(progress?.completed_phases, 2, 'both real MSD.02 phases are complete — scoping, not the whole disk, is what this fixture pins');
     // Upstream #3573 threads STATE's stored `milestone: v2.0` into this read.
     // A version-less ROADMAP cannot resolve that version, so the scope remains
     // UNSCOPED and the percent is withheld even though the bracket-scoped
@@ -1533,29 +1533,29 @@ describe('#612 PR-2 B2 round-2: the bracket boundary is a CONTENT discriminator,
   });
 
   test('mechanism (repro7): extractCurrentMilestone actually scopes a level-3 milestone, not the whole document', () => {
-    const dirs = ['GSD.01-01-old', 'GSD.02-01-one', 'GSD.02-02-two', 'GSD.03-01-later'];
+    const dirs = ['MSD.01-01-old', 'MSD.02-01-one', 'MSD.02-02-two', 'MSD.03-01-later'];
     const roadmap = `# Roadmap
 
-### [GSD.01] Prior
+### [MSD.01] Prior
 
-#### [GSD.01] 01: Old
+#### [MSD.01] 01: Old
 **Goal:** a
 
-### [GSD.02] Current
+### [MSD.02] Current
 
-#### [GSD.02] 01: One
+#### [MSD.02] 01: One
 **Goal:** b
 
-#### [GSD.02] 02: Two
+#### [MSD.02] 02: Two
 **Goal:** c
 
-### [GSD.03] Later
+### [MSD.03] Later
 
-#### [GSD.03] 01: Later
+#### [MSD.03] 01: Later
 **Goal:** d
 `;
     writeProject(roadmap, 'bracket', dirs);
-    const rp = require('../gsd-core/bin/lib/roadmap-parser.cjs');
+    const rp = require('../msd-core/bin/lib/roadmap-parser.cjs');
     const scope = rp.extractCurrentMilestone(
       fs.readFileSync(path.join(tmpDir, '.planning', 'ROADMAP.md'), 'utf-8'),
       tmpDir,
@@ -1565,54 +1565,54 @@ describe('#612 PR-2 B2 round-2: the bracket boundary is a CONTENT discriminator,
     assert.ok(!scope.includes('Old') && !scope.includes('Later'), 'sibling milestones must not leak in');
   });
 
-  test('PIN: a dotted sub-phase heading ([GSD.02] 05.03:) is phase-tail-shaped, not a boundary', () => {
+  test('PIN: a dotted sub-phase heading ([MSD.02] 05.03:) is phase-tail-shaped, not a boundary', () => {
     // The tail grammar must cover BOTH `05:` and the dotted `05.03:` forms —
     // this is precisely where a regex slip in the tail discriminator would
     // hide (a milestone-shaped false negative would truncate the section at
     // what is actually a real sub-phase heading).
-    const dirs = ['GSD.02-01-one', 'GSD.02-05.03-sub', 'GSD.03-01-later'];
+    const dirs = ['MSD.02-01-one', 'MSD.02-05.03-sub', 'MSD.03-01-later'];
     writeProject(`# Roadmap
 
-## [GSD.02] Current
+## [MSD.02] Current
 
-### [GSD.02] 01: One
+### [MSD.02] 01: One
 **Goal:** a
 
-### [GSD.02] 05.03: Name
+### [MSD.02] 05.03: Name
 **Goal:** b
 
-## [GSD.03] Later
+## [MSD.03] Later
 
-### [GSD.03] 01: Later
+### [MSD.03] 01: Later
 **Goal:** c
 `, 'bracket', dirs);
-    const rp = require('../gsd-core/bin/lib/roadmap-parser.cjs');
+    const rp = require('../msd-core/bin/lib/roadmap-parser.cjs');
     const f = rp.getMilestonePhaseFilter(tmpDir);
-    assert.equal(!!f('GSD.02-01-one'), true);
-    assert.equal(!!f('GSD.02-05.03-sub'), true, 'the dotted sub-phase heading must not be excluded as a boundary');
-    assert.equal(!!f('GSD.03-01-later'), false);
-    assert.equal(readTotal(), 2, 'both GSD.02 phases (01 and 05.03) must be counted');
+    assert.equal(!!f('MSD.02-01-one'), true);
+    assert.equal(!!f('MSD.02-05.03-sub'), true, 'the dotted sub-phase heading must not be excluded as a boundary');
+    assert.equal(!!f('MSD.03-01-later'), false);
+    assert.equal(readTotal(), 2, 'both MSD.02 phases (01 and 05.03) must be counted');
   });
 
   test('PIN (repro8 case 3, content-discriminator mechanism): a trailing DIFFERENT-id icebox section still terminates — 2/1/50', () => {
     // Re-pins the same shape as the B1 round-2 block above, now that the
-    // discriminator is CONTENT rather than level: [GSD.999] is bracket-shaped
+    // discriminator is CONTENT rather than level: [MSD.999] is bracket-shaped
     // and NOT phase-tail-shaped ("Icebox" carries no digit-colon), and its id
     // differs from the selected milestone's — a boundary either way.
-    const D = [['GSD.02-01-one', true], ['GSD.02-02-two', false]];
+    const D = [['MSD.02-01-one', true], ['MSD.02-02-two', false]];
     writeProject(`# Roadmap
 
-## [GSD.02] v2.0: Foundation
+## [MSD.02] v2.0: Foundation
 
-### [GSD.02] 01: One
+### [MSD.02] 01: One
 **Goal:** b
 
-### [GSD.02] 02: Two
+### [MSD.02] 02: Two
 **Goal:** c
 
-## [GSD.999] Icebox
+## [MSD.999] Icebox
 
-### [GSD.999] 07: Someday
+### [MSD.999] 07: Someday
 **Goal:** z
 `, 'bracket', D);
     assert.equal(readTotal(), 2);
@@ -1644,10 +1644,10 @@ describe('#612 PR-2 Blocker 3 round-2: preambleCutoff is fence-aware (bracket br
   afterEach(() => { cleanup(tmpDir); });
 
   const D = [
-    ['GSD.01-01-stray', true],
-    ['GSD.02-01-one', true],
-    ['GSD.02-02-two', false],
-    ['GSD.03-01-stray', true],
+    ['MSD.01-01-stray', true],
+    ['MSD.02-01-one', true],
+    ['MSD.02-02-two', false],
+    ['MSD.03-01-stray', true],
   ];
 
   test('RED (repro12 bracket row): a fenced example bracket heading in the preamble no longer blinds the scan — 2/1/50', () => {
@@ -1656,15 +1656,15 @@ describe('#612 PR-2 Blocker 3 round-2: preambleCutoff is fence-aware (bracket br
 Authoring guide:
 
 \`\`\`markdown
-## [GSD.00] Example milestone heading
+## [MSD.00] Example milestone heading
 \`\`\`
 
-## [GSD.02] Current
+## [MSD.02] Current
 
-### [GSD.02] 01: One
+### [MSD.02] 01: One
 **Goal:** b
 
-### [GSD.02] 02: Two
+### [MSD.02] 02: Two
 **Goal:** c
 `, 'bracket', D);
     assert.equal(readTotal(), 2, 'pinned 4 before this fix (fence-blind scan degraded phaseCount to 0)');
@@ -1676,27 +1676,27 @@ Authoring guide:
 Docs for authors:
 
 \`\`\`markdown
-## [GSD.00] Example milestone heading
-### [GSD.00] 01: Example phase
+## [MSD.00] Example milestone heading
+### [MSD.00] 01: Example phase
 \`\`\`
 
-## [GSD.02] Current
+## [MSD.02] Current
 
-### [GSD.02] 01: One
+### [MSD.02] 01: One
 **Goal:** b
 
-### [GSD.02] 02: Two
+### [MSD.02] 02: Two
 **Goal:** c
 
-## [GSD.03] Later
+## [MSD.03] Later
 
-### [GSD.03] 01: Later
+### [MSD.03] 01: Later
 **Goal:** d
 `;
-    const dirs = ['GSD.01-01-old', 'GSD.02-01-one', 'GSD.02-02-two', 'GSD.03-01-later'];
+    const dirs = ['MSD.01-01-old', 'MSD.02-01-one', 'MSD.02-02-two', 'MSD.03-01-later'];
     writeProject(roadmap, 'bracket', dirs);
-    const rp = require('../gsd-core/bin/lib/roadmap-parser.cjs');
-    const ms = require('../gsd-core/bin/lib/markdown-sectionizer.cjs');
+    const rp = require('../msd-core/bin/lib/roadmap-parser.cjs');
+    const ms = require('../msd-core/bin/lib/markdown-sectionizer.cjs');
     const scope = rp.extractCurrentMilestone(
       fs.readFileSync(path.join(tmpDir, '.planning', 'ROADMAP.md'), 'utf-8'),
       tmpDir,
@@ -1704,12 +1704,12 @@ Docs for authors:
     const fenceCount = (scope.match(/^```/gm) || []).length;
     assert.equal(fenceCount % 2, 0, 'pinned an ODD (unbalanced) fence count before this fix');
     const headings = ms.tokenizeHeadings(scope).map((h) => h.text);
-    assert.ok(headings.some((t) => /GSD\.02.*01: One/.test(t)), 'real headings must survive tokenization, not collapse to just "Roadmap"');
+    assert.ok(headings.some((t) => /MSD\.02.*01: One/.test(t)), 'real headings must survive tokenization, not collapse to just "Roadmap"');
     const f = rp.getMilestonePhaseFilter(tmpDir);
     assert.notEqual(f.phaseCount, 0, 'pinned 0 (pass-all degrade) before this fix');
     assert.deepEqual(
       Object.fromEntries(dirs.map((d) => [d, !!f(d)])),
-      { 'GSD.01-01-old': false, 'GSD.02-01-one': true, 'GSD.02-02-two': true, 'GSD.03-01-later': false },
+      { 'MSD.01-01-old': false, 'MSD.02-01-one': true, 'MSD.02-02-two': true, 'MSD.03-01-later': false },
       'pinned every directory admitted (pass-all) before this fix',
     );
   });
@@ -1741,24 +1741,24 @@ Authoring guide:
   });
 
   test('PIN (repro10 A3): a fenced heading INSIDE the current section still must not terminate it', () => {
-    const dirs = ['GSD.01-01-old', 'GSD.02-01-one', 'GSD.02-02-two', 'GSD.03-01-later'];
+    const dirs = ['MSD.01-01-old', 'MSD.02-01-one', 'MSD.02-02-two', 'MSD.03-01-later'];
     writeProject(`# Roadmap
 
-## [GSD.02] Current
+## [MSD.02] Current
 
-### [GSD.02] 01: One
+### [MSD.02] 01: One
 **Goal:** b
 
 \`\`\`markdown
-## [GSD.03] Not a real heading
+## [MSD.03] Not a real heading
 \`\`\`
 
-### [GSD.02] 02: Two
+### [MSD.02] 02: Two
 **Goal:** c
 
-## [GSD.03] Later
+## [MSD.03] Later
 
-### [GSD.03] 01: Later
+### [MSD.03] 01: Later
 **Goal:** d
 `, 'bracket', dirs);
     assert.equal(readTotal(), 2);
@@ -1777,7 +1777,7 @@ Authoring guide:
 // SELECTION's gate instead of having its own.
 //
 // Trigger shape: the CURRENT milestone heading is ITSELF version-bearing
-// (`## [GSD.02] v2.0: Current Milestone`), so the primary version-string
+// (`## [MSD.02] v2.0: Current Milestone`), so the primary version-string
 // `sectionPattern` matches it directly — `headingMatches.length !== 0` from the
 // very first check — and the entire bracket-resolution branch is skipped. A
 // sibling milestone (PRIOR or LATER) that is version-less then gets NEITHER
@@ -1792,28 +1792,28 @@ describe('#612 PR-2 B3: bracket boundaries engage even when CURRENT is version-b
 
   const ROADMAP = `# Roadmap
 
-## [GSD.01] Prior Milestone
+## [MSD.01] Prior Milestone
 
-### [GSD.01] 01: Old one
+### [MSD.01] 01: Old one
 **Goal:** a
 
-## [GSD.02] v2.0: Current Milestone
+## [MSD.02] v2.0: Current Milestone
 
-### [GSD.02] 01: One
+### [MSD.02] 01: One
 **Goal:** b
 
-### [GSD.02] 02: Two
+### [MSD.02] 02: Two
 **Goal:** c
 
-## [GSD.03] Later Milestone
+## [MSD.03] Later Milestone
 
-### [GSD.03] 01: Later one
+### [MSD.03] 01: Later one
 **Goal:** d
 `;
-  const DIRS = ['GSD.01-01-old-one', 'GSD.02-01-one', 'GSD.02-02-two', 'GSD.03-01-later-one'];
+  const DIRS = ['MSD.01-01-old-one', 'MSD.02-01-one', 'MSD.02-02-two', 'MSD.03-01-later-one'];
 
   const acceptsFor = (dirs) => {
-    const rp = require('../gsd-core/bin/lib/roadmap-parser.cjs');
+    const rp = require('../msd-core/bin/lib/roadmap-parser.cjs');
     const f = rp.getMilestonePhaseFilter(tmpDir);
     return Object.fromEntries(dirs.map((d) => [d, !!f(d)]));
   };
@@ -1821,21 +1821,21 @@ describe('#612 PR-2 B3: bracket boundaries engage even when CURRENT is version-b
   test('CURRENT version-bearing + both siblings version-less: scoping works in both directions', () => {
     writeProject(ROADMAP, 'bracket', DIRS);
     assert.deepEqual(acceptsFor(DIRS), {
-      'GSD.01-01-old-one': false,
-      'GSD.02-01-one': true,
-      'GSD.02-02-two': true,
-      'GSD.03-01-later-one': false,
+      'MSD.01-01-old-one': false,
+      'MSD.02-01-one': true,
+      'MSD.02-02-two': true,
+      'MSD.03-01-later-one': false,
     });
   });
 
   test('the PRIOR (version-less) milestone does not leak into the preamble (preambleCutoff twin)', () => {
     writeProject(ROADMAP, 'bracket', DIRS);
-    assert.equal(acceptsFor(DIRS)['GSD.01-01-old-one'], false);
+    assert.equal(acceptsFor(DIRS)['MSD.01-01-old-one'], false);
   });
 
   test('the LATER (version-less) milestone does not leak into scope (computeSectionEnd twin)', () => {
     writeProject(ROADMAP, 'bracket', DIRS);
-    assert.equal(acceptsFor(DIRS)['GSD.03-01-later-one'], false);
+    assert.equal(acceptsFor(DIRS)['MSD.03-01-later-one'], false);
   });
 
   test('total_phases counts only the asserted milestone, not the whole disk', () => {
@@ -1880,7 +1880,7 @@ describe('#612 PR-2 Blocker 1 round-3: preambleCutoff identity is offset- and ch
   beforeEach(() => { tmpDir = createTempProject('adr-612-b1r3-'); });
   afterEach(() => { cleanup(tmpDir); });
 
-  const D = [['GSD.02-01-one', true], ['GSD.02-02-two', false]];
+  const D = [['MSD.02-01-one', true], ['MSD.02-02-two', false]];
 
   function poisonTotalPhases() {
     const statePath = path.join(tmpDir, '.planning', 'STATE.md');
@@ -1891,17 +1891,17 @@ describe('#612 PR-2 Blocker 1 round-3: preambleCutoff identity is offset- and ch
   test('RED case A (rv-attack1): a same-milestone version-LESS heading earlier than the version-bearing selected heading — 2/1/50, not 1/0/0', () => {
     writeProject(`# Roadmap
 
-## [GSD.02] Foundation
+## [MSD.02] Foundation
 
-- [ ] **[GSD.02] 01: One**
-- [ ] **[GSD.02] 02: Two**
+- [ ] **[MSD.02] 01: One**
+- [ ] **[MSD.02] 02: Two**
 
-### [GSD.02] 01: One
+### [MSD.02] 01: One
 **Goal:** a
 
-## [GSD.02] v2.0: Foundation (Phase Details)
+## [MSD.02] v2.0: Foundation (Phase Details)
 
-### [GSD.02] 02: Two
+### [MSD.02] 02: Two
 **Goal:** b
 `, 'bracket', D);
     assert.equal(readTotal(), 2, 'pinned 1 before this fix — the earlier checklist heading dropped everything before sectionStart');
@@ -1913,14 +1913,14 @@ describe('#612 PR-2 Blocker 1 round-3: preambleCutoff identity is offset- and ch
   test('RED case B (rv-attack1): a same-milestone OVERVIEW heading (no "(Phase Details)" spelling) earlier than the version-bearing selected heading — 2/1/50, not 1/0/0', () => {
     writeProject(`# Roadmap
 
-## [GSD.02] Foundation (overview)
+## [MSD.02] Foundation (overview)
 
-### [GSD.02] 01: One
+### [MSD.02] 01: One
 **Goal:** a
 
-## [GSD.02] v2.0: Foundation
+## [MSD.02] v2.0: Foundation
 
-### [GSD.02] 02: Two
+### [MSD.02] 02: Two
 **Goal:** b
 `, 'bracket', D);
     assert.equal(readTotal(), 2, 'pinned 1 before this fix');
@@ -1936,12 +1936,12 @@ describe('#612 PR-2 Blocker 1 round-3: preambleCutoff identity is offset- and ch
 
 Phases are listed under their milestone.
 
-### [GSD.02] 01: One
+### [MSD.02] 01: One
 **Goal:** a
 
-## [GSD.02] v2.0: Foundation
+## [MSD.02] v2.0: Foundation
 
-### [GSD.02] 02: Two
+### [MSD.02] 02: Two
 **Goal:** b
 `, 'bracket', D);
     assert.equal(readTotal(), 2, 'pinned 1 before this fix — [ADR.612] read as a genuine boundary with no child-id check');
@@ -1951,44 +1951,44 @@ Phases are listed under their milestone.
   });
 
   test('PIN: a genuine prior sibling milestone (real children sharing its own id) is still excluded from the preamble', () => {
-    const dirs = ['GSD.01-01-old-one', 'GSD.02-01-one', 'GSD.02-02-two'];
+    const dirs = ['MSD.01-01-old-one', 'MSD.02-01-one', 'MSD.02-02-two'];
     writeProject(`# Roadmap
 
-## [GSD.01] Prior Milestone
+## [MSD.01] Prior Milestone
 
-### [GSD.01] 01: Old one
+### [MSD.01] 01: Old one
 **Goal:** a
 
-## [GSD.02] v2.0: Foundation
+## [MSD.02] v2.0: Foundation
 
-### [GSD.02] 01: One
+### [MSD.02] 01: One
 **Goal:** b
 
-### [GSD.02] 02: Two
+### [MSD.02] 02: Two
 **Goal:** c
 `, 'bracket', dirs.map((d, i) => [d, i !== 2]));
-    const rp = require('../gsd-core/bin/lib/roadmap-parser.cjs');
+    const rp = require('../msd-core/bin/lib/roadmap-parser.cjs');
     const f = rp.getMilestonePhaseFilter(tmpDir);
-    assert.equal(!!f('GSD.01-01-old-one'), false, 'the prior milestone must still be excluded — the child rule must not re-admit a genuine sibling');
+    assert.equal(!!f('MSD.01-01-old-one'), false, 'the prior milestone must still be excluded — the child rule must not re-admit a genuine sibling');
     assert.equal(readTotal(), 2);
   });
 
   test('PIN: a CHILDLESS prior sibling milestone (no phases of its own) degrades to NOT cutting the preamble — over-inclusive, safe', () => {
-    // "## [GSD.01] Empty Prior Milestone" has no deeper heading before the
+    // "## [MSD.01] Empty Prior Milestone" has no deeper heading before the
     // next heading at its own level — the child rule rejects it as a
     // boundary, so its own heading TEXT stays in the preamble. That text is
     // not phase-shaped (no digit-colon), so it contributes nothing to any
     // count — over-inclusive, not under-inclusive, the safe direction.
     writeProject(`# Roadmap
 
-## [GSD.01] Empty Prior Milestone
+## [MSD.01] Empty Prior Milestone
 
-## [GSD.02] v2.0: Current
+## [MSD.02] v2.0: Current
 
-### [GSD.02] 01: One
+### [MSD.02] 01: One
 **Goal:** a
 
-### [GSD.02] 02: Two
+### [MSD.02] 02: Two
 **Goal:** b
 `, 'bracket', D);
     assert.equal(readTotal(), 2, 'the current milestone\'s own two phases must still be counted, unpolluted by the childless sibling');
@@ -1996,7 +1996,7 @@ Phases are listed under their milestone.
     assert.equal(syncedPercent(), 50);
   });
 
-  test('Nit 2 PIN: a colon-less bracket heading ("[GSD.02] 05" with no trailing colon) does not spuriously terminate the preamble', () => {
+  test('Nit 2 PIN: a colon-less bracket heading ("[MSD.02] 05" with no trailing colon) does not spuriously terminate the preamble', () => {
     // A colon-less bracket heading is bracket-shaped but NOT phase-tail-shaped
     // (BRACKET_PHASE_TAIL_RE requires the trailing colon), so
     // isBracketMilestoneBoundary alone would read it as a boundary. It is
@@ -2005,14 +2005,14 @@ Phases are listed under their milestone.
     // same-or-shallower heading), so the child rule neutralizes it here.
     writeProject(`# Roadmap
 
-### [GSD.02] 05
+### [MSD.02] 05
 
-## [GSD.02] v2.0: Current
+## [MSD.02] v2.0: Current
 
-### [GSD.02] 01: One
+### [MSD.02] 01: One
 **Goal:** a
 
-### [GSD.02] 02: Two
+### [MSD.02] 02: Two
 **Goal:** b
 `, 'bracket', D);
     assert.equal(readTotal(), 2);
@@ -2021,21 +2021,21 @@ Phases are listed under their milestone.
   test('mechanism (rv-mech1): extractCurrentMilestone now scopes the FULL document for case A, phaseCount reflects both real phases', () => {
     const roadmap = `# Roadmap
 
-## [GSD.02] Foundation
+## [MSD.02] Foundation
 
-- [ ] **[GSD.02] 01: One**
-- [ ] **[GSD.02] 02: Two**
+- [ ] **[MSD.02] 01: One**
+- [ ] **[MSD.02] 02: Two**
 
-### [GSD.02] 01: One
+### [MSD.02] 01: One
 **Goal:** a
 
-## [GSD.02] v2.0: Foundation (Phase Details)
+## [MSD.02] v2.0: Foundation (Phase Details)
 
-### [GSD.02] 02: Two
+### [MSD.02] 02: Two
 **Goal:** b
 `;
     writeProject(roadmap, 'bracket', D);
-    const rp = require('../gsd-core/bin/lib/roadmap-parser.cjs');
+    const rp = require('../msd-core/bin/lib/roadmap-parser.cjs');
     const scope = rp.extractCurrentMilestone(
       fs.readFileSync(path.join(tmpDir, '.planning', 'ROADMAP.md'), 'utf-8'),
       tmpDir,
@@ -2043,8 +2043,8 @@ Phases are listed under their milestone.
     assert.equal(scope, roadmap, 'pinned a truncated scope (bytes [11,124) dropped) before this fix');
     const f = rp.getMilestonePhaseFilter(tmpDir);
     assert.equal(f.phaseCount, 2, 'pinned phaseCount 1 before this fix');
-    assert.equal(!!f('GSD.02-01-one'), true, 'pinned false before this fix — a real dir of the CURRENT milestone');
-    assert.equal(!!f('GSD.02-02-two'), true);
+    assert.equal(!!f('MSD.02-01-one'), true, 'pinned false before this fix — a real dir of the CURRENT milestone');
+    assert.equal(!!f('MSD.02-02-two'), true);
   });
 });
 
@@ -2067,8 +2067,8 @@ describe('#612 PR-2 Major 1 round-3: preambleCutoff\'s version/emoji half is fen
   afterEach(() => { cleanup(tmpDir); });
 
   const D = [
-    ['GSD.02-01-one', true], ['GSD.02-02-two', false],
-    ['GSD.03-01-x', true], ['GSD.03-02-y', true],
+    ['MSD.02-01-one', true], ['MSD.02-02-two', false],
+    ['MSD.03-01-x', true], ['MSD.03-02-y', true],
   ];
 
   test('RED case C1 (rv-attack3c): a fenced VERSION-bearing example does not inflate the total; unsafe percent stays withheld', () => {
@@ -2080,15 +2080,15 @@ Authoring guide — a milestone heading looks like:
 ## Milestone v9.0: Example
 \`\`\`
 
-## [GSD.02] Current
+## [MSD.02] Current
 
-### [GSD.02] 01: One
-### [GSD.02] 02: Two
+### [MSD.02] 01: One
+### [MSD.02] 02: Two
 
-## [GSD.03] Later
+## [MSD.03] Later
 
-### [GSD.03] 01: X
-### [GSD.03] 02: Y
+### [MSD.03] 01: X
+### [MSD.03] 02: Y
 `, 'bracket', D);
     assert.equal(readTotal(), 2, 'pinned 4 before this fix — the fenced VERSION heading won the min() and swallowed everything before it into the preamble unstripped');
     poisonTotalPhases();
@@ -2102,18 +2102,18 @@ Authoring guide — a milestone heading looks like:
 Authoring guide — a milestone heading looks like:
 
 \`\`\`markdown
-## [GSD.00] Example
+## [MSD.00] Example
 \`\`\`
 
-## [GSD.02] Current
+## [MSD.02] Current
 
-### [GSD.02] 01: One
-### [GSD.02] 02: Two
+### [MSD.02] 01: One
+### [MSD.02] 02: Two
 
-## [GSD.03] Later
+## [MSD.03] Later
 
-### [GSD.03] 01: X
-### [GSD.03] 02: Y
+### [MSD.03] 01: X
+### [MSD.03] 02: Y
 `, 'bracket', D);
     assert.equal(readTotal(), 2);
   });
@@ -2131,16 +2131,16 @@ Authoring guide — a milestone heading looks like:
 // AMENDMENT 1 — bracketHeadingHasMatchingChild originally checked only
 // `headings[index + 1]` (the IMMEDIATE next heading), not the candidate's
 // whole subtree. A genuine prior sibling milestone whose section opens with
-// a non-bracket subsection before its first phase (`## [GSD.01] Setup` /
-// `### Notes` / `### [GSD.01] 01: Old`) was therefore wrongly rejected as a
+// a non-bracket subsection before its first phase (`## [MSD.01] Setup` /
+// `### Notes` / `### [MSD.01] 01: Old`) was therefore wrongly rejected as a
 // boundary — its own real phase heading is TWO headings deep, not one — and
 // its entire section leaked into the preamble unstripped.
 //
 // CONFIRMED RED at f87bba0e before this fix (per the team lead's request to
 // check observability, not just theory): the leak is NOT merely inert —
-// `GSD.01-01-old`'s directory was wrongly admitted into the CURRENT
+// `MSD.01-01-old`'s directory was wrongly admitted into the CURRENT
 // milestone's filter via the leaked heading's qualified key
-// (`GSD.01-01`), reading **3/2/67%** where truth is **2/1/50%**. Scope
+// (`MSD.01-01`), reading **3/2/67%** where truth is **2/1/50%**. Scope
 // membership DOES drive the disk-side filter on this shape. Fixed by
 // scanning the candidate's full SUBTREE (continue past a non-matching
 // deeper heading instead of returning false immediately; only a
@@ -2160,29 +2160,29 @@ describe('#612 PR-2 round-3 hardening: subtree child scan + level cap on preambl
   afterEach(() => { cleanup(tmpDir); });
 
   test('RED (rv2-amend1): a genuine prior sibling with an intervening non-bracket subsection is still excluded — 2/1/50, not 3/2/67', () => {
-    const dirs = [['GSD.01-01-old', true], ['GSD.02-01-one', true], ['GSD.02-02-two', false]];
+    const dirs = [['MSD.01-01-old', true], ['MSD.02-01-one', true], ['MSD.02-02-two', false]];
     writeProject(`# Roadmap
 
-## [GSD.01] Setup
+## [MSD.01] Setup
 
 ### Notes
 
 Some prose about the prior milestone.
 
-### [GSD.01] 01: Old
+### [MSD.01] 01: Old
 
-## [GSD.02] v2.0: Current
+## [MSD.02] v2.0: Current
 
-### [GSD.02] 01: One
+### [MSD.02] 01: One
 
-### [GSD.02] 02: Two
+### [MSD.02] 02: Two
 `, 'bracket', dirs);
-    assert.equal(readTotal(), 2, 'pinned 3 before this fix — the immediate-next-heading-only check rejected [GSD.01] Setup as a boundary because its FIRST child (### Notes) is not bracket-shaped, even though its SECOND child (### [GSD.01] 01: Old) is');
-    const rp = require('../gsd-core/bin/lib/roadmap-parser.cjs');
+    assert.equal(readTotal(), 2, 'pinned 3 before this fix — the immediate-next-heading-only check rejected [MSD.01] Setup as a boundary because its FIRST child (### Notes) is not bracket-shaped, even though its SECOND child (### [MSD.01] 01: Old) is');
+    const rp = require('../msd-core/bin/lib/roadmap-parser.cjs');
     const f = rp.getMilestonePhaseFilter(tmpDir);
-    assert.equal(!!f('GSD.01-01-old'), false, 'pinned true before this fix — the leaked heading\'s qualified key wrongly admitted the prior milestone\'s own directory');
-    assert.equal(!!f('GSD.02-01-one'), true);
-    assert.equal(!!f('GSD.02-02-two'), true);
+    assert.equal(!!f('MSD.01-01-old'), false, 'pinned true before this fix — the leaked heading\'s qualified key wrongly admitted the prior milestone\'s own directory');
+    assert.equal(!!f('MSD.02-01-one'), true);
+    assert.equal(!!f('MSD.02-02-two'), true);
   });
 
   test('PIN (rv2-amend2): a level-4 version-bearing preamble heading is NOT a cutoff on the bracket branch — the preamble text survives unstripped', () => {
@@ -2192,14 +2192,14 @@ Some prose about the prior milestone.
 
 Some prose that happens to mention v2.0 in a deep heading.
 
-## [GSD.02] Current
+## [MSD.02] Current
 
-### [GSD.02] 01: One
+### [MSD.02] 01: One
 
-### [GSD.02] 02: Two
+### [MSD.02] 02: Two
 `;
-    writeProject(roadmap, 'bracket', [['GSD.02-01-one', true], ['GSD.02-02-two', false]]);
-    const rp = require('../gsd-core/bin/lib/roadmap-parser.cjs');
+    writeProject(roadmap, 'bracket', [['MSD.02-01-one', true], ['MSD.02-02-two', false]]);
+    const rp = require('../msd-core/bin/lib/roadmap-parser.cjs');
     const scope = rp.extractCurrentMilestone(
       fs.readFileSync(path.join(tmpDir, '.planning', 'ROADMAP.md'), 'utf-8'),
       tmpDir,
@@ -2255,14 +2255,14 @@ describe('#612 PR-2 round-4 Blocker 1: the same-id child must be PHASE-shaped', 
 
 Prose about the convention.
 
-### [GSD.02] 01: One
+### [MSD.02] 01: One
 **Goal:** a
 
-## [GSD.02] v2.0: Foundation
+## [MSD.02] v2.0: Foundation
 
-### [GSD.02] 02: Two
+### [MSD.02] 02: Two
 **Goal:** b
-`, 'bracket', [['GSD.02-01-one', true], ['GSD.02-02-two', false]]);
+`, 'bracket', [['MSD.02-01-one', true], ['MSD.02-02-two', false]]);
     assert.equal(readTotal(), 2, 'pinned 1 before this fix — [ADR.612]\'s own MILESTONE-shaped sub-heading satisfied the same-id-only rule');
     poisonTotalPhasesR4(tmpDir);
     assert.equal(syncedTotal(), 2);
@@ -2270,49 +2270,49 @@ Prose about the convention.
   });
 
   test('PIN (F11): a genuine prior sibling whose same-id child lacks the trailing colon is still correctly excluded (inert leak, not a boundary either way)', () => {
-    const dirs = [['GSD.01-01-old', true], ['GSD.02-01-one', true], ['GSD.02-02-two', false]];
+    const dirs = [['MSD.01-01-old', true], ['MSD.02-01-one', true], ['MSD.02-02-two', false]];
     writeProject(`# Roadmap
 
-## [GSD.01] Setup
+## [MSD.01] Setup
 
-### [GSD.01] 01 Old
+### [MSD.01] 01 Old
 
-## [GSD.02] v2.0: Current
+## [MSD.02] v2.0: Current
 
-### [GSD.02] 01: One
+### [MSD.02] 01: One
 **Goal:** a
 
-### [GSD.02] 02: Two
+### [MSD.02] 02: Two
 **Goal:** b
 `, 'bracket', dirs);
     assert.equal(readTotal(), 2);
-    const rp = require('../gsd-core/bin/lib/roadmap-parser.cjs');
+    const rp = require('../msd-core/bin/lib/roadmap-parser.cjs');
     const f = rp.getMilestonePhaseFilter(tmpDir);
-    assert.equal(!!f('GSD.01-01-old'), false, 'the colon-less heading forms no qualified key either, so the childless-degrade leak is inert');
+    assert.equal(!!f('MSD.01-01-old'), false, 'the colon-less heading forms no qualified key either, so the childless-degrade leak is inert');
   });
 
   test('PIN (F11b): a genuine prior sibling whose phases exist only as bullets is still correctly excluded', () => {
-    const dirs = [['GSD.01-01-old', true], ['GSD.02-01-one', true], ['GSD.02-02-two', false]];
+    const dirs = [['MSD.01-01-old', true], ['MSD.02-01-one', true], ['MSD.02-02-two', false]];
     writeProject(`# Roadmap
 
-## [GSD.01] Setup
+## [MSD.01] Setup
 
-- [x] **[GSD.01] 01: Old**
+- [x] **[MSD.01] 01: Old**
 
-### [GSD.01] Retrospective
+### [MSD.01] Retrospective
 
-## [GSD.02] v2.0: Current
+## [MSD.02] v2.0: Current
 
-### [GSD.02] 01: One
+### [MSD.02] 01: One
 **Goal:** a
 
-### [GSD.02] 02: Two
+### [MSD.02] 02: Two
 **Goal:** b
 `, 'bracket', dirs);
     assert.equal(readTotal(), 2);
-    const rp = require('../gsd-core/bin/lib/roadmap-parser.cjs');
+    const rp = require('../msd-core/bin/lib/roadmap-parser.cjs');
     const f = rp.getMilestonePhaseFilter(tmpDir);
-    assert.equal(!!f('GSD.01-01-old'), false, 'a bracket bullet never forms a qualified key (BULLET_PHASE_LINE_PATTERN needs a literal **Phase )');
+    assert.equal(!!f('MSD.01-01-old'), false, 'a bracket bullet never forms a qualified key (BULLET_PHASE_LINE_PATTERN needs a literal **Phase )');
   });
 
   test('re-verify: the four existing child-rule pins (F2-F5 shapes) are unaffected by the phase-shape requirement', () => {
@@ -2320,28 +2320,28 @@ Prose about the convention.
     // heading closes the subtree; must not count (over-inclusive degrade).
     writeProject(`# Roadmap
 
-## [GSD.01] Setup
+## [MSD.01] Setup
 
 Prose, no children.
 
 ## [DOC.99] Reference
 
-### [GSD.01] 01: Old
+### [MSD.01] 01: Old
 
-### [GSD.02] 01: One
+### [MSD.02] 01: One
 **Goal:** a
 
-## [GSD.02] v2.0: Current
+## [MSD.02] v2.0: Current
 
-### [GSD.02] 02: Two
+### [MSD.02] 02: Two
 **Goal:** b
-`, 'bracket', [['GSD.01-01-old', true], ['GSD.02-01-one', true], ['GSD.02-02-two', false]]);
+`, 'bracket', [['MSD.01-01-old', true], ['MSD.02-01-one', true], ['MSD.02-02-two', false]]);
     assert.equal(readTotal(), 3, 'unchanged — the declared over-inclusive/safe degrade (Minor 1), not a regression');
 
     // F3: deep wrong-id children then a same-id PHASE child inside the subtree — must count.
     writeProject(`# Roadmap
 
-## [GSD.01] Setup
+## [MSD.01] Setup
 
 ### Notes
 
@@ -2349,51 +2349,51 @@ Prose, no children.
 
 ### [DOC.99] Aside
 
-### [GSD.01] 01: Old
+### [MSD.01] 01: Old
 
-## [GSD.02] v2.0: Current
+## [MSD.02] v2.0: Current
 
-### [GSD.02] 01: One
+### [MSD.02] 01: One
 **Goal:** a
 
-### [GSD.02] 02: Two
+### [MSD.02] 02: Two
 **Goal:** b
-`, 'bracket', [['GSD.01-01-old', true], ['GSD.02-01-one', true], ['GSD.02-02-two', false]]);
+`, 'bracket', [['MSD.01-01-old', true], ['MSD.02-01-one', true], ['MSD.02-02-two', false]]);
     assert.equal(readTotal(), 2);
 
     // F4: the same-id PHASE child is itself level 4 — the child scan has no depth ceiling.
     writeProject(`# Roadmap
 
-## [GSD.01] Setup
+## [MSD.01] Setup
 
 ### Notes
 
-#### [GSD.01] 01: Old
+#### [MSD.01] 01: Old
 
-## [GSD.02] v2.0: Current
+## [MSD.02] v2.0: Current
 
-### [GSD.02] 01: One
+### [MSD.02] 01: One
 **Goal:** a
 
-### [GSD.02] 02: Two
+### [MSD.02] 02: Two
 **Goal:** b
-`, 'bracket', [['GSD.01-01-old', true], ['GSD.02-01-one', true], ['GSD.02-02-two', false]]);
+`, 'bracket', [['MSD.01-01-old', true], ['MSD.02-01-one', true], ['MSD.02-02-two', false]]);
     assert.equal(readTotal(), 2);
 
     // F5: trailing bracket sibling at document end (childless) — computeSectionEnd
     // excludes it without needing the child rule at all.
     writeProject(`# Roadmap
 
-## [GSD.02] v2.0: Current
+## [MSD.02] v2.0: Current
 
-### [GSD.02] 01: One
+### [MSD.02] 01: One
 **Goal:** a
 
-### [GSD.02] 02: Two
+### [MSD.02] 02: Two
 **Goal:** b
 
-## [GSD.03] Later
-`, 'bracket', [['GSD.02-01-one', true], ['GSD.02-02-two', false], ['GSD.03-01-later', true]]);
+## [MSD.03] Later
+`, 'bracket', [['MSD.02-01-one', true], ['MSD.02-02-two', false], ['MSD.03-01-later', true]]);
     assert.equal(readTotal(), 2);
   });
 });
@@ -2433,7 +2433,7 @@ describe('#612 PR-2 round-4 Major 1: the four fence-blind sites known at round 4
   beforeEach(() => { tmpDir = createTempProject('adr-612-r4m1-'); });
   afterEach(() => { cleanup(tmpDir); });
 
-  const D2 = [['GSD.02-01-one', true], ['GSD.02-02-two', false]];
+  const D2 = [['MSD.02-01-one', true], ['MSD.02-02-two', false]];
 
   function poisonTotalPhasesR4M1() {
     const statePath = path.join(tmpDir, '.planning', 'STATE.md');
@@ -2447,15 +2447,15 @@ describe('#612 PR-2 round-4 Major 1: the four fence-blind sites known at round 4
 Authoring guide:
 
 \`\`\`markdown
-### [GSD.02] 05: Example phase
+### [MSD.02] 05: Example phase
 \`\`\`
 
-## [GSD.02] v2.0: Foundation
+## [MSD.02] v2.0: Foundation
 
-### [GSD.02] 01: One
+### [MSD.02] 01: One
 **Goal:** a
 
-### [GSD.02] 02: Two
+### [MSD.02] 02: Two
 **Goal:** b
 `, 'bracket', D2);
     assert.equal(readTotal(), 2, 'pinned 3 before this fix — the fenced example phase heading was counted by the fence-blind raw .exec()');
@@ -2490,15 +2490,15 @@ Authoring guide:
 Authoring guide:
 
 \`\`\`markdown
-### [GSD.02] Example section
+### [MSD.02] Example section
 \`\`\`
 
-## [GSD.02] v2.0: Foundation
+## [MSD.02] v2.0: Foundation
 
-### [GSD.02] 01: One
+### [MSD.02] 01: One
 **Goal:** a
 
-### [GSD.02] 02: Two
+### [MSD.02] 02: Two
 **Goal:** b
 `, 'bracket', D2);
     assert.equal(readTotal(), 2);
@@ -2510,16 +2510,16 @@ Authoring guide:
 Authoring guide:
 
 \`\`\`markdown
-## [GSD.02] Example milestone heading
-### [GSD.02] 05: Example phase
+## [MSD.02] Example milestone heading
+### [MSD.02] 05: Example phase
 \`\`\`
 
-## [GSD.02] Foundation
+## [MSD.02] Foundation
 
-### [GSD.02] 01: One
+### [MSD.02] 01: One
 **Goal:** a
 
-### [GSD.02] 02: Two
+### [MSD.02] 02: Two
 **Goal:** b
 `, 'bracket', D2);
     assert.equal(readTotal(), 2, 'pinned 3 before this fix');
@@ -2531,26 +2531,26 @@ Authoring guide:
   });
 
   test('RED (F12): a fenced-ONLY bracket heading no longer bounds a milestone absent from the roadmap — percent stays suppressed', () => {
-    const dirs = [['GSD.01-01-old', true], ['GSD.02-01-one', true], ['GSD.02-02-two', false]];
+    const dirs = [['MSD.01-01-old', true], ['MSD.02-01-one', true], ['MSD.02-02-two', false]];
     writeProject(`# Roadmap
 
 Authoring guide:
 
 \`\`\`markdown
-## [GSD.02] Example milestone heading
+## [MSD.02] Example milestone heading
 \`\`\`
 
-## [GSD.01] v1.0: Prior
+## [MSD.01] v1.0: Prior
 
-### [GSD.01] 01: Old
+### [MSD.01] 01: Old
 **Goal:** a
 `, 'bracket', dirs);
-    const r = runGsdTools(['state', 'json'], tmpDir);
+    const r = runMsdTools(['state', 'json'], tmpDir);
     assert.ok(r.success, `state json failed: ${r.error}`);
     const progress = JSON.parse(r.output).progress;
-    assert.equal(progress?.percent, undefined, 'pinned 67 before this fix — a fenced-only [GSD.02] example wrongly bounded a milestone with no real section');
+    assert.equal(progress?.percent, undefined, 'pinned 67 before this fix — a fenced-only [MSD.02] example wrongly bounded a milestone with no real section');
     // state sync must not persist a percent either — the body stays at its seed.
-    const syncResult = runGsdTools(['state', 'sync'], tmpDir);
+    const syncResult = runMsdTools(['state', 'sync'], tmpDir);
     assert.ok(syncResult.success);
     const raw = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
     assert.match(raw, /\*\*Progress:\*\*[^\r\n]*?0%/, 'pinned 67% persisted before this fix');
@@ -2560,34 +2560,34 @@ Authoring guide:
     // No version anywhere, no fences — the selector's plain first-match-wins
     // behavior over REAL headings must be completely unaffected by routing it
     // through tokenizeHeadings.
-    const dirs = ['GSD.01-01-old', 'GSD.02-01-one', 'GSD.02-02-two', 'GSD.03-01-later'];
+    const dirs = ['MSD.01-01-old', 'MSD.02-01-one', 'MSD.02-02-two', 'MSD.03-01-later'];
     writeProject(`# Roadmap
 
-## [GSD.01] Prior Milestone
+## [MSD.01] Prior Milestone
 
-### [GSD.01] 01: Old
+### [MSD.01] 01: Old
 **Goal:** a
 
-## [GSD.02] Current Milestone
+## [MSD.02] Current Milestone
 
-### [GSD.02] 01: One
+### [MSD.02] 01: One
 **Goal:** b
 
-### [GSD.02] 02: Two
+### [MSD.02] 02: Two
 **Goal:** c
 
-## [GSD.03] Later Milestone
+## [MSD.03] Later Milestone
 
-### [GSD.03] 01: Later
+### [MSD.03] 01: Later
 **Goal:** d
 `, 'bracket', dirs);
-    const rp = require('../gsd-core/bin/lib/roadmap-parser.cjs');
+    const rp = require('../msd-core/bin/lib/roadmap-parser.cjs');
     const f = rp.getMilestonePhaseFilter(tmpDir);
     assert.deepEqual(Object.fromEntries(dirs.map((d) => [d, !!f(d)])), {
-      'GSD.01-01-old': false,
-      'GSD.02-01-one': true,
-      'GSD.02-02-two': true,
-      'GSD.03-01-later': false,
+      'MSD.01-01-old': false,
+      'MSD.02-01-one': true,
+      'MSD.02-02-two': true,
+      'MSD.03-01-later': false,
     });
     assert.equal(readTotal(), 2);
   });
@@ -2658,17 +2658,17 @@ describe('#612 PR-2 round-5 Blocker 1: countRoadmapPhaseHeadings restores the br
   test('RED (G3d, mixed mid-migration): bracket headings PLUS one legacy `### Phase 00:` — 3/2/67, not 2/2/100', () => {
     writeProject(`# Roadmap
 
-## [GSD.02] v2.0: Foundation
+## [MSD.02] v2.0: Foundation
 
 ### Phase 00: Bootstrap
 **Goal:** z
 
-### [GSD.02] 01: One
+### [MSD.02] 01: One
 **Goal:** a
 
-### [GSD.02] 02: Two
+### [MSD.02] 02: Two
 **Goal:** b
-`, 'bracket', [['00-bootstrap', true], ['GSD.02-01-one', true]]);
+`, 'bracket', [['00-bootstrap', true], ['MSD.02-01-one', true]]);
     assert.equal(readTotal(), 3, 'pinned 2 before this fix');
     poisonTotalPhasesR5(tmpDir);
     assert.equal(syncedTotal(), 3);
@@ -2720,7 +2720,7 @@ describe('#612 PR-2 round-5 Major 1: extractRetiredPhaseNumbers is fence-aware o
   beforeEach(() => { tmpDir = createTempProject('adr-612-r5m1-'); });
   afterEach(() => { cleanup(tmpDir); });
 
-  const D2 = [['GSD.02-01-one', true], ['GSD.02-02-two', false]];
+  const D2 = [['MSD.02-01-one', true], ['MSD.02-02-two', false]];
 
   test('RED (G2): a fenced retired-strikethrough bracket bullet in the preamble no longer retires a real phase — 2/1/50, not 1/1/100', () => {
     writeProject(`# Roadmap
@@ -2728,15 +2728,15 @@ describe('#612 PR-2 round-5 Major 1: extractRetiredPhaseNumbers is fence-aware o
 Retiring a phase looks like this:
 
 \`\`\`markdown
-- [x] ~~**[GSD.02] 02: Two**~~ — folded into 03; number retired
+- [x] ~~**[MSD.02] 02: Two**~~ — folded into 03; number retired
 \`\`\`
 
-## [GSD.02] v2.0: Foundation
+## [MSD.02] v2.0: Foundation
 
-### [GSD.02] 01: One
+### [MSD.02] 01: One
 **Goal:** a
 
-### [GSD.02] 02: Two
+### [MSD.02] 02: Two
 **Goal:** b
 `, 'bracket', D2);
     assert.equal(readTotal(), 2, 'pinned 1 before this fix — the fenced EXAMPLE retirement gesture wrongly retired phase 02');
@@ -2745,18 +2745,18 @@ Retiring a phase looks like this:
   test('RED (G2b): the same fenced retirement example placed INSIDE the milestone section — not a preamble-scoping artifact', () => {
     writeProject(`# Roadmap
 
-## [GSD.02] v2.0: Foundation
+## [MSD.02] v2.0: Foundation
 
 Retiring a phase looks like this:
 
 \`\`\`markdown
-- [x] ~~**[GSD.02] 02: Two**~~ — folded; number retired
+- [x] ~~**[MSD.02] 02: Two**~~ — folded; number retired
 \`\`\`
 
-### [GSD.02] 01: One
+### [MSD.02] 01: One
 **Goal:** a
 
-### [GSD.02] 02: Two
+### [MSD.02] 02: Two
 **Goal:** b
 `, 'bracket', D2);
     assert.equal(readTotal(), 2, 'pinned 1 before this fix');
@@ -2788,7 +2788,7 @@ Retiring a phase looks like this:
 //
 // Under bracket, READING-B puts the sentinel in the BRACKET
 // (isSentinelPhaseId), so `/^999\b/` on the bare TOKEN is the only thing
-// excluding a `### [GSD.02] 999:` icebox heading — and it ran on the read
+// excluding a `### [MSD.02] 999:` icebox heading — and it ran on the read
 // path (buildStateFrontmatter) and getMilestonePhaseFilter, but not on
 // cmdStateSync's own counter. One `state sync` call could leave a single
 // STATE.md with its frontmatter (percent 50, from the read-path re-sync) and
@@ -2801,19 +2801,19 @@ describe('#612 PR-2 round-5 Major 2: state sync excludes the bracket 999 icebox 
   test('RED (G1): state sync\'s body percent now agrees with state json\'s percent on a bracket 999 icebox heading', () => {
     writeProject(`# Roadmap
 
-## [GSD.02] v2.0: Foundation
+## [MSD.02] v2.0: Foundation
 
-### [GSD.02] 01: One
+### [MSD.02] 01: One
 **Goal:** a
 
-### [GSD.02] 02: Two
+### [MSD.02] 02: Two
 **Goal:** b
 
-### [GSD.02] 999: Backlog item
+### [MSD.02] 999: Backlog item
 **Goal:** later
-`, 'bracket', [['GSD.02-01-one', true], ['GSD.02-02-two', false]]);
+`, 'bracket', [['MSD.02-01-one', true], ['MSD.02-02-two', false]]);
     const readPercent = (() => {
-      const r = runGsdTools(['state', 'json'], tmpDir);
+      const r = runMsdTools(['state', 'json'], tmpDir);
       assert.ok(r.success, `state json failed: ${r.error}`);
       return JSON.parse(r.output).progress?.percent;
     })();
@@ -2835,7 +2835,7 @@ describe('#612 PR-2 round-5 Major 2: state sync excludes the bracket 999 icebox 
 ### Phase 999: Backlog item
 **Goal:** later
 `, undefined, [['01-one', true], ['02-two', false]]);
-    const r = runGsdTools(['state', 'json'], tmpDir);
+    const r = runMsdTools(['state', 'json'], tmpDir);
     assert.ok(r.success, `state json failed: ${r.error}`);
     assert.equal(JSON.parse(r.output).progress?.percent, 50);
     assert.equal(syncedPercent(), 33, 'the legacy asymmetry is genuinely pre-existing — deliberately unchanged');
@@ -2859,20 +2859,20 @@ describe('#612 PR-2 round-5 Minor 1: bracket-fallback selector skips indented he
   test('RED (G6): a 2-space-indented, version-less bracket milestone heading no longer leaks the NEXT milestone\'s phases in — total 2, not 3', () => {
     writeProject(`# Roadmap
 
-  ## [GSD.02] Foundation
+  ## [MSD.02] Foundation
 
-### [GSD.02] 01: One
+### [MSD.02] 01: One
 **Goal:** a
 
-### [GSD.02] 02: Two
+### [MSD.02] 02: Two
 **Goal:** b
 
-## [GSD.03] Later
+## [MSD.03] Later
 
-### [GSD.03] 01: Later one
+### [MSD.03] 01: Later one
 **Goal:** c
-`, 'bracket', [['GSD.02-01-one', true], ['GSD.02-02-two', false], ['GSD.03-01-later-one', true]]);
-    assert.equal(readTotal(), 2, 'pinned 3 before this fix — GSD.03\'s phase leaked into scope');
+`, 'bracket', [['MSD.02-01-one', true], ['MSD.02-02-two', false], ['MSD.03-01-later-one', true]]);
+    assert.equal(readTotal(), 2, 'pinned 3 before this fix — MSD.03\'s phase leaked into scope');
     assert.match(syncSkipReason(), /scope is "unscoped", not COMPLETE \(#3217\)/,
       'upstream must withhold the unsafe version-less percentage');
   });
@@ -2880,49 +2880,49 @@ describe('#612 PR-2 round-5 Minor 1: bracket-fallback selector skips indented he
   test('PIN (G6c UNINDENTED control): the identical document with no leading indent is unaffected — total 2', () => {
     writeProject(`# Roadmap
 
-## [GSD.02] Foundation
+## [MSD.02] Foundation
 
-### [GSD.02] 01: One
+### [MSD.02] 01: One
 **Goal:** a
 
-### [GSD.02] 02: Two
+### [MSD.02] 02: Two
 **Goal:** b
 
-## [GSD.03] Later
+## [MSD.03] Later
 
-### [GSD.03] 01: Later one
+### [MSD.03] 01: Later one
 **Goal:** c
-`, 'bracket', [['GSD.02-01-one', true], ['GSD.02-02-two', false], ['GSD.03-01-later-one', true]]);
+`, 'bracket', [['MSD.02-01-one', true], ['MSD.02-02-two', false], ['MSD.03-01-later-one', true]]);
     assert.equal(readTotal(), 2);
     assert.match(syncSkipReason(), /scope is "unscoped", not COMPLETE \(#3217\)/);
   });
 
   // G6 above happens to leave isMilestoneBounded's own verdict unchanged
-  // either way — the phase headings (`### [GSD.02] 01: One`, unindented)
+  // either way — the phase headings (`### [MSD.02] 01: One`, unindented)
   // already satisfy its loose bracket-prefix regex, so it returns bounded=true
   // both before and after this fix on that fixture. This second fixture
-  // isolates isMilestoneBounded specifically: the ONLY `[GSD.02]`-shaped
+  // isolates isMilestoneBounded specifically: the ONLY `[MSD.02]`-shaped
   // heading anywhere in the document is indented, mirroring round-4's F12
   // (fenced-ONLY) shape but with indentation as the parity gap instead of a
   // fence.
   test('RED (isMilestoneBounded site, indented-ONLY): an indented-only bracket heading no longer bounds a milestone absent from the roadmap — percent stays suppressed', () => {
-    const dirs = [['GSD.01-01-old', true], ['GSD.02-01-one', true], ['GSD.02-02-two', false]];
+    const dirs = [['MSD.01-01-old', true], ['MSD.02-01-one', true], ['MSD.02-02-two', false]];
     writeProject(`# Roadmap
 
 Authoring guide:
 
-  ## [GSD.02] Example milestone heading
+  ## [MSD.02] Example milestone heading
 
-## [GSD.01] v1.0: Prior
+## [MSD.01] v1.0: Prior
 
-### [GSD.01] 01: Old
+### [MSD.01] 01: Old
 **Goal:** a
 `, 'bracket', dirs);
-    const r = runGsdTools(['state', 'json'], tmpDir);
+    const r = runMsdTools(['state', 'json'], tmpDir);
     assert.ok(r.success, `state json failed: ${r.error}`);
     const progress = JSON.parse(r.output).progress;
-    assert.equal(progress?.percent, undefined, 'pinned 100 before this fix — an indented-only [GSD.02] example wrongly bounded a milestone with no real section');
-    const syncResult = runGsdTools(['state', 'sync'], tmpDir);
+    assert.equal(progress?.percent, undefined, 'pinned 100 before this fix — an indented-only [MSD.02] example wrongly bounded a milestone with no real section');
+    const syncResult = runMsdTools(['state', 'sync'], tmpDir);
     assert.ok(syncResult.success);
     const raw = fs.readFileSync(path.join(tmpDir, '.planning', 'STATE.md'), 'utf-8');
     assert.match(raw, /\*\*Progress:\*\*[^\r\n]*?0%/, 'pinned 100% persisted before this fix; body must stay at its seed');
@@ -3031,8 +3031,8 @@ describe('#612 PR-2 round-6 Blocker 1: countRoadmapPhaseHeadings\' bracket-only 
   });
 
   test('PIN (B0, bracket-spelled `0` token — Minor 1, NOT fixed this round): counter/filter disagreement is base-parity, deliberately unchanged', () => {
-    // `### [GSD.02] 0: Bootstrap` — the SAME token shape, spelled in bracket
-    // form rather than legacy form. `isSentinelPhaseId('GSD.02-0','bracket')`
+    // `### [MSD.02] 0: Bootstrap` — the SAME token shape, spelled in bracket
+    // form rather than legacy form. `isSentinelPhaseId('MSD.02-0','bracket')`
     // is false (READING-B puts the sentinel in the bracket, not the token),
     // so `/^0\b/` is the only thing that could exclude it — and per round-6's
     // review this shape reads 2/2/100 on base AND HEAD (never closed by any
@@ -3040,17 +3040,17 @@ describe('#612 PR-2 round-6 Blocker 1: countRoadmapPhaseHeadings\' bracket-only 
     // Disclosed in the changeset; pinned here as a base-parity characterization.
     writeProject(`# Roadmap
 
-## [GSD.02] v2.0: Foundation
+## [MSD.02] v2.0: Foundation
 
-### [GSD.02] 0: Bootstrap
+### [MSD.02] 0: Bootstrap
 **Goal:** z
 
-### [GSD.02] 01: One
+### [MSD.02] 01: One
 **Goal:** a
 
-### [GSD.02] 02: Two
+### [MSD.02] 02: Two
 **Goal:** b
-`, 'bracket', [['GSD.02-0-bootstrap', true], ['GSD.02-01-one', true]]);
+`, 'bracket', [['MSD.02-0-bootstrap', true], ['MSD.02-01-one', true]]);
     assert.equal(readTotal(), 2, 'base-parity: this shape has never been closed by any build in this arc');
   });
 });
@@ -3077,7 +3077,7 @@ describe('#2761 round-11 BLOCKER: cmdMilestoneComplete enumerates the bracket-sc
 
   test('PIN: --dry-run would_archive.phases is exactly the 3 bracket-declared phase dirs, not the whole phases/ directory', () => {
     // BRACKET_ROADMAP (above) declares milestone v2.0 with phases 01, 05, 06
-    // under the [GSD.02] bracket tag. One directory per declared phase, PLUS
+    // under the [MSD.02] bracket tag. One directory per declared phase, PLUS
     // a decoy that belongs to NO declared phase. Correct (convention-threaded)
     // scoping excludes the decoy. A regression back to the pre-#612 hardcoded
     // "not bracket" default would fail to recognize the bracket HEADINGS at
@@ -3086,9 +3086,9 @@ describe('#2761 round-11 BLOCKER: cmdMilestoneComplete enumerates the bracket-sc
     // would sweep the decoy in too. Either failure mode shows up as a
     // mismatch against the pinned set below.
     writeProject(BRACKET_ROADMAP, 'bracket', [
-      'GSD.02-01-setup',
-      'GSD.02-05-real-work',
-      'GSD.02-06-follow-up',
+      'MSD.02-01-setup',
+      'MSD.02-05-real-work',
+      'MSD.02-06-follow-up',
       // Incomplete: the decoy carries no phase token, so it cannot be named
       // by verificationNameFor's production-derived scheme (see its
       // docstring) — and completeness is irrelevant to what this test pins,
@@ -3096,13 +3096,13 @@ describe('#2761 round-11 BLOCKER: cmdMilestoneComplete enumerates the bracket-sc
       ['not-a-declared-phase', false],
     ]);
 
-    const r = runGsdTools(['milestone', 'complete', 'v2.0', '--dry-run', '--raw'], tmpDir);
+    const r = runMsdTools(['milestone', 'complete', 'v2.0', '--dry-run', '--raw'], tmpDir);
     assert.ok(r.success, `milestone complete --dry-run failed: ${r.error}`);
     const parsed = JSON.parse(r.output);
 
     assert.deepStrictEqual(
       [...parsed.would_archive.phases].sort(),
-      ['GSD.02-01-setup', 'GSD.02-05-real-work', 'GSD.02-06-follow-up'],
+      ['MSD.02-01-setup', 'MSD.02-05-real-work', 'MSD.02-06-follow-up'],
       'would_archive.phases must be exactly the 3 declared bracket phases — never the decoy, ' +
       'and never empty (the pre-#612 hardcoded-legacy failure mode)',
     );
@@ -3128,7 +3128,7 @@ describe('#2761 round-11 BLOCKER: cmdMilestoneComplete enumerates the bracket-sc
 **Goal:** c
 `, undefined, ['01-setup', '05-real-work', '06-follow-up', ['not-a-declared-phase', false]]);
 
-    const r = runGsdTools(['milestone', 'complete', 'v2.0', '--dry-run', '--raw'], tmpDir);
+    const r = runMsdTools(['milestone', 'complete', 'v2.0', '--dry-run', '--raw'], tmpDir);
     assert.ok(r.success, `milestone complete --dry-run failed: ${r.error}`);
     const parsed = JSON.parse(r.output);
 
@@ -3145,7 +3145,7 @@ describe('#2761 round-11 BLOCKER: cmdStateUpdateProgress computes+writes a perce
 
   test('PIN: `state update-progress` writes a real (non-withheld) percent for a bracket-scoped milestone', () => {
     // One fully-verified phase (01) and one plan-only phase (05) under the
-    // [GSD.02] v2.0 bracket milestone — mirrors writeProject's own
+    // [MSD.02] v2.0 bracket milestone — mirrors writeProject's own
     // PLAN+SUMMARY+VERIFICATION shape for "complete" entries. Round-11 named
     // this exact command: "cmdStateUpdateProgress ... now computes/writes a
     // completion percent on bracket projects where it previously withheld
@@ -3154,11 +3154,11 @@ describe('#2761 round-11 BLOCKER: cmdStateUpdateProgress computes+writes a perce
     // silently mis-scoped counts) a failing assertion instead of an
     // unobserved behavior change.
     writeProject(BRACKET_ROADMAP, 'bracket', [
-      ['GSD.02-01-setup', true],
-      ['GSD.02-05-real-work', false],
+      ['MSD.02-01-setup', true],
+      ['MSD.02-05-real-work', false],
     ]);
 
-    const r = runGsdTools(['state', 'update-progress'], tmpDir);
+    const r = runMsdTools(['state', 'update-progress'], tmpDir);
     assert.ok(r.success, `state update-progress failed: ${r.error}`);
     const parsed = JSON.parse(r.output);
 
@@ -3190,13 +3190,13 @@ describe('#2761 round-11 BLOCKER: cmdStateUpdateProgress computes+writes a perce
     // #3233 zero-plans no-op gate built on it — the ONLY place that value has
     // any observable effect on this command's output. This fixture pins
     // exactly that gate: BRACKET_ROADMAP declares milestone v2.0's phases
-    // (01/05/06 under [GSD.02]) but none of their directories are scaffolded
+    // (01/05/06 under [MSD.02]) but none of their directories are scaffolded
     // on disk — zero plans exist for this milestone's real window either way.
     // A directory that plainly does not belong to it ('not-a-declared-phase':
     // no bracket tag, no phase token at all) sits alongside it WITH a plan.
     //
     // Correctly bracket-scoped, the decoy is excluded (it matches no
-    // GSD.02-qualified id) and totalPlans stays 0 -> the #3233 no-op fires.
+    // MSD.02-qualified id) and totalPlans stays 0 -> the #3233 no-op fires.
     // Degraded to the pass-all legacy reading (BRACKET_ROADMAP's headings are
     // invisible under a non-bracket read — proven above by "a NON-bracket
     // repo counts neither form of the same roadmap" — so
@@ -3205,7 +3205,7 @@ describe('#2761 round-11 BLOCKER: cmdStateUpdateProgress computes+writes a perce
     // no-op never fires and the command proceeds past it.
     writeProject(BRACKET_ROADMAP, 'bracket', [['not-a-declared-phase', false]]);
 
-    const r = runGsdTools(['state', 'update-progress'], tmpDir);
+    const r = runMsdTools(['state', 'update-progress'], tmpDir);
     assert.ok(r.success, `state update-progress failed: ${r.error}`);
     const parsed = JSON.parse(r.output);
 
@@ -3232,7 +3232,7 @@ describe('#2761 round-11 BLOCKER: cmdStateUpdateProgress computes+writes a perce
       ['05-real-work', false],
     ]);
 
-    const r = runGsdTools(['state', 'update-progress'], tmpDir);
+    const r = runMsdTools(['state', 'update-progress'], tmpDir);
     assert.ok(r.success, `state update-progress failed: ${r.error}`);
     const parsed = JSON.parse(r.output);
 
@@ -3250,22 +3250,22 @@ describe('#612 PR-2: a cross-phase stray in a bracket dir is excluded — the #3
   // under both. The genuine stray written here is the one shape that tells
   // them apart, so the ALERT'd bracket-inertness (#3511's `isPhaseArtifact`
   // fail-safes swallowing every bracket dir) cannot silently return.
-  const phaseIdMod = require('../gsd-core/bin/lib/phase-id.cjs');
+  const phaseIdMod = require('../msd-core/bin/lib/phase-id.cjs');
 
   beforeEach(() => { tmpDir = createTempProject('adr-612-stray-'); });
   afterEach(() => { cleanup(tmpDir); });
 
   const STRAY_ROADMAP_BRACKET = `# Roadmap
 
-## [GSD.02] v2.0: Current
+## [MSD.02] v2.0: Current
 
-### [GSD.02] 01: One
+### [MSD.02] 01: One
 **Goal:** a
 
-### [GSD.02] 02: Two
+### [MSD.02] 02: Two
 **Goal:** b
 
-### [GSD.02] 03: Three
+### [MSD.02] 03: Three
 **Goal:** c
 `;
   const STRAY_ROADMAP_LEGACY = `# Roadmap
@@ -3294,8 +3294,8 @@ describe('#612 PR-2: a cross-phase stray in a bracket dir is excluded — the #3
 
   test('READ: a stray 01-VERIFICATION.md cannot complete bracket phase 03', () => {
     writeProject(STRAY_ROADMAP_BRACKET, 'bracket',
-      ['GSD.02-01-one', 'GSD.02-02-two', ['GSD.02-03-three', false]]);
-    plantStray('GSD.02-03-three');
+      ['MSD.02-01-one', 'MSD.02-02-two', ['MSD.02-03-three', false]]);
+    plantStray('MSD.02-03-three');
     assert.deepEqual(readProgress(), [3, 2, 3, 2, 67],
       'pinned [3,3,3,2,67] before #612 threaded convention into the seam — the stray '
       + 'counted as phase 03\'s completion; percent is plan-derived, so percent alone '
@@ -3304,8 +3304,8 @@ describe('#612 PR-2: a cross-phase stray in a bracket dir is excluded — the #3
 
   test('READ: the legacy twin of the stray shape reads identically', () => {
     writeProject(STRAY_ROADMAP_BRACKET, 'bracket',
-      ['GSD.02-01-one', 'GSD.02-02-two', ['GSD.02-03-three', false]]);
-    plantStray('GSD.02-03-three');
+      ['MSD.02-01-one', 'MSD.02-02-two', ['MSD.02-03-three', false]]);
+    plantStray('MSD.02-03-three');
     const bracket = readProgress();
     writeProject(STRAY_ROADMAP_LEGACY, undefined,
       ['01-one', '02-two', ['03-three', false]]);
@@ -3318,8 +3318,8 @@ describe('#612 PR-2: a cross-phase stray in a bracket dir is excluded — the #3
 
   test('WRITE: sync agrees — the stray moves neither derivation', () => {
     writeProject(STRAY_ROADMAP_BRACKET, 'bracket',
-      ['GSD.02-01-one', 'GSD.02-02-two', ['GSD.02-03-three', false]]);
-    plantStray('GSD.02-03-three');
+      ['MSD.02-01-one', 'MSD.02-02-two', ['MSD.02-03-three', false]]);
+    plantStray('MSD.02-03-three');
     assert.equal(syncedPercent(), 67);
     assert.deepEqual(syncedProgress(), [3, 2, 3, 2, 67],
       'pinned [3,3,3,2,67] before this fix (completed_phases moved; the plan-derived percent did not)');
@@ -3327,7 +3327,7 @@ describe('#612 PR-2: a cross-phase stray in a bracket dir is excluded — the #3
   });
 
   test('SEAM (the ALERT repro): scopeToPhase scopes a 3+-letter-code bracket dir under convention', () => {
-    // 3+-letter codes (`GSD.02-…`) fell into the ZERO-TOKEN fail-safe —
+    // 3+-letter codes (`MSD.02-…`) fell into the ZERO-TOKEN fail-safe —
     // `PROJECT_CODE_PREFIX_CAPTURE_RE_I` strips `{CODE}-`, not `{CODE}.` —
     // NOT the `firstLetterPrefixed` branch the pre-#612 docblock named for
     // the bracket family. Both families are pinned here so a fixer patching
@@ -3335,7 +3335,7 @@ describe('#612 PR-2: a cross-phase stray in a bracket dir is excluded — the #3
     const files = ['01-01-x-PLAN.md', '01-01-x-SUMMARY.md', '01-VERIFICATION.md'];
     assert.deepEqual(phaseIdMod.scopeToPhase(files, '02-two'), [],
       'legacy control: the twin scopes these to nothing');
-    assert.deepEqual(phaseIdMod.scopeToPhase(files, 'GSD.02-02-two', 'bracket'), [],
+    assert.deepEqual(phaseIdMod.scopeToPhase(files, 'MSD.02-02-two', 'bracket'), [],
       'pinned all-three-kept (scoping a structural no-op) before this fix');
     assert.deepEqual(phaseIdMod.scopeToPhase(files, 'A1.02-02-two', 'bracket'), [],
       'short digit-bearing codes hit the firstLetterPrefixed fail-safe pre-fix; same pin');
@@ -3343,14 +3343,14 @@ describe('#612 PR-2: a cross-phase stray in a bracket dir is excluded — the #3
 
   test('SEAM: a bracket dir keeps its own artifacts — dash, dot continuation, and token-less containment', () => {
     const own = ['02-VERIFICATION.md', '02-01-PLAN.md', '02.1-CONTEXT.md', 'VERIFICATION.md'];
-    assert.deepEqual(phaseIdMod.scopeToPhase(own, 'GSD.02-02-two', 'bracket'), own,
+    assert.deepEqual(phaseIdMod.scopeToPhase(own, 'MSD.02-02-two', 'bracket'), own,
       'the scoped bracket dir must not drop its own files (over-exclusion is the defect class #3511 exists to fix)');
     // Sub-phase dir: own dotted token matches exactly, its .10 sibling does not
     // (mirror of the legacy 35.1/35.10 pin in tests/phase-id.test.cjs).
-    assert.equal(phaseIdMod.isPhaseArtifact('02.1-VERIFICATION.md', 'GSD.02-02.1-fix', 'bracket'), true);
-    assert.equal(phaseIdMod.isPhaseArtifact('02.10-VERIFICATION.md', 'GSD.02-02.1-fix', 'bracket'), false);
+    assert.equal(phaseIdMod.isPhaseArtifact('02.1-VERIFICATION.md', 'MSD.02-02.1-fix', 'bracket'), true);
+    assert.equal(phaseIdMod.isPhaseArtifact('02.10-VERIFICATION.md', 'MSD.02-02.1-fix', 'bracket'), false);
     // Recognition is case-insensitive, like every bracket reader.
-    assert.equal(phaseIdMod.isPhaseArtifact('02-VERIFICATION.md', 'gsd.02-02-two', 'bracket'), true);
+    assert.equal(phaseIdMod.isPhaseArtifact('02-VERIFICATION.md', 'msd.02-02-two', 'bracket'), true);
   });
 
   test('SEAM: exact legacy-twin equality across a spread of filenames', () => {
@@ -3359,7 +3359,7 @@ describe('#612 PR-2: a cross-phase stray in a bracket dir is excluded — the #3
       '03-UAT.md', 'VERIFICATION.md', 'notes.md'];
     for (const f of spread) {
       assert.equal(
-        phaseIdMod.isPhaseArtifact(f, 'GSD.02-02-two', 'bracket'),
+        phaseIdMod.isPhaseArtifact(f, 'MSD.02-02-two', 'bracket'),
         phaseIdMod.isPhaseArtifact(f, '02-two'),
         `bracket and legacy twins must agree on ${f}`);
     }
@@ -3368,11 +3368,11 @@ describe('#612 PR-2: a cross-phase stray in a bracket dir is excluded — the #3
   test('SEAM: everything outside the well-formed-bracket-plus-convention gate is byte-unchanged', () => {
     // No convention signal -> the documented include-everything fail-safe
     // stands, even for a perfectly-formed bracket dir.
-    assert.deepEqual(phaseIdMod.scopeToPhase(['01-VERIFICATION.md'], 'GSD.02-02-two'),
+    assert.deepEqual(phaseIdMod.scopeToPhase(['01-VERIFICATION.md'], 'MSD.02-02-two'),
       ['01-VERIFICATION.md'], 'convention-less callers keep pre-#612 behavior verbatim');
     // Bracket-MALFORMED (1-digit milestone — the shape W005 reports) fails
     // BRACKET_DIR_TOKEN_RE and degrades to the same fail-safe.
-    assert.deepEqual(phaseIdMod.scopeToPhase(['01-VERIFICATION.md'], 'GSD.2-02-two', 'bracket'),
+    assert.deepEqual(phaseIdMod.scopeToPhase(['01-VERIFICATION.md'], 'MSD.2-02-two', 'bracket'),
       ['01-VERIFICATION.md'], 'malformed bracket dirs keep the include-everything degrade');
     // A legacy-shaped dir in a bracket repo scopes by the LEGACY rule — the
     // additive-read guarantee (the "carrying LEGACY-shaped dirs" test above,
@@ -3388,10 +3388,10 @@ describe('#612 PR-2: a cross-phase stray in a bracket dir is excluded — the #3
 
   test('SEAM: qualified-stem filenames compare on the qualified key; M-NN stems ratify the twin-equal exclusion', () => {
     // Review Major 2: the convention gates the FILENAME reading too.
-    assert.equal(phaseIdMod.isPhaseArtifact('GSD.02-05-VERIFICATION.md', 'GSD.02-05-real', 'bracket'), true);
-    assert.equal(phaseIdMod.isPhaseArtifact('GSD.02-01-VERIFICATION.md', 'GSD.02-05-real', 'bracket'), false,
+    assert.equal(phaseIdMod.isPhaseArtifact('MSD.02-05-VERIFICATION.md', 'MSD.02-05-real', 'bracket'), true);
+    assert.equal(phaseIdMod.isPhaseArtifact('MSD.02-01-VERIFICATION.md', 'MSD.02-05-real', 'bracket'), false,
       'pinned true (token-less containment admitted it) before this fix');
-    assert.equal(phaseIdMod.isPhaseArtifact('GSD.01-05-VERIFICATION.md', 'GSD.02-05-real', 'bracket'), false,
+    assert.equal(phaseIdMod.isPhaseArtifact('MSD.01-05-VERIFICATION.md', 'MSD.02-05-real', 'bracket'), false,
       'same phase digits, different milestone — the qualified key separates what no bare token can');
     // Round-2 verify blocker: the qualified-key comparison must keep the
     // dash-OR-dot continuation rule — a qualified dotted SUB-PHASE artifact is
@@ -3399,18 +3399,18 @@ describe('#612 PR-2: a cross-phase stray in a bracket dir is excluded — the #3
     // docblock), exactly as its legacy twin (05.1-… in 05-parent) is. A strict
     // equality here silently excluded it: over-exclusion, the dangerous
     // direction for these aggregate scans.
-    assert.equal(phaseIdMod.isPhaseArtifact('GSD.02-05.1-VERIFICATION.md', 'GSD.02-05-parent', 'bracket'), true,
+    assert.equal(phaseIdMod.isPhaseArtifact('MSD.02-05.1-VERIFICATION.md', 'MSD.02-05-parent', 'bracket'), true,
       'pinned false (strict key equality dropped the dot arm) before the round-2 fix');
     assert.equal(phaseIdMod.isPhaseArtifact('05.1-VERIFICATION.md', '05-parent'), true,
       'the legacy-twin control for the line above');
-    assert.equal(phaseIdMod.isPhaseArtifact('GSD.02-01.1-VERIFICATION.md', 'GSD.02-05-parent', 'bracket'), false,
+    assert.equal(phaseIdMod.isPhaseArtifact('MSD.02-01.1-VERIFICATION.md', 'MSD.02-05-parent', 'bracket'), false,
       'a DIFFERENT phase\'s dotted sub-phase artifact is still a stray');
-    assert.equal(phaseIdMod.isPhaseArtifact('GSD.02-01-VERIFICATION.md', 'GSD.02-05-real'), true,
+    assert.equal(phaseIdMod.isPhaseArtifact('MSD.02-01-VERIFICATION.md', 'MSD.02-05-real'), true,
       'convention-less: the include-everything fail-safe stands, byte-identical to pre-#612');
     // Review Major 1, RATIFIED as the twin-equal trade: an M-NN-stem report in a
     // bracket dir is excluded exactly as its legacy twin excludes the same file;
     // migration-window artifact renaming is the migrator slice's job (ADR-612).
-    assert.equal(phaseIdMod.isPhaseArtifact('02-01-VERIFICATION.md', 'GSD.02-01-one', 'bracket'), false,
+    assert.equal(phaseIdMod.isPhaseArtifact('02-01-VERIFICATION.md', 'MSD.02-01-one', 'bracket'), false,
       'twin-parity: isPhaseArtifact("02-01-VERIFICATION.md","01-one") is false for the same reason');
     assert.equal(phaseIdMod.isPhaseArtifact('02-01-VERIFICATION.md', '01-one'), false,
       'the legacy-twin control for the line above');

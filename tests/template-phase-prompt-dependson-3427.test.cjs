@@ -1,5 +1,5 @@
 // allow-test-rule: source-text-is-the-product (see #3427)
-// Reads gsd-core/templates/phase-prompt.md — the template's deployed text IS
+// Reads msd-core/templates/phase-prompt.md — the template's deployed text IS
 // what the planner loads, so testing its worked `depends_on` examples tests the
 // contract the wave DAG depends on.
 
@@ -26,7 +26,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 
-const TEMPLATE = path.join(__dirname, '..', 'gsd-core', 'templates', 'phase-prompt.md');
+const TEMPLATE = path.join(__dirname, '..', 'msd-core', 'templates', 'phase-prompt.md');
 
 /** Full-form plan id: two-digit phase + two-digit plan, e.g. "03-01". */
 const FULL_FORM_ID = /^\d{2}-\d{2}$/;

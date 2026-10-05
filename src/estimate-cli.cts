@@ -7,8 +7,8 @@
  * lives here. Two leaf verbs (a pair, so leaves rather than a family per
  * ADR-2346's ">=3 subcommands" rule):
  *
- *   gsd-tools query estimate-check --tokens <n>
- *   gsd-tools query estimate-calibration
+ *   msd-tools query estimate-check --tokens <n>
+ *   msd-tools query estimate-calibration
  *
  * Both degrade rather than fail. A missing or corrupt
  * `.planning/estimation-calibration.json` yields an inert calibration

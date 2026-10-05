@@ -156,7 +156,7 @@ describe('writeBaseline / dedupeViolationsForBaseline — G5: regeneration match
   });
 
   test('writeBaseline persists entries to disk that exactly match a fresh scanRepo/detection pass', (t) => {
-    const root = createTempDir('gsd-planning-snapshot-bypass-drift-');
+    const root = createTempDir('msd-planning-snapshot-bypass-drift-');
     t.after(() => cleanup(root));
     const violations = findSnapshotBypassDrift(fixtureSource(), REGISTERED_FILE);
     writeBaseline(root, violations);

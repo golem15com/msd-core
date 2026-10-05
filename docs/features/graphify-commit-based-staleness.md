@@ -6,7 +6,7 @@ group: v1.41.0 Features
 
 **Purpose:** Surface whether the architecture graph was built from the current commit or an older one, complementing the existing mtime-based stale signal.
 
-**Command:** `/gsd-graphify status`
+**Command:** `/msd-graphify status`
 
 **New fields returned (graphify v0.7+ graphs):**
 

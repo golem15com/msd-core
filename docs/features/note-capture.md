@@ -4,7 +4,7 @@ title: Note Capture
 group: Planning Features
 ---
 
-**Command:** `/gsd-capture`
+**Command:** `/msd-capture`
 
 **Purpose:** Zero-friction idea capture without interrupting workflow. Append timestamped notes, list all notes, or promote notes to structured todos.
 

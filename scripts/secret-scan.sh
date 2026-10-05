@@ -17,7 +17,7 @@
 #              This flag does not change secret-detection logic — only which
 #              exclusions are applied.
 #
-# Exit codes (ADR-3889, #3908 — registered in gsd-core/bin/shared/exit-codes.json):
+# Exit codes (ADR-3889, #3908 — registered in msd-core/bin/shared/exit-codes.json):
 #   0                = clean
 #   1                = findings detected
 #   $EXIT_USAGE       (64) = usage error (bad argv, missing --file/--dir target)
@@ -47,7 +47,7 @@ set -euo pipefail
 # failure if the fragment is missing — never fall back to a guessed literal
 # integer, and never let a missing registry silently degrade to exit 0.
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-EXIT_CODES_SH="$SCRIPT_DIR/../gsd-core/bin/shared/exit-codes.sh"
+EXIT_CODES_SH="$SCRIPT_DIR/../msd-core/bin/shared/exit-codes.sh"
 if [[ ! -f "$EXIT_CODES_SH" ]]; then
   echo "secret-scan: FATAL: exit-code registry not found at $EXIT_CODES_SH" >&2
   echo "  Regenerate with: node scripts/gen-exit-code-registry.cjs --write" >&2

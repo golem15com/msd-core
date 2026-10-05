@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const {
   getMilestoneFromPhaseId,
   getPhaseDirFromPhaseId,
-} = require('../gsd-core/bin/lib/phase-id.cjs');
+} = require('../msd-core/bin/lib/phase-id.cjs');
 
 // ─── getMilestoneFromPhaseId ────────────────────────────────────────────────
 
@@ -41,8 +41,8 @@ describe('getMilestoneFromPhaseId', () => {
     assert.strictEqual(getMilestoneFromPhaseId('CK-2-01'), 'v2.0');
   });
 
-  test('strips longer project_code prefix: GSD-10-01 → v10.0', () => {
-    assert.strictEqual(getMilestoneFromPhaseId('GSD-10-01'), 'v10.0');
+  test('strips longer project_code prefix: MSD-10-01 → v10.0', () => {
+    assert.strictEqual(getMilestoneFromPhaseId('MSD-10-01'), 'v10.0');
   });
 
   test('returns null for fully non-numeric input', () => {
@@ -55,8 +55,8 @@ describe('getMilestoneFromPhaseId', () => {
 describe('getPhaseDirFromPhaseId', () => {
   test('produces zero-padded dir with project code', () => {
     assert.strictEqual(
-      getPhaseDirFromPhaseId('2-01', 'Setup Database', 'GSD'),
-      'GSD-02-01-setup-database',
+      getPhaseDirFromPhaseId('2-01', 'Setup Database', 'MSD'),
+      'MSD-02-01-setup-database',
     );
   });
 
@@ -83,7 +83,7 @@ describe('getPhaseDirFromPhaseId', () => {
 
   test('returns null for phase IDs without the M-NN hyphen form', () => {
     assert.strictEqual(
-      getPhaseDirFromPhaseId('nohyphen', 'Some Title', 'GSD'),
+      getPhaseDirFromPhaseId('nohyphen', 'Some Title', 'MSD'),
       null,
     );
   });

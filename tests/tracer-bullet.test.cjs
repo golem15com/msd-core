@@ -23,19 +23,19 @@ const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { runGsdTools, createTempProject, cleanup } = require('./helpers.cjs');
-const { scanFencedBlocks } = require('../gsd-core/bin/lib/markdown-sectionizer.cjs');
+const { runMsdTools, createTempProject, cleanup } = require('./helpers.cjs');
+const { scanFencedBlocks } = require('../msd-core/bin/lib/markdown-sectionizer.cjs');
 
 const ROOT = path.join(__dirname, '..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf-8');
 
-const PLANNER = read('agents/gsd-planner.md');
-const EXECUTOR = read('agents/gsd-executor.md');
-const EXECUTE_PLAN = read('gsd-core/workflows/execute-plan.md');
-const WORKFLOW = read('gsd-core/workflows/plan-phase.md');
-const COMMAND = read('commands/gsd/plan-phase.md');
-const HELP_FULL = read('gsd-core/workflows/help/modes/full.md');
-const MVP_REF = read('gsd-core/references/planner-mvp-mode.md');
+const PLANNER = read('agents/msd-planner.md');
+const EXECUTOR = read('agents/msd-executor.md');
+const EXECUTE_PLAN = read('msd-core/workflows/execute-plan.md');
+const WORKFLOW = read('msd-core/workflows/plan-phase.md');
+const COMMAND = read('commands/msd/plan-phase.md');
+const HELP_FULL = read('msd-core/workflows/help/modes/full.md');
+const MVP_REF = read('msd-core/references/planner-mvp-mode.md');
 const CONTEXT = read('CONTEXT.md');
 const COMMANDS_DOC = read('docs/COMMANDS.md');
 const PLAN_MD_REF = read('docs/reference/plan-md.md');
@@ -300,7 +300,7 @@ describe('#1945 plan-phase orchestrator + command: --no-tracer wiring', () => {
     assert.ok(cmd.flagsDocumentNoTracer, 'command flags list must document --no-tracer');
   });
 
-  test('/gsd:help full listing documents --no-tracer', () => {
+  test('/msd:help full listing documents --no-tracer', () => {
     assert.match(HELP_FULL, /\[--no-tracer\]/, 'help/modes/full.md plan-phase usage line must list --no-tracer');
     assert.match(HELP_FULL, /- `--no-tracer` —/, 'help/modes/full.md must describe the --no-tracer flag');
   });
@@ -377,7 +377,7 @@ function verifyPlan(tmpDir, content) {
   const rel = path.join('.planning', 'phases', '01-test', '01-01-PLAN.md');
   fs.mkdirSync(path.join(tmpDir, '.planning', 'phases', '01-test'), { recursive: true });
   fs.writeFileSync(path.join(tmpDir, rel), content);
-  const result = runGsdTools(`verify plan-structure ${rel}`, tmpDir);
+  const result = runMsdTools(`verify plan-structure ${rel}`, tmpDir);
   assert.ok(result.success, `verify plan-structure failed to run: ${result.error}`);
   return JSON.parse(result.output);
 }
@@ -434,13 +434,13 @@ describe('#1945 behavioral: verify plan-structure accepts type="tracer" (accepta
 // asking the user to retype a verdict the executor had just computed.
 //
 // These assertions are prose-shaped because the gate itself is prose: it is executed
-// by an agent reading agents/gsd-executor.md and gsd-core/workflows/execute-plan.md.
+// by an agent reading agents/msd-executor.md and msd-core/workflows/execute-plan.md.
 // The two files duplicate the rule and MUST stay in sync — a fix landing in only one
 // leaves the defect live on whichever dispatch path reads the other.
 describe('#3299 regression: tracer feedback gate honors workflow.human_verify_mode', () => {
-  const HV_REF = read('gsd-core/references/planner-human-verify-mode.md');
-  const CHECKPOINTS = read('gsd-core/references/checkpoints.md');
-  const { parsePredicates } = require('../gsd-core/bin/lib/context-predicates.cjs');
+  const HV_REF = read('msd-core/references/planner-human-verify-mode.md');
+  const CHECKPOINTS = read('msd-core/references/checkpoints.md');
+  const { parsePredicates } = require('../msd-core/bin/lib/context-predicates.cjs');
 
   // ── Why the selection layer looks like this ────────────────────────────────
   //
@@ -522,14 +522,14 @@ describe('#3299 regression: tracer feedback gate honors workflow.human_verify_mo
         // trying to enumerate the code-block ones.
         if (!/^ {0,3}$/.test(indent)) return line;
         injected.add(i);
-        return indent + '- `GSDTEST.CANDIDATE=' + i + '`';
+        return indent + '- `MSDTEST.CANDIDATE=' + i + '`';
       })
       .join('\n');
     return parsePredicates(instrumented).predicates
-      .filter((p) => p.id === 'GSDTEST.CANDIDATE')
+      .filter((p) => p.id === 'MSDTEST.CANDIDATE')
       // Provenance, not just value: require the predicate to have been parsed
       // FROM the line whose index it names, and that we injected there. A
-      // pre-existing literal `GSDTEST.CANDIDATE=<n>` elsewhere in the source
+      // pre-existing literal `MSDTEST.CANDIDATE=<n>` elsewhere in the source
       // otherwise satisfies a value-only check by naming an index some other
       // (skipped) candidate contributed.
       .filter((p) => injected.has(Number(p.value)) && p.line - 1 === Number(p.value))
@@ -578,10 +578,10 @@ describe('#3299 regression: tracer feedback gate honors workflow.human_verify_mo
     if (lines[idx].trimStart().startsWith('<!--')) return false;
     if (lines[idx].replace(/<!--[\s\S]*?-->/g, '').replace(/<!--[\s\S]*$/, '').trim() === '') return false;
     const probed = lines.slice(0, idx)
-      .concat(indent + '- `GSDTEST.POSITION=' + idx + '`', lines.slice(idx))
+      .concat(indent + '- `MSDTEST.POSITION=' + idx + '`', lines.slice(idx))
       .join('\n');
     return parsePredicates(probed).predicates.some(
-      (p) => p.id === 'GSDTEST.POSITION' && Number(p.value) === idx && p.line - 1 === idx);
+      (p) => p.id === 'MSDTEST.POSITION' && Number(p.value) === idx && p.line - 1 === idx);
   }
 
   function soleOperativeIndex(name, md, candidateRe, what) {
@@ -640,7 +640,7 @@ describe('#3299 regression: tracer feedback gate honors workflow.human_verify_mo
   test('fence-delimiter liveness: the replacement helper refuses, the insertion probe answers', () => {
     // Two live top-level ```xml fences. The FIRST one's deletion is what inverts
     // parity for the second — the exact misclassification found on the real
-    // agents/gsd-planner.md, reduced to its smallest reproducing shape.
+    // agents/msd-planner.md, reduced to its smallest reproducing shape.
     const md = [
       'prose',            // 0
       '```xml',           // 1  live opener
@@ -702,11 +702,11 @@ describe('#3299 regression: tracer feedback gate honors workflow.human_verify_mo
   });
 
   const OPERATIVE = [
-    ['agents/gsd-executor.md', () => regionFrom(EXECUTOR,
-      soleOperativeIndex('agents/gsd-executor.md', EXECUTOR, EXEC_ANCHOR, 'tracer task branch'),
+    ['agents/msd-executor.md', () => regionFrom(EXECUTOR,
+      soleOperativeIndex('agents/msd-executor.md', EXECUTOR, EXEC_ANCHOR, 'tracer task branch'),
       /^\s*3\.\s+\*\*If\s/), "2. **If `type=\"tracer\"`:** (production-quality, never a throwaway) - Execute and commit exactly like `type=\"auto\"`. - **Then run the tracer feedback gate BEFORE any expansion task** \u2014 an early integration checkpoint on the proven slice. In order (full chain: \"Tracer feedback gate\", checkpoints.md): - **`gate=\"blocking-human\"` \u2192 STOP**, return a `checkpoint:human-verify`. Every mode, auto included (golden rule 6). - **Auto mode active** (`AUTO_CHAIN`/`AUTO_CFG` is `\"true\"`, per `<auto_mode_detection>`): re-run `<verify>` end-to-end. Fails \u2192 HALT, surface as deviation Rule 1, never expand \u2014 pouring more layers onto a broken foundation is exactly the failure this gate prevents. Passes \u2192 log `\u26a1 Tracer verified end-to-end \u2014 expanding`, continue. - **Interactive:** per `HUMAN_VERIFY_MODE` \u2014 `end-of-phase` (default) + automated-only `<verify>` \u2192 re-run; fails \u2192 HALT as above, passes \u2192 continue, no checkpoint; else STOP \u2192 `checkpoint:human-verify` (#3299)."],
-    ['gsd-core/workflows/execute-plan.md', () => {
-      const i = soleOperativeIndex('gsd-core/workflows/execute-plan.md', EXECUTE_PLAN, EP_ANCHOR, 'tracer dispatch line');
+    ['msd-core/workflows/execute-plan.md', () => {
+      const i = soleOperativeIndex('msd-core/workflows/execute-plan.md', EXECUTE_PLAN, EP_ANCHOR, 'tracer dispatch line');
       return EXECUTE_PLAN.split(/\r?\n/)[i].replace(/\s+/g, ' ').trim();
     }, "- `type=\"tracer\"`: execute like `type=\"auto\"` (production-quality, real `<verify>`, commit), then run the tracer feedback gate BEFORE any expansion task \u2014 an early integration checkpoint. Evaluate in order (#3299). First, `gate=\"blocking-human\"` \u2192 STOP \u2192 return a `checkpoint:human-verify` via checkpoint_protocol \u2014 every mode, auto included (golden rule 6, checkpoints.md). Next, Auto mode active (`AUTO_CHAIN` or `AUTO_CFG`): re-run the tracer `<verify>`; on failure HALT and surface (deviation) \u2014 do NOT start expansion tasks. Next, `HUMAN_VERIFY_MODE` is `end-of-phase` (default) AND the tracer's `<verify>` carries only `<automated>` (no `<human-check>`) \u2192 re-run the tracer `<verify>`; on failure HALT and surface as a deviation exactly as in the auto-mode branch \u2014 never a checkpoint; on success log `\u26a1 Tracer verified end-to-end \u2014 expanding` and continue to expansion, do NOT synthesize a checkpoint. Otherwise (`mid-flight`, or the tracer carries genuine human-observable evidence) \u2192 STOP \u2192 return a `checkpoint:human-verify` for the tracer via checkpoint_protocol before expansion."],
   ];
@@ -723,7 +723,7 @@ describe('#3299 regression: tracer feedback gate honors workflow.human_verify_mo
 
   test('the canonical checkpoints.md tracer section is pinned whole', () => {
     const i = soleOperativeIndex('checkpoints.md', CHECKPOINTS, CK_ANCHOR, 'tracer-gate heading');
-    assert.strictEqual(regionFrom(CHECKPOINTS, i, /^\s*###\s|^\s*<type\s/), "### Tracer feedback gate (#3299) A `type=\"tracer\"` task is followed by an early integration checkpoint on the proven slice, run BEFORE any expansion task. This checkpoint is **synthesized by the executor at runtime** \u2014 no planner emits it \u2014 so planner-side `human_verify_mode` suppression cannot reach it. It must therefore consult the mode itself. Evaluate the rows **in order** and take the first that matches \u2014 they are a precedence chain, not independent conditions: | # | Run | Tracer `<verify>` | Behavior | |---|---|---|---| | 1 | **Any run, any mode** (incl. auto) | task carries `gate=\"blocking-human\"` | **STOP \u2192 `checkpoint:human-verify`.** Never auto-continued. | | 2 | Auto mode active (`AUTO_CHAIN`/`AUTO_CFG`) | any (row 1 already took `blocking-human`) | Re-run verify; HALT on failure, continue on success. **Pre-existing behavior \u2014 unchanged by #3299.** | | 3 | Interactive, `end-of-phase` (default) | only `<automated>` | Re-run verify; HALT on failure, continue to expansion on success \u2014 **no checkpoint** | | 4 | Interactive, `end-of-phase` | carries `<human-check>` | STOP \u2192 `checkpoint:human-verify` | | 5 | Interactive, `mid-flight` | any | STOP \u2192 `checkpoint:human-verify` | **Carve-outs \u2014 the #3299 auto-continue (row 3) applies ONLY when all three hold:** the run is interactive, the mode is `end-of-phase`, and the tracer's `<verify>` contains only `<automated>`. Anything else STOPs or falls to the pre-existing auto-mode branch. HALT-on-failure is unconditional in rows 2 and 3 alike: a failing tracer never becomes an approvable checkpoint and never proceeds to expansion, because layering expansion onto a broken slice is the failure this gate exists to prevent. Row 1 is deliberately **not** scoped to interactive runs. Golden rule 6 above states that `gate=\"blocking-human\"` stops for a human in *every* mode including auto-mode, and a precedence chain that let an autonomous run continue past it would make this file assert two incompatible rules about the same gate. No planner emits `gate` on a `type=\"tracer\"` task today, but `src/verify.cts` parses only `type` and does not consult `gate` on non-checkpoint tasks, so a hand-authored, imported, or externally-generated `PLAN.md` can carry it and validate \u2014 unreachable by our planner is not unreachable. Read `HUMAN_VERIFY_MODE` with an explicit default \u2014 `workflow.human_verify_mode` is absent from `SCHEMA_DEFAULTS`, so a bare `config-get` exits non-zero with `Key not found` on any project whose `config.json` predates #3309: ```bash HUMAN_VERIFY_MODE=$(gsd_run query config-get workflow.human_verify_mode --default end-of-phase --raw 2>/dev/null || echo \"end-of-phase\") ``` </type>",
+    assert.strictEqual(regionFrom(CHECKPOINTS, i, /^\s*###\s|^\s*<type\s/), "### Tracer feedback gate (#3299) A `type=\"tracer\"` task is followed by an early integration checkpoint on the proven slice, run BEFORE any expansion task. This checkpoint is **synthesized by the executor at runtime** \u2014 no planner emits it \u2014 so planner-side `human_verify_mode` suppression cannot reach it. It must therefore consult the mode itself. Evaluate the rows **in order** and take the first that matches \u2014 they are a precedence chain, not independent conditions: | # | Run | Tracer `<verify>` | Behavior | |---|---|---|---| | 1 | **Any run, any mode** (incl. auto) | task carries `gate=\"blocking-human\"` | **STOP \u2192 `checkpoint:human-verify`.** Never auto-continued. | | 2 | Auto mode active (`AUTO_CHAIN`/`AUTO_CFG`) | any (row 1 already took `blocking-human`) | Re-run verify; HALT on failure, continue on success. **Pre-existing behavior \u2014 unchanged by #3299.** | | 3 | Interactive, `end-of-phase` (default) | only `<automated>` | Re-run verify; HALT on failure, continue to expansion on success \u2014 **no checkpoint** | | 4 | Interactive, `end-of-phase` | carries `<human-check>` | STOP \u2192 `checkpoint:human-verify` | | 5 | Interactive, `mid-flight` | any | STOP \u2192 `checkpoint:human-verify` | **Carve-outs \u2014 the #3299 auto-continue (row 3) applies ONLY when all three hold:** the run is interactive, the mode is `end-of-phase`, and the tracer's `<verify>` contains only `<automated>`. Anything else STOPs or falls to the pre-existing auto-mode branch. HALT-on-failure is unconditional in rows 2 and 3 alike: a failing tracer never becomes an approvable checkpoint and never proceeds to expansion, because layering expansion onto a broken slice is the failure this gate exists to prevent. Row 1 is deliberately **not** scoped to interactive runs. Golden rule 6 above states that `gate=\"blocking-human\"` stops for a human in *every* mode including auto-mode, and a precedence chain that let an autonomous run continue past it would make this file assert two incompatible rules about the same gate. No planner emits `gate` on a `type=\"tracer\"` task today, but `src/verify.cts` parses only `type` and does not consult `gate` on non-checkpoint tasks, so a hand-authored, imported, or externally-generated `PLAN.md` can carry it and validate \u2014 unreachable by our planner is not unreachable. Read `HUMAN_VERIFY_MODE` with an explicit default \u2014 `workflow.human_verify_mode` is absent from `SCHEMA_DEFAULTS`, so a bare `config-get` exits non-zero with `Key not found` on any project whose `config.json` predates #3309: ```bash HUMAN_VERIFY_MODE=$(msd_run query config-get workflow.human_verify_mode --default end-of-phase --raw 2>/dev/null || echo \"end-of-phase\") ``` </type>",
       'checkpoints.md tracer-gate section drifted. Pinned whole so behavior-bearing prose cannot be '
       + 'added around the table (an "ignore row 3, always wait" line below it previously passed).');
   });
@@ -746,7 +746,7 @@ describe('#3299 regression: tracer feedback gate honors workflow.human_verify_mo
     const i = soleOperativeIndex('plan-md.md', PLAN_MD_REF, ROW_ANCHOR, 'tracer table row');
     const cells = PLAN_MD_REF.split(/\r?\n/)[i].trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
     assert.strictEqual(cells.length, 3, `tracer row must have 3 cells, got ${cells.length}`);
-    assert.strictEqual(cells[2].replace(/\s+/g, ' ').trim(), "Fully autonomous; after committing, the executor runs the tracer's `<verify>` as an early integration gate. A tracer carrying `gate=\"blocking-human\"` STOPs for a human in every mode, auto included. Otherwise autonomous runs halt on failure before expansion, and interactive runs honor `workflow.human_verify_mode` (#3299): under the `end-of-phase` default a `<verify>` carrying only `<automated>` is re-run and, on success, expansion continues with **no** checkpoint (failure still halts); under `mid-flight`, or when the tracer carries `<human-check>`, a `checkpoint:human-verify` is presented. Full precedence chain: `gsd-core/references/checkpoints.md` \u2192 \"Tracer feedback gate\".",
+    assert.strictEqual(cells[2].replace(/\s+/g, ' ').trim(), "Fully autonomous; after committing, the executor runs the tracer's `<verify>` as an early integration gate. A tracer carrying `gate=\"blocking-human\"` STOPs for a human in every mode, auto included. Otherwise autonomous runs halt on failure before expansion, and interactive runs honor `workflow.human_verify_mode` (#3299): under the `end-of-phase` default a `<verify>` carrying only `<automated>` is re-run and, on success, expansion continues with **no** checkpoint (failure still halts); under `mid-flight`, or when the tracer carries `<human-check>`, a `checkpoint:human-verify` is presented. Full precedence chain: `msd-core/references/checkpoints.md` \u2192 \"Tracer feedback gate\".",
       'plan-md.md tracer Autonomy cell drifted. CONTEXT.md names this table the canonical schema '
       + 'reference — update the cell AND this expected string together.');
   });
@@ -754,7 +754,7 @@ describe('#3299 regression: tracer feedback gate honors workflow.human_verify_mo
   // Structural, not copy-pinned: the contract is the SHAPE of the verify, so a
   // wording improvement to the placeholder must not false-fail (round-5 Minor).
   test('planner tracer template emits exactly one <automated>-wrapped verify', () => {
-    const i = soleOperativeIndex('agents/gsd-planner.md', PLANNER, PLANNER_ANCHOR, 'tracer task shape marker');
+    const i = soleOperativeIndex('agents/msd-planner.md', PLANNER, PLANNER_ANCHOR, 'tracer task shape marker');
     const lines = PLANNER.split(/\r?\n/);
     // The fence OPENER must be operative AND the first non-blank line after the
     // marker. Matching the first raw ```xml in the remainder let a commented-out
@@ -796,13 +796,13 @@ describe('#3299 regression: tracer feedback gate honors workflow.human_verify_mo
 
   test('every site reading the mode passes an explicit --default end-of-phase', () => {
     // Requires the ASSIGNMENT, not merely the command. Matching the config-get
-    // substring alone let `IGNORED_MODE=$(gsd_run query config-get ...)` keep this
+    // substring alone let `IGNORED_MODE=$(msd_run query config-get ...)` keep this
     // row green while nothing defines HUMAN_VERIFY_MODE — the gate then falls
     // through to STOP and #3299 is back with the regression suite still passing.
     // A test that survives the regression it exists to catch is not a test.
     // The lookahead after `end-of-phase` closes the other half: the bare prefix
     // also accepted `--default end-of-phase-wrong`. (Codex review, round 9.)
-    const READ = /^\s*HUMAN_VERIFY_MODE=\$\(gsd_run query config-get workflow\.human_verify_mode --default end-of-phase(?=\s|$)/;
+    const READ = /^\s*HUMAN_VERIFY_MODE=\$\(msd_run query config-get workflow\.human_verify_mode --default end-of-phase(?=\s|$)/;
     // NOT operativeLineIndexes here, deliberately. All three reads live inside a
     // ```bash fence, which is their correct executable form in these files, and
     // that selector excludes fenced lines by design — using it would assert the
@@ -844,9 +844,9 @@ describe('#3299 regression: tracer feedback gate honors workflow.human_verify_mo
       return hits;
     };
     for (const [name, md] of [
-      ['agents/gsd-executor.md', EXECUTOR],
-      ['gsd-core/workflows/execute-plan.md', EXECUTE_PLAN],
-      ['gsd-core/references/checkpoints.md', CHECKPOINTS],
+      ['agents/msd-executor.md', EXECUTOR],
+      ['msd-core/workflows/execute-plan.md', EXECUTE_PLAN],
+      ['msd-core/references/checkpoints.md', CHECKPOINTS],
     ]) {
       assert.strictEqual(
         liveFencedReads(md), 1,
@@ -864,18 +864,18 @@ describe('#3299 regression: tracer feedback gate honors workflow.human_verify_mo
     const base = { mode: 'yolo', workflow: { _auto_chain_active: false, tdd_mode: true } };
     fs.writeFileSync(configPath, JSON.stringify(base, null, 2));
 
-    const bare = runGsdTools('query config-get workflow.human_verify_mode --raw', tmpDir);
+    const bare = runMsdTools('query config-get workflow.human_verify_mode --raw', tmpDir);
     assert.strictEqual(bare.success, false, 'a bare config-get for an absent key must FAIL, not return empty');
     assert.notStrictEqual(bare.exitCode, 0, 'a bare config-get for an absent key must exit non-zero');
     assert.match(String(bare.error || ''), /Key not found/, 'the failure must be the Key-not-found path');
 
-    const withDefault = runGsdTools('query config-get workflow.human_verify_mode --default end-of-phase --raw', tmpDir);
+    const withDefault = runMsdTools('query config-get workflow.human_verify_mode --default end-of-phase --raw', tmpDir);
     assert.strictEqual(withDefault.success, true, '--default must succeed for an absent key');
     assert.strictEqual((withDefault.output || '').trim(), 'end-of-phase', '--default must supply the documented default');
 
     base.workflow.human_verify_mode = 'mid-flight';
     fs.writeFileSync(configPath, JSON.stringify(base, null, 2));
-    const setValue = runGsdTools('query config-get workflow.human_verify_mode --default end-of-phase --raw', tmpDir);
+    const setValue = runMsdTools('query config-get workflow.human_verify_mode --default end-of-phase --raw', tmpDir);
     assert.strictEqual((setValue.output || '').trim(), 'mid-flight', 'a present value must win over --default');
   });
 

@@ -291,7 +291,7 @@ describe('#3588: npm audit --omit=dev introduces no NEW advisories vs baseline (
 
 describe('auditProductionVulns — timeout-kill retry classification (#4250, #4260)', () => {
   function makeFixtureDir(t) {
-    const dir = createTempDir('gsd-audit-baseline-timeout-');
+    const dir = createTempDir('msd-audit-baseline-timeout-');
     t.after(() => cleanup(dir));
     fs.mkdirSync(path.join(dir, 'node_modules'), { recursive: true });
     fs.writeFileSync(path.join(dir, 'package.json'), '{"name":"fixture"}');

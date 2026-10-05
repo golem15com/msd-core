@@ -3,7 +3,7 @@
 /**
  * claude imperative reference host — ADR-1239 Phase D / #2086 (EoS/claude).
  *
- * claude is GSD's tier-1 reference host — "golden parity vs. the Claude reference
+ * claude is MSD's tier-1 reference host — "golden parity vs. the Claude reference
  * host" (ADR-1239 line 146). This proves claude is driven through the PUBLIC
  * Host-Integration Interface (the imperative adapter), that its negotiated axes
  * classify + negotiate correctly, that negotiation FAILS CLOSED on a corrupted
@@ -21,23 +21,23 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { createImperativeAdapter } = require('../gsd-core/bin/lib/adapter-imperative.cjs');
+const { createImperativeAdapter } = require('../msd-core/bin/lib/adapter-imperative.cjs');
 const {
   profileOf,
   negotiateHostCapabilities,
   PROTOCOL_VERSION,
   PROFILE_BASELINES,
   UNDOCUMENTED,
-} = require('../gsd-core/bin/lib/host-integration.cjs');
+} = require('../msd-core/bin/lib/host-integration.cjs');
 
 const CLAUDE_CAP = JSON.parse(
   fs.readFileSync(path.join(__dirname, '..', 'capabilities', 'claude', 'capability.json'), 'utf8'),
 );
 const CLAUDE_AXES = CLAUDE_CAP.runtime.hostIntegration;
 
-// Requiring the installer (not as main) never runs the CLI; GSD_TEST_MODE is set
+// Requiring the installer (not as main) never runs the CLI; MSD_TEST_MODE is set
 // defensively to match the install-test convention.
-process.env.GSD_TEST_MODE = process.env.GSD_TEST_MODE || '1';
+process.env.MSD_TEST_MODE = process.env.MSD_TEST_MODE || '1';
 const installMod = require('../bin/install.js');
 
 // -- AC2: driven through the public interface (imperative adapter) -----------
@@ -120,7 +120,7 @@ test('claude descriptor declares runtime.hostBehaviors (the folded-in host behav
   // The behaviors that replaced the 13 `runtime === 'claude'` branches.
   assert.equal(hb.permissionsSchema, 'claude');
   assert.equal(hb.localInstallStyle, 'legacy-flat');
-  assert.equal(hb.sourceMarkerFile, '.gsd-source');
+  assert.equal(hb.sourceMarkerFile, '.msd-source');
   assert.equal(hb.authorsCanonicalWorkflow, true);
   assert.equal(hb.ownsClaudePaths, true);
   assert.equal(hb.nativeModelAliases, true);
@@ -166,11 +166,11 @@ test('claude #338-critical host behaviors degrade CLOSED when the capability reg
     '#338: a claude LOCAL install must still route to the gitignored settings.local.json');
   assert.equal(degraded.settingsFileByScope.global, 'settings.json');
   assert.equal(degraded.permissionsSchema, 'claude', 'permission cleanup/merge must still apply');
-  assert.equal(degraded.sourceMarkerFile, '.gsd-source');
+  assert.equal(degraded.sourceMarkerFile, '.msd-source');
 });
 
 test('with the registry present, claude host behaviors come from the live descriptor (superset of the fail-safe floor)', () => {
-  const reg = require('../gsd-core/bin/lib/capability-registry.cjs');
+  const reg = require('../msd-core/bin/lib/capability-registry.cjs');
   const declared = installMod._resolveHostBehaviors('claude', reg);
   assert.equal(declared.settingsFileByScope.local, 'settings.local.json');
   assert.equal(declared.localInstallStyle, 'legacy-flat');

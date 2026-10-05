@@ -4,7 +4,7 @@ const { describe, test, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { runGsdTools, createTempProject, cleanup } = require('./helpers.cjs');
+const { runMsdTools, createTempProject, cleanup } = require('./helpers.cjs');
 
 describe('SDK-removal CJS query family dispatch', () => {
   let tmpDir;
@@ -12,7 +12,7 @@ describe('SDK-removal CJS query family dispatch', () => {
   let contextPath;
 
   beforeEach(() => {
-    tmpDir = createTempProject('gsd-query-families-');
+    tmpDir = createTempProject('msd-query-families-');
     phaseDir = path.join(tmpDir, '.planning', 'phases', '01-foundation');
     fs.mkdirSync(phaseDir, { recursive: true });
     contextPath = path.join(phaseDir, '01-CONTEXT.md');
@@ -23,7 +23,7 @@ describe('SDK-removal CJS query family dispatch', () => {
   });
 
   test('query agent.classify-failure classifies quota text', () => {
-    const result = runGsdTools(['query', 'agent.classify-failure', '--', '429 retry-after: 45'], tmpDir);
+    const result = runMsdTools(['query', 'agent.classify-failure', '--', '429 retry-after: 45'], tmpDir);
     assert.strictEqual(result.success, true, result.error);
     const parsed = JSON.parse(result.output);
     assert.equal(parsed.class, 'quota-exceeded');
@@ -42,7 +42,7 @@ describe('SDK-removal CJS query family dispatch', () => {
       '</task>',
     ].join('\n');
 
-    const result = runGsdTools(['query', 'task.is-behavior-adding', '--task-content', task, '--pick', 'is_behavior_adding'], tmpDir);
+    const result = runMsdTools(['query', 'task.is-behavior-adding', '--task-content', task, '--pick', 'is_behavior_adding'], tmpDir);
     assert.strictEqual(result.success, true, result.error);
     assert.equal(result.output, 'true');
   });
@@ -55,7 +55,7 @@ describe('SDK-removal CJS query family dispatch', () => {
       },
     }, null, 2));
 
-    const result = runGsdTools(['query', 'check', 'auto-mode', '--pick', 'source'], tmpDir);
+    const result = runMsdTools(['query', 'check', 'auto-mode', '--pick', 'source'], tmpDir);
     assert.strictEqual(result.success, true, result.error);
     assert.equal(result.output, 'auto_chain');
   });
@@ -79,7 +79,7 @@ describe('SDK-removal CJS query family dispatch', () => {
       '</tasks>',
     ].join('\n'));
 
-    const result = runGsdTools(['query', 'check.decision-coverage-plan', phaseDir, contextPath, '--pick', 'passed'], tmpDir);
+    const result = runMsdTools(['query', 'check.decision-coverage-plan', phaseDir, contextPath, '--pick', 'passed'], tmpDir);
     assert.strictEqual(result.success, true, result.error);
     assert.equal(result.output, 'true');
   });
@@ -92,7 +92,7 @@ describe('SDK-removal CJS query family dispatch', () => {
       '</decisions>',
     ].join('\n'));
 
-    const result = runGsdTools(['query', 'check.decision-coverage-verify', phaseDir, contextPath], tmpDir);
+    const result = runMsdTools(['query', 'check.decision-coverage-verify', phaseDir, contextPath], tmpDir);
     assert.strictEqual(result.success, true, result.error);
     const parsed = JSON.parse(result.output);
     assert.equal(parsed.blocking, false);

@@ -4,7 +4,7 @@ title: Session Reporting
 group: Context Engineering Features
 ---
 
-**Command:** `/gsd-pause-work --report`
+**Command:** `/msd-pause-work --report`
 
 **Purpose:** Generate a structured post-session summary document capturing work performed, outcomes achieved, and estimated resource usage.
 

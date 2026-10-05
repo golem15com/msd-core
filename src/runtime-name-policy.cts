@@ -1,5 +1,5 @@
 /**
- * Runtime name policy — alias resolution and canonicalization for GSD runtime
+ * Runtime name policy — alias resolution and canonicalization for MSD runtime
  * identifiers (ADR-457 build-at-publish: the hand-written
  * bin/lib/runtime-name-policy.cjs collapsed to a TypeScript source of truth).
  * Behaviour is preserved byte-for-behaviour from the prior hand-written .cjs;
@@ -15,10 +15,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 /**
- * Runtime ids that GSD deliberately RETIRED, as opposed to ids it has simply
+ * Runtime ids that MSD deliberately RETIRED, as opposed to ids it has simply
  * never heard of. The distinction is load-bearing: an unknown id degrades to a
  * safe cross-agent default on purpose (the #1529 contract in
- * `getProjectInstructionFile` below), because GSD cannot know what a future
+ * `getProjectInstructionFile` below), because MSD cannot know what a future
  * runtime wants. A retired id is the opposite case — there is a recorded
  * decision that it is gone and a named successor to point at, so resolving it
  * to a DIFFERENT product's label and config home is a silent wrong answer.
@@ -86,7 +86,7 @@ export const RETIRED_RUNTIME_IDS: ReadonlySet<string> = new Set(RETIRED_RUNTIME_
 
 /** Error thrown when a retired runtime id reaches a resolution accessor. */
 export class RetiredRuntimeError extends Error {
-  readonly code = 'GSD_RETIRED_RUNTIME';
+  readonly code = 'MSD_RETIRED_RUNTIME';
 
   readonly runtimeId: string;
 
@@ -201,8 +201,8 @@ export function resolveRuntimeNameFromCandidates(...candidates: unknown[]): stri
  * root). Bug #1529: this is the SINGLE source of truth shared by both
  * consumption surfaces —
  *   (A) the Node surface: profile-output.cjs (generate-claude-md handler)
- *   (B) the bash surface: `gsd-tools query project-instruction-file --runtime <r>`,
- *       consumed by gsd-core/workflows/new-project.md to set $INSTRUCTION_FILE
+ *   (B) the bash surface: `msd-tools query project-instruction-file --runtime <r>`,
+ *       consumed by msd-core/workflows/new-project.md to set $INSTRUCTION_FILE
  *
  * Mapping table (per the #1529 issue contract):
  *
@@ -269,7 +269,7 @@ export function getProjectInstructionFile(runtime: unknown): string {
  * never actually dispatched through those installer paths (vscode has no
  * install surface — see capabilities/vscode/capability.json). The value is
  * deliberately NOT a plausible dot-dir name (parens are not valid in a
- * directory-name token GSD would ever generate) so a future caller that
+ * directory-name token MSD would ever generate) so a future caller that
  * mistakenly interpolates it into a path fails obviously rather than
  * silently colliding with a real directory.
  */
@@ -475,17 +475,17 @@ export function runtimeFlags(runtime: string): Readonly<Record<string, boolean>>
 }
 
 /**
- * The `/gsd-new-project` invocation syntax per runtime — the post-install
- * "next step" command string. Most runtimes use the default `/gsd-new-project`;
+ * The `/msd-new-project` invocation syntax per runtime — the post-install
+ * "next step" command string. Most runtimes use the default `/msd-new-project`;
  * a few hosts need a different surface syntax. Collapses the 14-line
  * `if (runtime === 'x') command = ...` chain in bin/install.js's next-step
  * message (ADR-1239 Phase B / #1679 AC2). Pure: no I/O.
  */
-const DEFAULT_NEW_PROJECT_COMMAND = '/gsd-new-project';
+const DEFAULT_NEW_PROJECT_COMMAND = '/msd-new-project';
 const RUNTIME_NEW_PROJECT_COMMANDS: Readonly<Record<string, string>> = {
-  codex: '$gsd-new-project',
-  cursor: 'gsd-new-project (mention the skill name)',
-  kimi: '/skill:gsd-new-project',
+  codex: '$msd-new-project',
+  cursor: 'msd-new-project (mention the skill name)',
+  kimi: '/skill:msd-new-project',
 };
 
 export function getRuntimeNewProjectCommand(runtime: string): string {

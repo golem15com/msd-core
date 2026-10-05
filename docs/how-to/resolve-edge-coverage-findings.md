@@ -2,7 +2,7 @@
 
 **Goal:** Turn each domain-boundary edge the spec phase surfaces into an explicit, verifiable spec decision — so omitted boundaries (rounding ties, touching ranges, grapheme truncation) become checkable requirements *before* any code exists, instead of silent blind spots the verifier is confidently wrong about.
 
-**Prerequisites:** A phase whose `/gsd-spec-phase` run has passed the ambiguity gate. The edge-completeness probe (Step 5.5) then runs automatically and presents its findings — you do not invoke it separately.
+**Prerequisites:** A phase whose `/msd-spec-phase` run has passed the ambiguity gate. The edge-completeness probe (Step 5.5) then runs automatically and presents its findings — you do not invoke it separately.
 
 For the category taxonomy and the reasoning behind front-of-pipeline edge analysis, see [Spec-Phase Edge-Completeness Probe](../FEATURES.md#144-spec-phase-edge-completeness-probe). This guide covers only how to *act* on the findings.
 
@@ -76,7 +76,7 @@ The gate is *soft*: it never blocks you, but every unresolved edge remains visib
 **If the edges are low-stakes or already implied by earlier phases**, run the spec phase in auto mode:
 
 ```bash
-/gsd-spec-phase 3 --auto
+/msd-spec-phase 3 --auto
 ```
 
 In `--auto`, Claude marks an edge `covered` where it can write a defensible acceptance criterion, and `backstop` otherwise. It **never auto-dismisses** — dismissing an edge requires a human reason, because a wrong auto-dismissal is precisely the silent failure being eliminated. Claude logs the tally, for example:
@@ -91,7 +91,7 @@ Review the logged choices afterwards; auto mode is a fast first pass, not a subs
 
 ## What happens to resolved findings downstream
 
-When you next run `/gsd-plan-phase`, the planner reads the spec's `## Edge Coverage` section and:
+When you next run `/msd-plan-phase`, the planner reads the spec's `## Edge Coverage` section and:
 
 - lifts every `covered` edge's acceptance criterion into `must_haves.truths`,
 - carries every `backstop` edge into `must_haves.truths` as a non-inferable check (needing a held-out/property test),
@@ -104,6 +104,6 @@ This is the payoff: a resolved edge becomes a unit the goal-backward verifier ac
 ## Related
 
 - [Spec-Phase Edge-Completeness Probe](../FEATURES.md#144-spec-phase-edge-completeness-probe) — taxonomy, output schema, and the front-of-pipeline rationale
-- [`/gsd-spec-phase`](../COMMANDS.md#gsd-spec-phase) — command reference and flags
+- [`/msd-spec-phase`](../COMMANDS.md#msd-spec-phase) — command reference and flags
 - [Plan a phase](plan-a-phase.md) — where `covered`/`backstop` edges become `must_haves`
 - [docs index](../README.md)

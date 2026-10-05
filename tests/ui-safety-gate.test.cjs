@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
 const {
   checkUiPresence,
   UI_TOKENS,
-} = require('../gsd-core/bin/lib/ui-safety-gate.cjs');
+} = require('../msd-core/bin/lib/ui-safety-gate.cjs');
 
 describe('UI_TOKENS', () => {
   test('is an array containing expected token strings', () => {

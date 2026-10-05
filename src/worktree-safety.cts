@@ -196,7 +196,7 @@ interface WorktreeContextResult {
  * `.planning/` too. A caller that ran the shortcut first would read that
  * correctly-isolated worktree as `current_directory`/`has_local_planning` —
  * i.e. "not isolated" — a false positive that defeats the very isolation
- * guard that needs this check (see `hooks/gsd-cursor-subagent-start.js`,
+ * guard that needs this check (see `hooks/msd-cursor-subagent-start.js`,
  * #3045). `resolveWorktreeLinkage` always performs the real git-dir
  * comparison, independent of whether `.planning` exists locally.
  */
@@ -2006,7 +2006,7 @@ function cmdWorktreeRecordAgent(cwd: string, args: string[] = [], deps: RecordAg
     manifestRaw = readFile(resolved);
   } catch (err) {
     const hint = `Manifest not found or unreadable at ${manifestPath}. The orchestrator must initialize it ({"orchestrator_root": "...", "worktrees": []}) before recording agents.`;
-    writeErr(`[gsd] worktree.record-agent: manifest_read_failed — ${hint}\n`);
+    writeErr(`[msd] worktree.record-agent: manifest_read_failed — ${hint}\n`);
     write(`${JSON.stringify({ ok: false, reason: 'manifest_read_failed', hint, error: (err as Error).message }, null, 2)}\n`);
     process.exitCode = 1;
     return { ok: false, reason: 'manifest_read_failed', hint, entry: null };
@@ -2022,7 +2022,7 @@ function cmdWorktreeRecordAgent(cwd: string, args: string[] = [], deps: RecordAg
   });
 
   if (!plan.ok || plan.manifest === null) {
-    writeErr(`[gsd] worktree.record-agent: ${plan.reason} — ${plan.hint || ''}\n`);
+    writeErr(`[msd] worktree.record-agent: ${plan.reason} — ${plan.hint || ''}\n`);
     write(`${JSON.stringify({ ok: false, reason: plan.reason, hint: plan.hint }, null, 2)}\n`);
     process.exitCode = 1;
     return { ok: false, reason: plan.reason, hint: plan.hint, entry: null };
@@ -2036,7 +2036,7 @@ function cmdWorktreeRecordAgent(cwd: string, args: string[] = [], deps: RecordAg
 
 // ─── worktree create (#2584 ADR-1239 Codex-binding amendment — Phase 2) ───────
 //
-// The `orchestrator-worktree` isolation ladder value (ADR-1239) requires GSD
+// The `orchestrator-worktree` isolation ladder value (ADR-1239) requires MSD
 // itself to create + bind the git worktree an executor runs in — this is that
 // git-worktree-creation primitive. UNCONSUMED in Phase 2: no scheduler calls
 // this yet (Phase 3 wires it). Mirrors the plan/execute/cmd split used by
@@ -2289,7 +2289,7 @@ function cmdWorktreeCreate(cwd: string, args: string[] = [], deps: RecordAgentCm
     manifestRaw = readFile(resolved);
   } catch (err) {
     const hint = `Manifest not found or unreadable at ${manifestPath}. The orchestrator must initialize it ({"orchestrator_root": "...", "worktrees": []}) before creating agent worktrees.`;
-    writeErr(`[gsd] worktree.create: manifest_read_failed — ${hint}\n`);
+    writeErr(`[msd] worktree.create: manifest_read_failed — ${hint}\n`);
     write(`${JSON.stringify({ ok: false, reason: 'manifest_read_failed', hint, error: (err as Error).message }, null, 2)}\n`);
     process.exitCode = 1;
     return { ok: false, reason: 'manifest_read_failed', hint };
@@ -2303,7 +2303,7 @@ function cmdWorktreeCreate(cwd: string, args: string[] = [], deps: RecordAgentCm
     parsed = JSON.parse(manifestRaw);
   } catch {
     const hint = 'Manifest is not valid JSON. The orchestrator must initialize it as {"orchestrator_root": "...", "worktrees": []} before creating agent worktrees.';
-    writeErr(`[gsd] worktree.create: invalid_manifest_json — ${hint}\n`);
+    writeErr(`[msd] worktree.create: invalid_manifest_json — ${hint}\n`);
     write(`${JSON.stringify({ ok: false, reason: 'invalid_manifest_json', hint }, null, 2)}\n`);
     process.exitCode = 1;
     return { ok: false, reason: 'invalid_manifest_json', hint };
@@ -2319,7 +2319,7 @@ function cmdWorktreeCreate(cwd: string, args: string[] = [], deps: RecordAgentCm
     if (container.worktrees === undefined) container.worktrees = [];
     if (!Array.isArray(container.worktrees)) {
       const hint = 'Manifest "worktrees" must be an array. Re-initialize as {"orchestrator_root": "...", "worktrees": []}.';
-      writeErr(`[gsd] worktree.create: manifest_shape_invalid — ${hint}\n`);
+      writeErr(`[msd] worktree.create: manifest_shape_invalid — ${hint}\n`);
       write(`${JSON.stringify({ ok: false, reason: 'manifest_shape_invalid', hint }, null, 2)}\n`);
       process.exitCode = 1;
       return { ok: false, reason: 'manifest_shape_invalid', hint };
@@ -2328,7 +2328,7 @@ function cmdWorktreeCreate(cwd: string, args: string[] = [], deps: RecordAgentCm
     writeBack = container;
   } else {
     const hint = 'Manifest must be a JSON object {"worktrees": []} or a top-level array.';
-    writeErr(`[gsd] worktree.create: manifest_shape_invalid — ${hint}\n`);
+    writeErr(`[msd] worktree.create: manifest_shape_invalid — ${hint}\n`);
     write(`${JSON.stringify({ ok: false, reason: 'manifest_shape_invalid', hint }, null, 2)}\n`);
     process.exitCode = 1;
     return { ok: false, reason: 'manifest_shape_invalid', hint };
@@ -2345,7 +2345,7 @@ function cmdWorktreeCreate(cwd: string, args: string[] = [], deps: RecordAgentCm
   });
 
   if (!plan.ok || !plan.entry) {
-    writeErr(`[gsd] worktree.create: ${plan.reason} — ${plan.hint || ''}\n`);
+    writeErr(`[msd] worktree.create: ${plan.reason} — ${plan.hint || ''}\n`);
     write(`${JSON.stringify({ ok: false, reason: plan.reason, hint: plan.hint }, null, 2)}\n`);
     process.exitCode = 1;
     return { ok: false, reason: plan.reason, hint: plan.hint };
@@ -2377,7 +2377,7 @@ function cmdWorktreeCreate(cwd: string, args: string[] = [], deps: RecordAgentCm
   const rootFlag = flag('--root');
   if (!rootFlag) {
     const hint = '--root is required (fail-closed root confinement, #3050). Pass --root <orchestrator-root-dir> so worktree.create can verify --path resolves inside it before creating anything.';
-    writeErr(`[gsd] worktree.create: root_required — ${hint}\n`);
+    writeErr(`[msd] worktree.create: root_required — ${hint}\n`);
     write(`${JSON.stringify({ ok: false, reason: 'root_required', hint }, null, 2)}\n`);
     process.exitCode = 1;
     return { ok: false, reason: 'root_required', hint };
@@ -2395,7 +2395,7 @@ function cmdWorktreeCreate(cwd: string, args: string[] = [], deps: RecordAgentCm
     // AT the root would clobber the checkout — the inversion this migration preserves.
     if (absWorktree === absRoot || !isContainedIn(absWorktree, absRoot)) {
       const hint = `--path must resolve INSIDE --root (root="${absRoot}", path="${absWorktree}"). A worktree outside the declared root is unreachable by manifest-scoped cleanup and would let a spawned executor write outside the project.`;
-      writeErr(`[gsd] worktree.create: path_outside_root — ${hint}\n`);
+      writeErr(`[msd] worktree.create: path_outside_root — ${hint}\n`);
       write(`${JSON.stringify({ ok: false, reason: 'path_outside_root', hint }, null, 2)}\n`);
       process.exitCode = 1;
       return { ok: false, reason: 'path_outside_root', hint };
@@ -2442,7 +2442,7 @@ function cmdWorktreeCreate(cwd: string, args: string[] = [], deps: RecordAgentCm
   //    add-failed paths (#2584 FIX 3).
   const result = executeWorktreeCreatePlan(plan, cwd, deps);
   if (!result.ok) {
-    writeErr(`[gsd] worktree.create: ${result.reason} — ${result.stderr || ''}\n`);
+    writeErr(`[msd] worktree.create: ${result.reason} — ${result.stderr || ''}\n`);
     write(`${JSON.stringify({ ok: false, reason: result.reason, stderr: result.stderr }, null, 2)}\n`);
     process.exitCode = 1;
     return { ok: false, reason: result.reason, stderr: result.stderr };
@@ -2459,7 +2459,7 @@ function cmdWorktreeCreate(cwd: string, args: string[] = [], deps: RecordAgentCm
     const execGit = deps.execGit || execGitDefault;
     rollbackPartialWorktree(execGit, plan.entry.worktree_path, cwd);
     const hint = `The worktree was created but the manifest write failed (${(err as Error).message}); rolled back the worktree via a best-effort 'git worktree remove --force'.`;
-    writeErr(`[gsd] worktree.create: manifest_write_failed — ${hint}\n`);
+    writeErr(`[msd] worktree.create: manifest_write_failed — ${hint}\n`);
     write(`${JSON.stringify({ ok: false, reason: 'manifest_write_failed', hint, error: (err as Error).message }, null, 2)}\n`);
     process.exitCode = 1;
     return { ok: false, reason: 'manifest_write_failed', hint };
@@ -2747,13 +2747,13 @@ function cmdWorktreeReapOrphans(cwd: string, deps: RecordAgentCmdDeps & Worktree
     result = reapOrphanWorktrees(cwd, deps);
   } catch (err) {
     // Surface failure as a one-line warning; keep exit-zero so workflows don't break.
-    writeErr(`[gsd] worktree.reap-orphans failed: ${err && (err as Error).message ? (err as Error).message : String(err)}\n`);
+    writeErr(`[msd] worktree.reap-orphans failed: ${err && (err as Error).message ? (err as Error).message : String(err)}\n`);
     result = [];
   }
   const skippedCount = result.filter((r) => r.status === 'skipped').length;
   if (skippedCount > 0) {
     // Surface skipped entries so operators are aware of unresolved orphans.
-    writeErr(`[gsd] worktree.reap-orphans: ${skippedCount} orphan(s) skipped (run with DEBUG=1 for details)\n`);
+    writeErr(`[msd] worktree.reap-orphans: ${skippedCount} orphan(s) skipped (run with DEBUG=1 for details)\n`);
   }
   write(`${JSON.stringify({ ok: true, reaped: result.filter((r) => r.status === 'reaped').length, entries: result }, null, 2)}\n`);
 }
@@ -2847,7 +2847,7 @@ function cmdWorktreeWorkerRecord(cwd: string, args: string[] = [], deps: Record<
   }
   const pid = Number(pidText);
   if (!Number.isInteger(pid) || pid <= 0) {
-    writeErr(`[gsd] worktree.worker-record: invalid --pid: ${pidText}\n`);
+    writeErr(`[msd] worktree.worker-record: invalid --pid: ${pidText}\n`);
     process.exitCode = 2;
     return;
   }
@@ -2864,7 +2864,7 @@ function cmdWorktreeWorkerRecord(cwd: string, args: string[] = [], deps: Record<
     // session re-entered the dispatch step. The worker must be reconciled
     // (worker-status → completion-reconciliation), never re-spawned.
     const hint = 'A worker is already recorded RUNNING for this worktree. Reconcile it (worktree worker-status, then execute-phase/steps/completion-reconciliation.md) before any new dispatch — never re-dispatch a recorded plan.';
-    writeErr(`[gsd] worktree.worker-record: already_running — ${hint}\n`);
+    writeErr(`[msd] worktree.worker-record: already_running — ${hint}\n`);
     write(`${JSON.stringify({ ok: false, reason: 'already_running', hint, record: existing }, null, 2)}\n`);
     process.exitCode = 1;
     return;
@@ -2886,7 +2886,7 @@ function cmdWorktreeWorkerRecord(cwd: string, args: string[] = [], deps: Record<
   try {
     writeWorkerRecord(recordPath, record, deps);
   } catch (err) {
-    writeErr(`[gsd] worktree.worker-record: write_failed — ${(err as Error).message}\n`);
+    writeErr(`[msd] worktree.worker-record: write_failed — ${(err as Error).message}\n`);
     write(`${JSON.stringify({ ok: false, reason: 'write_failed', error: (err as Error).message }, null, 2)}\n`);
     process.exitCode = 1;
     return;
@@ -3015,7 +3015,7 @@ function cmdWorktreeWorkerComplete(cwd: string, args: string[] = [], deps: Recor
   }
   const exitCode = Number(exitText);
   if (!Number.isInteger(exitCode)) {
-    writeErr(`[gsd] worktree.worker-complete: invalid --exit-code: ${exitText}\n`);
+    writeErr(`[msd] worktree.worker-complete: invalid --exit-code: ${exitText}\n`);
     process.exitCode = 2;
     return;
   }
@@ -3026,7 +3026,7 @@ function cmdWorktreeWorkerComplete(cwd: string, args: string[] = [], deps: Recor
   try {
     record = JSON.parse(readFile(recordPath)) as WorkerRecord;
   } catch (err) {
-    writeErr(`[gsd] worktree.worker-complete: no_record — ${(err as Error).message}\n`);
+    writeErr(`[msd] worktree.worker-complete: no_record — ${(err as Error).message}\n`);
     write(`${JSON.stringify({ ok: false, reason: 'no_record', error: (err as Error).message }, null, 2)}\n`);
     process.exitCode = 1;
     return;
@@ -3039,7 +3039,7 @@ function cmdWorktreeWorkerComplete(cwd: string, args: string[] = [], deps: Recor
   try {
     writeWorkerRecord(recordPath, record, deps);
   } catch (err) {
-    writeErr(`[gsd] worktree.worker-complete: write_failed — ${(err as Error).message}\n`);
+    writeErr(`[msd] worktree.worker-complete: write_failed — ${(err as Error).message}\n`);
     write(`${JSON.stringify({ ok: false, reason: 'write_failed', error: (err as Error).message }, null, 2)}\n`);
     process.exitCode = 1;
     return;
@@ -3097,7 +3097,7 @@ function pruneOrphanedWorktrees(repoRoot: string, deps: WorktreeDeps & { writeEr
     const pruneResult = executeWorktreePrunePlan(plan, deps) as { timedOut?: boolean } | null;
     if (pruneResult && pruneResult.timedOut) {
       writeErr(
-        '[gsd-tools] WARNING: worktree health check degraded' +
+        '[msd-tools] WARNING: worktree health check degraded' +
         ' — git worktree prune timed out after 10s.' +
         ' Orphaned worktree metadata may remain until the next successful run.\n'
       );

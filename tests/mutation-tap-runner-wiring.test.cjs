@@ -124,10 +124,10 @@ describe('stryker.config.mjs: tap runner contract (#3915)', () => {
   test('mutate scope unchanged by the runner swap', async () => {
     const config = await loadConfig({});
     assert.ok(Array.isArray(config.mutate));
-    assert.ok(config.mutate.includes('gsd-core/bin/lib/**/*.cjs'));
+    assert.ok(config.mutate.includes('msd-core/bin/lib/**/*.cjs'));
     assert.ok(
-      config.mutate.some((entry) => entry.startsWith('!gsd-core/bin/lib/')),
-      'mutate array must still carry at least one !gsd-core/bin/lib/... exclusion'
+      config.mutate.some((entry) => entry.startsWith('!msd-core/bin/lib/')),
+      'mutate array must still carry at least one !msd-core/bin/lib/... exclusion'
     );
   });
 });

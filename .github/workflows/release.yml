@@ -96,7 +96,7 @@ jobs:
         env:
           VERSION: ${{ inputs.version }}
         run: |
-          for pkg in @opengsd/gsd-core; do
+          for pkg in @golem15/msd-core; do
             if npm view "$pkg@$VERSION" version >/dev/null 2>&1; then
               echo "::error::$pkg@$VERSION is already published on npm — bump to a new version"
               exit 1
@@ -458,7 +458,7 @@ jobs:
           path: coverage/tmp
           merge-multiple: true
 
-      - name: Report merged coverage + gate gsd-core/bin/lib (≥70% lines, ≥60% branches)
+      - name: Report merged coverage + gate msd-core/bin/lib (≥70% lines, ≥60% branches)
         env:
           NODE_OPTIONS: --max-old-space-size=8192
         run: npm run test:coverage:report
@@ -614,13 +614,13 @@ jobs:
         if: ${{ !inputs.dry_run }}
         env:
           PRE_VERSION: ${{ steps.prerelease.outputs.pre_version }}
-        run: node scripts/verify-npm-publish.cjs --package @opengsd/gsd-core --version "$PRE_VERSION" --dist-tag next
+        run: node scripts/verify-npm-publish.cjs --package @golem15/msd-core --version "$PRE_VERSION" --dist-tag next
 
       - name: Sync next branch to the published pre-release
         if: ${{ !inputs.dry_run }}
         continue-on-error: true
         env:
-          GH_TOKEN: ${{ secrets.GSD_BOT_PR_TOKEN || secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.MSD_BOT_PR_TOKEN || secrets.GITHUB_TOKEN }}
           PRE_VERSION: ${{ steps.prerelease.outputs.pre_version }}
         run: node scripts/sync-next-version.cjs "$PRE_VERSION"
 
@@ -634,7 +634,7 @@ jobs:
             echo "**DRY RUN** — npm publish, tagging, and push skipped" >> "$GITHUB_STEP_SUMMARY"
           else
             echo "- Published to npm as \`next\`" >> "$GITHUB_STEP_SUMMARY"
-            echo "- Install: \`npx @opengsd/gsd-core@next\`" >> "$GITHUB_STEP_SUMMARY"
+            echo "- Install: \`npx @golem15/msd-core@next\`" >> "$GITHUB_STEP_SUMMARY"
           fi
           echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "To publish another pre-release: run \`rc\` again" >> "$GITHUB_STEP_SUMMARY"
@@ -733,7 +733,7 @@ jobs:
           path: coverage/tmp
           merge-multiple: true
 
-      - name: Report merged coverage + gate gsd-core/bin/lib (≥70% lines, ≥60% branches)
+      - name: Report merged coverage + gate msd-core/bin/lib (≥70% lines, ≥60% branches)
         env:
           NODE_OPTIONS: --max-old-space-size=8192
         run: npm run test:coverage:report
@@ -818,7 +818,7 @@ jobs:
         if: ${{ !inputs.dry_run }}
         continue-on-error: true
         env:
-          GH_TOKEN: ${{ secrets.GSD_BOT_PR_TOKEN || secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.MSD_BOT_PR_TOKEN || secrets.GITHUB_TOKEN }}
           BRANCH: ${{ needs.validate-version.outputs.branch }}
           VERSION: ${{ inputs.version }}
         run: |
@@ -900,7 +900,7 @@ jobs:
         if: ${{ !inputs.dry_run }}
         env:
           VERSION: ${{ inputs.version }}
-        run: node scripts/verify-npm-publish.cjs --package @opengsd/gsd-core --version "$VERSION" --dist-tag latest
+        run: node scripts/verify-npm-publish.cjs --package @golem15/msd-core --version "$VERSION" --dist-tag latest
 
       # Auto-merge the release/hotfix → main PR when it is cleanly mergeable, so
       # the release's own branch lands on `main` without a manual merge click
@@ -915,7 +915,7 @@ jobs:
         if: ${{ !inputs.dry_run }}
         continue-on-error: true
         env:
-          GH_TOKEN: ${{ secrets.GSD_BOT_PR_TOKEN || secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.MSD_BOT_PR_TOKEN || secrets.GITHUB_TOKEN }}
           BRANCH: ${{ needs.validate-version.outputs.branch }}
         run: |
           set -uo pipefail
@@ -949,14 +949,14 @@ jobs:
       # releases, not just rc/hotfix. Without this, `next` drifts to whatever
       # rc.N the release branch forked from, and every npm script banner on
       # `next` (and feature branches cut from it) reports the stale rc version
-      # — e.g. `lint:ci` reported `@opengsd/gsd-core@1.7.0-rc.6` after 1.7.0
+      # — e.g. `lint:ci` reported `@golem15/msd-core@1.7.0-rc.6` after 1.7.0
       # shipped. Mirrors the rc job's sync step at line ~479. Idempotent: a
       # no-op when `next` is already at the target version.
       - name: Sync next branch to the published release
         if: ${{ !inputs.dry_run }}
         continue-on-error: true
         env:
-          GH_TOKEN: ${{ secrets.GSD_BOT_PR_TOKEN || secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.MSD_BOT_PR_TOKEN || secrets.GITHUB_TOKEN }}
           VERSION: ${{ inputs.version }}
         run: node scripts/sync-next-version.cjs "$VERSION"
 
@@ -972,5 +972,5 @@ jobs:
             echo "- Published to npm as \`latest\`" >> "$GITHUB_STEP_SUMMARY"
             echo "- Tagged \`v${VERSION}\`" >> "$GITHUB_STEP_SUMMARY"
             echo "- PR created to merge back to main" >> "$GITHUB_STEP_SUMMARY"
-            echo "- Install: \`npx @opengsd/gsd-core@latest\`" >> "$GITHUB_STEP_SUMMARY"
+            echo "- Install: \`npx @golem15/msd-core@latest\`" >> "$GITHUB_STEP_SUMMARY"
           fi

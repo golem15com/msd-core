@@ -8,8 +8,8 @@ const {
   isValidActiveWorkstreamName,
   toWorkstreamSlug,
   INVALID_ACTIVE_WORKSTREAM_NAME_MESSAGE,
-} = require('../gsd-core/bin/lib/workstream-name-policy.cjs');
-const { escapeRegex } = require('../gsd-core/bin/lib/pattern.cjs');
+} = require('../msd-core/bin/lib/workstream-name-policy.cjs');
+const { escapeRegex } = require('../msd-core/bin/lib/pattern.cjs');
 
 describe('workstream-name-policy', () => {
   test('normalizeWorkstreamNameInput trims and nulls empty input', () => {

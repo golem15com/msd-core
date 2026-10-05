@@ -10,7 +10,7 @@
  *
  * Authored as strict TypeScript (`src/edge-probe.cts`) and compiled by
  * `tsc -p tsconfig.build.json` to the gitignored runtime artifact
- * `gsd-core/bin/lib/edge-probe.cjs`. Do NOT hand-write the `.cjs`; it is emitted. Tests
+ * `msd-core/bin/lib/edge-probe.cjs`. Do NOT hand-write the `.cjs`; it is emitted. Tests
  * `require()` the built artifact; `pretest` runs `build:lib` first.
  *
  * Pure and dependency-free: it classifies each requirement's data/behavior shape, filters

@@ -16,7 +16,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const AUDIT_MD = path.join(__dirname, '..', 'gsd-core', 'workflows', 'audit-milestone.md');
+const AUDIT_MD = path.join(__dirname, '..', 'msd-core', 'workflows', 'audit-milestone.md');
 
 // audit-milestone.md is shipped workflow text — the bytes ARE what the
 // runtime loads; a structural scan over it tests the deployed contract.

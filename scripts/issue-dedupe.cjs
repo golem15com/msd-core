@@ -7,7 +7,7 @@
 
 const POSSIBLE_DUPLICATE_LABEL = 'possible-duplicate';
 const HUMAN_REVIEW_LABEL = 'needs-maintainer-review';
-const CHALLENGE_MARKER = '<!-- gsd-dedupe-challenge -->';
+const CHALLENGE_MARKER = '<!-- msd-dedupe-challenge -->';
 const DEFAULT_WINDOW_HOURS = 24;
 const DEFAULT_THRESHOLD = 0.6;
 const DEFAULT_MAX_CANDIDATES = 5;

@@ -9,7 +9,7 @@
  * at plan:pre (ui-phase) and autonomous.md at verify:post (ui-review). Further per-feature
  * cutovers are ongoing.
  *
- * Command surface: gsd-tools loop render-hooks <point>
+ * Command surface: msd-tools loop render-hooks <point>
  *
  * Exports (three things):
  *   resolveLoopHooks({ point, registry, config }) → { point, activeHooks }
@@ -467,7 +467,7 @@ function renderLoopHooks(resolved: ResolveLoopHooksResult): string {
  * Missing <capId> value → coreError + non-zero exit.
  * Unknown/inactive capId → `false` (not an error).
  */
-// #2009: a capability id surfaced inside the runnable `gsd capability remove <id>`
+// #2009: a capability id surfaced inside the runnable `msd capability remove <id>`
 // remediation must match the canonical kebab-case id shape (identical to
 // capability-consent.cts / capability-ledger.cts) before it is embedded — a raw
 // overlay directory name is attacker-controlled and can carry shell/markdown
@@ -497,7 +497,7 @@ interface ResolvedActiveHooks {
 /**
  * The full config/registry/capability-state resolution `cmdLoopRenderHooks` performs, minus its
  * CLI-only output formatting — extracted so an in-process caller (e.g. `review-lane dispatch-step`
- * self-verifying a `supportsReviewerLanes` trait) can reach the SAME resolution `gsd_run loop
+ * self-verifying a `supportsReviewerLanes` trait) can reach the SAME resolution `msd_run loop
  * render-hooks <point> --raw` would give it, without spawning a subprocess and re-parsing its
  * stdout (which was subject to `io.cjs`'s `@file:` overflow protocol on the rendered-string
  * envelope — a bug class this in-process call cannot hit, since it never touches that envelope
@@ -517,7 +517,7 @@ function resolveActiveHooksForPoint(
     : undefined;
   // #2003: thread an explicit --runtime override into the capability-state
   // resolver so the config-dir resolution bypasses the persisted-runtime
-  // fallback (GSD_RUNTIME → config.runtime). Without this, a repo with persisted
+  // fallback (MSD_RUNTIME → config.runtime). Without this, a repo with persisted
   // runtime:"codex" resolves the config dir to ~/.codex and execute:post /
   // verify:post hooks silently no-op when the operator drives from Claude Code.
   const runtimeOverride = typeof options['runtime'] === 'string' ? options['runtime'] : undefined;
@@ -542,9 +542,9 @@ function resolveActiveHooksForPoint(
   // capabilities are visible to loop rendering exactly like first-party ones.
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { loadRegistry } = require('./capability-loader.cjs') as { loadRegistry: (opts?: Record<string, unknown>) => Record<string, unknown> };
-  // #1459 IC-04: thread the consent home (process.env.GSD_HOME) EXPLICITLY so a consented project cap's
+  // #1459 IC-04: thread the consent home (process.env.MSD_HOME) EXPLICITLY so a consented project cap's
   // loop surfaces (steps/gates/contributions) render here at the SAME home that gated its activation.
-  const registry = loadRegistry({ includeInstalled: true, cwd, gsdHome: process.env['GSD_HOME'] });
+  const registry = loadRegistry({ includeInstalled: true, cwd, msdHome: process.env['MSD_HOME'] });
   const capabilityStatesById = new Map<string, { enabled?: boolean; active: boolean }>();
   for (const cap of state.capabilities || []) {
     capabilityStatesById.set(cap.id, cap);
@@ -564,7 +564,7 @@ function resolveActiveHooksForPoint(
   // running the command, actually sees regardless of how the host workflow
   // consumes stdout) AND in the envelope's `warnings` channel for structured
   // consumers. The warning names the load reason and the exact
-  // `gsd capability remove <id>` remediation so the operator can clear the broken
+  // `msd capability remove <id>` remediation so the operator can clear the broken
   // capability. blockedGates is still recorded by the loader; only the consequence
   // changes from block to warn. step/contribution overlays were already skip-open.
   //
@@ -586,10 +586,10 @@ function resolveActiveHooksForPoint(
       const idValid = LOAD_FAIL_CAP_ID_RE.test(String(blocked.capId));
       const capLabel = idValid
         ? `"${blocked.capId}"`
-        : 'with an invalid id (withheld) under .gsd/capabilities/';
+        : 'with an invalid id (withheld) under .msd/capabilities/';
       const remediation = idValid
-        ? `Run \`gsd capability remove ${blocked.capId}\` to remove it, or fix the load error.`
-        : 'Remove the offending capability directory under .gsd/capabilities/, or fix the load error.';
+        ? `Run \`msd capability remove ${blocked.capId}\` to remove it, or fix the load error.`
+        : 'Remove the offending capability directory under .msd/capabilities/, or fix the load error.';
       loadFailWarnings.push(
         `capability ${capLabel} failed to load (${sanitizeLoadFailReason(blocked.reason)}); ` +
         `its gate at ${point} is SKIPPED and NOT enforced (failing open). ${remediation}`,
@@ -599,7 +599,7 @@ function resolveActiveHooksForPoint(
   // Emit loudly to stderr in EVERY output mode (including --active-cap), so a
   // skipped gate is never silently invisible to the operator/agent.
   for (const w of loadFailWarnings) {
-    process.stderr.write(`gsd: warning — ${w}\n`);
+    process.stderr.write(`msd: warning — ${w}\n`);
   }
 
   // Surface capability-state warnings and the #2009 load-failure fail-open warnings together

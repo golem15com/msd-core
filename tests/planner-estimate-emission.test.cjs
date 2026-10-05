@@ -1,5 +1,5 @@
 // allow-test-rule: source-text-is-the-product see #2631
-// agents/gsd-planner.md, agents/gsd-plan-checker.md and docs/reference/plan-md.md — their text IS what the runtime loads and what
+// agents/msd-planner.md, agents/msd-plan-checker.md and docs/reference/plan-md.md — their text IS what the runtime loads and what
 // the planner emits against. Per CONTRIBUTING.md exception matrix.
 
 /**
@@ -26,8 +26,8 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 
-const PLANNER = 'agents/gsd-planner.md';
-const PLAN_CHECKER = 'agents/gsd-plan-checker.md';
+const PLANNER = 'agents/msd-planner.md';
+const PLAN_CHECKER = 'agents/msd-plan-checker.md';
 const PLAN_MD_REF = 'docs/reference/plan-md.md';
 
 /**
@@ -70,7 +70,7 @@ describe('planner emits an estimate block (AC1)', () => {
 });
 
 describe('the over-budget flag is surfaced (AC2)', () => {
-  // Surfaced by gsd-plan-checker, not plan-phase.md: that workflow sits ~74
+  // Surfaced by msd-plan-checker, not plan-phase.md: that workflow sits ~74
   // bytes under the phase-6 capstone ratchet (94519) and cannot take new
   // content without an unrelated extraction. Dimension 5 already owns scope
   // sanity, so the estimate check belongs there.
@@ -124,7 +124,7 @@ describe('prose ↔ module parity (generative fix divergence guard)', () => {
   // phase-estimation.cjs and the prose the planner emits against. If they
   // diverge, the planner starts writing values the parser rejects — silently,
   // because the estimate block is optional. Fail loudly instead.
-  const est = require('../gsd-core/bin/lib/phase-estimation.cjs');
+  const est = require('../msd-core/bin/lib/phase-estimation.cjs');
 
   test('every confidence value the planner may emit is accepted by the parser', () => {
     const tmpl = plannerFrontmatterTemplate(read(PLANNER));
@@ -147,7 +147,7 @@ describe('prose ↔ module parity (generative fix divergence guard)', () => {
   });
 
   test('the documented budget default matches the shipped manifest default', () => {
-    const manifest = require('../gsd-core/bin/shared/config-defaults.manifest.json');
+    const manifest = require('../msd-core/bin/shared/config-defaults.manifest.json');
     const shipped = manifest.workflow.smart_zone_tokens;
     assert.ok(Number.isSafeInteger(shipped) && shipped > 0, 'manifest must ship a usable default');
 

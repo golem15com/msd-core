@@ -36,7 +36,7 @@ const DRIFT_SCRIPT = path.join(REPO_ROOT, 'scripts', 'lint-planning-prompt-drift
 describe('findPromptDrift — positive detection', () => {
   test('X=$(ls dir/*-PLAN.md 2>/dev/null | wc -l) is detected', () => {
     const line = 'X=$(ls dir/*-PLAN.md 2>/dev/null | wc -l)';
-    const out = findPromptDrift(line, 'gsd-core/workflows/fake.md');
+    const out = findPromptDrift(line, 'msd-core/workflows/fake.md');
     assert.strictEqual(out.length, 1);
     assert.strictEqual(out[0].found, '*-PLAN.md');
     assert.strictEqual(out[0].text, line);
@@ -44,14 +44,14 @@ describe('findPromptDrift — positive detection', () => {
 
   test('the *-SUMMARY.md variant is detected', () => {
     const line = 'X=$(ls dir/*-SUMMARY.md 2>/dev/null | wc -l)';
-    const out = findPromptDrift(line, 'gsd-core/workflows/fake.md');
+    const out = findPromptDrift(line, 'msd-core/workflows/fake.md');
     assert.strictEqual(out.length, 1);
     assert.strictEqual(out[0].found, '*-SUMMARY.md');
   });
 
   test('a grep -c variant is detected', () => {
     const line = "Y=$(grep -cE '^' dir/*-PLAN.md)";
-    const out = findPromptDrift(line, 'gsd-core/workflows/fake.md');
+    const out = findPromptDrift(line, 'msd-core/workflows/fake.md');
     assert.strictEqual(out.length, 1);
     assert.strictEqual(out[0].found, '*-PLAN.md');
   });
@@ -61,12 +61,12 @@ describe('findPromptDrift — positive detection', () => {
 
 describe('findPromptDrift — negative: documented near-misses', () => {
   test('grep -cE task-heading count inside ONE NAMED plan (no glob) is NOT detected', () => {
-    // A real line in gsd-core/workflows/execute-plan.md: it counts <task>
+    // A real line in msd-core/workflows/execute-plan.md: it counts <task>
     // elements INSIDE one already-named plan file — no `*` glob token
     // anywhere near PLAN.md — so it is not a plan-COUNT re-derivation. A
     // false positive here would redden lint:ci on an untouched file.
     const line = "grep -cE '^\\s*<task[[:space:]>]' .planning/phases/[current-phase-dir]/{phase}-{plan}-PLAN.md";
-    const out = findPromptDrift(line, 'gsd-core/workflows/execute-plan.md');
+    const out = findPromptDrift(line, 'msd-core/workflows/execute-plan.md');
     assert.deepStrictEqual(out, []);
   });
 
@@ -75,7 +75,7 @@ describe('findPromptDrift — negative: documented near-misses', () => {
     // PLAN_SUMMARY_GLOB_RE requires the literal PLAN.md or SUMMARY.md
     // suffix, which "UAT.md" never satisfies.
     const line = 'X=$(ls dir/*-UAT.md 2>/dev/null | wc -l)';
-    const out = findPromptDrift(line, 'gsd-core/workflows/fake.md');
+    const out = findPromptDrift(line, 'msd-core/workflows/fake.md');
     assert.deepStrictEqual(out, []);
   });
 
@@ -85,7 +85,7 @@ describe('findPromptDrift — negative: documented near-misses', () => {
     // non-counting *-PLAN.md/*-SUMMARY.md glob in plan-phase.md is exactly
     // this shape and is deliberately left alone.
     const line = 'cat dir/*-PLAN.md';
-    const out = findPromptDrift(line, 'gsd-core/workflows/fake.md');
+    const out = findPromptDrift(line, 'msd-core/workflows/fake.md');
     assert.deepStrictEqual(out, []);
   });
 });
@@ -202,11 +202,11 @@ describe('diffAgainstBaseline — ratchet invariants (synthetic)', () => {
 
 describe('scanRepo — synthetic tree', () => {
   test('a violation in a fresh temp tree is reported with its file, line, and text', (t) => {
-    const root = createTempDir('gsd-planning-prompt-drift-');
+    const root = createTempDir('msd-planning-prompt-drift-');
     t.after(() => cleanup(root));
-    fs.mkdirSync(path.join(root, 'gsd-core', 'workflows'), { recursive: true });
+    fs.mkdirSync(path.join(root, 'msd-core', 'workflows'), { recursive: true });
     fs.writeFileSync(
-      path.join(root, 'gsd-core', 'workflows', 'fake.md'),
+      path.join(root, 'msd-core', 'workflows', 'fake.md'),
       'X=$(ls dir/*-PLAN.md 2>/dev/null | wc -l)\n',
     );
 
@@ -216,16 +216,16 @@ describe('scanRepo — synthetic tree', () => {
     // (`path.join` would build native separators here, which is exactly the
     // Windows-vs-POSIX mismatch this guard's baseline keying must not have —
     // see the Windows-shaped-path coverage below).
-    assert.strictEqual(violations[0].file, 'gsd-core/workflows/fake.md');
+    assert.strictEqual(violations[0].file, 'msd-core/workflows/fake.md');
     assert.strictEqual(violations[0].line, 1);
     assert.strictEqual(violations[0].found, '*-PLAN.md');
   });
 
   test('a clean temp tree with no re-derivations reports zero violations', (t) => {
-    const root = createTempDir('gsd-planning-prompt-drift-');
+    const root = createTempDir('msd-planning-prompt-drift-');
     t.after(() => cleanup(root));
-    fs.mkdirSync(path.join(root, 'gsd-core', 'workflows'), { recursive: true });
-    fs.writeFileSync(path.join(root, 'gsd-core', 'workflows', 'clean.md'), 'no globs or counts here\n');
+    fs.mkdirSync(path.join(root, 'msd-core', 'workflows'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'msd-core', 'workflows', 'clean.md'), 'no globs or counts here\n');
 
     const violations = scanRepo(root);
     assert.deepStrictEqual(violations, []);
@@ -236,7 +236,7 @@ describe('scanRepo — synthetic tree', () => {
 //
 // `scanTree` (scripts/lib/drift-scan.cjs) builds its repo-relative path via
 // `path.relative()`, which uses NATIVE separators. On Windows that is
-// `gsd-core\workflows\progress.md`, while the committed baseline
+// `msd-core\workflows\progress.md`, while the committed baseline
 // (`scripts/baselines/planning-prompt-drift-baseline.json`) stores POSIX
 // paths — an un-normalized Windows path silently fails to match ANY
 // baseline entry, so every violation reports FRESH and every baseline entry
@@ -251,8 +251,8 @@ describe('scanRepo — synthetic tree', () => {
 // recreate the exact blind spot that let this ship.
 
 describe('Windows-shaped repo-relative paths are normalized to POSIX', () => {
-  const WINDOWS_REL = 'gsd-core\\workflows\\progress.md';
-  const POSIX_REL = 'gsd-core/workflows/progress.md';
+  const WINDOWS_REL = 'msd-core\\workflows\\progress.md';
+  const POSIX_REL = 'msd-core/workflows/progress.md';
   const WINDOWS_LINE = 'X=$(ls dir/*-PLAN.md 2>/dev/null | wc -l)';
 
   test('toPosixRel converts a Windows-shaped separator run to POSIX, and is a no-op on an already-POSIX path', () => {
@@ -287,7 +287,7 @@ describe('Windows-shaped repo-relative paths are normalized to POSIX', () => {
   });
 
   test('--update (writeBaseline) serializes a POSIX `file` for a Windows-shaped input', (t) => {
-    const root = createTempDir('gsd-planning-prompt-drift-update-');
+    const root = createTempDir('msd-planning-prompt-drift-update-');
     t.after(() => cleanup(root));
     const violations = findPromptDrift(WINDOWS_LINE, WINDOWS_REL);
     writeBaseline(root, violations);
@@ -302,7 +302,7 @@ describe('Windows-shaped repo-relative paths are normalized to POSIX', () => {
 
 test('loadBaseline on the committed baseline returns ZERO entries — Phase 8 (#3218) burned the ratchet to zero', () => {
   // Pre-#3218 this asserted 6 entries / 7 occurrences (the shell
-  // re-derivations). #3218 migrated all 7 sites to `gsd_run query find-phase`
+  // re-derivations). #3218 migrated all 7 sites to `msd_run query find-phase`
   // and, per ADR-3180 Decision 4(e), emptied the baseline rather than
   // acknowledging them going stale — a stale entry left behind after its
   // site migrates ALSO fails (see the "scanRepo matches the baseline
@@ -329,7 +329,7 @@ test('scanRepo(repoRoot) matches the baseline exactly: zero fresh AND zero stale
 // ─── CLI end-to-end against an ISOLATED --root tree (#3640) ─────────────────
 //
 // This block REPLACES the original E5 shape, which wrote its fixture
-// directly into the real, shared gsd-core/workflows/ because main() hardcoded
+// directly into the real, shared msd-core/workflows/ because main() hardcoded
 // its scan root — and any parallel consumer of the real tree could then
 // observe the fixture mid-lifecycle (the emitted-provenance install baked it
 // into all 19 manifests and later failed its existsSync pass once t.after()
@@ -348,7 +348,7 @@ describe('CLI end-to-end: --root scan-root override (#3640)', () => {
   // path rather than erroring on a missing baseline.
   function makeScanRoot(prefix) {
     const root = createTempDir(prefix);
-    fs.mkdirSync(path.join(root, 'gsd-core', 'workflows'), { recursive: true });
+    fs.mkdirSync(path.join(root, 'msd-core', 'workflows'), { recursive: true });
     fs.mkdirSync(path.join(root, 'scripts', 'baselines'), { recursive: true });
     fs.writeFileSync(
       path.join(root, 'scripts', 'baselines', 'planning-prompt-drift-baseline.json'),
@@ -358,9 +358,9 @@ describe('CLI end-to-end: --root scan-root override (#3640)', () => {
   }
 
   test('a fresh, unacknowledged plan-count re-derivation under --root exits 1 and names itself in stderr', (t) => {
-    const root = makeScanRoot('gsd-planning-prompt-drift-root-');
+    const root = makeScanRoot('msd-planning-prompt-drift-root-');
     t.after(() => cleanup(root));
-    fs.writeFileSync(path.join(root, 'gsd-core', 'workflows', 'zzz-e5-drift-fixture.md'), DRIFT_FIXTURE_LINE);
+    fs.writeFileSync(path.join(root, 'msd-core', 'workflows', 'zzz-e5-drift-fixture.md'), DRIFT_FIXTURE_LINE);
 
     const result = runNode([DRIFT_SCRIPT, '--root', root]);
     assert.strictEqual(result.outcome, 'exited');
@@ -368,14 +368,14 @@ describe('CLI end-to-end: --root scan-root override (#3640)', () => {
     // The reported rel path and the echoed violation text are DATA, not
     // formatter prose — the same two anchors the E5 block asserted on. The
     // exit code carries the verdict; these anchors carry the WHICH.
-    assert.match(result.stderr, /gsd-core\/workflows\/zzz-e5-drift-fixture\.md/);
+    assert.match(result.stderr, /msd-core\/workflows\/zzz-e5-drift-fixture\.md/);
     assert.match(result.stderr, /FIXTURE_COUNT=/);
   });
 
   test('a clean tree under --root exits 0 (clean-fixture control for the row above)', (t) => {
-    const root = makeScanRoot('gsd-planning-prompt-drift-clean-');
+    const root = makeScanRoot('msd-planning-prompt-drift-clean-');
     t.after(() => cleanup(root));
-    fs.writeFileSync(path.join(root, 'gsd-core', 'workflows', 'clean.md'), 'no globs or counts here\n');
+    fs.writeFileSync(path.join(root, 'msd-core', 'workflows', 'clean.md'), 'no globs or counts here\n');
 
     const result = runNode([DRIFT_SCRIPT, '--root', root]);
     assert.strictEqual(result.outcome, 'exited');
@@ -383,7 +383,7 @@ describe('CLI end-to-end: --root scan-root override (#3640)', () => {
   });
 
   test('an empty tree with a valid empty baseline under --root exits 0', (t) => {
-    const root = makeScanRoot('gsd-planning-prompt-drift-empty-');
+    const root = makeScanRoot('msd-planning-prompt-drift-empty-');
 
     t.after(() => cleanup(root));
     const result = runNode([DRIFT_SCRIPT, '--root', root]);
@@ -399,12 +399,12 @@ describe('CLI end-to-end: --root scan-root override (#3640)', () => {
     assert.strictEqual(result.exitCode, 0);
   });
 
-  test('a --root scan leaves the real gsd-core/workflows directory untouched', (t) => {
-    const realWorkflows = path.join(REPO_ROOT, 'gsd-core', 'workflows');
+  test('a --root scan leaves the real msd-core/workflows directory untouched', (t) => {
+    const realWorkflows = path.join(REPO_ROOT, 'msd-core', 'workflows');
     const before = fs.readdirSync(realWorkflows).sort();
-    const root = makeScanRoot('gsd-planning-prompt-drift-untouched-');
+    const root = makeScanRoot('msd-planning-prompt-drift-untouched-');
     t.after(() => cleanup(root));
-    fs.writeFileSync(path.join(root, 'gsd-core', 'workflows', 'zzz-e5-drift-fixture.md'), DRIFT_FIXTURE_LINE);
+    fs.writeFileSync(path.join(root, 'msd-core', 'workflows', 'zzz-e5-drift-fixture.md'), DRIFT_FIXTURE_LINE);
 
     const result = runNode([DRIFT_SCRIPT, '--root', root]);
     assert.strictEqual(result.outcome, 'exited');

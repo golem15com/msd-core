@@ -4,10 +4,10 @@
  * Process seam — the single spawnSync-based primitive test helpers use to
  * run a subprocess and get back a typed, discriminated-union result.
  *
- * Design contract: .gsd/phase/test-3055-process-seam-module/40-design.md
- * Test matrix:      .gsd/phase/test-3055-process-seam-module/50-test-matrix.md
+ * Design contract: .msd/phase/test-3055-process-seam-module/40-design.md
+ * Test matrix:      .msd/phase/test-3055-process-seam-module/50-test-matrix.md
  *
- * Scope (Phase 1, #3055): this module and the `runGsdTools` adapter in
+ * Scope (Phase 1, #3055): this module and the `runMsdTools` adapter in
  * tests/helpers.cjs. The 23 local wrapper helpers are migrated in a later
  * wave — they are not touched here.
  *
@@ -33,7 +33,7 @@
  *     `exitCode: null` under an EXITED outcome, an incoherent shape, and
  *     would silently drop the #969 kill-discrimination retry for the exact
  *     case it exists to catch. KILLED is reported as its own outcome so the
- *     `runGsdTools` adapter can retry it exactly like TIMED_OUT.
+ *     `runMsdTools` adapter can retry it exactly like TIMED_OUT.
  *   - `status !== null` with a populated `result.error` -> EXITED, evidence
  *     over classification, checked before any error-code branch below. At
  *     the exact timeout boundary, spawnSync can report `error.code ===

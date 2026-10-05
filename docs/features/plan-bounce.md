@@ -4,7 +4,7 @@ title: Plan Bounce
 group: v1.36.0 Features
 ---
 
-**Command:** `/gsd-plan-phase N --bounce`
+**Command:** `/msd-plan-phase N --bounce`
 
 **Purpose:** After plans pass the checker, optionally refine them through an external script (a second AI, a linter, a custom validator). The bounce step backs up each plan, runs the script, validates YAML frontmatter integrity on the result, re-runs the plan checker, and restores the original if anything fails.
 

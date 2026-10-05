@@ -7,7 +7,7 @@
   "tier": "core",
   "requires": [],
   "engines": {
-    "gsd": ">=1.6.0"
+    "msd": ">=1.6.0"
   },
   "runtime": {
     "configHome": {
@@ -24,7 +24,7 @@
         {
           "kind": "skills",
           "destSubpath": "skills",
-          "prefix": "gsd-",
+          "prefix": "msd-",
           "nesting": "flat",
           "recursive": true,
           "converter": "convertClaudeCommandToCursorSkill"
@@ -32,7 +32,7 @@
         {
           "kind": "agents",
           "destSubpath": "agents",
-          "prefix": "gsd-",
+          "prefix": "msd-",
           "nesting": "flat",
           "recursive": false,
           "converter": "convertClaudeAgentToCursorAgent"
@@ -42,7 +42,7 @@
         {
           "kind": "skills",
           "destSubpath": "skills",
-          "prefix": "gsd-",
+          "prefix": "msd-",
           "nesting": "flat",
           "recursive": true,
           "converter": "convertClaudeCommandToCursorSkill"
@@ -50,7 +50,7 @@
         {
           "kind": "agents",
           "destSubpath": "agents",
-          "prefix": "gsd-",
+          "prefix": "msd-",
           "nesting": "flat",
           "recursive": false,
           "converter": "convertClaudeAgentToCursorAgent"
@@ -92,14 +92,14 @@
     },
     "harnessIsolationFlag": "--worktree",
     "hostBehaviors": {
-      "reapplyCommand": "gsd-update --reapply (mention the skill name)",
+      "reapplyCommand": "msd-update --reapply (mention the skill name)",
       "frontmatterDialect": "cursor",
       "hooksJsonSurface": true,
       "skipSharedHooksInstall": true,
       "retiredArtifacts": [
         {
           "destSubpath": "commands",
-          "prefix": "gsd-",
+          "prefix": "msd-",
           "suffix": ".md"
         }
       ],

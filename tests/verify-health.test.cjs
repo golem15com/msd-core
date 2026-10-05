@@ -10,7 +10,7 @@
 // source-text-is-the-product assertions, not output-grep violations.
 
 /**
- * GSD Tools Tests - Validate Health Command
+ * MSD Tools Tests - Validate Health Command
  *
  * Comprehensive tests for validate-health covering all 8 health checks
  * and the repair path.
@@ -20,8 +20,8 @@ const { test, describe, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { runGsdTools, createTempProject, cleanup } = require('./helpers.cjs');
-const { VALID_PROFILES } = require('../gsd-core/bin/lib/model-catalog.cjs');
+const { runMsdTools, createTempProject, cleanup } = require('./helpers.cjs');
+const { VALID_PROFILES } = require('../msd-core/bin/lib/model-catalog.cjs');
 const { gitOrThrow } = require('./helpers/git-fixture.cjs');
 
 // ─── Helpers for setting up minimal valid projects ────────────────────────────
@@ -79,7 +79,7 @@ describe('validate health command', () => {
     // eslint-disable-next-line local/no-raw-rmsync-in-tests -- mid-test SUT setup: removes .planning/ to simulate missing dir condition
     fs.rmSync(path.join(tmpDir, '.planning'), { recursive: true, force: true });
 
-    const result = runGsdTools('validate health', tmpDir);
+    const result = runMsdTools('validate health', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -100,7 +100,7 @@ describe('validate health command', () => {
     // Create valid phase dir so no W007
     fs.mkdirSync(path.join(tmpDir, '.planning', 'phases', '01-a'), { recursive: true });
 
-    const result = runGsdTools('validate health', tmpDir);
+    const result = runMsdTools('validate health', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -121,7 +121,7 @@ describe('validate health command', () => {
     writeValidConfigJson(tmpDir);
     fs.mkdirSync(path.join(tmpDir, '.planning', 'phases', '01-a'), { recursive: true });
 
-    const result = runGsdTools('validate health', tmpDir);
+    const result = runMsdTools('validate health', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -140,7 +140,7 @@ describe('validate health command', () => {
     writeValidConfigJson(tmpDir);
     fs.mkdirSync(path.join(tmpDir, '.planning', 'phases', '01-a'), { recursive: true });
 
-    const result = runGsdTools('validate health', tmpDir);
+    const result = runMsdTools('validate health', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -162,7 +162,7 @@ describe('validate health command', () => {
     writeValidConfigJson(tmpDir);
     // No ROADMAP.md
 
-    const result = runGsdTools('validate health', tmpDir);
+    const result = runMsdTools('validate health', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -187,7 +187,7 @@ describe('validate health command', () => {
     fs.mkdirSync(path.join(tmpDir, '.planning', 'phases', '01-a'), { recursive: true });
     // No STATE.md
 
-    const result = runGsdTools('validate health', tmpDir);
+    const result = runMsdTools('validate health', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -207,7 +207,7 @@ describe('validate health command', () => {
     );
     fs.mkdirSync(path.join(tmpDir, '.planning', 'phases', '01-a'), { recursive: true });
 
-    const result = runGsdTools('validate health', tmpDir);
+    const result = runMsdTools('validate health', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -216,7 +216,7 @@ describe('validate health command', () => {
     assert.strictEqual(w002.repairable, false, 'W002 should not be auto-repairable');
   });
 
-  // Regression: #3652 — after /gsd:complete-milestone, phase dirs move into
+  // Regression: #3652 — after /msd:complete-milestone, phase dirs move into
   // milestones/vX.Y-phases/ and their `#### Phase N:` headings in ROADMAP.md
   // get collapsed inside <details> blocks. The heading-scan regex misses
   // collapsed phases and collectDiskPhases() only walks the active archive,
@@ -256,7 +256,7 @@ describe('validate health command', () => {
       ].join('\n')
     );
 
-    const result = runGsdTools('validate health', tmpDir);
+    const result = runMsdTools('validate health', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -282,7 +282,7 @@ describe('validate health command', () => {
     fs.mkdirSync(path.join(tmpDir, '.planning', 'phases', '01-a'), { recursive: true });
     // No config.json
 
-    const result = runGsdTools('validate health', tmpDir);
+    const result = runMsdTools('validate health', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -301,7 +301,7 @@ describe('validate health command', () => {
     );
     fs.mkdirSync(path.join(tmpDir, '.planning', 'phases', '01-a'), { recursive: true });
 
-    const result = runGsdTools('validate health', tmpDir);
+    const result = runMsdTools('validate health', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -321,7 +321,7 @@ describe('validate health command', () => {
     );
     fs.mkdirSync(path.join(tmpDir, '.planning', 'phases', '01-a'), { recursive: true });
 
-    const result = runGsdTools('validate health', tmpDir);
+    const result = runMsdTools('validate health', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -349,7 +349,7 @@ describe('validate health command', () => {
     );
     fs.mkdirSync(path.join(tmpDir, '.planning', 'phases', '01-a'), { recursive: true });
 
-    const result = runGsdTools('validate health', tmpDir);
+    const result = runMsdTools('validate health', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -376,7 +376,7 @@ describe('validate health command', () => {
     );
     fs.mkdirSync(path.join(tmpDir, '.planning', 'phases', '01-a'), { recursive: true });
 
-    const result = runGsdTools('validate health', tmpDir);
+    const result = runMsdTools('validate health', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -400,7 +400,7 @@ describe('validate health command', () => {
         );
         fs.mkdirSync(path.join(dir, '.planning', 'phases', '01-a'), { recursive: true });
 
-        const result = runGsdTools('validate health', dir);
+        const result = runMsdTools('validate health', dir);
         assert.ok(result.success, `Command failed for profile "${profile}": ${result.error}`);
 
         const output = JSON.parse(result.output);
@@ -425,7 +425,7 @@ describe('validate health command', () => {
     );
     fs.mkdirSync(path.join(tmpDir, '.planning', 'phases', '01-a'), { recursive: true });
 
-    const result = runGsdTools('validate health', tmpDir);
+    const result = runMsdTools('validate health', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -445,7 +445,7 @@ describe('validate health command', () => {
     );
     fs.mkdirSync(path.join(tmpDir, '.planning', 'phases', '01-a'), { recursive: true });
 
-    const result = runGsdTools('validate health', tmpDir);
+    const result = runMsdTools('validate health', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -470,7 +470,7 @@ describe('validate health command', () => {
     );
     fs.mkdirSync(path.join(tmpDir, '.planning', 'phases', '01-a'), { recursive: true });
 
-    const result = runGsdTools('validate health', tmpDir);
+    const result = runMsdTools('validate health', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -495,7 +495,7 @@ describe('validate health command', () => {
       );
       fs.mkdirSync(path.join(tmpDir, '.planning', 'phases', '01-a'), { recursive: true });
 
-      const result = runGsdTools('validate health', tmpDir);
+      const result = runMsdTools('validate health', tmpDir);
       assert.ok(result.success, `Command failed: ${result.error}`);
 
       const output = JSON.parse(result.output);
@@ -516,7 +516,7 @@ describe('validate health command', () => {
     );
     fs.mkdirSync(path.join(tmpDir, '.planning', 'phases', '01-a'), { recursive: true });
 
-    const result = runGsdTools('validate health', tmpDir);
+    const result = runMsdTools('validate health', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -536,7 +536,7 @@ describe('validate health command', () => {
     );
     fs.mkdirSync(path.join(tmpDir, '.planning', 'phases', '01-a'), { recursive: true });
 
-    const result = runGsdTools('validate health', tmpDir);
+    const result = runMsdTools('validate health', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -556,7 +556,7 @@ describe('validate health command', () => {
     );
     fs.mkdirSync(path.join(tmpDir, '.planning', 'phases', '01-a'), { recursive: true });
 
-    const result = runGsdTools('validate health', tmpDir);
+    const result = runMsdTools('validate health', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -576,7 +576,7 @@ describe('validate health command', () => {
     );
     fs.mkdirSync(path.join(tmpDir, '.planning', 'phases', '01-a'), { recursive: true });
 
-    const result = runGsdTools('validate health', tmpDir);
+    const result = runMsdTools('validate health', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -611,7 +611,7 @@ describe('validate health command', () => {
       );
       fs.mkdirSync(path.join(tmpDir, '.planning', 'phases', '01-a'), { recursive: true });
 
-      const result = runGsdTools('validate health', tmpDir);
+      const result = runMsdTools('validate health', tmpDir);
       assert.ok(result.success, `Command failed: ${result.error}`);
 
       const output = JSON.parse(result.output);
@@ -637,7 +637,7 @@ describe('validate health command', () => {
     );
     fs.mkdirSync(path.join(tmpDir, '.planning', 'phases', '01-a'), { recursive: true });
 
-    const result = runGsdTools('validate health', tmpDir);
+    const result = runMsdTools('validate health', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -657,7 +657,7 @@ describe('validate health command', () => {
     );
     fs.mkdirSync(path.join(tmpDir, '.planning', 'phases', '01-a'), { recursive: true });
 
-    const result = runGsdTools('validate health', tmpDir);
+    const result = runMsdTools('validate health', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -677,7 +677,7 @@ describe('validate health command', () => {
     );
     fs.mkdirSync(path.join(tmpDir, '.planning', 'phases', '01-a'), { recursive: true });
 
-    const result = runGsdTools('validate health', tmpDir);
+    const result = runMsdTools('validate health', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -701,7 +701,7 @@ describe('validate health command', () => {
     // Create a badly named dir
     fs.mkdirSync(path.join(tmpDir, '.planning', 'phases', 'bad_name'), { recursive: true });
 
-    const result = runGsdTools('validate health', tmpDir);
+    const result = runMsdTools('validate health', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -724,7 +724,7 @@ describe('validate health command', () => {
     fs.writeFileSync(path.join(phaseDir, '01-01-PLAN.md'), '# Plan\n');
     // No 01-01-SUMMARY.md
 
-    const result = runGsdTools('validate health', tmpDir);
+    const result = runMsdTools('validate health', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -747,7 +747,7 @@ describe('validate health command', () => {
     writeValidConfigJson(tmpDir);
     // No phase dirs
 
-    const result = runGsdTools('validate health', tmpDir);
+    const result = runMsdTools('validate health', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -769,7 +769,7 @@ describe('validate health command', () => {
     // Orphan phase dir not in ROADMAP
     fs.mkdirSync(path.join(tmpDir, '.planning', 'phases', '99-orphan'), { recursive: true });
 
-    const result = runGsdTools('validate health', tmpDir);
+    const result = runMsdTools('validate health', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -792,7 +792,7 @@ describe('validate health command', () => {
     );
     fs.mkdirSync(path.join(tmpDir, '.planning', 'phases', '01-a'), { recursive: true });
 
-    const result = runGsdTools('validate health', tmpDir);
+    const result = runMsdTools('validate health', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -813,7 +813,7 @@ describe('validate health command', () => {
     );
     fs.mkdirSync(path.join(tmpDir, '.planning', 'phases', '01-a'), { recursive: true });
 
-    const result = runGsdTools('validate health', tmpDir);
+    const result = runMsdTools('validate health', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -851,7 +851,7 @@ describe('validate health command', () => {
     // Only phase 1 dir exists; phase 2 dir does not (not started yet)
     fs.mkdirSync(path.join(tmpDir, '.planning', 'phases', '01-setup'), { recursive: true });
 
-    const result = runGsdTools('validate health', tmpDir);
+    const result = runMsdTools('validate health', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -882,7 +882,7 @@ describe('validate health command', () => {
     writeValidConfigJson(tmpDir);
     // No phase 1 directory — even though roadmap says it's complete
 
-    const result = runGsdTools('validate health', tmpDir);
+    const result = runMsdTools('validate health', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -909,7 +909,7 @@ describe('validate health command', () => {
     );
     // No VALIDATION.md
 
-    const result = runGsdTools('validate health', tmpDir);
+    const result = runMsdTools('validate health', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -936,7 +936,7 @@ describe('validate health command', () => {
       '# Validation\n\nValidation content.\n'
     );
 
-    const result = runGsdTools('validate health', tmpDir);
+    const result = runMsdTools('validate health', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -960,7 +960,7 @@ describe('validate health command', () => {
     fs.writeFileSync(path.join(phaseDir, '01-01-PLAN.md'), '# Plan\n');
     fs.writeFileSync(path.join(phaseDir, '01-01-SUMMARY.md'), '# Summary\n');
 
-    const result = runGsdTools('validate health', tmpDir);
+    const result = runMsdTools('validate health', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -976,7 +976,7 @@ describe('validate health command', () => {
     // No config.json → W003 (warning, not error)
     fs.mkdirSync(path.join(tmpDir, '.planning', 'phases', '01-a'), { recursive: true });
 
-    const result = runGsdTools('validate health', tmpDir);
+    const result = runMsdTools('validate health', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1001,7 +1001,7 @@ describe('validate health command', () => {
     // A real orphan (non-sentinel) that SHOULD still trigger W007.
     fs.mkdirSync(path.join(tmpDir, '.planning', 'phases', '77-orphan'), { recursive: true });
 
-    const result = runGsdTools('validate health', tmpDir);
+    const result = runMsdTools('validate health', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
     const output = JSON.parse(result.output);
 
@@ -1048,7 +1048,7 @@ describe('validate health --repair command', () => {
     const configPath = path.join(tmpDir, '.planning', 'config.json');
     if (fs.existsSync(configPath)) fs.unlinkSync(configPath);
 
-    const result = runGsdTools('validate health --repair', tmpDir);
+    const result = runMsdTools('validate health --repair', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1071,8 +1071,8 @@ describe('validate health --repair command', () => {
     assert.strictEqual(diskConfig.workflow.verifier, true, 'workflow.verifier should default to true');
     assert.strictEqual(diskConfig.workflow.nyquist_validation, true, 'workflow.nyquist_validation should default to true');
     // Verify branch templates are present
-    assert.strictEqual(diskConfig.phase_branch_template, 'gsd/phase-{phase}-{slug}');
-    assert.strictEqual(diskConfig.milestone_branch_template, 'gsd/{milestone}-{slug}');
+    assert.strictEqual(diskConfig.phase_branch_template, 'msd/phase-{phase}-{slug}');
+    assert.strictEqual(diskConfig.milestone_branch_template, 'msd/{milestone}-{slug}');
   });
 
   test('Phase 11 (#3309): refuses to reset config.json when JSON is invalid — resetConfig is DESTRUCTIVE, --repair leaves it untouched', () => {
@@ -1085,7 +1085,7 @@ describe('validate health --repair command', () => {
     const originalContent = '{broken json';
     fs.writeFileSync(configPath, originalContent);
 
-    const result = runGsdTools('validate health --repair', tmpDir);
+    const result = runMsdTools('validate health --repair', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1108,7 +1108,7 @@ describe('validate health --repair command', () => {
     const statePath = path.join(tmpDir, '.planning', 'STATE.md');
     if (fs.existsSync(statePath)) fs.unlinkSync(statePath);
 
-    const result = runGsdTools('validate health --repair', tmpDir);
+    const result = runMsdTools('validate health --repair', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1140,7 +1140,7 @@ describe('validate health --repair command', () => {
       originalContent
     );
 
-    const result = runGsdTools('validate health --repair', tmpDir);
+    const result = runMsdTools('validate health --repair', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1167,7 +1167,7 @@ describe('validate health --repair command', () => {
       JSON.stringify({ model_profile: 'balanced', workflow: { research: true } }, null, 2)
     );
 
-    const result = runGsdTools('validate health --repair', tmpDir);
+    const result = runMsdTools('validate health --repair', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1196,7 +1196,7 @@ describe('validate health --repair command', () => {
     if (fs.existsSync(statePath)) fs.unlinkSync(statePath);
 
     // Run WITHOUT --repair to just check repairable_count
-    const result = runGsdTools('validate health', tmpDir);
+    const result = runMsdTools('validate health', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1219,7 +1219,7 @@ describe('validate health --repair command', () => {
       '# Session State\n\nPhase 99 is the current phase.\n'
     );
 
-    const result = runGsdTools('validate health', tmpDir);
+    const result = runMsdTools('validate health', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1230,7 +1230,7 @@ describe('validate health --repair command', () => {
 // ─────────────────────────────────────────────────────────────────────────────
 // Regression: CJS bundle drift — W005/W006/I001 false positives (#3806)
 // PR #3479 fixed these in sdk/src/query/validate.ts but never propagated to
-// gsd-core/bin/lib/verify.cjs. These tests fail on old verify.cjs and
+// msd-core/bin/lib/verify.cjs. These tests fail on old verify.cjs and
 // pass on the fixed version.
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -1258,7 +1258,7 @@ describe('validate health — #3806 CJS bundle drift regressions', () => {
     // 999.1-foo should be valid under the widened \d{2,} pattern
     fs.mkdirSync(path.join(tmpDir, '.planning', 'phases', '999.1-foo'), { recursive: true });
 
-    const result = runGsdTools('validate health', tmpDir);
+    const result = runMsdTools('validate health', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1282,7 +1282,7 @@ describe('validate health — #3806 CJS bundle drift regressions', () => {
     fs.mkdirSync(path.join(tmpDir, '.planning', 'phases', '99-done'), { recursive: true });
     fs.mkdirSync(path.join(tmpDir, '.planning', 'phases', '100.2-feature'), { recursive: true });
 
-    const result = runGsdTools('validate health', tmpDir);
+    const result = runMsdTools('validate health', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1316,7 +1316,7 @@ describe('validate health — #3806 CJS bundle drift regressions', () => {
     // Ensure flat phases dir exists but does NOT contain phase 1
     fs.mkdirSync(path.join(tmpDir, '.planning', 'phases'), { recursive: true });
 
-    const result = runGsdTools('validate health', tmpDir);
+    const result = runMsdTools('validate health', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1341,7 +1341,7 @@ describe('validate health — #3806 CJS bundle drift regressions', () => {
     fs.writeFileSync(path.join(phaseDir, '01-01-scaffolding-PLAN.md'), '# Plan\n');
     fs.writeFileSync(path.join(phaseDir, '01-01-SUMMARY.md'), '# Summary\n');
 
-    const result = runGsdTools('validate health', tmpDir);
+    const result = runMsdTools('validate health', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1363,7 +1363,7 @@ describe('validate health — #3806 CJS bundle drift regressions', () => {
     fs.writeFileSync(path.join(phaseDir, '01-01-PLAN.md'), '# Plan\n');
     // No SUMMARY file at all
 
-    const result = runGsdTools('validate health', tmpDir);
+    const result = runMsdTools('validate health', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1404,7 +1404,7 @@ describe('validate health — missing phasesDir', () => {
     }
 
     // Should complete without throwing
-    const result = runGsdTools('validate health', tmpDir);
+    const result = runMsdTools('validate health', tmpDir);
     assert.ok(result.success, `Command should succeed when phasesDir is missing: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1434,7 +1434,7 @@ describe('validate health — #1472 workstream-aware path resolution', () => {
     cleanup(tmpDir);
   });
 
-  test('reports healthy when GSD_WORKSTREAM is set and files are in the correct workstream layout', () => {
+  test('reports healthy when MSD_WORKSTREAM is set and files are in the correct workstream layout', () => {
     // Shared-root files at .planning/
     fs.writeFileSync(
       path.join(tmpDir, '.planning', 'PROJECT.md'),
@@ -1459,7 +1459,7 @@ describe('validate health — #1472 workstream-aware path resolution', () => {
     const wsPhaseDir = path.join(wsDir, 'phases', '01-setup');
     fs.mkdirSync(wsPhaseDir, { recursive: true });
 
-    const result = runGsdTools('validate health', tmpDir, { GSD_WORKSTREAM: 'ws-a' });
+    const result = runMsdTools('validate health', tmpDir, { MSD_WORKSTREAM: 'ws-a' });
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1487,7 +1487,7 @@ describe('validate health — #1472 workstream-aware path resolution', () => {
     );
   });
 
-  test('without GSD_WORKSTREAM, shared-root files are found at .planning/ root', () => {
+  test('without MSD_WORKSTREAM, shared-root files are found at .planning/ root', () => {
     // All files at .planning/ root (no workstream sub-path)
     writeMinimalProjectMd(tmpDir);
     writeMinimalRoadmap(tmpDir, ['1']);
@@ -1495,7 +1495,7 @@ describe('validate health — #1472 workstream-aware path resolution', () => {
     writeValidConfigJson(tmpDir);
     fs.mkdirSync(path.join(tmpDir, '.planning', 'phases', '01-setup'), { recursive: true });
 
-    const result = runGsdTools('validate health', tmpDir);
+    const result = runMsdTools('validate health', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1540,7 +1540,7 @@ describe('validate health — #1454 W017 excludes active worktree', () => {
     // be flagged. The guard only protects the CURRENT process.cwd().
     // What we assert: when there is no real git repo at tmpDir, no W017 fires (git worktree
     // list will fail / return empty — the try/catch swallows it silently).
-    const result = runGsdTools('validate health', tmpDir);
+    const result = runMsdTools('validate health', tmpDir);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1554,8 +1554,8 @@ describe('validate health — #1454 W017 excludes active worktree', () => {
 // ─────────────────────────────────────────────────────────────────────────────
 // W029 — .planning/ tracked-and-gitignored (#3586, epic #2292)
 //
-// Test matrix: .gsd/phase/fix-3586-tracked-gitignored-planning/50-test-matrix.md
-// section C (C1/C2) — CLI-LEVEL integration, through the real `gsd-tools
+// Test matrix: .msd/phase/fix-3586-tracked-gitignored-planning/50-test-matrix.md
+// section C (C1/C2) — CLI-LEVEL integration, through the real `msd-tools
 // validate health` dispatch path (unlike tests/health-diagnostic-rules/
 // config-validation.test.cjs's B-group, which drives `ruleFor('W029').check`
 // directly against a hand-built snapshot). These two prove W029 is actually
@@ -1594,7 +1594,7 @@ describe('validate health — W029 .planning/ tracked-and-gitignored (#3586)', (
     fs.writeFileSync(path.join(cwd, '.gitignore'), '.planning/\n');
     commitAll(cwd, 'add gitignore — .planning/ now contradictorily ignored-but-tracked');
 
-    const result = runGsdTools('validate health', cwd);
+    const result = runMsdTools('validate health', cwd);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);
@@ -1609,9 +1609,9 @@ describe('validate health — W029 .planning/ tracked-and-gitignored (#3586)', (
     initGitRepo(cwd);
     commitAll(cwd, 'initial commit — .planning/ tracked, no .gitignore at all');
     // No .gitignore written — the default, healthy state of essentially
-    // every GSD project (mirrors the B2a/A3 fixture convention).
+    // every MSD project (mirrors the B2a/A3 fixture convention).
 
-    const result = runGsdTools('validate health', cwd);
+    const result = runMsdTools('validate health', cwd);
     assert.ok(result.success, `Command failed: ${result.error}`);
 
     const output = JSON.parse(result.output);

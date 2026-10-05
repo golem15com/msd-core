@@ -15,7 +15,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const { cleanup, runGsdTools } = require('./helpers.cjs');
+const { cleanup, runMsdTools } = require('./helpers.cjs');
 const { PROBE_TIMEOUT_MS } = require('./helpers/timeouts.cjs');
 
 const {
@@ -24,12 +24,12 @@ const {
   isCapabilityActive,
   _isSafePropKey,
   _loadInstalledSkillsManifest,
-  _loadFlatCommandsGsdManifest,
+  _loadFlatCommandsMsdManifest,
   _resolveManifest,
-} = require('../gsd-core/bin/lib/capability-state.cjs');
+} = require('../msd-core/bin/lib/capability-state.cjs');
 
 // The real capability registry
-const realRegistry = require('../gsd-core/bin/lib/capability-registry.cjs');
+const realRegistry = require('../msd-core/bin/lib/capability-registry.cjs');
 
 // ─── Synthetic registry fixture ───────────────────────────────────────────────
 
@@ -773,41 +773,41 @@ describe('resolveCapabilityState — prototype pollution guard', () => {
   });
 });
 
-// ─── cmdCapabilityState — end-to-end via gsd-tools CLI ──────────────────────
+// ─── cmdCapabilityState — end-to-end via msd-tools CLI ──────────────────────
 //
 // Because cmdCapabilityState destructures `output` at module load time, patching
-// core.cjs after the fact is ineffective. We instead invoke gsd-tools via
+// core.cjs after the fact is ineffective. We instead invoke msd-tools via
 // spawnSync so each test gets a fresh process with stdout captured.
 
 const { spawnSync } = require('node:child_process');
 
-const gsdToolsPath = path.resolve(__dirname, '..', 'gsd-core', 'bin', 'gsd-tools.cjs');
+const msdToolsPath = path.resolve(__dirname, '..', 'msd-core', 'bin', 'msd-tools.cjs');
 
 function runCapabilityState(cwd, configDir) {
   const result = spawnSync(
     process.execPath,
-    [gsdToolsPath, 'capability', 'state', '--config-dir', configDir, '--raw', '--cwd', cwd],
+    [msdToolsPath, 'capability', 'state', '--config-dir', configDir, '--raw', '--cwd', cwd],
     { encoding: 'utf8', timeout: PROBE_TIMEOUT_MS },
   );
   return result;
 }
 
-describe('cmdCapabilityState — end-to-end via gsd-tools CLI', () => {
+describe('cmdCapabilityState — end-to-end via msd-tools CLI', () => {
   let tmpConfigDir;
   let tmpConfigDirCore;
   let tmpConfigDirUiDisabled;
 
   before(() => {
-    // Tmp runtime config dir without .gsd-profile (defaults to 'full')
+    // Tmp runtime config dir without .msd-profile (defaults to 'full')
     tmpConfigDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cap-state-cfg-'));
 
     // Tmp runtime config dir with core profile marker
     tmpConfigDirCore = fs.mkdtempSync(path.join(os.tmpdir(), 'cap-state-cfg-core-'));
-    fs.writeFileSync(path.join(tmpConfigDirCore, '.gsd-profile'), 'core\n', 'utf8');
+    fs.writeFileSync(path.join(tmpConfigDirCore, '.msd-profile'), 'core\n', 'utf8');
 
     tmpConfigDirUiDisabled = fs.mkdtempSync(path.join(os.tmpdir(), 'cap-state-cfg-ui-disabled-'));
     fs.writeFileSync(
-      path.join(tmpConfigDirUiDisabled, '.gsd-surface.json'),
+      path.join(tmpConfigDirUiDisabled, '.msd-surface.json'),
       JSON.stringify({
         baseProfile: 'full',
         disabledClusters: ['ui'],
@@ -826,7 +826,7 @@ describe('cmdCapabilityState — end-to-end via gsd-tools CLI', () => {
 
   test('emits envelope with runtimeConfigDir and capabilities array', () => {
     const result = runCapabilityState(tmpProjectDir, tmpConfigDir);
-    assert.strictEqual(result.status, 0, `gsd-tools exited ${result.status}: ${result.stderr}`);
+    assert.strictEqual(result.status, 0, `msd-tools exited ${result.status}: ${result.stderr}`);
     const envelope = JSON.parse(result.stdout);
     assert.ok(typeof envelope === 'object' && envelope !== null, 'envelope must be an object');
     assert.ok('runtimeConfigDir' in envelope, 'envelope must have runtimeConfigDir');
@@ -836,7 +836,7 @@ describe('cmdCapabilityState — end-to-end via gsd-tools CLI', () => {
 
   test('with core profile marker: capabilities present (profile resolution does not throw)', () => {
     const result = runCapabilityState(tmpProjectDir, tmpConfigDirCore);
-    assert.strictEqual(result.status, 0, `gsd-tools exited ${result.status}: ${result.stderr}`);
+    assert.strictEqual(result.status, 0, `msd-tools exited ${result.status}: ${result.stderr}`);
     const envelope = JSON.parse(result.stdout);
     assert.ok(Array.isArray(envelope.capabilities));
     // ui capability should appear; installed=false because core profile doesn't include ui-phase/ui-review
@@ -847,14 +847,14 @@ describe('cmdCapabilityState — end-to-end via gsd-tools CLI', () => {
 
   test('runtimeConfigDir is echoed in the envelope', () => {
     const result = runCapabilityState(tmpProjectDir, tmpConfigDir);
-    assert.strictEqual(result.status, 0, `gsd-tools exited ${result.status}: ${result.stderr}`);
+    assert.strictEqual(result.status, 0, `msd-tools exited ${result.status}: ${result.stderr}`);
     const envelope = JSON.parse(result.stdout);
     assert.strictEqual(envelope.runtimeConfigDir, tmpConfigDir);
   });
 
   test('surface-disabled UI capability reports enabled=false and inactive hooks', () => {
     const result = runCapabilityState(tmpProjectDir, tmpConfigDirUiDisabled);
-    assert.strictEqual(result.status, 0, `gsd-tools exited ${result.status}: ${result.stderr}`);
+    assert.strictEqual(result.status, 0, `msd-tools exited ${result.status}: ${result.stderr}`);
     const envelope = JSON.parse(result.stdout);
     const uiCap = envelope.capabilities.find((c) => c.id === 'ui');
     assert.ok(uiCap, 'ui capability should be present in output');
@@ -872,29 +872,29 @@ describe('cmdCapabilityState — end-to-end via gsd-tools CLI', () => {
 
 // ─── regressions: installed-runtime capability surface (#1160) ────────────────
 //
-// In an installed runtime (e.g. Codex) the commands/gsd source tree is absent.
-// Only <configDir>/skills/gsd-*/SKILL.md files exist. Prior to this fix,
+// In an installed runtime (e.g. Codex) the commands/msd source tree is absent.
+// Only <configDir>/skills/msd-*/SKILL.md files exist. Prior to this fix,
 // loadSkillsManifest returned an empty map → resolveSurface materialized '*'
 // to an empty Set → security.enabled=false / nyquist.enabled=false even when
 // the project config had security_enforcement=true / nyquist_validation=true.
 //
 // These tests directly exercise the new _loadInstalledSkillsManifest and
-// _resolveManifest functions with a non-existent commandsGsdDir path so they
-// FAIL before the fix and PASS after, regardless of whether commands/gsd
+// _resolveManifest functions with a non-existent commandsMsdDir path so they
+// FAIL before the fix and PASS after, regardless of whether commands/msd
 // happens to exist in the current checkout.
 
-describe('regressions: flat commands/gsd-<stem>.md layout (#1858)', () => {
+describe('regressions: flat commands/msd-<stem>.md layout (#1858)', () => {
   // Flat command layout (Claude local project install shape): skills live at
-  // <repo>/commands/gsd-<stem>.md — the gsd- prefix is baked into the filename
-  // and there is NO commands/gsd/ subdir. _resolveManifest must detect this
-  // layout, strip the gsd- prefix, and produce the same stems the nested
-  // loader (commands/gsd/<stem>.md) would, or every skill-bearing capability
+  // <repo>/commands/msd-<stem>.md — the msd- prefix is baked into the filename
+  // and there is NO commands/msd/ subdir. _resolveManifest must detect this
+  // layout, strip the msd- prefix, and produce the same stems the nested
+  // loader (commands/msd/<stem>.md) would, or every skill-bearing capability
   // is silently reported surfaced:false / enabled:false / active:false.
   function makeFlatCommandMd(stem, requires) {
     const req = requires ? `requires: [${requires.join(', ')}]` : 'requires: [phase]';
     return [
       '---',
-      `name: gsd:${stem}`,
+      `name: msd:${stem}`,
       `description: ${stem} skill`,
       'argument-hint: "[phase number]"',
       'allowed-tools:',
@@ -905,56 +905,56 @@ describe('regressions: flat commands/gsd-<stem>.md layout (#1858)', () => {
     ].join('\n') + '\n';
   }
 
-  // ── Unit tests for _loadFlatCommandsGsdManifest ─────────────────────────────
+  // ── Unit tests for _loadFlatCommandsMsdManifest ─────────────────────────────
 
-  test('_loadFlatCommandsGsdManifest: returns empty map when parent dir absent', () => {
+  test('_loadFlatCommandsMsdManifest: returns empty map when parent dir absent', () => {
     const missing = path.join(os.tmpdir(), 'cap-flat-missing-' + Date.now());
-    const manifest = _loadFlatCommandsGsdManifest(missing);
+    const manifest = _loadFlatCommandsMsdManifest(missing);
     assert.ok(manifest instanceof Map, 'should return a Map');
     assert.strictEqual(manifest.size, 0, 'should be empty when parent dir absent');
   });
 
-  test('_loadFlatCommandsGsdManifest: scans gsd-<stem>.md and strips the gsd- prefix', () => {
+  test('_loadFlatCommandsMsdManifest: scans msd-<stem>.md and strips the msd- prefix', () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cap-flat-scan-'));
     try {
-      fs.writeFileSync(path.join(tmpDir, 'gsd-validate-phase.md'), makeFlatCommandMd('validate-phase'), 'utf8');
-      fs.writeFileSync(path.join(tmpDir, 'gsd-secure-phase.md'), makeFlatCommandMd('secure-phase'), 'utf8');
-      // Non-gsd file must be ignored
+      fs.writeFileSync(path.join(tmpDir, 'msd-validate-phase.md'), makeFlatCommandMd('validate-phase'), 'utf8');
+      fs.writeFileSync(path.join(tmpDir, 'msd-secure-phase.md'), makeFlatCommandMd('secure-phase'), 'utf8');
+      // Non-msd file must be ignored
       fs.writeFileSync(path.join(tmpDir, 'random-doc.md'), '# not a skill\n', 'utf8');
-      // Non-markdown gsd file must be ignored
-      fs.writeFileSync(path.join(tmpDir, 'gsd-notskill.txt'), 'nope\n', 'utf8');
+      // Non-markdown msd file must be ignored
+      fs.writeFileSync(path.join(tmpDir, 'msd-notskill.txt'), 'nope\n', 'utf8');
 
-      const manifest = _loadFlatCommandsGsdManifest(tmpDir);
-      assert.ok(manifest.has('validate-phase'), 'flat gsd-validate-phase.md -> stem validate-phase');
-      assert.ok(manifest.has('secure-phase'), 'flat gsd-secure-phase.md -> stem secure-phase');
-      assert.ok(!manifest.has('gsd-validate-phase'), 'must NOT keep the gsd- prefix on the stem');
-      assert.ok(!manifest.has('random-doc'), 'non-gsd file must be ignored');
-      assert.ok(!manifest.has('notskill'), 'non-.md gsd file must be ignored');
+      const manifest = _loadFlatCommandsMsdManifest(tmpDir);
+      assert.ok(manifest.has('validate-phase'), 'flat msd-validate-phase.md -> stem validate-phase');
+      assert.ok(manifest.has('secure-phase'), 'flat msd-secure-phase.md -> stem secure-phase');
+      assert.ok(!manifest.has('msd-validate-phase'), 'must NOT keep the msd- prefix on the stem');
+      assert.ok(!manifest.has('random-doc'), 'non-msd file must be ignored');
+      assert.ok(!manifest.has('notskill'), 'non-.md msd file must be ignored');
     } finally {
       cleanup(tmpDir);
     }
   });
 
-  test('_loadFlatCommandsGsdManifest: parses requires via shared parseRequires (no drift)', () => {
+  test('_loadFlatCommandsMsdManifest: parses requires via shared parseRequires (no drift)', () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cap-flat-req-'));
     try {
       fs.writeFileSync(
-        path.join(tmpDir, 'gsd-my-skill.md'),
+        path.join(tmpDir, 'msd-my-skill.md'),
         makeFlatCommandMd('my-skill', ['dep-a', 'dep-b']),
         'utf8',
       );
-      const manifest = _loadFlatCommandsGsdManifest(tmpDir);
+      const manifest = _loadFlatCommandsMsdManifest(tmpDir);
       assert.deepStrictEqual(manifest.get('my-skill'), ['dep-a', 'dep-b']);
     } finally {
       cleanup(tmpDir);
     }
   });
 
-  test('_loadFlatCommandsGsdManifest: companion _calls_agents_<stem> key present (parity with nested loader)', () => {
+  test('_loadFlatCommandsMsdManifest: companion _calls_agents_<stem> key present (parity with nested loader)', () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cap-flat-agents-'));
     try {
-      fs.writeFileSync(path.join(tmpDir, 'gsd-validate-phase.md'), makeFlatCommandMd('validate-phase'), 'utf8');
-      const manifest = _loadFlatCommandsGsdManifest(tmpDir);
+      fs.writeFileSync(path.join(tmpDir, 'msd-validate-phase.md'), makeFlatCommandMd('validate-phase'), 'utf8');
+      const manifest = _loadFlatCommandsMsdManifest(tmpDir);
       assert.ok(manifest.has('_calls_agents_validate-phase'),
         'flat loader must emit the companion _calls_agents_ key (same Map shape as loadSkillsManifest)');
     } finally {
@@ -962,16 +962,16 @@ describe('regressions: flat commands/gsd-<stem>.md layout (#1858)', () => {
     }
   });
 
-  // Low-1 (review): boundary — empty stem (gsd-.md) skipped, single-char stem kept.
-  test('_loadFlatCommandsGsdManifest: skips gsd-.md (empty stem) and keeps single-char stem (slice boundary)', () => {
+  // Low-1 (review): boundary — empty stem (msd-.md) skipped, single-char stem kept.
+  test('_loadFlatCommandsMsdManifest: skips msd-.md (empty stem) and keeps single-char stem (slice boundary)', () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cap-flat-edge-'));
     try {
-      fs.writeFileSync(path.join(tmpDir, 'gsd-.md'), makeFlatCommandMd(''), 'utf8');
-      fs.writeFileSync(path.join(tmpDir, 'gsd-x.md'), makeFlatCommandMd('x'), 'utf8');
-      const manifest = _loadFlatCommandsGsdManifest(tmpDir);
-      assert.ok(!manifest.has(''), 'gsd-.md must NOT register an empty-string stem');
+      fs.writeFileSync(path.join(tmpDir, 'msd-.md'), makeFlatCommandMd(''), 'utf8');
+      fs.writeFileSync(path.join(tmpDir, 'msd-x.md'), makeFlatCommandMd('x'), 'utf8');
+      const manifest = _loadFlatCommandsMsdManifest(tmpDir);
+      assert.ok(!manifest.has(''), 'msd-.md must NOT register an empty-string stem');
       assert.ok(!manifest.has('_calls_agents_'), 'no companion key for an empty stem');
-      assert.ok(manifest.has('x'), 'gsd-x.md -> single-char stem "x" (slice(4,-3) boundary)');
+      assert.ok(manifest.has('x'), 'msd-x.md -> single-char stem "x" (slice(4,-3) boundary)');
     } finally {
       cleanup(tmpDir);
     }
@@ -983,21 +983,21 @@ describe('regressions: flat commands/gsd-<stem>.md layout (#1858)', () => {
   // the test would assert [] against the real parsed deps (false failure).
   // Skip on win32 (DEFECT.WINDOWS-POSIX-MODE-BIT-ASSERT) and when getuid()==0.
   const _skipUnreadable = process.platform === 'win32' || (typeof process.getuid === 'function' && process.getuid() === 0);
-  test('_loadFlatCommandsGsdManifest: unreadable file degrades to empty deps + agents (parity)', { skip: _skipUnreadable }, () => {
+  test('_loadFlatCommandsMsdManifest: unreadable file degrades to empty deps + agents (parity)', { skip: _skipUnreadable }, () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cap-flat-unread-'));
     let madeUnreadable = false;
     try {
-      const skillPath = path.join(tmpDir, 'gsd-secure.md');
-      fs.writeFileSync(skillPath, '---\nname: gsd:secure\nrequires: [phase]\n---\nbody\n', { mode: 0o644 });
+      const skillPath = path.join(tmpDir, 'msd-secure.md');
+      fs.writeFileSync(skillPath, '---\nname: msd:secure\nrequires: [phase]\n---\nbody\n', { mode: 0o644 });
       fs.chmodSync(skillPath, 0o000);
       madeUnreadable = true;
-      const manifest = _loadFlatCommandsGsdManifest(tmpDir);
+      const manifest = _loadFlatCommandsMsdManifest(tmpDir);
       assert.deepStrictEqual(manifest.get('secure'), [], 'unreadable file -> empty requires (parity with nested catch)');
       assert.deepStrictEqual(manifest.get('_calls_agents_secure'), [], 'unreadable file -> empty agents (parity with nested catch)');
     } finally {
       // Restore writability so cleanup() can rm the tmp tree.
       if (madeUnreadable) {
-        try { fs.chmodSync(path.join(tmpDir, 'gsd-secure.md'), 0o644); } catch { /* best effort */ }
+        try { fs.chmodSync(path.join(tmpDir, 'msd-secure.md'), 0o644); } catch { /* best effort */ }
       }
       cleanup(tmpDir);
     }
@@ -1005,27 +1005,27 @@ describe('regressions: flat commands/gsd-<stem>.md layout (#1858)', () => {
 
   // ── _resolveManifest picks the flat branch when nested is absent ────────────
 
-  test('_resolveManifest: detects flat commands/gsd-<stem>.md layout when nested commands/gsd/ is absent (#1858)', () => {
+  test('_resolveManifest: detects flat commands/msd-<stem>.md layout when nested commands/msd/ is absent (#1858)', () => {
     const tmpRepo = fs.mkdtempSync(path.join(os.tmpdir(), 'cap-rm-flat-repo-'));
     try {
-      // Flat source layout: <repo>/commands/gsd-<stem>.md
-      // NO commands/gsd/ subdir, NO skills/ dir.
+      // Flat source layout: <repo>/commands/msd-<stem>.md
+      // NO commands/msd/ subdir, NO skills/ dir.
       const commandsDir = path.join(tmpRepo, 'commands');
       fs.mkdirSync(commandsDir, { recursive: true });
-      fs.writeFileSync(path.join(commandsDir, 'gsd-validate-phase.md'), makeFlatCommandMd('validate-phase'), 'utf8');
-      fs.writeFileSync(path.join(commandsDir, 'gsd-secure-phase.md'), makeFlatCommandMd('secure-phase'), 'utf8');
+      fs.writeFileSync(path.join(commandsDir, 'msd-validate-phase.md'), makeFlatCommandMd('validate-phase'), 'utf8');
+      fs.writeFileSync(path.join(commandsDir, 'msd-secure-phase.md'), makeFlatCommandMd('secure-phase'), 'utf8');
 
-      // commandsGsdDir = <repo>/commands/gsd (nested — does NOT exist).
-      // dirname(commandsGsdDir) = <repo>/commands (where the flat files live).
-      const commandsGsdDir = path.join(commandsDir, 'gsd');
+      // commandsMsdDir = <repo>/commands/msd (nested — does NOT exist).
+      // dirname(commandsMsdDir) = <repo>/commands (where the flat files live).
+      const commandsMsdDir = path.join(commandsDir, 'msd');
       // configDir = a separate empty tmp dir (no skills/ → installed fallback empty).
       const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cap-rm-flat-cfg-'));
       try {
-        const manifest = _resolveManifest(commandsGsdDir, configDir);
+        const manifest = _resolveManifest(commandsMsdDir, configDir);
         assert.ok(manifest.has('validate-phase'),
           'flat layout must populate validate-phase stem (was empty pre-fix → all skill caps unsurfaced)');
         assert.ok(manifest.has('secure-phase'), 'flat layout must populate secure-phase stem');
-        assert.ok(!manifest.has('gsd-validate-phase'), 'stem must have gsd- prefix stripped');
+        assert.ok(!manifest.has('msd-validate-phase'), 'stem must have msd- prefix stripped');
       } finally {
         cleanup(configDir);
       }
@@ -1036,23 +1036,23 @@ describe('regressions: flat commands/gsd-<stem>.md layout (#1858)', () => {
 
   test('_resolveManifest: flat branch does NOT shadow a populated installed skills dir when no flat files exist', () => {
     // Precedence: nested > flat-source > installed. If the flat parent dir has
-    // NO gsd-*.md files, the flat loader returns an empty Map and _resolveManifest
+    // NO msd-*.md files, the flat loader returns an empty Map and _resolveManifest
     // must fall through to the installed-skills branch (not return empty).
     const tmpRepo = fs.mkdtempSync(path.join(os.tmpdir(), 'cap-rm-precedence-'));
     try {
       const commandsDir = path.join(tmpRepo, 'commands');
       fs.mkdirSync(commandsDir, { recursive: true });
-      // No gsd-*.md files in commands/ — flat loader yields empty.
+      // No msd-*.md files in commands/ — flat loader yields empty.
       // Installed skills present under configDir:
       const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cap-rm-precedence-cfg-'));
       try {
-        const secureDir = path.join(configDir, 'skills', 'gsd-secure-phase');
+        const secureDir = path.join(configDir, 'skills', 'msd-secure-phase');
         fs.mkdirSync(secureDir, { recursive: true });
         fs.writeFileSync(path.join(secureDir, 'SKILL.md'),
-          '---\nname: gsd:secure-phase\nrequires: [phase]\n---\nbody\n', 'utf8');
+          '---\nname: msd:secure-phase\nrequires: [phase]\n---\nbody\n', 'utf8');
 
-        const commandsGsdDir = path.join(commandsDir, 'gsd'); // nested absent
-        const manifest = _resolveManifest(commandsGsdDir, configDir);
+        const commandsMsdDir = path.join(commandsDir, 'msd'); // nested absent
+        const manifest = _resolveManifest(commandsMsdDir, configDir);
         assert.ok(manifest.has('secure-phase'),
           'when flat dir is empty, installed-skills fallback must still work (precedence flat > installed only when flat non-empty)');
       } finally {
@@ -1068,24 +1068,24 @@ describe('regressions: flat commands/gsd-<stem>.md layout (#1858)', () => {
   // parallel manifest-builders.)
 
   test('flat loader and nested loader produce identical stems for the same command set (parity)', () => {
-    const realCommandsGsdDir = path.resolve(__dirname, '..', 'commands', 'gsd');
-    if (!fs.existsSync(realCommandsGsdDir)) return; // skip outside a repo checkout
-    // Build a flat mirror of the real nested commands/gsd/<stem>.md as
-    // commands/gsd-<stem>.md in a temp dir, then compare stem sets.
+    const realCommandsMsdDir = path.resolve(__dirname, '..', 'commands', 'msd');
+    if (!fs.existsSync(realCommandsMsdDir)) return; // skip outside a repo checkout
+    // Build a flat mirror of the real nested commands/msd/<stem>.md as
+    // commands/msd-<stem>.md in a temp dir, then compare stem sets.
     const tmpFlat = fs.mkdtempSync(path.join(os.tmpdir(), 'cap-parity-flat-'));
     try {
       // #3798: both loaders now union workflow spawn tokens; give them the
       // SAME workflows dir so the comparison stays apples-to-apples (the flat
       // mirror dir carries no workflows of its own).
-      const realWorkflowsDir = path.resolve(__dirname, '..', 'gsd-core', 'workflows');
-      const nested = require('../gsd-core/bin/lib/install-profiles.cjs').loadSkillsManifest(realCommandsGsdDir, realWorkflowsDir);
+      const realWorkflowsDir = path.resolve(__dirname, '..', 'msd-core', 'workflows');
+      const nested = require('../msd-core/bin/lib/install-profiles.cjs').loadSkillsManifest(realCommandsMsdDir, realWorkflowsDir);
       for (const [stem] of nested) {
         if (stem.startsWith('_calls_agents_')) continue;
-        const src = path.join(realCommandsGsdDir, stem + '.md');
+        const src = path.join(realCommandsMsdDir, stem + '.md');
         if (!fs.existsSync(src)) continue;
-        fs.writeFileSync(path.join(tmpFlat, 'gsd-' + stem + '.md'), fs.readFileSync(src, 'utf8'), 'utf8');
+        fs.writeFileSync(path.join(tmpFlat, 'msd-' + stem + '.md'), fs.readFileSync(src, 'utf8'), 'utf8');
       }
-      const flat = _loadFlatCommandsGsdManifest(tmpFlat, realWorkflowsDir);
+      const flat = _loadFlatCommandsMsdManifest(tmpFlat, realWorkflowsDir);
       const nestedStems = [...nested.keys()].filter((k) => !k.startsWith('_calls_agents_')).sort();
       const flatStems = [...flat.keys()].filter((k) => !k.startsWith('_calls_agents_')).sort();
       assert.deepStrictEqual(flatStems, nestedStems,
@@ -1109,7 +1109,7 @@ describe('regressions: installed-runtime capability surface (#1160)', () => {
   function makeSkillMd(stem) {
     return [
       '---',
-      `name: gsd:${stem}`,
+      `name: msd:${stem}`,
       `description: ${stem} skill`,
       'argument-hint: "[phase number]"',
       'allowed-tools:',
@@ -1133,24 +1133,24 @@ describe('regressions: installed-runtime capability surface (#1160)', () => {
     }
   });
 
-  test('_loadInstalledSkillsManifest: scans gsd-<stem>/SKILL.md dirs and produces stems', () => {
+  test('_loadInstalledSkillsManifest: scans msd-<stem>/SKILL.md dirs and produces stems', () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cap-ism-scan-'));
     try {
       // Create installed skill dirs
-      const secureDir = path.join(tmpDir, 'skills', 'gsd-secure-phase');
-      const validateDir = path.join(tmpDir, 'skills', 'gsd-validate-phase');
+      const secureDir = path.join(tmpDir, 'skills', 'msd-secure-phase');
+      const validateDir = path.join(tmpDir, 'skills', 'msd-validate-phase');
       fs.mkdirSync(secureDir, { recursive: true });
       fs.mkdirSync(validateDir, { recursive: true });
       fs.writeFileSync(path.join(secureDir, 'SKILL.md'), makeSkillMd('secure-phase'), 'utf8');
       fs.writeFileSync(path.join(validateDir, 'SKILL.md'), makeSkillMd('validate-phase'), 'utf8');
-      // Add a non-gsd- dir that should be ignored
+      // Add a non-msd- dir that should be ignored
       fs.mkdirSync(path.join(tmpDir, 'skills', 'user-custom'), { recursive: true });
 
       const manifest = _loadInstalledSkillsManifest(tmpDir);
       assert.ok(manifest instanceof Map);
       assert.ok(manifest.has('secure-phase'), 'should have secure-phase stem');
       assert.ok(manifest.has('validate-phase'), 'should have validate-phase stem');
-      assert.ok(!manifest.has('user-custom'), 'non-gsd- dir must not appear');
+      assert.ok(!manifest.has('user-custom'), 'non-msd- dir must not appear');
     } finally {
       cleanup(tmpDir);
     }
@@ -1159,11 +1159,11 @@ describe('regressions: installed-runtime capability surface (#1160)', () => {
   test('_loadInstalledSkillsManifest: parses requires from SKILL.md frontmatter', () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cap-ism-req-'));
     try {
-      const skillDir = path.join(tmpDir, 'skills', 'gsd-my-skill');
+      const skillDir = path.join(tmpDir, 'skills', 'msd-my-skill');
       fs.mkdirSync(skillDir, { recursive: true });
       fs.writeFileSync(
         path.join(skillDir, 'SKILL.md'),
-        '---\nname: gsd:my-skill\nrequires: [dep-a, dep-b]\n---\nbody\n',
+        '---\nname: msd:my-skill\nrequires: [dep-a, dep-b]\n---\nbody\n',
         'utf8',
       );
       const manifest = _loadInstalledSkillsManifest(tmpDir);
@@ -1176,7 +1176,7 @@ describe('regressions: installed-runtime capability surface (#1160)', () => {
   test('_loadInstalledSkillsManifest: directory with no SKILL.md is NOT registered (parity with loadSkillsManifest)', () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cap-ism-nodoc-'));
     try {
-      fs.mkdirSync(path.join(tmpDir, 'skills', 'gsd-nodoc'), { recursive: true });
+      fs.mkdirSync(path.join(tmpDir, 'skills', 'msd-nodoc'), { recursive: true });
       // No SKILL.md written — a stale/empty skill dir must not invent a stem,
       // mirroring loadSkillsManifest which only registers stems for files that exist.
       const manifest = _loadInstalledSkillsManifest(tmpDir);
@@ -1189,31 +1189,31 @@ describe('regressions: installed-runtime capability surface (#1160)', () => {
 
   // ── Unit tests for _resolveManifest ─────────────────────────────────────────
 
-  test('_resolveManifest: uses commandsGsdDir when it exists', () => {
-    const realCommandsGsdDir = path.resolve(__dirname, '..', 'commands', 'gsd');
-    if (!fs.existsSync(realCommandsGsdDir)) {
+  test('_resolveManifest: uses commandsMsdDir when it exists', () => {
+    const realCommandsMsdDir = path.resolve(__dirname, '..', 'commands', 'msd');
+    if (!fs.existsSync(realCommandsMsdDir)) {
       // Skip if not in a repo checkout
       return;
     }
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cap-rm-src-'));
     try {
       // No skills/ dir — if _resolveManifest uses source, it returns real skills
-      const manifest = _resolveManifest(realCommandsGsdDir, tmpDir);
+      const manifest = _resolveManifest(realCommandsMsdDir, tmpDir);
       assert.ok(manifest instanceof Map);
-      // The real commands/gsd has many skills; manifest should be non-empty
+      // The real commands/msd has many skills; manifest should be non-empty
       assert.ok(manifest.size > 0, 'should load skills from real source dir');
     } finally {
       cleanup(tmpDir);
     }
   });
 
-  test('_resolveManifest: falls back to installed skills when commandsGsdDir absent', () => {
+  test('_resolveManifest: falls back to installed skills when commandsMsdDir absent', () => {
     const nonExistentDir = path.join(os.tmpdir(), 'cap-rm-nonexistent-' + Date.now());
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cap-rm-installed-'));
     try {
       // Create installed skill layout under tmpDir
-      const secureDir = path.join(tmpDir, 'skills', 'gsd-secure-phase');
-      const validateDir = path.join(tmpDir, 'skills', 'gsd-validate-phase');
+      const secureDir = path.join(tmpDir, 'skills', 'msd-secure-phase');
+      const validateDir = path.join(tmpDir, 'skills', 'msd-validate-phase');
       fs.mkdirSync(secureDir, { recursive: true });
       fs.mkdirSync(validateDir, { recursive: true });
       fs.writeFileSync(path.join(secureDir, 'SKILL.md'), makeSkillMd('secure-phase'), 'utf8');
@@ -1229,10 +1229,10 @@ describe('regressions: installed-runtime capability surface (#1160)', () => {
   });
 
   // ── Integration tests: capability state with installed-layout config dir ────
-  // These tests use a config dir that has NO .gsd-source and where _resolveCommandsGsdDir
+  // These tests use a config dir that has NO .msd-source and where _resolveCommandsMsdDir
   // would return the real repo path. To force the installed-path, we call
   // resolveCapabilityState directly with manifests derived from _resolveManifest
-  // using a non-existent commandsGsdDir.
+  // using a non-existent commandsMsdDir.
 
   test('resolveCapabilityState: security enabled when secure-phase in installedSkills+surfacedSkills', () => {
     const securitySkills = ['secure-phase'];
@@ -1272,9 +1272,9 @@ describe('regressions: installed-runtime capability surface (#1160)', () => {
 
     before(() => {
       tmpInstalledConfigDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cap-state-installed-'));
-      fs.writeFileSync(path.join(tmpInstalledConfigDir, '.gsd-profile'), 'full\n', 'utf8');
-      const secureDir = path.join(tmpInstalledConfigDir, 'skills', 'gsd-secure-phase');
-      const validateDir = path.join(tmpInstalledConfigDir, 'skills', 'gsd-validate-phase');
+      fs.writeFileSync(path.join(tmpInstalledConfigDir, '.msd-profile'), 'full\n', 'utf8');
+      const secureDir = path.join(tmpInstalledConfigDir, 'skills', 'msd-secure-phase');
+      const validateDir = path.join(tmpInstalledConfigDir, 'skills', 'msd-validate-phase');
       fs.mkdirSync(secureDir, { recursive: true });
       fs.mkdirSync(validateDir, { recursive: true });
       fs.writeFileSync(path.join(secureDir, 'SKILL.md'), makeSkillMd('secure-phase'), 'utf8');
@@ -1296,7 +1296,7 @@ describe('regressions: installed-runtime capability surface (#1160)', () => {
 
     test('security capability: enabled=true in installed runtime with security_enforcement=true', () => {
       const result = runCapabilityState(tmpInstalledProjectDir, tmpInstalledConfigDir);
-      assert.strictEqual(result.status, 0, `gsd-tools exited ${result.status}:\nstdout: ${result.stdout}\nstderr: ${result.stderr}`);
+      assert.strictEqual(result.status, 0, `msd-tools exited ${result.status}:\nstdout: ${result.stdout}\nstderr: ${result.stderr}`);
       const envelope = JSON.parse(result.stdout);
       const secCap = envelope.capabilities.find((c) => c.id === 'security');
       assert.ok(secCap, 'security capability must be present in output');
@@ -1307,7 +1307,7 @@ describe('regressions: installed-runtime capability surface (#1160)', () => {
 
     test('nyquist capability: enabled=true in installed runtime with nyquist_validation=true', () => {
       const result = runCapabilityState(tmpInstalledProjectDir, tmpInstalledConfigDir);
-      assert.strictEqual(result.status, 0, `gsd-tools exited ${result.status}:\nstdout: ${result.stdout}\nstderr: ${result.stderr}`);
+      assert.strictEqual(result.status, 0, `msd-tools exited ${result.status}:\nstdout: ${result.stdout}\nstderr: ${result.stderr}`);
       const envelope = JSON.parse(result.stdout);
       const nyqCap = envelope.capabilities.find((c) => c.id === 'nyquist');
       assert.ok(nyqCap, 'nyquist capability must be present in output');
@@ -1320,14 +1320,14 @@ describe('regressions: installed-runtime capability surface (#1160)', () => {
       const result = spawnSync(
         process.execPath,
         [
-          gsdToolsPath,
+          msdToolsPath,
           'loop', 'render-hooks', 'verify:post',
           '--config-dir', tmpInstalledConfigDir,
           '--cwd', tmpInstalledProjectDir,
         ],
         { encoding: 'utf8', timeout: PROBE_TIMEOUT_MS },
       );
-      assert.strictEqual(result.status, 0, `gsd-tools exited ${result.status}:\nstdout: ${result.stdout}\nstderr: ${result.stderr}`);
+      assert.strictEqual(result.status, 0, `msd-tools exited ${result.status}:\nstdout: ${result.stdout}\nstderr: ${result.stderr}`);
       const envelope = JSON.parse(result.stdout.trim());
       assert.strictEqual(envelope.point, 'verify:post');
       assert.ok(Array.isArray(envelope.activeHooks), 'activeHooks must be an array');
@@ -1349,14 +1349,14 @@ describe('regressions: installed-runtime capability surface (#1160)', () => {
       const result = spawnSync(
         process.execPath,
         [
-          gsdToolsPath,
+          msdToolsPath,
           'loop', 'render-hooks', 'verify:post',
           '--config-dir', tmpInstalledConfigDir,
           '--cwd', tmpInstalledProjectDir,
         ],
         { encoding: 'utf8', timeout: PROBE_TIMEOUT_MS },
       );
-      assert.strictEqual(result.status, 0, `gsd-tools exited ${result.status}:\nstdout: ${result.stdout}\nstderr: ${result.stderr}`);
+      assert.strictEqual(result.status, 0, `msd-tools exited ${result.status}:\nstdout: ${result.stdout}\nstderr: ${result.stderr}`);
       const envelope = JSON.parse(result.stdout.trim());
       const nyquistHook = envelope.activeHooks.find(
         (h) => h.capId === 'nyquist' && h.kind === 'step',
@@ -1373,10 +1373,10 @@ describe('regressions: installed-runtime capability surface (#1160)', () => {
     });
   });
 
-  // ── TRUE installed-runtime layout: gsd-tools runs where commands/gsd is unreachable ──
-  // The block above runs the repo's gsd-tools.cjs, where commands/gsd source IS
+  // ── TRUE installed-runtime layout: msd-tools runs where commands/msd is unreachable ──
+  // The block above runs the repo's msd-tools.cjs, where commands/msd source IS
   // reachable by walk-up, so it cannot exercise the bug. This block copies the
-  // runtime executable tree (gsd-core/bin + scripts + package.json) into a temp
+  // runtime executable tree (msd-core/bin + scripts + package.json) into a temp
   // install root that has NO commands/ sibling — faithfully reproducing a global
   // skills-runtime install (e.g. Codex at ~/.codex). There, the source manifest
   // is genuinely empty, so pre-fix the '*' profile materialized to an empty
@@ -1384,31 +1384,31 @@ describe('regressions: installed-runtime capability surface (#1160)', () => {
   // before the fix and PASSES after.
 
   /**
-   * gsd-tools.cjs spawned against a COPIED install-root tree (fs.cpSync of the
+   * msd-tools.cjs spawned against a COPIED install-root tree (fs.cpSync of the
    * executable runtime into a temp dir simulating a global skills-runtime
    * install with no commands/ sibling) rather than the bare source checkout.
    * Same CLI-query shape as PROBE_TIMEOUT_MS (15000ms) elsewhere in this file,
    * but a genuinely heavier pre-existing bound -- not equalized without bench
    * data. Coincides numerically with tests/helpers/timeouts.cjs's
    * STAGED_HOOK_SCRIPT_TIMEOUT_MS but describes a different operation (a
-   * gsd-tools.cjs CLI subcommand, not a staged hook script) -- kept local.
+   * msd-tools.cjs CLI subcommand, not a staged hook script) -- kept local.
    */
   const INSTALLED_RUNTIME_CLI_TIMEOUT_MS = 20000;
 
-  describe('true installed layout (commands/gsd unreachable)', () => {
+  describe('true installed layout (commands/msd unreachable)', () => {
     let installRoot;
     let installedConfigDir;
     let installedProjectDir;
-    let installedGsdTools;
+    let installedMsdTools;
 
     before(() => {
       const repoRoot = path.resolve(__dirname, '..');
       // 1. Faithful install root: copy the executable runtime WITHOUT commands/.
       installRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'cap-state-installroot-'));
-      fs.mkdirSync(path.join(installRoot, 'gsd-core'), { recursive: true });
+      fs.mkdirSync(path.join(installRoot, 'msd-core'), { recursive: true });
       fs.cpSync(
-        path.join(repoRoot, 'gsd-core', 'bin'),
-        path.join(installRoot, 'gsd-core', 'bin'),
+        path.join(repoRoot, 'msd-core', 'bin'),
+        path.join(installRoot, 'msd-core', 'bin'),
         { recursive: true },
       );
       fs.cpSync(
@@ -1420,13 +1420,13 @@ describe('regressions: installed-runtime capability surface (#1160)', () => {
         path.join(repoRoot, 'package.json'),
         path.join(installRoot, 'package.json'),
       );
-      installedGsdTools = path.join(installRoot, 'gsd-core', 'bin', 'gsd-tools.cjs');
+      installedMsdTools = path.join(installRoot, 'msd-core', 'bin', 'msd-tools.cjs');
 
-      // 2. Installed runtime config dir: full profile + skills/gsd-*/SKILL.md only.
+      // 2. Installed runtime config dir: full profile + skills/msd-*/SKILL.md only.
       installedConfigDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cap-state-instcfg-'));
-      fs.writeFileSync(path.join(installedConfigDir, '.gsd-profile'), 'full\n', 'utf8');
+      fs.writeFileSync(path.join(installedConfigDir, '.msd-profile'), 'full\n', 'utf8');
       for (const stem of ['secure-phase', 'validate-phase']) {
-        const skillDir = path.join(installedConfigDir, 'skills', `gsd-${stem}`);
+        const skillDir = path.join(installedConfigDir, 'skills', `msd-${stem}`);
         fs.mkdirSync(skillDir, { recursive: true });
         fs.writeFileSync(path.join(skillDir, 'SKILL.md'), makeSkillMd(stem), 'utf8');
       }
@@ -1447,17 +1447,17 @@ describe('regressions: installed-runtime capability surface (#1160)', () => {
       cleanup(installedProjectDir);
     });
 
-    test('commands/gsd is genuinely unreachable from the installed gsd-tools', () => {
-      // Sanity: no commands/gsd anywhere under the install root.
-      const probe = path.join(installRoot, 'commands', 'gsd');
-      assert.strictEqual(fs.existsSync(probe), false, 'install root must have no commands/gsd');
+    test('commands/msd is genuinely unreachable from the installed msd-tools', () => {
+      // Sanity: no commands/msd anywhere under the install root.
+      const probe = path.join(installRoot, 'commands', 'msd');
+      assert.strictEqual(fs.existsSync(probe), false, 'install root must have no commands/msd');
     });
 
     test('capability state: security & nyquist enabled in true installed runtime', () => {
       const result = spawnSync(
         process.execPath,
         [
-          installedGsdTools,
+          installedMsdTools,
           'capability', 'state',
           '--config-dir', installedConfigDir,
           '--cwd', installedProjectDir,
@@ -1465,7 +1465,7 @@ describe('regressions: installed-runtime capability surface (#1160)', () => {
         ],
         { encoding: 'utf8', timeout: INSTALLED_RUNTIME_CLI_TIMEOUT_MS },
       );
-      assert.strictEqual(result.status, 0, `gsd-tools exited ${result.status}:\nstdout: ${result.stdout}\nstderr: ${result.stderr}`);
+      assert.strictEqual(result.status, 0, `msd-tools exited ${result.status}:\nstdout: ${result.stdout}\nstderr: ${result.stderr}`);
       const envelope = JSON.parse(result.stdout);
       const secCap = envelope.capabilities.find((c) => c.id === 'security');
       const nyqCap = envelope.capabilities.find((c) => c.id === 'nyquist');
@@ -1480,14 +1480,14 @@ describe('regressions: installed-runtime capability surface (#1160)', () => {
       const result = spawnSync(
         process.execPath,
         [
-          installedGsdTools,
+          installedMsdTools,
           'loop', 'render-hooks', 'verify:post',
           '--config-dir', installedConfigDir,
           '--cwd', installedProjectDir,
         ],
         { encoding: 'utf8', timeout: INSTALLED_RUNTIME_CLI_TIMEOUT_MS },
       );
-      assert.strictEqual(result.status, 0, `gsd-tools exited ${result.status}:\nstdout: ${result.stdout}\nstderr: ${result.stderr}`);
+      assert.strictEqual(result.status, 0, `msd-tools exited ${result.status}:\nstdout: ${result.stdout}\nstderr: ${result.stderr}`);
       const envelope = JSON.parse(result.stdout.trim());
       assert.strictEqual(envelope.point, 'verify:post');
       assert.ok(Array.isArray(envelope.activeHooks), 'activeHooks must be an array');
@@ -1515,14 +1515,14 @@ describe('regressions: installed-runtime capability surface (#1160)', () => {
         const result = spawnSync(
           process.execPath,
           [
-            installedGsdTools,
+            installedMsdTools,
             'loop', 'render-hooks', 'verify:post',
             '--config-dir', installedConfigDir,
             '--cwd', disabledProj,
           ],
           { encoding: 'utf8', timeout: INSTALLED_RUNTIME_CLI_TIMEOUT_MS },
         );
-        assert.strictEqual(result.status, 0, `gsd-tools exited ${result.status}:\nstderr: ${result.stderr}`);
+        assert.strictEqual(result.status, 0, `msd-tools exited ${result.status}:\nstderr: ${result.stderr}`);
         const envelope = JSON.parse(result.stdout.trim());
         const sec = (envelope.activeHooks || []).find((h) => h.capId === 'security' && h.kind === 'step');
         const nyq = (envelope.activeHooks || []).find((h) => h.capId === 'nyquist' && h.kind === 'step');
@@ -1730,7 +1730,7 @@ describe('isCapabilityActive — convenience predicate (Phase 2)', () => {
     //
     // We need resolveCapabilityRuntimeState for the comparison; require it here
     // since it is exported from the same module.
-    const { resolveCapabilityRuntimeState } = require('../gsd-core/bin/lib/capability-state.cjs');
+    const { resolveCapabilityRuntimeState } = require('../msd-core/bin/lib/capability-state.cjs');
 
     const nonExistentCwd = path.join(os.tmpdir(), 'cap-active-eq-' + Date.now());
 
@@ -1769,7 +1769,7 @@ describe('resolveCapabilityRuntimeState configOverride — honors caller snapsho
   // value from the configOverride. The test asserts that the returned capability
   // `active` matches the override, not the on-disk file.
 
-  const { resolveCapabilityRuntimeState } = require('../gsd-core/bin/lib/capability-state.cjs');
+  const { resolveCapabilityRuntimeState } = require('../msd-core/bin/lib/capability-state.cjs');
 
   let tmpDir;
   let savedEnv;
@@ -1778,12 +1778,12 @@ describe('resolveCapabilityRuntimeState configOverride — honors caller snapsho
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cap-state-override-'));
     // Save env vars that affect planningDir / config resolution
     savedEnv = {
-      GSD_WORKSTREAM: process.env.GSD_WORKSTREAM,
-      GSD_PROJECT: process.env.GSD_PROJECT,
+      MSD_WORKSTREAM: process.env.MSD_WORKSTREAM,
+      MSD_PROJECT: process.env.MSD_PROJECT,
       CLAUDE_CONFIG_DIR: process.env.CLAUDE_CONFIG_DIR,
     };
-    delete process.env.GSD_WORKSTREAM;
-    delete process.env.GSD_PROJECT;
+    delete process.env.MSD_WORKSTREAM;
+    delete process.env.MSD_PROJECT;
     delete process.env.CLAUDE_CONFIG_DIR;
 
     // Write on-disk config with myfeature.enabled=false (override will say true)
@@ -1798,10 +1798,10 @@ describe('resolveCapabilityRuntimeState configOverride — honors caller snapsho
 
   after(() => {
     // Restore env vars
-    if (savedEnv.GSD_WORKSTREAM !== undefined) process.env.GSD_WORKSTREAM = savedEnv.GSD_WORKSTREAM;
-    else delete process.env.GSD_WORKSTREAM;
-    if (savedEnv.GSD_PROJECT !== undefined) process.env.GSD_PROJECT = savedEnv.GSD_PROJECT;
-    else delete process.env.GSD_PROJECT;
+    if (savedEnv.MSD_WORKSTREAM !== undefined) process.env.MSD_WORKSTREAM = savedEnv.MSD_WORKSTREAM;
+    else delete process.env.MSD_WORKSTREAM;
+    if (savedEnv.MSD_PROJECT !== undefined) process.env.MSD_PROJECT = savedEnv.MSD_PROJECT;
+    else delete process.env.MSD_PROJECT;
     if (savedEnv.CLAUDE_CONFIG_DIR !== undefined) process.env.CLAUDE_CONFIG_DIR = savedEnv.CLAUDE_CONFIG_DIR;
     else delete process.env.CLAUDE_CONFIG_DIR;
     cleanup(tmpDir);
@@ -1885,16 +1885,16 @@ describe('resolveCapabilityRuntimeState configOverride — honors caller snapsho
   });
 });
 
-// ─── Cross-runtime runtime detection (HIGH fix — GSD_RUNTIME → config.runtime → 'claude') ──────
+// ─── Cross-runtime runtime detection (HIGH fix — MSD_RUNTIME → config.runtime → 'claude') ──────
 
-describe('isCapabilityActive cross-runtime detection (GSD_RUNTIME → config.runtime → claude)', () => {
-  // Verifies the HIGH bug fix: when GSD_RUNTIME='codex', resolveCapabilityRuntimeState
+describe('isCapabilityActive cross-runtime detection (MSD_RUNTIME → config.runtime → claude)', () => {
+  // Verifies the HIGH bug fix: when MSD_RUNTIME='codex', resolveCapabilityRuntimeState
   // must consult the CODEX config dir (via CODEX_HOME), not ~/.claude.
   //
   // Fixture layout:
-  //   CODEX_HOME        → tmpCodexDir/   ← .gsd-surface.json: full profile, graphify SURFACED
-  //   CLAUDE_CONFIG_DIR → tmpClaudeDir/ ← .gsd-surface.json: full profile, graphify NOT surfaced
-  //   GSD_RUNTIME=codex
+  //   CODEX_HOME        → tmpCodexDir/   ← .msd-surface.json: full profile, graphify SURFACED
+  //   CLAUDE_CONFIG_DIR → tmpClaudeDir/ ← .msd-surface.json: full profile, graphify NOT surfaced
+  //   MSD_RUNTIME=codex
   //   project cwd       → tmpProjectDir/ ← config.json: graphify.enabled=true
   //                       (config leg must pass; SURFACE leg is what we are isolating)
   //
@@ -1902,16 +1902,16 @@ describe('isCapabilityActive cross-runtime detection (GSD_RUNTIME → config.run
   //   (codex dir has graphify surfaced, so the codex surface should win)
   //
   // Pre-fix (hardcoded 'claude'): would read tmpClaudeDir → graphify NOT surfaced → false (BUG).
-  // Post-fix (detects 'codex' via GSD_RUNTIME): reads tmpCodexDir → surfaced → true (CORRECT).
+  // Post-fix (detects 'codex' via MSD_RUNTIME): reads tmpCodexDir → surfaced → true (CORRECT).
 
   let tmpCodexDir;
   let tmpClaudeDir;
   let tmpProjectDir;
-  let prevGsdRuntime;
+  let prevMsdRuntime;
   let prevCodexHome;
   let prevClaudeConfigDir;
-  let prevGsdWorkstream;
-  let prevGsdProject;
+  let prevMsdWorkstream;
+  let prevMsdProject;
 
   before(() => {
     tmpCodexDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cap-state-codex-cfg-'));
@@ -1920,14 +1920,14 @@ describe('isCapabilityActive cross-runtime detection (GSD_RUNTIME → config.run
 
     // Codex config dir: full profile + graphify SURFACED (disabledClusters empty)
     fs.writeFileSync(
-      path.join(tmpCodexDir, '.gsd-surface.json'),
+      path.join(tmpCodexDir, '.msd-surface.json'),
       JSON.stringify({ baseProfile: 'full', disabledClusters: [], explicitAdds: [], explicitRemoves: [] }, null, 2) + '\n',
       'utf8',
     );
 
     // Claude config dir: full profile + graphify NOT surfaced
     fs.writeFileSync(
-      path.join(tmpClaudeDir, '.gsd-surface.json'),
+      path.join(tmpClaudeDir, '.msd-surface.json'),
       JSON.stringify({ baseProfile: 'full', disabledClusters: ['graphify'], explicitAdds: [], explicitRemoves: [] }, null, 2) + '\n',
       'utf8',
     );
@@ -1949,38 +1949,38 @@ describe('isCapabilityActive cross-runtime detection (GSD_RUNTIME → config.run
     cleanup(tmpProjectDir);
   });
 
-  test('GSD_RUNTIME=codex → resolver consults CODEX_HOME, not CLAUDE_CONFIG_DIR (HIGH cross-runtime fix)', () => {
-    prevGsdRuntime = process.env.GSD_RUNTIME;
+  test('MSD_RUNTIME=codex → resolver consults CODEX_HOME, not CLAUDE_CONFIG_DIR (HIGH cross-runtime fix)', () => {
+    prevMsdRuntime = process.env.MSD_RUNTIME;
     prevCodexHome = process.env.CODEX_HOME;
     prevClaudeConfigDir = process.env.CLAUDE_CONFIG_DIR;
-    prevGsdWorkstream = process.env.GSD_WORKSTREAM;
-    prevGsdProject = process.env.GSD_PROJECT;
+    prevMsdWorkstream = process.env.MSD_WORKSTREAM;
+    prevMsdProject = process.env.MSD_PROJECT;
 
     try {
-      process.env.GSD_RUNTIME = 'codex';
+      process.env.MSD_RUNTIME = 'codex';
       process.env.CODEX_HOME = tmpCodexDir;       // codex dir: graphify SURFACED
       process.env.CLAUDE_CONFIG_DIR = tmpClaudeDir; // claude dir: graphify NOT surfaced
-      delete process.env.GSD_WORKSTREAM;
-      delete process.env.GSD_PROJECT;
+      delete process.env.MSD_WORKSTREAM;
+      delete process.env.MSD_PROJECT;
 
-      // With GSD_RUNTIME=codex, the resolver must look at CODEX_HOME (graphify surfaced)
+      // With MSD_RUNTIME=codex, the resolver must look at CODEX_HOME (graphify surfaced)
       // and return true. Pre-fix it would look at CLAUDE_CONFIG_DIR (not surfaced) → false.
       const active = isCapabilityActive('graphify', tmpProjectDir);
       assert.strictEqual(
         active,
         true,
-        'isCapabilityActive must return true when GSD_RUNTIME=codex and graphify is surfaced in CODEX_HOME — ' +
-        'the pre-fix code hardcoded getGlobalConfigDir("claude") regardless of GSD_RUNTIME, returning false (BUG)',
+        'isCapabilityActive must return true when MSD_RUNTIME=codex and graphify is surfaced in CODEX_HOME — ' +
+        'the pre-fix code hardcoded getGlobalConfigDir("claude") regardless of MSD_RUNTIME, returning false (BUG)',
       );
 
       // Also verify: if we swap surfaces (codex NOT surfaced, claude surfaced), still uses codex dir → false
       fs.writeFileSync(
-        path.join(tmpCodexDir, '.gsd-surface.json'),
+        path.join(tmpCodexDir, '.msd-surface.json'),
         JSON.stringify({ baseProfile: 'full', disabledClusters: ['graphify'], explicitAdds: [], explicitRemoves: [] }, null, 2) + '\n',
         'utf8',
       );
       fs.writeFileSync(
-        path.join(tmpClaudeDir, '.gsd-surface.json'),
+        path.join(tmpClaudeDir, '.msd-surface.json'),
         JSON.stringify({ baseProfile: 'full', disabledClusters: [], explicitAdds: [], explicitRemoves: [] }, null, 2) + '\n',
         'utf8',
       );
@@ -1988,25 +1988,25 @@ describe('isCapabilityActive cross-runtime detection (GSD_RUNTIME → config.run
       assert.strictEqual(
         activeSwapped,
         false,
-        'isCapabilityActive must return false when GSD_RUNTIME=codex and graphify is NOT surfaced in CODEX_HOME — ' +
+        'isCapabilityActive must return false when MSD_RUNTIME=codex and graphify is NOT surfaced in CODEX_HOME — ' +
         'even though claude dir has graphify surfaced, the codex dir is the authoritative surface',
       );
     } finally {
       // Restore env vars
-      if (prevGsdRuntime === undefined) delete process.env.GSD_RUNTIME;
-      else process.env.GSD_RUNTIME = prevGsdRuntime;
+      if (prevMsdRuntime === undefined) delete process.env.MSD_RUNTIME;
+      else process.env.MSD_RUNTIME = prevMsdRuntime;
       if (prevCodexHome === undefined) delete process.env.CODEX_HOME;
       else process.env.CODEX_HOME = prevCodexHome;
       if (prevClaudeConfigDir === undefined) delete process.env.CLAUDE_CONFIG_DIR;
       else process.env.CLAUDE_CONFIG_DIR = prevClaudeConfigDir;
-      if (prevGsdWorkstream === undefined) delete process.env.GSD_WORKSTREAM;
-      else process.env.GSD_WORKSTREAM = prevGsdWorkstream;
-      if (prevGsdProject === undefined) delete process.env.GSD_PROJECT;
-      else process.env.GSD_PROJECT = prevGsdProject;
+      if (prevMsdWorkstream === undefined) delete process.env.MSD_WORKSTREAM;
+      else process.env.MSD_WORKSTREAM = prevMsdWorkstream;
+      if (prevMsdProject === undefined) delete process.env.MSD_PROJECT;
+      else process.env.MSD_PROJECT = prevMsdProject;
 
       // Restore codex dir surface fixture for cleanup consistency
       fs.writeFileSync(
-        path.join(tmpCodexDir, '.gsd-surface.json'),
+        path.join(tmpCodexDir, '.msd-surface.json'),
         JSON.stringify({ baseProfile: 'full', disabledClusters: [], explicitAdds: [], explicitRemoves: [] }, null, 2) + '\n',
         'utf8',
       );
@@ -2020,14 +2020,14 @@ describe('ADR-1244 D2: overlay-aware registry wiring in capability-state', () =>
   // Verifies that resolveCapabilityRuntimeState uses loadRegistry({includeInstalled:true})
   // so a valid installed overlay capability appears in the capabilities list.
   // The overlay cap has no activationKey so it activates freely.
-  const { resolveCapabilityRuntimeState } = require('../gsd-core/bin/lib/capability-state.cjs');
+  const { resolveCapabilityRuntimeState } = require('../msd-core/bin/lib/capability-state.cjs');
 
   test('valid overlay capability appears in runtime state capabilities list', () => {
     const overlayHome = fs.mkdtempSync(path.join(os.tmpdir(), 'cap-state-overlay-'));
-    const prevGsdHome = process.env.GSD_HOME;
+    const prevMsdHome = process.env.MSD_HOME;
     try {
       // Write a valid overlay capability manifest
-      const capDir = path.join(overlayHome, '.gsd', 'capabilities', 'my-overlay-cap');
+      const capDir = path.join(overlayHome, '.msd', 'capabilities', 'my-overlay-cap');
       fs.mkdirSync(capDir, { recursive: true });
       const capManifest = {
         id: 'my-overlay-cap',
@@ -2037,14 +2037,14 @@ describe('ADR-1244 D2: overlay-aware registry wiring in capability-state', () =>
         description: 'ADR-1244 D2 wiring test overlay',
         tier: 'standard',
         requires: [],
-        engines: { gsd: '>=0.0.0' },
+        engines: { msd: '>=0.0.0' },
         runtimeCompat: { supported: ['*'], unsupported: [] },
         skills: [], agents: [], hooks: [], config: {}, steps: [], contributions: [], gates: [],
       };
       fs.writeFileSync(path.join(capDir, 'capability.json'), JSON.stringify(capManifest), 'utf8');
 
-      // Point GSD_HOME to the overlay home so loadRegistry finds it
-      process.env.GSD_HOME = overlayHome;
+      // Point MSD_HOME to the overlay home so loadRegistry finds it
+      process.env.MSD_HOME = overlayHome;
 
       // Use a non-existent cwd so no project-scope overlay is scanned — pure global
       const nonExistentCwd = path.join(os.tmpdir(), 'cap-state-overlay-cwd-' + Date.now());
@@ -2057,48 +2057,48 @@ describe('ADR-1244 D2: overlay-aware registry wiring in capability-state', () =>
         '(ADR-1244 D2: capability-state must use overlay-aware loadRegistry)',
       );
     } finally {
-      if (prevGsdHome === undefined) delete process.env.GSD_HOME;
-      else process.env.GSD_HOME = prevGsdHome;
+      if (prevMsdHome === undefined) delete process.env.MSD_HOME;
+      else process.env.MSD_HOME = prevMsdHome;
       cleanup(overlayHome);
     }
   });
 });
 
-// ─── #1459 IC-04: capability-state threads the consent home (GSD_HOME) to loadRegistry ───
+// ─── #1459 IC-04: capability-state threads the consent home (MSD_HOME) to loadRegistry ───
 
-describe('#1459 IC-04: capability-state threads gsdHome to the overlay loader', () => {
+describe('#1459 IC-04: capability-state threads msdHome to the overlay loader', () => {
   const { mock } = require('node:test');
-  const { resolveCapabilityRuntimeState } = require('../gsd-core/bin/lib/capability-state.cjs');
+  const { resolveCapabilityRuntimeState } = require('../msd-core/bin/lib/capability-state.cjs');
   // The SAME cached loader module instance capability-state requires internally — spy its loadRegistry.
-  const loader = require('../gsd-core/bin/lib/capability-loader.cjs');
+  const loader = require('../msd-core/bin/lib/capability-loader.cjs');
 
-  test('resolveCapabilityRuntimeState passes gsdHome=process.env.GSD_HOME to EVERY overlay-aware loadRegistry call', () => {
+  test('resolveCapabilityRuntimeState passes msdHome=process.env.MSD_HOME to EVERY overlay-aware loadRegistry call', () => {
     // revert-fails: if ANY consumer reached on this path (capability-state itself, or the federated
     // config-loader it calls via loadConfig) called loadRegistry({ includeInstalled, cwd }) WITHOUT
-    // gsdHome (the pre-IC-04 form), that call's captured options.gsdHome would be undefined while
-    // process.env.GSD_HOME is set, so the per-call strictEqual below fails. The loader's behavioral
+    // msdHome (the pre-IC-04 form), that call's captured options.msdHome would be undefined while
+    // process.env.MSD_HOME is set, so the per-call strictEqual below fails. The loader's behavioral
     // env-fallback would still resolve the right home, masking the regression — only this
     // explicit-threading spy pins the contract that every consumer forwards the home it sees. We assert
     // EVERY includeInstalled call (not just the last) so reverting any single consumer's threading fails.
     const home = fs.mkdtempSync(path.join(os.tmpdir(), 'cap-state-ic04-'));
     const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'cap-state-ic04-cwd-'));
-    const prev = process.env.GSD_HOME;
+    const prev = process.env.MSD_HOME;
     const calls = [];
     const spy = mock.method(loader, 'loadRegistry', function (opts) {
       calls.push(opts || {});
       return realRegistry; // a valid registry shape; we only assert on the call options.
     });
     try {
-      process.env.GSD_HOME = home;
+      process.env.MSD_HOME = home;
       resolveCapabilityRuntimeState(cwd, null);
       const overlayCalls = calls.filter((o) => o.includeInstalled === true);
       assert.ok(overlayCalls.length > 0, 'at least one overlay-aware loadRegistry call was made on this path');
       for (const o of overlayCalls) {
-        assert.strictEqual(o.gsdHome, home, 'every overlay-aware loadRegistry call threads gsdHome = process.env.GSD_HOME (IC-04)');
+        assert.strictEqual(o.msdHome, home, 'every overlay-aware loadRegistry call threads msdHome = process.env.MSD_HOME (IC-04)');
       }
     } finally {
       spy.mock.restore();
-      if (prev === undefined) delete process.env.GSD_HOME; else process.env.GSD_HOME = prev;
+      if (prev === undefined) delete process.env.MSD_HOME; else process.env.MSD_HOME = prev;
       cleanup(home);
       cleanup(cwd);
     }
@@ -2108,7 +2108,7 @@ describe('#1459 IC-04: capability-state threads gsdHome to the overlay loader', 
 describe('regressions: --runtime override bypasses persisted runtime (#2003)', () => {
   // #2003: `capability state` and `loop render-hooks` parsed only --config-dir,
   // never --runtime. resolveCapabilityRuntimeState derived the config dir from
-  // resolveRuntime(cwd) (GSD_RUNTIME → config.runtime → 'claude'), so a repo
+  // resolveRuntime(cwd) (MSD_RUNTIME → config.runtime → 'claude'), so a repo
   // with persisted runtime:"codex" resolved the config dir to ~/.codex — where
   // the Claude skill isn't installed → surfaced:false. Fix: thread an explicit
   // --runtime override through both commands into resolveCapabilityRuntimeState
@@ -2128,12 +2128,12 @@ describe('regressions: --runtime override bypasses persisted runtime (#2003)', (
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cap-rt-override-'));
     try {
       writePersistedRuntime(tmpDir, 'codex');
-      const runtimeHomes = require('../gsd-core/bin/lib/runtime-homes.cjs');
+      const runtimeHomes = require('../msd-core/bin/lib/runtime-homes.cjs');
       const expectedClaudeDir = runtimeHomes.getGlobalConfigDir('claude');
       const expectedCodexDir = runtimeHomes.getGlobalConfigDir('codex');
       // Persisted runtime is codex; explicit override is claude. The override
       // MUST win (resolveRuntime is never consulted when an override is given,
-      // so GSD_RUNTIME env cannot interfere either).
+      // so MSD_RUNTIME env cannot interfere either).
       const result = resolveCapabilityRuntimeState(tmpDir, undefined, undefined, 'claude');
       assert.strictEqual(result.runtimeConfigDir, expectedClaudeDir,
         '--runtime claude must override persisted runtime:"codex"');
@@ -2146,20 +2146,20 @@ describe('regressions: --runtime override bypasses persisted runtime (#2003)', (
 
   test('resolveCapabilityRuntimeState: no override still honours persisted config.runtime (unchanged, regression guard)', () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cap-rt-no-override-'));
-    // Control GSD_RUNTIME so resolveRuntime deterministically reads config.runtime.
-    const savedGsdRuntime = process.env.GSD_RUNTIME;
-    delete process.env.GSD_RUNTIME;
+    // Control MSD_RUNTIME so resolveRuntime deterministically reads config.runtime.
+    const savedMsdRuntime = process.env.MSD_RUNTIME;
+    delete process.env.MSD_RUNTIME;
     try {
       writePersistedRuntime(tmpDir, 'codex');
-      const runtimeHomes = require('../gsd-core/bin/lib/runtime-homes.cjs');
+      const runtimeHomes = require('../msd-core/bin/lib/runtime-homes.cjs');
       const expectedCodexDir = runtimeHomes.getGlobalConfigDir('codex');
       // No override → persisted codex wins (existing behavior preserved).
       const result = resolveCapabilityRuntimeState(tmpDir, undefined, undefined, undefined);
       assert.strictEqual(result.runtimeConfigDir, expectedCodexDir,
         'without --runtime, persisted config.runtime:"codex" still drives resolution (unchanged)');
     } finally {
-      if (savedGsdRuntime === undefined) delete process.env.GSD_RUNTIME;
-      else process.env.GSD_RUNTIME = savedGsdRuntime;
+      if (savedMsdRuntime === undefined) delete process.env.MSD_RUNTIME;
+      else process.env.MSD_RUNTIME = savedMsdRuntime;
       cleanup(tmpDir);
     }
   });
@@ -2168,7 +2168,7 @@ describe('regressions: --runtime override bypasses persisted runtime (#2003)', (
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cap-rt-alias-'));
     try {
       writePersistedRuntime(tmpDir, 'claude');
-      const runtimeHomes = require('../gsd-core/bin/lib/runtime-homes.cjs');
+      const runtimeHomes = require('../msd-core/bin/lib/runtime-homes.cjs');
       const expectedCodexDir = runtimeHomes.getGlobalConfigDir('codex');
       // Alias "codex-app" canonicalizes to "codex" via runtime-name-policy.
       const result = resolveCapabilityRuntimeState(tmpDir, undefined, undefined, 'codex-app');
@@ -2194,7 +2194,7 @@ describe('regressions: --runtime override bypasses persisted runtime (#2003)', (
       // test onto the env-FIRST branch, silently dropping the only coverage this
       // #2003 regression has of the fallback branch. Sandboxing HOME keeps the
       // expectation test-controlled AND keeps the branch under test unchanged.
-      const result = runGsdTools('capability state --runtime claude --raw', tmpDir, {
+      const result = runMsdTools('capability state --runtime claude --raw', tmpDir, {
         HOME: tmpDir,
         USERPROFILE: tmpDir,
       });
@@ -2212,12 +2212,12 @@ describe('regressions: --runtime override bypasses persisted runtime (#2003)', (
 
   // L-2 (review): end-to-end CLI test for loop render-hooks --runtime — the exact
   // command the bug report calls out as silently no-op'ing. Guards the copy-pasted
-  // arg parsing in gsd-tools.cjs from diverging from the capability-state branch.
+  // arg parsing in msd-tools.cjs from diverging from the capability-state branch.
   test('CLI: `loop render-hooks verify:post --runtime claude` resolves against the Claude config dir', () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cap-rt-loop-cli-'));
     try {
       writePersistedRuntime(tmpDir, 'codex');
-      const result = runGsdTools('loop render-hooks verify:post --runtime claude --raw', tmpDir);
+      const result = runMsdTools('loop render-hooks verify:post --runtime claude --raw', tmpDir);
       assert.ok(result.success, `loop render-hooks --runtime should succeed: ${result.error || ''}`);
       const parsed = JSON.parse(result.output);
       // The envelope carries activeHooks/rendered; the key assertion is that it
@@ -2238,11 +2238,11 @@ describe('regressions: --runtime override bypasses persisted runtime (#2003)', (
   // contract — pin it so a future refactor can't silently break it.
   test('resolveCapabilityRuntimeState: unknown/crafted --runtime is rejected (closed vocabulary), warns, and falls through to persisted runtime', () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cap-rt-reject-'));
-    const savedGsdRuntime = process.env.GSD_RUNTIME;
-    delete process.env.GSD_RUNTIME;
+    const savedMsdRuntime = process.env.MSD_RUNTIME;
+    delete process.env.MSD_RUNTIME;
     try {
       writePersistedRuntime(tmpDir, 'codex');
-      const runtimeHomes = require('../gsd-core/bin/lib/runtime-homes.cjs');
+      const runtimeHomes = require('../msd-core/bin/lib/runtime-homes.cjs');
       const expectedCodexDir = runtimeHomes.getGlobalConfigDir('codex');
       const crafted = ['../../etc/passwd', '__proto__', 'constructor', '--config-dir', 'garbage', 'foo bar', 'cluade'];
       for (const bad of crafted) {
@@ -2253,8 +2253,8 @@ describe('regressions: --runtime override bypasses persisted runtime (#2003)', (
           `crafted --runtime "${bad}" must emit a warning naming the rejected value`);
       }
     } finally {
-      if (savedGsdRuntime === undefined) delete process.env.GSD_RUNTIME;
-      else process.env.GSD_RUNTIME = savedGsdRuntime;
+      if (savedMsdRuntime === undefined) delete process.env.MSD_RUNTIME;
+      else process.env.MSD_RUNTIME = savedMsdRuntime;
       cleanup(tmpDir);
     }
   });
@@ -2266,7 +2266,7 @@ describe('regressions: --runtime override bypasses persisted runtime (#2003)', (
     const explicitDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cap-rt-explicit-cfg-'));
     try {
       writePersistedRuntime(tmpDir, 'codex');
-      const result = runGsdTools(
+      const result = runMsdTools(
         `capability state --config-dir ${explicitDir} --runtime claude --raw`,
         tmpDir,
       );
@@ -2284,7 +2284,7 @@ describe('regressions: --runtime override bypasses persisted runtime (#2003)', (
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cap-rt-missing-'));
     try {
       writePersistedRuntime(tmpDir, 'codex');
-      const result = runGsdTools('capability state --runtime', tmpDir);
+      const result = runMsdTools('capability state --runtime', tmpDir);
       assert.ok(!result.success, 'missing --runtime value must produce a non-zero exit');
       assert.ok(/Missing value for --runtime/.test(result.error || ''),
         `error must name the missing --runtime value: ${result.error || ''}`);

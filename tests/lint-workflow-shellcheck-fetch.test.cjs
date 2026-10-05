@@ -14,7 +14,7 @@
  * this module replaces), so the coverage below is a binding gate, not
  * optional polish.
  *
- * Test matrix: .gsd/bug/fix-4120-shellcheck-decompress-cve/50-test-matrix.md
+ * Test matrix: .msd/bug/fix-4120-shellcheck-decompress-cve/50-test-matrix.md
  */
 
 const { test, describe } = require('node:test');

@@ -7,7 +7,7 @@
   "tier": "full",
   "requires": [],
   "engines": {
-    "gsd": ">=1.6.0"
+    "msd": ">=1.6.0"
   },
   "runtimeCompat": {
     "supported": [
@@ -19,10 +19,10 @@
     "ai-integration-phase"
   ],
   "agents": [
-    "gsd-framework-selector",
-    "gsd-ai-researcher",
-    "gsd-domain-researcher",
-    "gsd-eval-planner"
+    "msd-framework-selector",
+    "msd-ai-researcher",
+    "msd-domain-researcher",
+    "msd-eval-planner"
   ],
   "hooks": [],
   "config": {

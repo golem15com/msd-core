@@ -4,7 +4,7 @@ title: Architectural Responsibility Mapping
 group: v1.36.0 Features
 ---
 
-**Command:** `/gsd-plan-phase` (enhanced research step)
+**Command:** `/msd-plan-phase` (enhanced research step)
 
 **Purpose:** During phase research, the phase-researcher now maps each capability to its architectural tier owner (browser, frontend server, API, CDN/static, database). The planner cross-references tasks against this map, and the plan-checker enforces tier compliance as Dimension 7c.
 

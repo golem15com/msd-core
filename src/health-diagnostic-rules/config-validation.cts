@@ -35,18 +35,18 @@
  *   suffix rather than fabricate error text the snapshot never carried.
  * - W016's original message interpolates `${slash('ai-integration-phase')}`
  *   (`verify.cts:1856`), a per-project runtime-resolved value
- *   (`formatGsdSlash`, `src/runtime-slash.cts`) this rule's `(snapshot) =>
+ *   (`formatMsdSlash`, `src/runtime-slash.cts`) this rule's `(snapshot) =>
  *   Diagnostic[]` signature has no access to. Hardcodes the canonical
- *   `/gsd-ai-integration-phase` hyphen form instead, mirroring the sibling
+ *   `/msd-ai-integration-phase` hyphen form instead, mirroring the sibling
  *   "Phase directory structure" group's W009 rule
  *   (`src/health-diagnostic-rules/phase-structure.cts`), which hardcodes
- *   `/gsd-plan-phase` the same way for the identical reason.
+ *   `/msd-plan-phase` the same way for the identical reason.
  *
- * Design: .gsd/phase/refactor-3309-health-diagnostic-rule-table/40-design.md
+ * Design: .msd/phase/refactor-3309-health-diagnostic-rule-table/40-design.md
  *
  * ADR-457 build-at-publish: source in
  * src/health-diagnostic-rules/config-validation.cts, compiled to
- * gsd-core/bin/lib/health-diagnostic-rules/config-validation.cjs (gitignored).
+ * msd-core/bin/lib/health-diagnostic-rules/config-validation.cjs (gitignored).
  */
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports -- type-only; erased at compile time, no runtime require emitted
@@ -149,7 +149,7 @@ function checkW016(snapshot: PlanningSnapshot): Diagnostic[] {
         code: 'W016',
         severity: SEVERITY.WARNING,
         message:
-          'config.json: workflow.ai_integration_phase absent (defaults to enabled — run /gsd-ai-integration-phase before planning AI system phases)',
+          'config.json: workflow.ai_integration_phase absent (defaults to enabled — run /msd-ai-integration-phase before planning AI system phases)',
         remedy: { action: REMEDY_ACTION.ADD_AI_INTEGRATION_PHASE_KEY, risk: REMEDY_RISK.NONE, args: {} },
       },
     ];

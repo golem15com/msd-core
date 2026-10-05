@@ -17,7 +17,7 @@
  * src/shell-command-projection.cts) computes it: `error.code ===
  * 'ETIMEDOUT'`, which Node's spawnSync guarantees when its own `timeout`
  * option fires. NOT imported directly here -- check-env.cjs deliberately
- * cannot depend on that seam's compiled output (gsd-core/bin/lib/*.cjs), a
+ * cannot depend on that seam's compiled output (msd-core/bin/lib/*.cjs), a
  * tsc build artifact that does not exist yet when check-env.cjs runs as its
  * own standalone pre-`npm ci` CI step (confirmed live: an earlier version
  * of this fix routed through execNpm directly and crashed every real CI

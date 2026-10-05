@@ -10,8 +10,8 @@
 ## Context
 
 *The Pragmatic Programmer* Topic 40 — "Refactor Early, Refactor Often" — argues for
-refactoring as gardening: a little, continuously, because entropy compounds. GSD today has
-refactoring only as a **manual commit type** (`agents/gsd-executor.md`, `agents/gsd-planner.md`):
+refactoring as gardening: a little, continuously, because entropy compounds. MSD today has
+refactoring only as a **manual commit type** (`agents/msd-executor.md`, `agents/msd-planner.md`):
 an optional cleanup the executor may perform. Nothing measures accumulated complexity and
 nothing triggers a refactor. It happens if, and only if, someone remembers.
 
@@ -100,7 +100,7 @@ The code-review branch is left byte-identical; the generic contract handles the 
   second is a later, additive decision, not a reason to widen this one.
 - **Non-JS/TS languages.** Unsupported extensions are reported as skipped, never scored.
 - **Test files and generated output.** Excluded by default; branchy tests are not a defect.
-- **Threading the touched-file set through `agents/gsd-executor.md`** (named in the issue's
+- **Threading the touched-file set through `agents/msd-executor.md`** (named in the issue's
   scope list). Deriving it from a bounded `git diff` inside the CLI is deterministic and
   testable and avoids the agent-size ripple.
 - **Repo-wide or scheduled scanning.** The signal is strongest on exactly the files the phase

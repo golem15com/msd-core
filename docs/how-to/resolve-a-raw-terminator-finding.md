@@ -89,7 +89,7 @@ Exactly two call sites in the repo are exempt, both for structural reasons, not 
    `terminateNow`, *and* the file's basename is `cli-exit.cts`. The basename check matters on its
    own: without it, any function named `terminateNow` anywhere in the repo would silently inherit
    the allowlist.
-2. **`gsd-core/bin/gsd-tools.cjs`'s `ensureRuntimeBuild` bootstrap-failure path**, via an inline
+2. **`msd-core/bin/msd-tools.cjs`'s `ensureRuntimeBuild` bootstrap-failure path**, via an inline
    `// eslint-disable-next-line local/require-registered-exit` carrying a reason. This one call
    runs *before* `./lib/cli-exit.cjs` is even required — the registered-exit seam has not been
    loaded yet at that point in the process's lifetime, so there is nothing to route through.

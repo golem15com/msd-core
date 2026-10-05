@@ -4,7 +4,7 @@
  * Writer-contract + parity tests for the #4546 deferred-follow-up promotion.
  *
  * Two parallel surfaces own the deferral contract:
- *   - the WRITER: gsd-core/workflows/verify-work.md, whose process_response step
+ *   - the WRITER: msd-core/workflows/verify-work.md, whose process_response step
  *     writes `reason: "Deferred follow-up: {verbatim user response}"` and whose
  *     complete_session step must offer 999.x promotion of the Deferred
  *     Follow-Ups section (reusing next.md's prior_phase_completeness entry
@@ -22,13 +22,13 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { evaluateUatPassed } = require('../gsd-core/bin/lib/uat-predicate.cjs');
-const { escapeRegex } = require('../gsd-core/bin/lib/pattern.cjs');
+const { evaluateUatPassed } = require('../msd-core/bin/lib/uat-predicate.cjs');
+const { escapeRegex } = require('../msd-core/bin/lib/pattern.cjs');
 const { cleanup, createTempDir } = require('./helpers.cjs');
 
 const ROOT = path.join(__dirname, '..');
-const VERIFY_WORK_PATH = path.join(ROOT, 'gsd-core', 'workflows', 'verify-work.md');
-const NEXT_PATH = path.join(ROOT, 'gsd-core', 'workflows', 'next.md');
+const VERIFY_WORK_PATH = path.join(ROOT, 'msd-core', 'workflows', 'verify-work.md');
+const NEXT_PATH = path.join(ROOT, 'msd-core', 'workflows', 'next.md');
 
 function readWorkflow(p) {
   return fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
@@ -59,7 +59,7 @@ describe('verify-work deferred follow-up promotion (#4546)', () => {
     // allow-test-rule: source-text-is-the-product (#4546) — the readFileSync
     // in readWorkflow above is this marker's other suppression site: the
     // workflow text is the deployed contract.
-    const tmpDir = createTempDir('gsd-4546-parity-');
+    const tmpDir = createTempDir('msd-4546-parity-');
     const content = [
       '---', 'status: complete', '---', '',
       '### 1. Test A', 'expected: A', 'result: passed', '',

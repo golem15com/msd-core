@@ -16,7 +16,7 @@ const assert = require('node:assert/strict');
 const {
   resolveLoopHooks,
   renderLoopHooks,
-} = require('../gsd-core/bin/lib/loop-resolver.cjs');
+} = require('../msd-core/bin/lib/loop-resolver.cjs');
 
 const {
   buildRegistry,

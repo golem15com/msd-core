@@ -37,7 +37,7 @@ interface DisabledResponse {
  * Return the standard disabled response object.
  */
 function disabledResponse(): DisabledResponse {
-  return { disabled: true, message: 'graphify is not enabled. Enable with: gsd-tools config-set graphify.enabled true' };
+  return { disabled: true, message: 'graphify is not enabled. Enable with: msd-tools config-set graphify.enabled true' };
 }
 
 // ─── Subprocess Helper ───────────────────────────────────────────────────────
@@ -555,7 +555,7 @@ function graphifyQuery(cwd: string, term: string, options: { budget?: number | n
   const { graphPath, configured } = resolveGraphLocation(cwd, planningDir);
   if (!fs.existsSync(graphPath)) {
     return { error: configured
-      ? `Configured graph not found at ${graphPath}. Set graphify.graph_path or run /gsd:graphify build.`
+      ? `Configured graph not found at ${graphPath}. Set graphify.graph_path or run /msd:graphify build.`
       : 'No graph built yet. Run graphify build first.' };
   }
 
@@ -598,7 +598,7 @@ function graphifyStatus(cwd: string): unknown {
   const { graphPath, configured } = resolveGraphLocation(cwd, planningDir);
   if (!fs.existsSync(graphPath)) {
     return { exists: false, graph_path: graphPath, message: configured
-      ? `Configured graph not found at ${graphPath}. Set graphify.graph_path or run /gsd:graphify build.`
+      ? `Configured graph not found at ${graphPath}. Set graphify.graph_path or run /msd:graphify build.`
       : 'No graph built yet. Run graphify build to create one.' };
   }
 
@@ -627,10 +627,10 @@ function graphifyStatus(cwd: string): unknown {
   }
 
   // Auto-update status (#3347). Read .last-build-status.json written by the
-  // hooks/gsd-graphify-update.sh PostToolUse hook (opt-in via graphify.auto_update,
+  // hooks/msd-graphify-update.sh PostToolUse hook (opt-in via graphify.auto_update,
   // default false). When the most recent auto-build is "failed" or still "running",
-  // fold that into the existing `stale: true` signal so consumers (gsd-planner,
-  // gsd-phase-researcher) surface the standard "treat semantic relationships as
+  // fold that into the existing `stale: true` signal so consumers (msd-planner,
+  // msd-phase-researcher) surface the standard "treat semantic relationships as
   // approximate" annotation without per-consumer prompt changes. The full state
   // (running/failed/exit_code/duration_ms/head_at_build) is exposed under
   // `last_build` for callers that want richer context.

@@ -12,4 +12,4 @@ group: Quality Assurance Features
 - REQ-COVGATE-03: Uncovered requirements MUST block planning completion
 - REQ-COVGATE-04: System MUST report which specific requirements lack plan coverage
 
-**When:** Runs automatically at the end of `/gsd-plan-phase` after the plan checker loop.
+**When:** Runs automatically at the end of `/msd-plan-phase` after the plan checker loop.

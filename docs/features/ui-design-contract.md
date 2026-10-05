@@ -4,7 +4,7 @@ title: UI Design Contract
 group: Core Features
 ---
 
-**Command:** `/gsd-ui-phase [N]`
+**Command:** `/msd-ui-phase [N]`
 
 **Purpose:** Lock design decisions before planning so that all components in a phase share consistent visual standards.
 

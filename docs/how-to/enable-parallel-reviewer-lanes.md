@@ -1,6 +1,6 @@
 # How to enable parallel reviewer lanes
 
-Cut the wall-clock cost of a multi-reviewer `/gsd-review` pass from the sum of its lanes toward
+Cut the wall-clock cost of a multi-reviewer `/msd-review` pass from the sum of its lanes toward
 its slowest lane — without losing the rate-limit protection the sequential default exists to
 provide.
 
@@ -23,7 +23,7 @@ provide.
 Parallelism only helps if several lanes are selected. Confirm the set first:
 
 ```bash
-gsd config-get review.default_reviewers
+msd config-get review.default_reviewers
 ```
 
 If that returns `Key not found`, no-flag runs use every detected reviewer and `--all` is
@@ -34,13 +34,13 @@ redundant. If it names a single reviewer, stop here — enabling the key would c
 ## Step 2 — Turn the key on
 
 ```bash
-gsd config-set review.parallel_lanes true
+msd config-set review.parallel_lanes true
 ```
 
 Verify it took:
 
 ```bash
-gsd config-get review.parallel_lanes --raw
+msd config-get review.parallel_lanes --raw
 # → true
 ```
 
@@ -54,13 +54,13 @@ rate-limited provider. If `config-get` shows anything other than `true`, the set
 ## Step 3 — Run a review and read the result
 
 ```bash
-/gsd-review --phase 3 --all
+/msd-review --phase 3 --all
 ```
 
 or, for the convergence loop:
 
 ```bash
-/gsd-plan-review-convergence 3 --all
+/msd-plan-review-convergence 3 --all
 ```
 
 Open `{phase_dir}/{padded_phase}-REVIEWS.md` and check the `reviewers:` frontmatter list. Every
@@ -76,7 +76,7 @@ non-empty `.err` file are preserved beside the phase's artifacts before the run'
 so a missing `REVIEWS.md` is diagnosable, not silent — see the table below for what a *partial*
 failure (some, not all, lanes down) looks like instead.
 
-Section order in `REVIEWS.md`, and line order in the run's `gsd-review-lane-results.jsonl`, are
+Section order in `REVIEWS.md`, and line order in the run's `msd-review-lane-results.jsonl`, are
 unchanged from sequential dispatch. They follow reviewer-selection order, not completion order,
 so a diff of two runs shows no reordering churn.
 
@@ -106,7 +106,7 @@ review by its header. It is not silently dropped and it does not abort its sibli
 ## Turning it back off
 
 ```bash
-gsd config-set review.parallel_lanes false
+msd config-set review.parallel_lanes false
 ```
 
 The next pass dispatches sequentially again. Nothing else changes: no artifact written under the
@@ -116,7 +116,7 @@ parallel setting needs migrating, because the output layout is identical in both
 
 ## What this does not speed up
 
-**Convergence cycles stay sequential.** `/gsd-plan-review-convergence` runs
+**Convergence cycles stay sequential.** `/msd-plan-review-convergence` runs
 `plan-phase → review → replan → re-review`, and each cycle genuinely depends on the previous
 one's output. Enabling this key makes each *review pass* inside a cycle faster; it does not
 reduce the number of cycles, and it does not overlap planning with reviewing. A three-cycle
@@ -127,13 +127,13 @@ means eleven concurrent requests. If that is more than you want, the control is 
 selected set — `review.default_reviewers` or explicit flags — not a throttle on this setting.
 
 **Reviewer instances sharing an adapter are not grouped.** Two
-[`review.reviewer_instances`](../CONFIGURATION.md#reviewer-instances-for-gsd-review-1517) entries
+[`review.reviewer_instances`](../CONFIGURATION.md#reviewer-instances-for-msd-review-1517) entries
 backed by the same CLI dispatch concurrently against that one provider. If you run several
 same-provider instances, you are the most likely configuration to hit a limit, and this setting
 gives you no way to serialize just those.
 
 ---
 
-**See also:** [Configuration reference](../CONFIGURATION.md#parallel-reviewer-lanes-for-gsd-review-3034)
-· [Reviewer instances](../CONFIGURATION.md#reviewer-instances-for-gsd-review-1517)
-· [`/gsd-review` command reference](../COMMANDS.md)
+**See also:** [Configuration reference](../CONFIGURATION.md#parallel-reviewer-lanes-for-msd-review-3034)
+· [Reviewer instances](../CONFIGURATION.md#reviewer-instances-for-msd-review-1517)
+· [`/msd-review` command reference](../COMMANDS.md)

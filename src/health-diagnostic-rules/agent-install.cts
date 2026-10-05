@@ -20,7 +20,7 @@
  * returning no diagnostic for `UNREADABLE`, rather than inventing a new,
  * more severe 5th case the original never had.
  *
- * Design: .gsd/phase/refactor-3309-health-diagnostic-rule-table/40-design.md
+ * Design: .msd/phase/refactor-3309-health-diagnostic-rule-table/40-design.md
  *         ("Rule table organization" — Agent installation group)
  */
 
@@ -62,8 +62,8 @@ function checkAgentInstall(snapshot: PlanningSnapshot): Diagnostic[] {
       {
         code: 'W010',
         severity: SEVERITY.WARNING,
-        message: `No GSD agents found in ${status.agents_dir} — Task(subagent_type="gsd-*") will fall back to general-purpose`,
-        remedy: adviseRemedy(`Run the GSD installer: npx ${PACKAGE_NAME}@latest`),
+        message: `No MSD agents found in ${status.agents_dir} — Task(subagent_type="msd-*") will fall back to general-purpose`,
+        remedy: adviseRemedy(`Run the MSD installer: npx ${PACKAGE_NAME}@latest`),
       },
     ];
   }
@@ -75,7 +75,7 @@ function checkAgentInstall(snapshot: PlanningSnapshot): Diagnostic[] {
         code: 'W010',
         severity: SEVERITY.WARNING,
         message: `Incomplete agent installs (missing generated file): ${status.incomplete_agents.join(', ')} — affected workflows may fall back to general-purpose`,
-        remedy: adviseRemedy(`Re-run the GSD installer to complete the install: npx ${PACKAGE_NAME}@latest`),
+        remedy: adviseRemedy(`Re-run the MSD installer to complete the install: npx ${PACKAGE_NAME}@latest`),
       },
     ];
   }
@@ -86,8 +86,8 @@ function checkAgentInstall(snapshot: PlanningSnapshot): Diagnostic[] {
       {
         code: 'W010',
         severity: SEVERITY.WARNING,
-        message: `Missing ${status.missing_agents.length} GSD agents: ${status.missing_agents.join(', ')}; incomplete agent installs (missing generated file): ${status.incomplete_agents.join(', ')} — affected workflows will fall back to general-purpose`,
-        remedy: adviseRemedy(`Run the GSD installer: npx ${PACKAGE_NAME}@latest`),
+        message: `Missing ${status.missing_agents.length} MSD agents: ${status.missing_agents.join(', ')}; incomplete agent installs (missing generated file): ${status.incomplete_agents.join(', ')} — affected workflows will fall back to general-purpose`,
+        remedy: adviseRemedy(`Run the MSD installer: npx ${PACKAGE_NAME}@latest`),
       },
     ];
   }
@@ -97,8 +97,8 @@ function checkAgentInstall(snapshot: PlanningSnapshot): Diagnostic[] {
     {
       code: 'W010',
       severity: SEVERITY.WARNING,
-      message: `Missing ${status.missing_agents.length} GSD agents: ${status.missing_agents.join(', ')} — affected workflows will fall back to general-purpose`,
-      remedy: adviseRemedy(`Run the GSD installer: npx ${PACKAGE_NAME}@latest`),
+      message: `Missing ${status.missing_agents.length} MSD agents: ${status.missing_agents.join(', ')} — affected workflows will fall back to general-purpose`,
+      remedy: adviseRemedy(`Run the MSD installer: npx ${PACKAGE_NAME}@latest`),
     },
   ];
 }
@@ -107,7 +107,7 @@ const RULES: Rule[] = [
   {
     code: 'W010',
     severity: SEVERITY.WARNING,
-    description: 'GSD agent installation missing or incomplete',
+    description: 'MSD agent installation missing or incomplete',
     repairable: false,
     check: checkAgentInstall,
   },

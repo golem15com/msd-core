@@ -8,7 +8,7 @@
 
 ## 어떤 리뷰어를 사용할지 결정
 
-GSD Core는 Claude(별도 세션), Codex CLI, CodeRabbit, OpenCode, Qwen Code, Cursor, Antigravity CLI, Ollama, LM Studio, llama.cpp의 조합으로 리뷰 요청을 라우팅할 수 있습니다.
+MSD Core는 Claude(별도 세션), Codex CLI, CodeRabbit, OpenCode, Qwen Code, Cursor, Antigravity CLI, Ollama, LM Studio, llama.cpp의 조합으로 리뷰 요청을 라우팅할 수 있습니다.
 
 각 리뷰어는 `PLAN.md` 파일에 대해 동일한 구조화된 프롬프트를 독립적으로 실행합니다. 서로 다른 모델은 서로 다른 맹점을 가지고 있으므로 멀티 리뷰어 합의가 단일 리뷰어보다 더 많은 문제를 발견합니다.
 
@@ -26,18 +26,18 @@ npm install -g @openai/codex
 
 ## 기본 리뷰어 설정 (선택 사항)
 
-기본적으로 `/gsd-review`는 감지된 모든 CLI를 실행합니다. 프로젝트 기본값으로 하위 집합을 고정하려면:
+기본적으로 `/msd-review`는 감지된 모든 CLI를 실행합니다. 프로젝트 기본값으로 하위 집합을 고정하려면:
 
 ```bash
-/gsd-config --integrations
+/msd-config --integrations
 ```
 
 통합 마법사는 API 키, 코드 리뷰 CLI 라우팅, `review.default_reviewers` 목록을 다룹니다. 목록을 플래그 없는 기본값으로 사용하려는 리뷰어로 설정하세요. 예: `["codex","claude"]`.
 
-또는 `gsd-tools`로 직접 설정하세요:
+또는 `msd-tools`로 직접 설정하세요:
 
 ```bash
-gsd config-set review.default_reviewers '["codex","claude"]'
+msd config-set review.default_reviewers '["codex","claude"]'
 ```
 
 전체 통합 설정 스키마(API 키, 리뷰어별 모델 재정의, 로컬 서버 호스트 주소)에 대해서는 [설정](../CONFIGURATION.md)을 참고하세요.
@@ -49,17 +49,17 @@ gsd config-set review.default_reviewers '["codex","claude"]'
 ### 표준 리뷰 (설정된 기본값 또는 감지된 모든 CLI 사용)
 
 ```bash
-/gsd-review --phase 3
+/msd-review --phase 3
 ```
 
-GSD는 각 리뷰어를 순서대로 호출하고 구조화된 피드백(요약, 강점, HIGH/MEDIUM/LOW 우려 사항, 제안, 위험 평가)을 수집하여 `.planning/phases/03-.../03-REVIEWS.md`에 결합된 출력을 작성합니다.
+MSD는 각 리뷰어를 순서대로 호출하고 구조화된 피드백(요약, 강점, HIGH/MEDIUM/LOW 우려 사항, 제안, 위험 평가)을 수집하여 `.planning/phases/03-.../03-REVIEWS.md`에 결합된 출력을 작성합니다.
 
 ### 일회성 실행을 위한 단일 리뷰어 선택
 
 ```bash
-/gsd-review --phase 3 --agy
-/gsd-review --phase 3 --codex
-/gsd-review --phase 3 --cursor
+/msd-review --phase 3 --agy
+/msd-review --phase 3 --codex
+/msd-review --phase 3 --cursor
 ```
 
 명시적 플래그는 해당 실행에 대해 `--all` 기본값과 `review.default_reviewers` 모두를 재정의합니다.
@@ -67,7 +67,7 @@ GSD는 각 리뷰어를 순서대로 호출하고 구조화된 피드백(요약,
 ### 모든 사용 가능한 리뷰어를 병렬로 실행
 
 ```bash
-/gsd-review --phase 3 --all
+/msd-review --phase 3 --all
 ```
 
 `--all`은 항상 설정을 재정의하고 Ollama, LM Studio, llama.cpp를 포함하여 설정된 모든 로컬 모델 서버를 포함한 전체 감지 집합을 실행합니다.
@@ -77,11 +77,11 @@ GSD는 각 리뷰어를 순서대로 호출하고 구조화된 피드백(요약,
 Ollama 또는 LM Studio를 로컬에서 실행하는 경우 서버에 접근할 수 있을 때 `--all`에 자동으로 포함됩니다. 명시적으로 지정할 수도 있습니다:
 
 ```bash
-/gsd-review --phase 3 --ollama
-/gsd-review --phase 3 --lm-studio
+/msd-review --phase 3 --ollama
+/msd-review --phase 3 --lm-studio
 ```
 
-기본값(`localhost:11434` / `localhost:1234`)이 적용되지 않는 경우 `/gsd-config --integrations`를 통해 `review.*` 키 아래의 호스트 주소와 모델 선택을 설정하세요.
+기본값(`localhost:11434` / `localhost:1234`)이 적용되지 않는 경우 `/msd-config --integrations`를 통해 `review.*` 키 아래의 호스트 주소와 모델 선택을 설정하세요.
 
 ---
 
@@ -100,7 +100,7 @@ Ollama 또는 LM Studio를 로컬에서 실행하는 경우 서버에 접근할 
 출력을 검토한 후 피드백을 반영하여 재기획하세요:
 
 ```bash
-/gsd-plan-phase 3 --reviews
+/msd-plan-phase 3 --reviews
 ```
 
 플래너는 `REVIEWS.md`를 읽고 우려 사항을 해소하도록 저장 전에 계획을 조정합니다.
@@ -112,7 +112,7 @@ Ollama 또는 LM Studio를 로컬에서 실행하는 경우 서버에 접근할 
 모든 HIGH 심각도 우려 사항이 해결될 때까지 반복하려는 페이즈에는 수렴 루프를 사용하세요:
 
 ```bash
-/gsd-plan-review-convergence 3
+/msd-plan-review-convergence 3
 ```
 
 `plan-phase → review → replan → re-review` 사이클을 기본 최대 3회 실행합니다. HIGH 우려 사항 수가 0에 도달하면 루프를 종료합니다.
@@ -120,17 +120,17 @@ Ollama 또는 LM Studio를 로컬에서 실행하는 경우 서버에 접근할 
 ### 특정 리뷰어로 수렴
 
 ```bash
-/gsd-plan-review-convergence 3 --codex
-/gsd-plan-review-convergence 3 --agy
+/msd-plan-review-convergence 3 --codex
+/msd-plan-review-convergence 3 --agy
 ```
 
 ### 모든 리뷰어로 더 높은 사이클 상한으로 수렴
 
 ```bash
-/gsd-plan-review-convergence 3 --all --max-cycles 5
+/msd-plan-review-convergence 3 --all --max-cycles 5
 ```
 
-**정체 감지:** HIGH 우려 사항 수가 사이클 전반에 걸쳐 감소하지 않으면 GSD가 경고합니다. 사이클 상한에 도달했지만 HIGH 우려 사항이 남아 있는 경우, 진행하거나 수동으로 검토할지를 묻는 에스컬레이션 게이트가 표시됩니다.
+**정체 감지:** HIGH 우려 사항 수가 사이클 전반에 걸쳐 감소하지 않으면 MSD가 경고합니다. 사이클 상한에 도달했지만 HIGH 우려 사항이 남아 있는 경우, 진행하거나 수동으로 검토할지를 묻는 에스컬레이션 게이트가 표시됩니다.
 
 ---
 
@@ -143,8 +143,8 @@ Ollama 또는 LM Studio를 로컬에서 실행하는 경우 서버에 접근할 
 | OpenAI 중심 프로젝트인 경우 | OpenAI 모델 관점을 위해 `--codex` 추가 |
 | GitHub Copilot 모델을 원하는 경우 | `--opencode` 추가 |
 | API 비용을 완전히 피하려는 경우 | 로컬 모델로 Ollama를 설정하고 `--ollama` 사용 |
-| 릴리스 전 최대 커버리지가 필요한 경우 | `/gsd-plan-review-convergence N --all` |
-| 빠르게 반복하며 빠른 피드백을 원하는 경우 | CLI 하나 선택: `/gsd-review --phase N --agy` |
+| 릴리스 전 최대 커버리지가 필요한 경우 | `/msd-plan-review-convergence N --all` |
+| 빠르게 반복하며 빠른 피드백을 원하는 경우 | CLI 하나 선택: `/msd-review --phase N --agy` |
 
 ---
 

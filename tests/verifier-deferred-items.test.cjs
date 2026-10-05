@@ -1,7 +1,7 @@
 /**
  * Tests for verifier deferred-items filtering (#1624)
  *
- * Verifies that the gsd-verifier agent filters gaps addressed in later
+ * Verifies that the msd-verifier agent filters gaps addressed in later
  * milestone phases, preventing false-positive gap reports.
  */
 
@@ -14,14 +14,14 @@ const ROOT = path.resolve(__dirname, '..');
 
 describe('verifier deferred-items filtering (#1624)', () => {
 
-  // ── gsd-verifier.md ────────────────────────────────────────────────────────
+  // ── msd-verifier.md ────────────────────────────────────────────────────────
 
-  describe('agents/gsd-verifier.md', () => {
-    const verifierPath = path.join(ROOT, 'agents', 'gsd-verifier.md');
+  describe('agents/msd-verifier.md', () => {
+    const verifierPath = path.join(ROOT, 'agents', 'msd-verifier.md');
     let verifierContent;
 
     test('file exists', () => {
-      assert.ok(fs.existsSync(verifierPath), 'gsd-verifier.md should exist');
+      assert.ok(fs.existsSync(verifierPath), 'msd-verifier.md should exist');
       verifierContent = fs.readFileSync(verifierPath, 'utf-8');
     });
 
@@ -29,7 +29,7 @@ describe('verifier deferred-items filtering (#1624)', () => {
       verifierContent = verifierContent || fs.readFileSync(verifierPath, 'utf-8');
       assert.ok(
         verifierContent.includes('Step 9b') || verifierContent.includes('Filter Deferred'),
-        'gsd-verifier.md should contain Step 9b or "Filter Deferred" section'
+        'msd-verifier.md should contain Step 9b or "Filter Deferred" section'
       );
     });
 
@@ -37,7 +37,7 @@ describe('verifier deferred-items filtering (#1624)', () => {
       verifierContent = verifierContent || fs.readFileSync(verifierPath, 'utf-8');
       assert.ok(
         verifierContent.includes('roadmap analyze') || verifierContent.includes('roadmap.analyze'),
-        'Step 9b should reference roadmap analyze (CJS or gsd-sdk query) for loading full milestone data'
+        'Step 9b should reference roadmap analyze (CJS or msd-sdk query) for loading full milestone data'
       );
     });
 
@@ -113,16 +113,16 @@ describe('verifier deferred-items filtering (#1624)', () => {
   });
 
   // ── verify-phase.md (workflow) — DELETED #1892 ─────────────────────────────
-  // The orphan workflow gsd-core/workflows/verify-phase.md was removed (0 loaders;
-  // live deferred-item filtering is carried by gsd-verifier.md Step 9b, asserted
+  // The orphan workflow msd-core/workflows/verify-phase.md was removed (0 loaders;
+  // live deferred-item filtering is carried by msd-verifier.md Step 9b, asserted
   // in the describe block above).
 
   // sdk/prompts/workflows/verify-phase.md removed in 377a6d2 — SDK loads installed workflow directly.
 
   // ── planner-gap-closure.md ─────────────────────────────────────────────────
 
-  describe('gsd-core/references/planner-gap-closure.md', () => {
-    const closurePath = path.join(ROOT, 'gsd-core', 'references', 'planner-gap-closure.md');
+  describe('msd-core/references/planner-gap-closure.md', () => {
+    const closurePath = path.join(ROOT, 'msd-core', 'references', 'planner-gap-closure.md');
     let closureContent;
 
     test('file exists', () => {

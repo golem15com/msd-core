@@ -4,7 +4,7 @@ title: Scope Reduction Detection
 group: v1.31 Features
 ---
 
-**Part of:** `/gsd-plan-phase`
+**Part of:** `/msd-plan-phase`
 
 **Purpose:** Prevent silent requirement dropping during plan generation with three-layer defense.
 

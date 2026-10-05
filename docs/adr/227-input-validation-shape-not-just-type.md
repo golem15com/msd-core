@@ -63,7 +63,7 @@ One additional regex or predicate per trust-boundary field. For most fields this
 
 ### Tradeoff
 
-Silent coercion hides invalid inputs from callers — a buggy upstream component may send garbage and never learn it was rejected. Mitigate with an opt-in debug log (`process.env.GSD_DEBUG`) that surfaces the coercion without affecting production behavior.
+Silent coercion hides invalid inputs from callers — a buggy upstream component may send garbage and never learn it was rejected. Mitigate with an opt-in debug log (`process.env.MSD_DEBUG`) that surfaces the coercion without affecting production behavior.
 
 ## Concrete cases
 
@@ -97,7 +97,7 @@ Rejected. The cases above prove that type-only checks leave the harder bug class
 
 ### Schema validation library (Zod, ajv)
 
-Rejected for the current CJS phase. Adding a runtime dependency to the core library violates the project's no-external-dependencies policy for `gsd-tools.cjs`. Project-internal patterns prefer surgical regex/predicate functions. The `src/` TypeScript phase may revisit if Zod is adopted broadly — that is a separate decision.
+Rejected for the current CJS phase. Adding a runtime dependency to the core library violates the project's no-external-dependencies policy for `msd-tools.cjs`. Project-internal patterns prefer surgical regex/predicate functions. The `src/` TypeScript phase may revisit if Zod is adopted broadly — that is a separate decision.
 
 ### Throwing on invalid input
 

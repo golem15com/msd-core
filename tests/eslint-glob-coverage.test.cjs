@@ -368,12 +368,12 @@ describe('eslint-glob-coverage: SOURCE_EXT_RE filtering', () => {
   test('listTrackedSourceFiles filters to cjs/cts/js/mjs only', () => {
     const result = listTrackedSourceFiles({
       execFile: () =>
-        ['scripts/a.cjs', 'src/b.cts', 'hooks/c.js', 'gsd-core/d.mjs', 'README.md', 'docs/e.txt'].join('\n'),
+        ['scripts/a.cjs', 'src/b.cts', 'hooks/c.js', 'msd-core/d.mjs', 'README.md', 'docs/e.txt'].join('\n'),
     });
     assert.equal(result.ok, true);
     assert.deepEqual(
       result.files.sort(),
-      ['gsd-core/d.mjs', 'hooks/c.js', 'scripts/a.cjs', 'src/b.cts'].sort()
+      ['msd-core/d.mjs', 'hooks/c.js', 'scripts/a.cjs', 'src/b.cts'].sort()
     );
   });
 
@@ -425,9 +425,9 @@ describe('eslint-glob-coverage: ANCHOR rows (real ESLint against real config)', 
 });
 
 describe('eslint-glob-coverage: ignored vs. unmatched discrimination (real ESLint)', () => {
-  test('an ADR-457 tsc artifact under gsd-core/bin/lib/*.cjs is not reported as uncovered', async () => {
+  test('an ADR-457 tsc artifact under msd-core/bin/lib/*.cjs is not reported as uncovered', async () => {
     const result = await checkGlobCoverage({
-      trackedFiles: ['gsd-core/bin/lib/milestone.cjs'],
+      trackedFiles: ['msd-core/bin/lib/milestone.cjs'],
       allowlist: [],
       minTrackedFiles: 0,
     });

@@ -7,10 +7,10 @@
  * Default behaviour (createDefaultLogger):
  *   1. Silent on success — no stdout/stderr when result.kind === 'ok'.
  *   2. Structured JSON to stderr on error — one line per dispatch error.
- *   3. Opt-in audit file — when GSD_AUDIT=1 OR config.audit.enabled===true,
+ *   3. Opt-in audit file — when MSD_AUDIT=1 OR config.audit.enabled===true,
  *      appends every event (success + error) as one JSON line to
- *      .planning/.gsd-trace.jsonl relative to `cwd`. Creates .planning/ if absent.
- *   4. Args redaction — args omitted by default; included when GSD_AUDIT_ARGS=1.
+ *      .planning/.msd-trace.jsonl relative to `cwd`. Creates .planning/ if absent.
+ *   4. Args redaction — args omitted by default; included when MSD_AUDIT_ARGS=1.
  *
  * No-op logger (createNoOpLogger):
  *   Silent on all events. Used as the Hub default when no logger is injected.
@@ -25,7 +25,7 @@ import path from 'node:path';
 
 import { redactEvent } from './redaction.cjs';
 
-const AUDIT_FILE_NAME = '.gsd-trace.jsonl';
+const AUDIT_FILE_NAME = '.msd-trace.jsonl';
 const PLANNING_DIR = '.planning';
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
@@ -42,7 +42,7 @@ function _safeStringify(value: unknown): string {
 }
 
 /**
- * Determine whether observability is opt-in enabled — via the GSD_AUDIT env var
+ * Determine whether observability is opt-in enabled — via the MSD_AUDIT env var
  * or config.audit.enabled. Exported (#2620) so the live dispatch seam can decide
  * whether to inject the reference logger at all: when observability is off we
  * inject nothing (the Hub stays byte-for-byte silent, preserving the default
@@ -50,7 +50,7 @@ function _safeStringify(value: unknown): string {
  * createDefaultLogger and gets the stderr-on-error line + opt-in file audit.
  */
 function _isAuditEnabled(config?: { audit?: { enabled?: boolean } }): boolean {
-  if (process.env['GSD_AUDIT'] === '1') return true;
+  if (process.env['MSD_AUDIT'] === '1') return true;
   if (config && config.audit && config.audit.enabled === true) return true;
   return false;
 }

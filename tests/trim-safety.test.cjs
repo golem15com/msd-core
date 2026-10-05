@@ -4,7 +4,7 @@
  * trim-safety.test.cjs — the trim-safety contract gate over `ComposeMetadata`
  * (issue #2931, epic #1671, Phase 4). Exercises
  * `tests/helpers/trim-safety.cjs` per
- * `.gsd/phase/chore-2931-emitted-byte-caps/50-test-matrix.md` section E.
+ * `.msd/phase/chore-2931-emitted-byte-caps/50-test-matrix.md` section E.
  *
  * Assertion discipline: every check compares typed structured values
  * (`REASON` enum members, ids) — never rendered prose.

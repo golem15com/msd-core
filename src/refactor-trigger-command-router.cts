@@ -1,7 +1,7 @@
 'use strict';
 /**
  * Refactor-trigger command router — CLI subcommand dispatcher for
- * `gsd-tools refactor` (issue #1953).
+ * `msd-tools refactor` (issue #1953).
  *
  * Follows `src/intel-command-router.cts` exactly: `routeHubCommandFamily`,
  * `makeInvalidArgs` for validation failures, `output(value, raw)` for
@@ -10,8 +10,8 @@
  * (`git-base-branch.cjs`, `broken-windows.cjs`) inside the route function.
  *
  * Authoritative surfaces:
- *   .gsd/phase/feat-1953-complexity-triggered-refactor/42-router-contract.md
- *   .gsd/phase/feat-1953-complexity-triggered-refactor/41-api-contract.md
+ *   .msd/phase/feat-1953-complexity-triggered-refactor/42-router-contract.md
+ *   .msd/phase/feat-1953-complexity-triggered-refactor/41-api-contract.md
  *
  * `src/complexity-trigger.cts` stays a pure leaf (analyzer, evaluator,
  * baseline persistence) — this module owns capability-activation gating,
@@ -107,7 +107,7 @@ interface RouteRefactorTriggerCommandOptions {
 function disabledResponse(): { disabled: true; message: string } {
   return {
     disabled: true,
-    message: 'refactor-trigger is not enabled. Enable with: gsd config-set refactor.trigger_enabled true',
+    message: 'refactor-trigger is not enabled. Enable with: msd config-set refactor.trigger_enabled true',
   };
 }
 
@@ -316,7 +316,7 @@ function readEvalConfig(cwd: string): { threshold: unknown; jumpDelta: unknown; 
 
 // ─── Strict-mode enforcement-gap warning (#1953) ────────────────────────────
 
-const WINDOWS_ENFORCE_REMEDIATION = 'gsd config-set workflow.windows_enforce true';
+const WINDOWS_ENFORCE_REMEDIATION = 'msd config-set workflow.windows_enforce true';
 
 /**
  * `refactor.trigger_strict` only ever APPENDS a deviation window to the
@@ -451,7 +451,7 @@ function recordStrictWindow(
 ): { recorded: boolean; note?: string } {
   // #3780: hold the same cross-process ledger lock the windows cmd* writers
   // hold — this site's read-compute-write on WINDOWS.md is otherwise the
-  // same lost-update race: a concurrent `gsd_run windows append` (or another
+  // same lost-update race: a concurrent `msd_run windows append` (or another
   // evaluator) could silently overwrite this entry, or be overwritten by
   // it. The lock comes from the real ledger module, not the injectable
   // `windowsOverride` seam — it is infrastructure, not a parser stand-in.
@@ -555,7 +555,7 @@ function resolveLedgerWindowLocked(
 
 // ─── evaluate ────────────────────────────────────────────────────────────────
 
-const EVALUATE_USAGE = 'Usage: gsd-tools refactor evaluate --phase <N> [--since <ref>] [--raw]';
+const EVALUATE_USAGE = 'Usage: msd-tools refactor evaluate --phase <N> [--since <ref>] [--raw]';
 
 /**
  * Step 5 of `evaluate`: filter `touched` with `isAnalyzablePath`, read each
@@ -766,7 +766,7 @@ function handleEvaluate(
 
 // ─── status ──────────────────────────────────────────────────────────────────
 
-const STATUS_USAGE = 'Usage: gsd-tools refactor status [--phase <N>] [--raw]';
+const STATUS_USAGE = 'Usage: msd-tools refactor status [--phase <N>] [--raw]';
 
 function scanProposals(
   cwd: string,
@@ -880,8 +880,8 @@ function measureCurrentScore(cwd: string, proposal: Proposal, complexity: Comple
 
 function dispositionUsage(kind: 'accept' | 'decline'): string {
   return kind === 'accept'
-    ? 'Usage: gsd-tools refactor accept --phase <N> [--raw]'
-    : 'Usage: gsd-tools refactor decline --phase <N> --reason "<text>" [--raw]';
+    ? 'Usage: msd-tools refactor accept --phase <N> [--raw]'
+    : 'Usage: msd-tools refactor decline --phase <N> --reason "<text>" [--raw]';
 }
 
 function handleDisposition(

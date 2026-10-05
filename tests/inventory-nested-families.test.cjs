@@ -4,7 +4,7 @@
  * inventory-nested-families.test.cjs — 50-test-matrix.md rows 4, 5, 8, 9, 10, 11, 12, 13
  * (issue #2996, epic #1671 Phase 6.5).
  *
- * `collectNested` is what makes `gsd-core/workflows/<wf>/steps/*.md` and
+ * `collectNested` is what makes `msd-core/workflows/<wf>/steps/*.md` and
  * `<wf>/modes/*.md` visible to docs/INVENTORY-MANIFEST.json. The real tree
  * currently has no same-named step files in two workflows, so the collision
  * safety that motivated PATH keying is unobservable against the live repo —
@@ -26,7 +26,7 @@ const CJS_ONLY = (f) => f.endsWith('.cjs');
 
 /** Build a fixture tree: {parentName: {subdirName: [fileNames]}}. */
 function buildTree(spec) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-2996-nested-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-2996-nested-'));
   for (const [parent, subdirs] of Object.entries(spec)) {
     for (const [subdir, files] of Object.entries(subdirs)) {
       const dir = path.join(root, parent, subdir);
@@ -137,7 +137,7 @@ test('row 13 — a plain FILE named like the subdirectory does not crash the wal
 
 test('row 13b — a missing root contributes nothing rather than throwing', () => {
   assert.deepStrictEqual(
-    collectNested({ root: path.join(os.tmpdir(), 'gsd-2996-does-not-exist'), subdir: 'steps', filter: MD_ONLY }),
+    collectNested({ root: path.join(os.tmpdir(), 'msd-2996-does-not-exist'), subdir: 'steps', filter: MD_ONLY }),
     [],
   );
 });
@@ -192,7 +192,7 @@ function buildSubdirTree(dir, spec) {
 }
 
 test('collectOneLevelSubdirs picks up a file inside a subdirectory', (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-3309-onelevel-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-3309-onelevel-'));
   t.after(() => cleanup(dir));
   buildSubdirTree(dir, { 'health-diagnostic-rules': ['root-existence.cjs'] });
 
@@ -203,7 +203,7 @@ test('collectOneLevelSubdirs picks up a file inside a subdirectory', (t) => {
 });
 
 test('collectOneLevelSubdirs merges multiple subdirectories, sorted', (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-3309-onelevel-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-3309-onelevel-'));
   t.after(() => cleanup(dir));
   buildSubdirTree(dir, {
     observability: ['redaction.cjs', 'event.cjs'],
@@ -217,7 +217,7 @@ test('collectOneLevelSubdirs merges multiple subdirectories, sorted', (t) => {
 });
 
 test('collectOneLevelSubdirs contributes nothing for an empty subdirectory', (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-3309-onelevel-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-3309-onelevel-'));
   t.after(() => cleanup(dir));
   fs.mkdirSync(path.join(dir, 'empty-subdir'), { recursive: true });
 
@@ -225,7 +225,7 @@ test('collectOneLevelSubdirs contributes nothing for an empty subdirectory', (t)
 });
 
 test('collectOneLevelSubdirs ignores files directly in dir (flat scan owns those)', (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-3309-onelevel-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-3309-onelevel-'));
   t.after(() => cleanup(dir));
   fs.writeFileSync(path.join(dir, 'top-level.cjs'), '// fixture\n');
   buildSubdirTree(dir, { subdir: ['nested.cjs'] });
@@ -234,7 +234,7 @@ test('collectOneLevelSubdirs ignores files directly in dir (flat scan owns those
 });
 
 test('collectOneLevelSubdirs applies the filter and ignores non-matching files', (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-3309-onelevel-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-3309-onelevel-'));
   t.after(() => cleanup(dir));
   buildSubdirTree(dir, { subdir: ['keep.cjs', 'skip.md', 'skip.json'] });
 
@@ -242,7 +242,7 @@ test('collectOneLevelSubdirs applies the filter and ignores non-matching files',
 });
 
 test('collectOneLevelSubdirs does not recurse past one level', (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-3309-onelevel-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-3309-onelevel-'));
   t.after(() => cleanup(dir));
   buildSubdirTree(dir, { subdir: ['top.cjs'] });
   const deep = path.join(dir, 'subdir', 'deeper');
@@ -254,7 +254,7 @@ test('collectOneLevelSubdirs does not recurse past one level', (t) => {
 
 test('collectOneLevelSubdirs on a missing dir contributes nothing rather than throwing', () => {
   assert.deepStrictEqual(
-    collectOneLevelSubdirs({ dir: path.join(os.tmpdir(), 'gsd-3309-does-not-exist'), filter: CJS_ONLY }),
+    collectOneLevelSubdirs({ dir: path.join(os.tmpdir(), 'msd-3309-does-not-exist'), filter: CJS_ONLY }),
     [],
   );
 });
@@ -265,7 +265,7 @@ test('collectOneLevelSubdirs skips a dangling symlink without crashing the walk'
     return;
   }
 
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-3309-onelevel-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-3309-onelevel-'));
   t.after(() => cleanup(dir));
   buildSubdirTree(dir, { subdir: ['real.cjs'] });
   fs.symlinkSync(path.join(dir, 'subdir', 'nope.cjs'), path.join(dir, 'subdir', 'dangling.cjs'));

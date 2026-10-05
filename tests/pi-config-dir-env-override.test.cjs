@@ -13,7 +13,7 @@
  *   }
  *
  * `capabilities/pi/capability.json`'s `runtime.configHome` previously declared
- * `env: []` (empty), so a user who had set `PI_CODING_AGENT_DIR` got GSD
+ * `env: []` (empty), so a user who had set `PI_CODING_AGENT_DIR` got MSD
  * installed to the DEFAULT `~/.pi/agent` — a path pi never reads. The fix adds
  * `PI_CODING_AGENT_DIR` to that array; `resolveConfigHomeFromDescriptor`'s
  * existing `dot-home-nested` env-override branch (already exercised by
@@ -27,7 +27,7 @@
  *
  * `capitalConfigDir`/`piConfig.configDir` (pi's OTHER override — a
  * project-`package.json` field that renames the `.pi` segment itself, for
- * both local and global scope) is NOT implemented here: GSD's descriptor
+ * both local and global scope) is NOT implemented here: MSD's descriptor
  * vocabulary has no existing mechanism for a runtime whose config-dir name is
  * sourced from a project's own `package.json` (reported to the orchestrator
  * separately; out of scope for this change).
@@ -57,7 +57,7 @@ const BUILD_HOOKS_PREP_TIMEOUT_MS = 120_000;
 
 // hooks/dist is gitignored and built (DEFECT.HOOKS-DIST-SCOPED-CI): a scoped CI
 // lane does not run build:hooks first, so a real --pi --global install there
-// would emit no gsd-hooks/ dir. Build idempotently before spawning, exactly as
+// would emit no msd-hooks/ dir. Build idempotently before spawning, exactly as
 // the golden/emitted-attribution harnesses do.
 function ensureHooksBuilt() {
   spawnSync(process.execPath, [BUILD_SCRIPT], { encoding: 'utf-8', stdio: 'pipe', timeout: BUILD_HOOKS_PREP_TIMEOUT_MS });
@@ -78,7 +78,7 @@ function runPiGlobalInstall(home, extraEnv = {}) {
   return result;
 }
 
-function sandboxHome(t, prefix = 'gsd-3023-pi-envdir-') {
+function sandboxHome(t, prefix = 'msd-3023-pi-envdir-') {
   const dir = createTempDir(prefix);
   t.after(() => cleanup(dir));
   return dir;
@@ -92,16 +92,16 @@ describe('#3023: --pi --global honors PI_CODING_AGENT_DIR', () => {
     runPiGlobalInstall(home);
 
     const defaultDir = path.join(home, '.pi', 'agent');
-    assert.ok(fs.existsSync(path.join(defaultDir, 'gsd-file-manifest.json')),
+    assert.ok(fs.existsSync(path.join(defaultDir, 'msd-file-manifest.json')),
       'default install must land under ~/.pi/agent when the env var is unset');
   });
 
   test('PI_CODING_AGENT_DIR set -> installs at the overridden path, not ~/.pi/agent', (t) => {
     const home = sandboxHome(t);
-    const altAgentDir = sandboxHome(t, 'gsd-3023-pi-envdir-alt-');
+    const altAgentDir = sandboxHome(t, 'msd-3023-pi-envdir-alt-');
     runPiGlobalInstall(home, { PI_CODING_AGENT_DIR: altAgentDir });
 
-    assert.ok(fs.existsSync(path.join(altAgentDir, 'gsd-file-manifest.json')),
+    assert.ok(fs.existsSync(path.join(altAgentDir, 'msd-file-manifest.json')),
       'install must land at the PI_CODING_AGENT_DIR override');
     assert.ok(!fs.existsSync(path.join(home, '.pi')),
       'the default ~/.pi tree must not be created when the env var redirects the install');
@@ -112,7 +112,7 @@ describe('#3023: --pi --global honors PI_CODING_AGENT_DIR', () => {
     runPiGlobalInstall(home, { PI_CODING_AGENT_DIR: '~/pi-alt-agent' });
 
     const expanded = path.join(home, 'pi-alt-agent');
-    assert.ok(fs.existsSync(path.join(expanded, 'gsd-file-manifest.json')),
+    assert.ok(fs.existsSync(path.join(expanded, 'msd-file-manifest.json')),
       'a tilde-prefixed PI_CODING_AGENT_DIR must expand against HOME, matching pi\'s own expandTildePath');
     assert.ok(!fs.existsSync(path.join(home, '.pi')),
       'the default ~/.pi tree must not be created when the env var redirects the install');
@@ -123,7 +123,7 @@ describe('#3023: --pi --global honors PI_CODING_AGENT_DIR', () => {
     runPiGlobalInstall(home, { PI_CODING_AGENT_DIR: '' });
 
     const defaultDir = path.join(home, '.pi', 'agent');
-    assert.ok(fs.existsSync(path.join(defaultDir, 'gsd-file-manifest.json')),
+    assert.ok(fs.existsSync(path.join(defaultDir, 'msd-file-manifest.json')),
       'an empty-string override must be treated as unset and fall back to ~/.pi/agent');
   });
 });

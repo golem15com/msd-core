@@ -4,7 +4,7 @@ title: Stall Detection in Plan-Phase
 group: v1.34.0 Features
 ---
 
-**Command:** `/gsd-plan-phase`
+**Command:** `/msd-plan-phase`
 
 **Purpose:** Detect when the planner revision loop has stalled — producing the same output across multiple iterations — and break the cycle by escalating to a different strategy or exiting with a clear diagnostic.
 

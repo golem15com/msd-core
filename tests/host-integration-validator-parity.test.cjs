@@ -13,12 +13,12 @@ const path = require('node:path');
 
 const {
   HOST_INTEGRATION_AXES,
-} = require(path.join(__dirname, '../gsd-core/bin/lib/host-integration.cjs'));
+} = require(path.join(__dirname, '../msd-core/bin/lib/host-integration.cjs'));
 
 const {
   _HOST_INTEGRATION_VOCAB,
   validateCapability,
-} = require(path.join(__dirname, '../gsd-core/bin/lib/capability-validator.cjs'));
+} = require(path.join(__dirname, '../msd-core/bin/lib/capability-validator.cjs'));
 
 // Sort for deterministic comparison
 function sorted(arr) {
@@ -321,7 +321,7 @@ describe('Fix 3: reserved-key guard on hostIntegration and hostIntegration.dispa
     tier: 'core',
     requires: [],
     version: '1.6.0',
-    engines: { gsd: '>=1.6.0' },
+    engines: { msd: '>=1.6.0' },
     runtime: {
       configHome: { kind: 'dot-home', name: '.test', env: [] },
       configFormat: 'settings-json',
@@ -438,7 +438,7 @@ describe('Fix 3: reserved-key guard on hostIntegration and hostIntegration.dispa
 // ---------------------------------------------------------------------------
 
 describe('#3673 dispatch.maxConcurrency — all 19 shipped descriptors', () => {
-  const registry = require(path.join(__dirname, '../gsd-core/bin/lib/capability-registry.cjs'));
+  const registry = require(path.join(__dirname, '../msd-core/bin/lib/capability-registry.cjs'));
 
   test('registry carries exactly 19 runtime descriptors', () => {
     assert.strictEqual(Object.keys(registry.runtimes).length, 19,

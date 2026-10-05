@@ -58,7 +58,7 @@ const SEAM_FILE_RE = /(?:^|\/)src\/pattern\.cts$/;
 
 // NOTE: bin/install.js was considered for a blanket "generated bundle,
 // downstream mirror" exemption (the same reasoning that excuses
-// gsd-core/bin/lib/**/*.cjs below) but REJECTED after inspection —
+// msd-core/bin/lib/**/*.cjs below) but REJECTED after inspection —
 // bin/install.js:1974 carries a genuine, hand-written `function
 // escapeRegExp(value) { return value.replace(...); }` of its own (real
 // executable code, not an embedded string copy of another file's content).
@@ -99,8 +99,8 @@ function isSuppressedByComment(line) {
  * @param {string} root
  */
 function isGeneratedLibMirror(rel, root) {
-  if (!rel.startsWith('gsd-core/bin/lib/') || !rel.endsWith('.cjs')) return false;
-  const candidateSrc = `src/${rel.slice('gsd-core/bin/lib/'.length, -'.cjs'.length)}.cts`;
+  if (!rel.startsWith('msd-core/bin/lib/') || !rel.endsWith('.cjs')) return false;
+  const candidateSrc = `src/${rel.slice('msd-core/bin/lib/'.length, -'.cjs'.length)}.cts`;
   return fs.existsSync(path.join(root, candidateSrc));
 }
 

@@ -10,12 +10,12 @@
  * plans is indistinguishable from one that covers all 7.
  *
  * Two behavioral seams, both extracted from the REAL shipped bash in
- * gsd-core/workflows/review.md (the same pattern as
+ * msd-core/workflows/review.md (the same pattern as
  * tests/review-build-prompt-optional-sections.test.cjs):
  *
  *   1. build_prompt's plan-copy block — must derive a `.plans-manifest.md`
  *      (plan ids + total count) from the `*-PLAN.md` filenames and append it
- *      to both gsd-review-instructions.md and gsd-review-prompt.md.
+ *      to both msd-review-instructions.md and msd-review-prompt.md.
  *   2. write_reviews' plan-coverage-check block — must grade each dispatched
  *      lane's review file against that manifest, honoring two named regex
  *      traps (escaped ids, hyphen-boundary exclusion) and skipping stub/empty/
@@ -36,9 +36,9 @@ const {
   readWorkflowCombined,
 } = require('./helpers.cjs');
 const { PROBE_TIMEOUT_MS } = require('./helpers/timeouts.cjs');
-const { scanFencedBlocks } = require('../gsd-core/bin/lib/markdown-sectionizer.cjs');
+const { scanFencedBlocks } = require('../msd-core/bin/lib/markdown-sectionizer.cjs');
 
-const REVIEW_WORKFLOW = path.join(__dirname, '..', 'gsd-core', 'workflows', 'review.md');
+const REVIEW_WORKFLOW = path.join(__dirname, '..', 'msd-core', 'workflows', 'review.md');
 const REPO_ROOT = path.join(__dirname, '..');
 
 function detectShells() {
@@ -47,7 +47,7 @@ function detectShells() {
   if (!probe.error && probe.status === 0) {
     shells.push({ name: 'zsh', cmd: 'zsh' });
   } else {
-    // gsd-core#4109: a skipped zsh lane reads identically to a passing one in
+    // msd-core#4109: a skipped zsh lane reads identically to a passing one in
     // this suite's own output, which is exactly why the bash/zsh
     // word-splitting bug class went undetected in CI as long as it did. Make
     // the skip loud so a zsh-less run (e.g. some ubuntu CI images) reads as
@@ -62,27 +62,27 @@ const SHELLS = detectShells();
 
 /**
  * Extract the fenced ```bash block of build_prompt that copies *-PLAN.md
- * files — the one that also writes gsd-review-context.md and
- * gsd-review-instructions.md. Same anchor/walk-backward pattern as
+ * files — the one that also writes msd-review-context.md and
+ * msd-review-instructions.md. Same anchor/walk-backward pattern as
  * tests/review-build-prompt-optional-sections.test.cjs.
  */
 function extractPlanCopyBlock() {
   const content = readWorkflowCombined(REVIEW_WORKFLOW);
-  const anchorIdx = content.indexOf('gsd-review-context.md');
-  assert.notEqual(anchorIdx, -1, 'gsd-review-context.md no longer appears in review.md (+steps)');
+  const anchorIdx = content.indexOf('msd-review-context.md');
+  assert.notEqual(anchorIdx, -1, 'msd-review-context.md no longer appears in review.md (+steps)');
   const before = content.slice(0, anchorIdx);
   const fenceOpenRe = /```bash\r?\n/g;
   let lastOpen = -1;
   let m;
   while ((m = fenceOpenRe.exec(before)) !== null) lastOpen = m.index + m[0].length;
-  assert.notEqual(lastOpen, -1, 'gsd-review-context.md is not inside a ```bash fence of review.md (+steps)');
+  assert.notEqual(lastOpen, -1, 'msd-review-context.md is not inside a ```bash fence of review.md (+steps)');
   const after = content.slice(lastOpen);
   const closeIdx = after.indexOf('\n```');
-  assert.notEqual(closeIdx, -1, 'unterminated ```bash fence around gsd-review-context.md');
+  assert.notEqual(closeIdx, -1, 'unterminated ```bash fence around msd-review-context.md');
   const body = after.slice(0, closeIdx);
   assert.ok(
-    body.includes('gsd-review-instructions.md'),
-    'extracted block writes gsd-review-context.md but not gsd-review-instructions.md — wrong block',
+    body.includes('msd-review-instructions.md'),
+    'extracted block writes msd-review-context.md but not msd-review-instructions.md — wrong block',
   );
   return body;
 }
@@ -152,7 +152,7 @@ const readIfPresent = (file) => (fs.existsSync(file) ? fs.readFileSync(file, 'ut
  * block expects from prompt assembly.
  */
 function buildPlanCopyFixture(planFileNames) {
-  const root = createTempDir('gsd-3301-copy-');
+  const root = createTempDir('msd-3301-copy-');
   const phaseDir = path.join(root, 'phase');
   const runDir = path.join(root, 'run');
   fs.mkdirSync(phaseDir);
@@ -176,14 +176,14 @@ function buildPlanCopyFixture(planFileNames) {
 
 /** Fixture for the coverage-check block: a RUN_DIR pre-populated with a manifest and lane files. */
 function buildCoverageFixture(planIds, lanes) {
-  const root = createTempDir('gsd-3301-coverage-');
+  const root = createTempDir('msd-3301-coverage-');
   const runDir = path.join(root, 'run');
   fs.mkdirSync(runDir);
   const manifestLines = ['', '## Plan Coverage Manifest', '', `Total plans in this review: ${planIds.length}`, ''];
   for (const id of planIds) manifestLines.push(`- ${id}`);
   fs.writeFileSync(path.join(runDir, '.plans-manifest.md'), manifestLines.join('\n') + '\n');
   for (const [slug, content] of Object.entries(lanes)) {
-    fs.writeFileSync(path.join(runDir, `gsd-review-${slug}.md`), content);
+    fs.writeFileSync(path.join(runDir, `msd-review-${slug}.md`), content);
   }
   return {
     root,
@@ -205,14 +205,14 @@ function readCoverageJson(runDir, slug) {
  */
 function extractGateCheckBlock() {
   const content = readWorkflowCombined(REVIEW_WORKFLOW);
-  const anchorIdx = content.indexOf('JSONL="$RUN_DIR/gsd-review-lane-results.jsonl"');
-  assert.notEqual(anchorIdx, -1, 'write_reviews must reference gsd-review-lane-results.jsonl — the gate-check block is missing');
+  const anchorIdx = content.indexOf('JSONL="$RUN_DIR/msd-review-lane-results.jsonl"');
+  assert.notEqual(anchorIdx, -1, 'write_reviews must reference msd-review-lane-results.jsonl — the gate-check block is missing');
   const before = content.slice(0, anchorIdx);
   const fenceOpenRe = /```bash\r?\n/g;
   let lastOpen = -1;
   let m;
   while ((m = fenceOpenRe.exec(before)) !== null) lastOpen = m.index + m[0].length;
-  assert.notEqual(lastOpen, -1, 'gsd-review-lane-results.jsonl reference is not inside a ```bash fence of write_reviews');
+  assert.notEqual(lastOpen, -1, 'msd-review-lane-results.jsonl reference is not inside a ```bash fence of write_reviews');
   const after = content.slice(lastOpen);
   const closeIdx = after.indexOf('\n```');
   assert.notEqual(closeIdx, -1, 'unterminated ```bash fence around the gate-check block');
@@ -249,13 +249,13 @@ const DISPATCH_JOIN_STUB = 'run_review_lane() { echo "$1" >> "$RUN_DIR/dispatch-
 
 /** Fixture for the gate-check block: a RUN_DIR with per-slug stub files, no aggregate JSONL. */
 function buildGateCheckFixture(slugs, skippedSlugs) {
-  const root = createTempDir('gsd-4109-gate-');
+  const root = createTempDir('msd-4109-gate-');
   const runDir = path.join(root, 'run');
   fs.mkdirSync(runDir);
   for (const slug of slugs) {
     if (skippedSlugs.includes(slug)) {
       fs.writeFileSync(
-        path.join(runDir, `gsd-review-${slug}.md`),
+        path.join(runDir, `msd-review-${slug}.md`),
         `${slug} review skipped: prompt budget (500 tokens) too small for the minimum review set.\n`,
       );
     }
@@ -276,7 +276,7 @@ function buildGateCheckFixture(slugs, skippedSlugs) {
  * from the environment here.
  */
 function buildDispatchFixture(selectedReviewersCsv) {
-  const root = createTempDir('gsd-4109-dispatch-');
+  const root = createTempDir('msd-4109-dispatch-');
   const runDir = path.join(root, 'run');
   fs.mkdirSync(runDir);
   return {
@@ -325,16 +325,16 @@ describe('#3301 build_prompt derives and appends a plan coverage manifest', () =
       assert.match(manifest, /^- 12\.6-02$/m);
     });
 
-    test(`[${shell.name}] manifest is appended to both gsd-review-instructions.md and gsd-review-prompt.md`, (t) => {
+    test(`[${shell.name}] manifest is appended to both msd-review-instructions.md and msd-review-prompt.md`, (t) => {
       const fx = buildPlanCopyFixture(['01-PLAN.md']);
       t.after(() => cleanup(fx.root));
-      // gsd-review-prompt.md is written earlier in build_prompt (the fenced
+      // msd-review-prompt.md is written earlier in build_prompt (the fenced
       // markdown template); simulate that so the append target pre-exists.
-      fs.writeFileSync(path.join(fx.runDir, 'gsd-review-prompt.md'), '# prompt\n');
+      fs.writeFileSync(path.join(fx.runDir, 'msd-review-prompt.md'), '# prompt\n');
       const res = runScript(shell, extractPlanCopyBlock(), fx.root, fx.runDir, fx.env);
       assert.strictEqual(res.status, 0, `block exited ${res.status}: ${res.stderr}`);
-      const instructions = readIfPresent(path.join(fx.runDir, 'gsd-review-instructions.md'));
-      const prompt = readIfPresent(path.join(fx.runDir, 'gsd-review-prompt.md'));
+      const instructions = readIfPresent(path.join(fx.runDir, 'msd-review-instructions.md'));
+      const prompt = readIfPresent(path.join(fx.runDir, 'msd-review-prompt.md'));
       assert.match(instructions, /Plan Coverage Manifest/);
       assert.match(prompt, /Plan Coverage Manifest/);
     });
@@ -342,8 +342,8 @@ describe('#3301 build_prompt derives and appends a plan coverage manifest', () =
 
   test('manifest filename does not collide with either existing RUN_DIR glob', () => {
     const name = '.plans-manifest.md';
-    assert.ok(!/^gsd-review-.*\.md$/.test(name), 'must not match the gsd-review-*.md reviewer-report glob');
-    assert.ok(!/^gsd-review-plan-.*\.md$/.test(name), 'must not match the gsd-review-plan-*.md plan-copy glob');
+    assert.ok(!/^msd-review-.*\.md$/.test(name), 'must not match the msd-review-*.md reviewer-report glob');
+    assert.ok(!/^msd-review-plan-.*\.md$/.test(name), 'must not match the msd-review-plan-*.md plan-copy glob');
   });
 });
 

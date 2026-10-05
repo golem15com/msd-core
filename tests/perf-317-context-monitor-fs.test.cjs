@@ -27,13 +27,13 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { cleanup } = require('./helpers.cjs');
-const { GSD_TOOLS_CLI_MODERATE_TIMEOUT_MS } = require('./helpers/timeouts.cjs');
+const { MSD_TOOLS_CLI_MODERATE_TIMEOUT_MS } = require('./helpers/timeouts.cjs');
 
-const MONITOR_PATH = path.join(__dirname, '..', 'hooks', 'gsd-context-monitor.js');
+const MONITOR_PATH = path.join(__dirname, '..', 'hooks', 'msd-context-monitor.js');
 const tmpDir = os.tmpdir();
 
 /**
- * A plain single-invocation query-style spawn of hooks/gsd-context-monitor.js
+ * A plain single-invocation query-style spawn of hooks/msd-context-monitor.js
  * via the file's MONITOR_PATH constant -- no fan-out, no detached child
  * writer triggered.
  */
@@ -94,7 +94,7 @@ function runMonitorRaw(opts) {
   // cwd (tmpDir by default) is used exactly as before.
   const stagedCwd = planningConfig === null
     ? null
-    : fs.mkdtempSync(path.join(tmpDir, 'gsd-4285-cfg-'));
+    : fs.mkdtempSync(path.join(tmpDir, 'msd-4285-cfg-'));
   if (stagedCwd !== null) {
     fs.mkdirSync(path.join(stagedCwd, '.planning'), { recursive: true });
     fs.writeFileSync(
@@ -198,7 +198,7 @@ describe('perf #317: config.json absent (exercises config-missing → defaults p
     //
     // We point cwd at a temp dir that has NO .planning/config.json.
     const sessionId = `test-317-no-config-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    const testCwd = fs.mkdtempSync(path.join(tmpDir, 'gsd-317-no-config-'));
+    const testCwd = fs.mkdtempSync(path.join(tmpDir, 'msd-317-no-config-'));
 
     try {
       // Metrics present, below warning threshold → should warn
@@ -226,7 +226,7 @@ describe('perf #317: config.json absent (exercises config-missing → defaults p
   test('respects context_warnings=false when config.json IS present', () => {
     // Proves the config read actually works (not just always-defaults).
     const sessionId = `test-317-config-disabled-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    const testCwd = fs.mkdtempSync(path.join(tmpDir, 'gsd-317-config-disabled-'));
+    const testCwd = fs.mkdtempSync(path.join(tmpDir, 'msd-317-config-disabled-'));
     const planningDir = path.join(testCwd, '.planning');
     fs.mkdirSync(planningDir, { recursive: true });
     fs.writeFileSync(
@@ -352,10 +352,10 @@ describe('perf #317: warn sentinel absent/present (exercises sentinel ENOENT pat
   const { describe: __foldDescribe } = require('node:test');
   __foldDescribe("folded:bug-1974-context-exhaustion-record (consolidation epic #1969 B6 #1975)", () => {
 /**
- * Integration tests for gsd-context-monitor.js auto-record on CRITICAL (#1974).
+ * Integration tests for msd-context-monitor.js auto-record on CRITICAL (#1974).
  *
  * Verifies:
- * 1. On CRITICAL + active GSD project, the hook sets criticalRecorded in the
+ * 1. On CRITICAL + active MSD project, the hook sets criticalRecorded in the
  *    warn sentinel AND the state record-session command writes the "Stopped At"
  *    field to STATE.md.
  * 2. Subsequent CRITICAL firings within the same session do NOT re-fire
@@ -382,8 +382,8 @@ const { spawnSync } = require('node:child_process');
 const { runHook: runHookSeam } = require('./helpers/process-seam.cjs');
 const { cleanup, delay } = require('./helpers.cjs');
 
-const HOOK_PATH = path.resolve(__dirname, '..', 'hooks', 'gsd-context-monitor.js');
-const GSD_TOOLS = path.resolve(__dirname, '..', 'gsd-core', 'bin', 'gsd-tools.cjs');
+const HOOK_PATH = path.resolve(__dirname, '..', 'hooks', 'msd-context-monitor.js');
+const MSD_TOOLS = path.resolve(__dirname, '..', 'msd-core', 'bin', 'msd-tools.cjs');
 
 // Windows can hold a transient handle on the temp dir after a spawnSync child
 // exits (AV scanner / handle-release lag), so cleanup()'s internal rmSync retry
@@ -435,7 +435,7 @@ function runHook(sessionId, remainingPct, cwd) {
 }
 
 /**
- * Run gsd-tools state record-session synchronously.
+ * Run msd-tools state record-session synchronously.
  * Returns { exitCode, stdout, stderr }.
  * Used to verify the persistence seam deterministically without relying on
  * the fire-and-forget subprocess timing that caused flake (#3726).
@@ -443,8 +443,8 @@ function runHook(sessionId, remainingPct, cwd) {
 function runRecordSession(cwd, stoppedAt) {
   const result = spawnSync(
     process.execPath,
-    [GSD_TOOLS, 'state', 'record-session', '--stopped-at', stoppedAt, '--cwd', cwd],
-    { encoding: 'utf-8', timeout: GSD_TOOLS_CLI_MODERATE_TIMEOUT_MS }
+    [MSD_TOOLS, 'state', 'record-session', '--stopped-at', stoppedAt, '--cwd', cwd],
+    { encoding: 'utf-8', timeout: MSD_TOOLS_CLI_MODERATE_TIMEOUT_MS }
   );
   return {
     exitCode: result.status,
@@ -474,7 +474,7 @@ describe('#1974 context exhaustion auto-record', () => {
   let sessionId;
 
   beforeEach(() => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-1974-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-1974-'));
     const planningDir = path.join(tmpDir, '.planning');
     fs.mkdirSync(planningDir, { recursive: true });
 
@@ -492,7 +492,7 @@ describe('#1974 context exhaustion auto-record', () => {
       '',
     ].join('\n'));
 
-    // Minimal config.json required by gsd-tools
+    // Minimal config.json required by msd-tools
     fs.writeFileSync(path.join(planningDir, 'config.json'), JSON.stringify({ project_code: 'TEST' }));
 
     sessionId = `test-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -535,13 +535,13 @@ describe('#1974 context exhaustion auto-record', () => {
   });
 
   test('does NOT spawn subprocess when .planning/STATE.md is absent', () => {
-    // Delete STATE.md to simulate non-GSD project
+    // Delete STATE.md to simulate non-MSD project
     fs.unlinkSync(statePath);
 
     const result = runHook(sessionId, 20, tmpDir);
     assert.strictEqual(result.exitCode, 0);
 
-    // The hook checks isGsdActive via fs.existsSync(STATE.md) before setting
+    // The hook checks isMsdActive via fs.existsSync(STATE.md) before setting
     // criticalRecorded.  If STATE.md is absent, criticalRecorded must NOT be set.
     const warnData = readWarnData(sessionId);
     // warnData may exist (hook still debounces) but criticalRecorded must be absent/falsy.
@@ -609,7 +609,7 @@ describe('#1974 context exhaustion auto-record', () => {
 
   // 'hook uses __dirname-based path (runtime-agnostic)' deleted per #453 (clock-seam):
   // source-grep of HOOK_PATH for path.join(__dirname is brittle. The behavioral equivalent
-  // (hook successfully resolves gsd-tools.cjs from any working directory) is already covered
+  // (hook successfully resolves msd-tools.cjs from any working directory) is already covered
   // by the runHook() helper throughout this test file — it calls the hook from an arbitrary
   // tmpDir and all tests pass, proving __dirname-relative resolution works.
 });
@@ -626,16 +626,16 @@ describe('#1974 context exhaustion auto-record', () => {
 /**
  * Regression test for bug #2451
  *
- * The GSD context monitor hook over-reports usage by ~13 percentage points
+ * The MSD context monitor hook over-reports usage by ~13 percentage points
  * compared to Claude Code's native /context command. The root cause:
  *
- * gsd-statusline.js writes two values to the bridge file:
+ * msd-statusline.js writes two values to the bridge file:
  *   - remaining_percentage: raw remaining from CC (e.g. 35%)
  *   - used_pct: normalized "usable" percentage (e.g. 78%) — accounts for
  *     the 16.5% autocompact buffer by scaling: (100 - remaining - buffer) /
  *     (100 - buffer) * 100
  *
- * gsd-context-monitor.js displays used_pct (78%) in warning messages.
+ * msd-context-monitor.js displays used_pct (78%) in warning messages.
  * But CC's native /context shows raw used = 100 - remaining = 65%.
  * The 13-point gap is exactly the buffer normalization overhead.
  *
@@ -654,8 +654,8 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
-const HOOK_PATH = path.join(__dirname, '..', 'hooks', 'gsd-statusline.js');
-const MONITOR_PATH = path.join(__dirname, '..', 'hooks', 'gsd-context-monitor.js');
+const HOOK_PATH = path.join(__dirname, '..', 'hooks', 'msd-statusline.js');
+const MONITOR_PATH = path.join(__dirname, '..', 'hooks', 'msd-context-monitor.js');
 
 /**
  * Run the statusline hook with a synthetic payload and return the full
@@ -824,7 +824,7 @@ describe('bug #2451: context monitor warning messages show CC-consistent percent
 /**
  * Regression test for bug #925
  *
- * hooks/gsd-context-monitor.js hardcodes `hookEventName: "PostToolUse"` (or
+ * hooks/msd-context-monitor.js hardcodes `hookEventName: "PostToolUse"` (or
  * "AfterTool" for Gemini) regardless of which hook event invoked it. Since
  * PR #821 the same script is also registered under Stop, SubagentStop, and
  * PreCompact in hooks/hooks.json. Claude Code rejects output whose
@@ -846,7 +846,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
-const MONITOR_PATH = path.join(__dirname, '..', 'hooks', 'gsd-context-monitor.js');
+const MONITOR_PATH = path.join(__dirname, '..', 'hooks', 'msd-context-monitor.js');
 
 /**
  * Write a bridge metrics file and invoke the context monitor with the given
@@ -1026,7 +1026,7 @@ describe('bug #925: critical threshold warning also uses correct hookEventName',
   const { describe: __foldDescribe } = require('node:test');
   __foldDescribe("folded:fix-2289-context-monitor-event-allowlist (#3315/#3334)", () => {
 /**
- * #2289 — gsd-context-monitor lifecycle-event output allowlist.
+ * #2289 — msd-context-monitor lifecycle-event output allowlist.
  *
  * The context monitor emits a `hookSpecificOutput.additionalContext` envelope
  * to inject context warnings. That shape is only valid for the context-injection
@@ -1051,18 +1051,18 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
-const HOOK_PATH = path.join(__dirname, '..', 'hooks', 'gsd-context-monitor.js');
+const HOOK_PATH = path.join(__dirname, '..', 'hooks', 'msd-context-monitor.js');
 
 // Run the monitor with a synthetic, fresh metrics bridge file.
 // Returns { stdout, warnData } and cleans up the bridge + sentinel files.
-// opts: { event, remaining, used = 80, gemini = false, gsdActive = false }
+// opts: { event, remaining, used = 80, gemini = false, msdActive = false }
 function runMonitor(opts) {
   const {
     event,
     remaining,
     used = 80,
     gemini = false,
-    gsdActive = false,
+    msdActive = false,
   } = opts;
 
   const sessionId = `fix-2289-${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -1077,11 +1077,11 @@ function runMonitor(opts) {
     used_pct: used,
   }));
 
-  // Optional GSD-active project dir (STATE.md present) so the critical-session
+  // Optional MSD-active project dir (STATE.md present) so the critical-session
   // recording side effect is reachable.
   let cwd = tmpDir;
   let projDir = null;
-  if (gsdActive) {
+  if (msdActive) {
     projDir = fs.mkdtempSync(path.join(tmpDir, 'fix-2289-proj-'));
     fs.mkdirSync(path.join(projDir, '.planning'), { recursive: true });
     fs.writeFileSync(path.join(projDir, '.planning', 'STATE.md'), '# State\n');
@@ -1230,8 +1230,8 @@ describe('#2289 context-monitor: side effects still fire on silent events (no ou
     assert.strictEqual(warnData.lastLevel, 'warning', 'debounce level bookkeeping runs regardless of output');
   });
 
-  test('Stop at 20% in a GSD project still records the critical-session sentinel', () => {
-    const { stdout, warnData } = runMonitor({ event: 'Stop', remaining: 20, used: 80, gsdActive: true });
+  test('Stop at 20% in a MSD project still records the critical-session sentinel', () => {
+    const { stdout, warnData } = runMonitor({ event: 'Stop', remaining: 20, used: 80, msdActive: true });
     assert.strictEqual(stdout, '', 'Stop emits nothing even at critical context');
     assert.ok(warnData, 'sentinel must be written');
     assert.strictEqual(warnData.criticalRecorded, true, 'critical-session recording side effect fires on the silent Stop event');
@@ -1255,7 +1255,7 @@ describe('#2289 context-monitor: side effects still fire on silent events (no ou
  * sentinel after every invocation, so this block needs its own driver.
  */
 describe('#3709 context-monitor: PreCompact resets the warn sentinel', () => {
-  const HOOK = path.join(__dirname, '..', 'hooks', 'gsd-context-monitor.js');
+  const HOOK = path.join(__dirname, '..', 'hooks', 'msd-context-monitor.js');
   const UNLINK_EPERM_PRELOAD = path.join(__dirname, 'helpers', 'context-monitor-unlink-eperm-preload.cjs');
   // Same clock-pinning seam the threshold trios below use, available here so a
   // row whose CLAIM is about timing can drive the real sequence with exact
@@ -1267,7 +1267,7 @@ describe('#3709 context-monitor: PreCompact resets the warn sentinel', () => {
   const SEQ_NOW_MS = 1_800_000_000_000;
   const SEQ_NOW_S = Math.floor(SEQ_NOW_MS / 1000);
 
-  function makeSession(t, { gsdActive = false, contextWarnings = null } = {}) {
+  function makeSession(t, { msdActive = false, contextWarnings = null } = {}) {
     const dir = os.tmpdir();
     const id = `fix-3709-${Date.now()}-${Math.random().toString(36).slice(2)}`;
     const metricsPath = path.join(dir, `claude-ctx-${id}.json`);
@@ -1275,7 +1275,7 @@ describe('#3709 context-monitor: PreCompact resets the warn sentinel', () => {
     const watermarkPath = path.join(dir, `claude-ctx-${id}-compacted.json`);
     let cwd = dir;
     let projDir = null;
-    if (gsdActive) {
+    if (msdActive) {
       projDir = fs.mkdtempSync(path.join(dir, 'fix-3709-proj-'));
       fs.mkdirSync(path.join(projDir, '.planning'), { recursive: true });
       fs.writeFileSync(path.join(projDir, '.planning', 'STATE.md'), '# State\n');
@@ -1359,7 +1359,7 @@ describe('#3709 context-monitor: PreCompact resets the warn sentinel', () => {
             // negative age is never > 60).
             //
             // It is a MODELLING SHORTCUT, not a shape the real writer emits:
-            // hooks/gsd-statusline.js always stamps Math.floor(Date.now()/1000)
+            // hooks/msd-statusline.js always stamps Math.floor(Date.now()/1000)
             // on the same clock. Rows whose CLAIM is about the timing itself
             // must not rest on it — they pass `nowMs` + `bridgeTimestamp` and
             // drive the real sequence instead (round 4, Major 1).
@@ -1379,11 +1379,11 @@ describe('#3709 context-monitor: PreCompact resets the warn sentinel', () => {
         const argv = [...preloads, HOOK];
         const env = {
           ...process.env,
-          ...(failUnlinkMatching ? { GSD_TEST_UNLINK_EPERM_MATCH: failUnlinkMatching } : {}),
-          ...(lstatClaimsFileMatching ? { GSD_TEST_LSTAT_CLAIMS_FILE_MATCH: lstatClaimsFileMatching } : {}),
-          ...(shrinkAfterLstatMatching ? { GSD_TEST_SHRINK_AFTER_LSTAT_MATCH: shrinkAfterLstatMatching } : {}),
-          ...(shortWriteMarker ? { GSD_TEST_SHORT_WRITE_MATCH: shortWriteMarker } : {}),
-          ...(nowMs != null ? { GSD_TEST_NOW_MS: String(nowMs) } : {}),
+          ...(failUnlinkMatching ? { MSD_TEST_UNLINK_EPERM_MATCH: failUnlinkMatching } : {}),
+          ...(lstatClaimsFileMatching ? { MSD_TEST_LSTAT_CLAIMS_FILE_MATCH: lstatClaimsFileMatching } : {}),
+          ...(shrinkAfterLstatMatching ? { MSD_TEST_SHRINK_AFTER_LSTAT_MATCH: shrinkAfterLstatMatching } : {}),
+          ...(shortWriteMarker ? { MSD_TEST_SHORT_WRITE_MATCH: shortWriteMarker } : {}),
+          ...(nowMs != null ? { MSD_TEST_NOW_MS: String(nowMs) } : {}),
           ...(envOverrides || {}),
         };
         for (const k of Object.keys(env)) { if (env[k] === undefined) delete env[k]; }
@@ -1481,7 +1481,7 @@ describe('#3709 context-monitor: PreCompact resets the warn sentinel', () => {
   // re-enabled them resurrected the stale sentinel and the bug with it. Config is
   // re-read per invocation, so that sequence is supported, not hypothetical.
   test('placement: the reset fires even when context warnings are disabled', (t) => {
-    const s = makeSession(t, { gsdActive: true, contextWarnings: false });
+    const s = makeSession(t, { msdActive: true, contextWarnings: false });
     s.seed({ callsSinceWarn: 0, lastLevel: 'critical', criticalRecorded: true });
     assert.strictEqual(s.call('PreCompact', 20).exitCode, 0);
     assert.strictEqual(s.warnRaw(), null,
@@ -1490,7 +1490,7 @@ describe('#3709 context-monitor: PreCompact resets the warn sentinel', () => {
   });
 
   // AC2 and AC3 drive the REAL post-compaction sequence, on a pinned clock,
-  // with the bridge stamped the way hooks/gsd-statusline.js stamps it
+  // with the bridge stamped the way hooks/msd-statusline.js stamps it
   // (Math.floor(Date.now()/1000), never ahead of the reader).
   //
   // An earlier cut drove them through call()'s default bridge, stamped 62
@@ -1534,7 +1534,7 @@ describe('#3709 context-monitor: PreCompact resets the warn sentinel', () => {
   });
 
   test('AC4: after a compaction the critical-session breadcrumb can be recorded again', (t) => {
-    const s = makeSession(t, { gsdActive: true });
+    const s = makeSession(t, { msdActive: true });
     // A distinguishing marker, because asserting `criticalRecorded === true` alone
     // is VACUOUS here — the stale sentinel already carries true, so the row would
     // pass with or without the fix. The marker can only survive by the sentinel
@@ -1548,7 +1548,7 @@ describe('#3709 context-monitor: PreCompact resets the warn sentinel', () => {
       'the post-compaction sentinel must be a NEW file — any field carried over means the pre-compact '
       + 'state survived, and with it the sticky criticalRecorded guard');
     assert.strictEqual(after.criticalRecorded, true,
-      'criticalRecorded is equally sticky: without the reset the #1974 /gsd:resume-work breadcrumb '
+      'criticalRecorded is equally sticky: without the reset the #1974 /msd:resume-work breadcrumb '
       + 'keeps describing the earlier near-miss instead of the exhaustion that ended the session');
   });
 
@@ -1563,7 +1563,7 @@ describe('#3709 context-monitor: PreCompact resets the warn sentinel', () => {
   // exhaustion breadcrumb, the same inaccuracy #3709 exists to fix, from the
   // other side. So the compaction clears the reading as well as the state.
   test('Major 1: a PreCompact leaves no stale reading for the next tool use', (t) => {
-    const s = makeSession(t, { gsdActive: true });
+    const s = makeSession(t, { msdActive: true });
     s.seed({ callsSinceWarn: 0, lastLevel: 'critical', criticalRecorded: true });
     s.call('PreCompact', 20);
     // 'keep', NOT false: the defect is a bridge that is still THERE and still
@@ -1750,7 +1750,7 @@ describe('#3709 context-monitor: PreCompact resets the warn sentinel', () => {
     t.after(() => { try { fs.unlinkSync(victim); } catch { /* absent */ } });
     fs.symlinkSync(victim, s.warnPath);
 
-    const marker = `${s.warnPath}.gsd-test-lstat-claimed`;
+    const marker = `${s.warnPath}.msd-test-lstat-claimed`;
     t.after(() => { try { fs.unlinkSync(marker); } catch { /* absent */ } });
     const r = s.call('PreCompact', 20, {
       failUnlinkMatching: '-warned.json',
@@ -1825,7 +1825,7 @@ describe('#3709 context-monitor: PreCompact resets the warn sentinel', () => {
   test('round 11: an oversized bridge is refused rather than slurped', (t) => {
     // The size bound is what stops a planted multi-megabyte file from being read into memory on
     // every tool call. A legitimate bridge is four fixed fields (~140 bytes with a UUID session
-    // id, gsd-statusline.js), so nothing real approaches 4096.
+    // id, msd-statusline.js), so nothing real approaches 4096.
     const s = makeSession(t);
     fs.writeFileSync(s.metricsPath, JSON.stringify({
       session_id: 'x', remaining_percentage: 20, used_pct: 80,
@@ -1864,7 +1864,7 @@ describe('#3709 context-monitor: PreCompact resets the warn sentinel', () => {
     fs.writeFileSync(s.warnPath, JSON.stringify({
       callsSinceWarn: 1, lastLevel: 'critical', criticalRecorded: true, pad: 'x'.repeat(400),
     }));
-    const marker = `${s.warnPath}.gsd-test-shrunk`;
+    const marker = `${s.warnPath}.msd-test-shrunk`;
     t.after(() => { try { fs.unlinkSync(marker); } catch { /* absent */ } });
     const { stdout, exitCode } = s.call('PostToolUse', 20, {
       shrinkAfterLstatMatching: '-warned.json',
@@ -1890,11 +1890,11 @@ describe('#3709 context-monitor: PreCompact resets the warn sentinel', () => {
     // again instead of debouncing.
     const s = makeSession(t);
     const marker = path.join(os.tmpdir(), `fix-3709-shortwrite-${Date.now()}-${Math.random().toString(36).slice(2)}`);
-    t.after(() => { try { fs.unlinkSync(`${marker}.gsd-test-short-write`); } catch { /* absent */ } });
+    t.after(() => { try { fs.unlinkSync(`${marker}.msd-test-short-write`); } catch { /* absent */ } });
 
     const first = s.call('PostToolUse', 20, { shortWriteMarker: marker });
     assert.strictEqual(first.exitCode, 0);
-    assert.ok(fs.existsSync(`${marker}.gsd-test-short-write`),
+    assert.ok(fs.existsSync(`${marker}.msd-test-short-write`),
       'the short-write injection must PROVE it engaged — without the marker this row exercises '
       + 'an ordinary full write and proves nothing');
     const raw = s.warnRaw();
@@ -1957,7 +1957,7 @@ describe('#3709 context-monitor: PreCompact resets the warn sentinel', () => {
     // remaining with a CURRENT timestamp, sailing past STALE_SECONDS. The
     // compaction watermark makes that reading identifiable: anything inside
     // the grace window past the watermark is dropped.
-    const s = makeSession(t, { gsdActive: true });
+    const s = makeSession(t, { msdActive: true });
     s.seed({ callsSinceWarn: 0, lastLevel: 'critical', criticalRecorded: true });
     assert.strictEqual(s.call('PreCompact', 20).exitCode, 0);
     const wm = s.watermark();
@@ -1978,7 +1978,7 @@ describe('#3709 context-monitor: PreCompact resets the warn sentinel', () => {
     // later still carries the PRE-compaction reading, and "strictly newer than
     // the watermark" admitted it. The grace window covers the compaction's own
     // duration, so a reading barely past the watermark is still suspect.
-    const s = makeSession(t, { gsdActive: true });
+    const s = makeSession(t, { msdActive: true });
     s.seed({ callsSinceWarn: 0, lastLevel: 'critical', criticalRecorded: true });
     assert.strictEqual(s.call('PreCompact', 20).exitCode, 0);
     const wm = s.watermark();
@@ -2253,7 +2253,7 @@ describe('#3709 context-monitor: PreCompact resets the warn sentinel', () => {
   });
 
   // Round 8 (Minor): the 4096-byte bound on the round-7 sentinel READ
-  // (gsd-context-monitor.js:335), at its fence. The row above proves an
+  // (msd-context-monitor.js:335), at its fence. The row above proves an
   // OVERSIZED file is refused, but it pads to 8192 — a full 4096 bytes clear of
   // the boundary — so `>` vs `>=`, or an off-by-one in the limit itself, is
   // invisible to it.
@@ -2306,7 +2306,7 @@ describe('#3709 context-monitor: PreCompact resets the warn sentinel', () => {
 // limit-1/limit/limit+1 coverage; the seeded values in the repo (0, 1, 10) sit
 // far from the edges, so an off-by-one in either comparison shipped green.
 describe('#3709 round 3: DEBOUNCE_CALLS and STALE_SECONDS at their limits', () => {
-  const HOOK = path.join(__dirname, '..', 'hooks', 'gsd-context-monitor.js');
+  const HOOK = path.join(__dirname, '..', 'hooks', 'msd-context-monitor.js');
   const NOW_PRELOAD = path.join(__dirname, 'helpers', 'context-monitor-fixed-now-preload.cjs');
   // The STALE rows sit ON a wall-clock boundary, where one second of child
   // startup delay flips the verdict — so the child's Date.now is pinned via
@@ -2335,7 +2335,7 @@ describe('#3709 round 3: DEBOUNCE_CALLS and STALE_SECONDS at their limits', () =
         input: JSON.stringify({ session_id: id, cwd: os.tmpdir(), hook_event_name: 'PostToolUse' }),
         encoding: 'utf8',
         timeout: CONTEXT_MONITOR_PRELOAD_HOOK_TIMEOUT_MS,
-        env: { ...process.env, GSD_TEST_NOW_MS: String(nowMs) },
+        env: { ...process.env, MSD_TEST_NOW_MS: String(nowMs) },
       });
     } catch (e) { stdout = e.stdout || ''; exitCode = e.status ?? 1; }
     finally {
@@ -2415,7 +2415,7 @@ describe('#3709 round 3: DEBOUNCE_CALLS and STALE_SECONDS at their limits', () =
         remaining: 30,
         watermarkAt: NOW_S,
         // The reader's clock ADVANCES to the moment of the render; the reading
-        // is stamped `now`, exactly as hooks/gsd-statusline.js stamps it. The
+        // is stamped `now`, exactly as hooks/msd-statusline.js stamps it. The
         // reading is therefore never ahead of the reader — the future-stamped
         // shortcut is what round 4 rejected — and its age is 0, so only the
         // grace gate can drop it.
@@ -2500,7 +2500,7 @@ describe('#3709 round 3: DEBOUNCE_CALLS and STALE_SECONDS at their limits', () =
   });
 
   // Round 8 (class sweep): the SAME 4096-byte bound guards the round-4
-  // WATERMARK read at gsd-context-monitor.js:278, and its refusal row above
+  // WATERMARK read at msd-context-monitor.js:278, and its refusal row above
   // pads to 8192 exactly as the sentinel's did. Round 8's Minor was raised
   // against the round-7 sentinel bound only — this trio applies the identical
   // reasoning to its twin, so one constant is not held to this file's boundary

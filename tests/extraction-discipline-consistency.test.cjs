@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const EXTRACTORS = ['gsd-doc-classifier', 'gsd-doc-synthesizer'];
+const EXTRACTORS = ['msd-doc-classifier', 'msd-doc-synthesizer'];
 
 describe('extraction discipline (#8)', () => {
   for (const name of EXTRACTORS) {

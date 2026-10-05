@@ -5,7 +5,7 @@
  *
  * Before this module the contract lived in three unrelated surfaces: the roster
  * in `review-reviewer-selection.cts`, ~640 lines of hand-authored per-CLI bash in
- * `gsd-core/workflows/review.md` `invoke_reviewers`, and the hardcoded section
+ * `msd-core/workflows/review.md` `invoke_reviewers`, and the hardcoded section
  * headings in `write_reviews`. A cross-cutting fix therefore landed per-leg —
  * #2494 and #2605 were the same empty-output defect filed twice, and #2475 /
  * #2295 / #2272 are the same shape.
@@ -228,7 +228,7 @@ interface ReviewerLaneCommon {
    * Dotted config key holding this lane's REVIEW reasoning effort, or null when the lane has no
    * effort channel to feed.
    *
-   * #4255. Lane effort used to be resolved by querying `gsd-plan-checker`'s execution settings
+   * #4255. Lane effort used to be resolved by querying `msd-plan-checker`'s execution settings
    * with a hardcoded agent id, so every prompt-fed lane ran at the plan CHECKER's frontmatter
    * effort — `low` under every shipped profile. A cross-AI review is the opposite workload from a
    * fast structural verifier, and `low` is where a large prompt makes a model end its turn with no
@@ -242,9 +242,9 @@ interface ReviewerLaneCommon {
    * declared per lane rather than centrally so a lane that wants a different floor can say so.
    *
    * #4255. `'high'` for the prompt-fed, source-grounded lanes: they read the repository against a
-   * plan set, which is the one place effort is load-bearing. `null` means GSD has NO
+   * plan set, which is the one place effort is load-bearing. `null` means MSD has NO
    * review-specific value for this lane and the invocation emits no effort argument at all, so the
-   * CLI's own configuration decides — the correct behaviour when GSD has nothing of its own to
+   * CLI's own configuration decides — the correct behaviour when MSD has nothing of its own to
    * say. A configured `'inherit'` selects that same no-argument path explicitly (#3533).
    */
   defaultEffort: string | null;
@@ -282,7 +282,7 @@ const SPAWN_STDIN_STDOUT = {
  *
  * The `gemini` lane was retired by #4709: Google sunset Gemini CLI on 2026-06-18 (the same
  * sunset that removed the gemini RUNTIME in #1928/1.8.0), so the lane spawned a binary that no
- * longer serves the free/Pro/Ultra tiers that are GSD's audience.
+ * longer serves the free/Pro/Ultra tiers that are MSD's audience.
  *
  * `kimi-code` joined in Phase 5b (#2799, closes #2718) — ADR-2782's phase table lands it here
  * rather than in 5a precisely so it arrives together with the iteration that can invoke it.
@@ -307,7 +307,7 @@ export const REVIEWER_LANES: ReadonlyArray<ReviewerLane> = Object.freeze([
       // assembled prompt and runs --ephemeral). Both flags, not just the first: CLAUDE.md
       // loading and auto-memory are independently-toggled mechanisms, and an environment
       // exporting CLAUDE_CODE_DISABLE_AUTO_MEMORY=0 forces auto-memory back ON — the explicit
-      // pair is robust against that. Applies when /gsd:review runs from a non-Claude-Code host;
+      // pair is robust against that. Applies when /msd:review runs from a non-Claude-Code host;
       // inside Claude Code the claude lane self-skips for independence.
       env: { CLAUDE_CODE_DISABLE_CLAUDE_MDS: '1', CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1' },
     },
@@ -609,7 +609,7 @@ export const REVIEWER_LANES: ReadonlyArray<ReviewerLane> = Object.freeze([
     // `--work-dir`). Verified in both directions against Kimi Code CLI 0.29.2 and a stub legacy
     // binary in closed PR #2776 — analysis carried forward with credit to @drungrin.
     //
-    // The original probe there was an UNBOUNDED `kimi --help | grep` that ran on EVERY /gsd:review
+    // The original probe there was an UNBOUNDED `kimi --help | grep` that ran on EVERY /msd:review
     // regardless of flags: a live instance of this repo's named Unbounded Subprocesses defect, and
     // the review blocker. Here the bound is declared (`timeoutMs`) and the runner enforces it, and
     // the probe runs only for a SELECTED lane.
@@ -650,7 +650,7 @@ export const REVIEWER_LANES: ReadonlyArray<ReviewerLane> = Object.freeze([
  * Merge the first-party lane set with installed overlay `reviewer` bodies
  * (ADR-2782 D8: first-party ∪ overlay, first-party wins on slug collision).
  *
- * `routeReviewLane` (gsd-core/bin/gsd-tools.cjs) consumes this to build the lane
+ * `routeReviewLane` (msd-core/bin/msd-tools.cjs) consumes this to build the lane
  * map its `sections`/`flags`/`plan`/`invoke` subcommands resolve against, so an
  * installed, consented third-party reviewer capability (`role:"reviewer"` with a
  * declared `reviewer` body) becomes selectable, plannable, and invocable through
@@ -793,7 +793,7 @@ export interface ParityInput {
    * than no checker.
    */
   registry: ReadonlyArray<string>;
-  /** Full text of gsd-core/workflows/review.md. */
+  /** Full text of msd-core/workflows/review.md. */
   workflowText: string;
 }
 
@@ -1013,7 +1013,7 @@ export interface DocsParityResult {
   ok: boolean;
   violations: DocsParityViolation[];
   /**
-   * Documents that carry no `/gsd-review` surface at all and were therefore skipped.
+   * Documents that carry no `/msd-review` surface at all and were therefore skipped.
    *
    * Reported rather than silently dropped: `docs/pt-BR/FEATURES.md` is a 77-line stub, and a
    * caller that cannot tell "this mirror does not document the command" from "this mirror agrees"
@@ -1029,7 +1029,7 @@ export interface DocsParityInput {
 }
 
 /**
- * Non-lane tokens that legitimately share the `/gsd-review` signature line.
+ * Non-lane tokens that legitimately share the `/msd-review` signature line.
  *
  * `--all` is a selection control, not a reviewer lane. Without this allow-list the undeclared-flag
  * arm would fire on correct documentation — the gate failing on a doc that is right is the fastest
@@ -1154,13 +1154,13 @@ function flagsInFirstTableCell(lines: string[], declared: ReadonlySet<string>): 
 }
 
 /**
- * The `**Command:** ... /gsd-review ... [--flag]` signature line, if the doc carries one.
+ * The `**Command:** ... /msd-review ... [--flag]` signature line, if the doc carries one.
  *
- * Anchored on `/gsd-review` plus a bracketed flag rather than on the bolded label, because the
+ * Anchored on `/msd-review` plus a bracketed flag rather than on the bolded label, because the
  * label is translated in every mirror. Structure survives translation; prose does not.
  */
 function findSignatureLine(lines: string[]): number {
-  return lines.findIndex((l) => /\/gsd[-:]review\b/.test(l) && l.includes('[--'));
+  return lines.findIndex((l) => /\/msd[-:]review\b/.test(l) && l.includes('[--'));
 }
 
 /**
@@ -1187,7 +1187,7 @@ function findSignatureLine(lines: string[]): number {
  *     lists all flags in cell 3, and deleting a lane's own row — the #2781 regression itself —
  *     goes undetected.
  *
- * A doc carrying no `/gsd-review` surface is **skipped, not failed** — a partial mirror that never
+ * A doc carrying no `/msd-review` surface is **skipped, not failed** — a partial mirror that never
  * claimed to document the command is not drift.
  *
  * Pure and total: no filesystem, no clock, never throws. A non-string document is reported as
@@ -1247,7 +1247,7 @@ export function checkReviewerDocsParity(input: DocsParityInput): DocsParityResul
     //
     // The earlier version called `String(rawValue)`, which (a) throws outright on an object with
     // an own non-callable `toString` and (b) — worse — turns any other object into
-    // `[object Object]`, a "document" with no `/gsd-review` marker that then lands in `skipped`.
+    // `[object Object]`, a "document" with no `/msd-review` marker that then lands in `skipped`.
     // That is a silent pass: the gate would report success for input it never actually read.
     // `@typescript-eslint/no-base-to-string` flags exactly this, and it is right to.
     const rawValue = rawDocs[label];
@@ -1258,13 +1258,13 @@ export function checkReviewerDocsParity(input: DocsParityInput): DocsParityResul
     const text = rawValue.replace(/\r\n/g, '\n');
 
     // Fenced examples and commented-out rows mention a flag without documenting it. Stripped
-    // BEFORE the `/gsd-review` skip check too, so a doc whose only mention is inside a fence is
+    // BEFORE the `/msd-review` skip check too, so a doc whose only mention is inside a fence is
     // correctly treated as not documenting the command at all.
     const prose = stripNonProse(text);
 
-    // Skip-if-absent. A mirror that does not document /gsd-review is a partial translation, not
+    // Skip-if-absent. A mirror that does not document /msd-review is a partial translation, not
     // drift — gating it would make this change responsible for authoring one.
-    if (!/\/gsd[-:]review\b/.test(prose)) {
+    if (!/\/msd[-:]review\b/.test(prose)) {
       skipped.push(label);
       continue;
     }

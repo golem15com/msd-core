@@ -6,7 +6,7 @@ Escolha a estratégia de nível de modelo adequada para o seu projeto e ajuste a
 
 ## Os quatro perfis (mais `adaptive` e `inherit`)
 
-Defina `model_profile` em `.planning/config.json` ou via `/gsd-config --profile <name>`:
+Defina `model_profile` em `.planning/config.json` ou via `/msd-config --profile <name>`:
 
 | Perfil | Planejador | Executor | Pesquisadores | Verificador | Usar quando |
 |--------|-----------|----------|---------------|-------------|-------------|
@@ -16,15 +16,15 @@ Defina `model_profile` em `.planning/config.json` ou via `/gsd-config --profile 
 | `adaptive` | Opus | Sonnet | Sonnet | Sonnet | Resolve da mesma forma que os outros níveis em perfis cientes de runtime; use ao alternar entre runtimes com frequência |
 | `inherit` | (modelo da sessão) | (modelo da sessão) | (modelo da sessão) | (modelo da sessão) | Provedores não-Anthropic (OpenRouter, modelos locais) — todos os agentes seguem o modelo atual da sessão |
 
-A tabela acima mostra um subconjunto representativo. Todos os 33 agentes incluídos possuem atribuições de nível explícitas por perfil em `gsd-core/bin/shared/model-catalog.json`. Para a tabela completa, consulte [Perfis de Modelo](../CONFIGURATION.md#model-profiles) na referência de configuração.
+A tabela acima mostra um subconjunto representativo. Todos os 33 agentes incluídos possuem atribuições de nível explícitas por perfil em `msd-core/bin/shared/model-catalog.json`. Para a tabela completa, consulte [Perfis de Modelo](../CONFIGURATION.md#model-profiles) na referência de configuração.
 
 **Troca rápida via comando:**
 
 ```bash
-/gsd-config --profile balanced   # Desenvolvimento normal
-/gsd-config --profile budget     # Prototipagem ou fases de alto custo
-/gsd-config --profile quality    # Lançamento em produção
-/gsd-config --profile inherit    # OpenRouter, modelos locais
+/msd-config --profile balanced   # Desenvolvimento normal
+/msd-config --profile budget     # Prototipagem ou fases de alto custo
+/msd-config --profile quality    # Lançamento em produção
+/msd-config --profile inherit    # OpenRouter, modelos locais
 ```
 
 **Ou edite `.planning/config.json` diretamente:**
@@ -45,20 +45,20 @@ Se um único agente precisa de um nível diferente sem alterar o perfil inteiro,
 {
   "model_profile": "balanced",
   "model_overrides": {
-    "gsd-executor": "opus",
-    "gsd-codebase-mapper": "haiku"
+    "msd-executor": "opus",
+    "msd-codebase-mapper": "haiku"
   }
 }
 ```
 
 Valores válidos: `opus`, `sonnet`, `haiku`, `inherit` ou qualquer ID de modelo totalmente qualificado (ex.: `"openai/o3"`, `"google/gemini-2.5-pro"`).
 
-`model_overrides` pode ser definido por projeto em `.planning/config.json` ou globalmente em `~/.gsd/defaults.json`. Entradas por projeto têm precedência em conflitos; entradas globais sem conflito são preservadas.
+`model_overrides` pode ser definido por projeto em `.planning/config.json` ou globalmente em `~/.msd/defaults.json`. Entradas por projeto têm precedência em conflitos; entradas globais sem conflito são preservadas.
 
 **Importante para Codex e OpenCode:** Esses runtimes incorporam o modelo resolvido na configuração estática de cada agente no momento da instalação. Após editar `model_overrides`, execute novamente o instalador para que a alteração entre em vigor:
 
 ```bash
-npx @opengsd/gsd-core@latest --codex --global   # ou --opencode, --kilo, etc.
+npx @golem15/msd-core@latest --codex --global   # ou --opencode, --kilo, etc.
 ```
 
 ---
@@ -85,11 +85,11 @@ Tipos de fase e seus agentes:
 
 | Tipo de fase | Agentes cobertos |
 |---|---|
-| `planning` | `gsd-planner`, `gsd-roadmapper`, `gsd-pattern-mapper` |
-| `research` | `gsd-phase-researcher`, `gsd-project-researcher`, `gsd-research-synthesizer`, `gsd-codebase-mapper`, `gsd-ui-researcher` |
-| `execution` | `gsd-executor`, `gsd-debugger`, `gsd-doc-writer` |
-| `verification` | `gsd-verifier`, `gsd-plan-checker`, `gsd-integration-checker`, `gsd-nyquist-auditor`, `gsd-ui-checker`, `gsd-ui-auditor`, `gsd-doc-verifier`, `gsd-code-reviewer` |
-| `discuss` | `gsd-assumptions-analyzer` |
+| `planning` | `msd-planner`, `msd-roadmapper`, `msd-pattern-mapper` |
+| `research` | `msd-phase-researcher`, `msd-project-researcher`, `msd-research-synthesizer`, `msd-codebase-mapper`, `msd-ui-researcher` |
+| `execution` | `msd-executor`, `msd-debugger`, `msd-doc-writer` |
+| `verification` | `msd-verifier`, `msd-plan-checker`, `msd-integration-checker`, `msd-nyquist-auditor`, `msd-ui-checker`, `msd-ui-auditor`, `msd-doc-verifier`, `msd-code-reviewer` |
+| `discuss` | `msd-assumptions-analyzer` |
 | `completion` | Reservado — nenhum subagente hoje; aceito pelo esquema para compatibilidade futura |
 
 O bloco `models` aceita apenas aliases de nível (`opus`, `sonnet`, `haiku`, `inherit`). Para um ID de modelo totalmente qualificado, use `model_overrides` por agente.
@@ -103,12 +103,12 @@ O bloco `models` aceita apenas aliases de nível (`opus`, `sonnet`, `haiku`, `in
     "research": "sonnet"
   },
   "model_overrides": {
-    "gsd-codebase-mapper": "haiku"
+    "msd-codebase-mapper": "haiku"
   }
 }
 ```
 
-Todos os cinco agentes de pesquisa resolvem para `sonnet` *exceto* `gsd-codebase-mapper`, que está fixado em `haiku`.
+Todos os cinco agentes de pesquisa resolvem para `sonnet` *exceto* `msd-codebase-mapper`, que está fixado em `haiku`.
 
 ---
 
@@ -131,7 +131,7 @@ Se você quiser pagar pelos níveis mais baratos por padrão e só escalar quand
 }
 ```
 
-Cada agente possui um nível padrão (`light`, `standard` ou `heavy`). Na primeira tentativa, o GSD escolhe `tier_models[default_tier]`. Se o orquestrador detectar uma falha suave (verificação inconclusiva, verificação de plano sinalizada, etc.), ele reinicia o agente um nível acima. `max_escalations` limita o total de novas tentativas.
+Cada agente possui um nível padrão (`light`, `standard` ou `heavy`). Na primeira tentativa, o MSD escolhe `tier_models[default_tier]`. Se o orquestrador detectar uma falha suave (verificação inconclusiva, verificação de plano sinalizada, etc.), ele reinicia o agente um nível acima. `max_escalations` limita o total de novas tentativas.
 
 Agentes que já estão em `heavy` não podem escalar mais.
 
@@ -152,9 +152,9 @@ Cada tentativa usa `tier_models[default_tier]` independentemente do resultado �
 
 ---
 
-## Usando o GSD em runtimes não-Anthropic
+## Usando o MSD em runtimes não-Anthropic
 
-Se você instalou o GSD para Codex, OpenCode, Antigravity CLI ou Kilo, o instalador já definiu `resolve_model_ids: "omit"` na sua configuração. Isso instrui o GSD a pular a resolução de IDs de modelo Anthropic e deixar o runtime escolher seu próprio modelo padrão. Nenhuma configuração manual é necessária para o caso básico.
+Se você instalou o MSD para Codex, OpenCode, Antigravity CLI ou Kilo, o instalador já definiu `resolve_model_ids: "omit"` na sua configuração. Isso instrui o MSD a pular a resolução de IDs de modelo Anthropic e deixar o runtime escolher seu próprio modelo padrão. Nenhuma configuração manual é necessária para o caso básico.
 
 **Se você quiser modelos por nível no Codex:**
 
@@ -165,7 +165,7 @@ Se você instalou o GSD para Codex, OpenCode, Antigravity CLI ou Kilo, o instala
 }
 ```
 
-O GSD resolve cada alias de nível para o modelo nativo do Codex e o esforço de raciocínio definido no mapa de nível do runtime.
+O MSD resolve cada alias de nível para o modelo nativo do Codex e o esforço de raciocínio definido no mapa de nível do runtime.
 
 **Se você quiser IDs de modelo por agente em qualquer runtime não-Claude:**
 
@@ -173,9 +173,9 @@ O GSD resolve cada alias de nível para o modelo nativo do Codex e o esforço de
 {
   "resolve_model_ids": "omit",
   "model_overrides": {
-    "gsd-planner":   "o3",
-    "gsd-executor":  "o4-mini",
-    "gsd-debugger":  "o3"
+    "msd-planner":   "o3",
+    "msd-executor":  "o4-mini",
+    "msd-debugger":  "o3"
   }
 }
 ```

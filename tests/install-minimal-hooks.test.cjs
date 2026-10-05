@@ -18,7 +18,7 @@
 
 'use strict';
 
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 const { test, describe, beforeEach, afterEach, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -48,9 +48,9 @@ const { createTempDir, cleanup } = require('./helpers.cjs');
 
 const {
   writeManifest,
-  GSD_UNINSTALL_HOOKS,
+  MSD_UNINSTALL_HOOKS,
   resolveSharedHooksDirName,
-  stripStaleGsdHookBlocks,
+  stripStaleMsdHookBlocks,
 } = require('../bin/install.js');
 
 const {
@@ -60,7 +60,7 @@ const {
   shouldInstallSkill,
   stageSkillsForMode,
   cleanupStagedSkills,
-} = require('../gsd-core/bin/lib/install-profiles.cjs');
+} = require('../msd-core/bin/lib/install-profiles.cjs');
 
 const {
   INSTALL_SCRIPT,
@@ -115,12 +115,12 @@ describe('install-profiles: MINIMAL_SKILL_ALLOWLIST', () => {
     assert.ok(Object.isFrozen(MINIMAL_SKILL_ALLOWLIST));
   });
 
-  test('every allowlisted skill exists in commands/gsd/', () => {
-    const commandsDir = path.join(__dirname, '..', 'commands', 'gsd');
+  test('every allowlisted skill exists in commands/msd/', () => {
+    const commandsDir = path.join(__dirname, '..', 'commands', 'msd');
     for (const name of MINIMAL_SKILL_ALLOWLIST) {
       assert.ok(
         fs.existsSync(path.join(commandsDir, `${name}.md`)),
-        `${name} is allowlisted but commands/gsd/${name}.md does not exist`,
+        `${name} is allowlisted but commands/msd/${name}.md does not exist`,
       );
     }
   });
@@ -205,7 +205,7 @@ describe('install-profiles: shouldInstallSkill', () => {
 
 describe('install-profiles: stageSkillsForMode', () => {
   function createFixtureSkillsDir() {
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-stage-fixture-'));
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-stage-fixture-'));
     for (const name of ['plan-phase', 'execute-phase', 'autonomous', 'do', 'help',
       'new-project', 'phase', 'discuss-phase', 'update', 'progress', 'surface']) {
       fs.writeFileSync(path.join(tmp, `${name}.md`), `# ${name}\n`);
@@ -254,12 +254,12 @@ describe('install-profiles: stageSkillsForMode', () => {
   });
 
   test('minimal mode against non-existent source returns source path', () => {
-    const ghost = path.join(os.tmpdir(), 'gsd-stage-does-not-exist-' + Date.now());
+    const ghost = path.join(os.tmpdir(), 'msd-stage-does-not-exist-' + Date.now());
     assert.strictEqual(stageSkillsForMode(ghost, 'minimal'), ghost);
   });
 
   test('minimal mode skips non-md files and subdirectories', () => {
-    const src = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-stage-mixed-'));
+    const src = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-stage-mixed-'));
     let staged;
     try {
       fs.writeFileSync(path.join(src, 'plan-phase.md'), '# plan\n');
@@ -277,7 +277,7 @@ describe('install-profiles: stageSkillsForMode', () => {
 
 describe('install-profiles: cleanupStagedSkills', () => {
   test('removes staged dirs created during process', () => {
-    const src = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-stage-cleanup-'));
+    const src = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-stage-cleanup-'));
     fs.writeFileSync(path.join(src, 'plan-phase.md'), '# plan\n');
     try {
       const a = stageSkillsForMode(src, 'minimal');
@@ -300,7 +300,7 @@ describe('install-profiles: cleanupStagedSkills', () => {
 
   test('exit handler registers at most once across many calls', () => {
     cleanupStagedSkills();
-    const src = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-stage-exit-handler-'));
+    const src = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-stage-exit-handler-'));
     fs.writeFileSync(path.join(src, 'plan-phase.md'), '# plan\n');
     try {
       const before = process.listenerCount('exit');
@@ -315,7 +315,7 @@ describe('install-profiles: cleanupStagedSkills', () => {
 
   test('mid-copy failure removes partial staged dir and re-throws', () => {
     cleanupStagedSkills();
-    const src = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-stage-fail-'));
+    const src = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-stage-fail-'));
     fs.writeFileSync(path.join(src, 'plan-phase.md'), '# plan\n');
     fs.writeFileSync(path.join(src, 'execute-phase.md'), '# x\n');
     const realCopy = fs.copyFileSync;
@@ -323,7 +323,7 @@ describe('install-profiles: cleanupStagedSkills', () => {
     let stagedDir = null;
     fs.mkdtempSync = (prefix, ...rest) => {
       const out = realMkdtemp(prefix, ...rest);
-      if (typeof prefix === 'string' && prefix.endsWith('gsd-minimal-skills-')) stagedDir = out;
+      if (typeof prefix === 'string' && prefix.endsWith('msd-minimal-skills-')) stagedDir = out;
       return out;
     };
     let copyCount = 0;
@@ -382,9 +382,9 @@ describe('install: --minimal honoured for every runtime, on-disk matches manifes
           // dest dir (must be empty in --minimal mode), not the source roster.
           const agentsDir = path.join(configDir, 'agents');
           if (fs.existsSync(agentsDir)) {
-            const gsdAgents = fs.readdirSync(agentsDir)
-              .filter(f => f.startsWith('gsd-') && f.endsWith('.md'));
-            assert.deepStrictEqual(gsdAgents, []);
+            const msdAgents = fs.readdirSync(agentsDir)
+              .filter(f => f.startsWith('msd-') && f.endsWith('.md'));
+            assert.deepStrictEqual(msdAgents, []);
           }
         } finally {
           cleanup(root);
@@ -422,7 +422,7 @@ describe('install: Cline --minimal (rules-based, no skills/ dir)', () => {
 let _sharedMinimalManifestInstall;
 function sharedMinimalManifestInstall() {
   if (_sharedMinimalManifestInstall) return _sharedMinimalManifestInstall;
-  const targetDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-minimal-shared-'));
+  const targetDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-minimal-shared-'));
   runNode(
     [INSTALL_SCRIPT, '--claude', '--global', '--config-dir', targetDir, '--minimal'],
     { env: installerEnv(), timeoutMs: INSTALL_TIMEOUT_MS },
@@ -432,7 +432,7 @@ function sharedMinimalManifestInstall() {
   const skillCount = Object.keys(m.files || {}).filter(
     k => k.startsWith('skills/') && k.endsWith('/SKILL.md'),
   ).length;
-  const markerPath = path.join(targetDir, '.gsd-profile');
+  const markerPath = path.join(targetDir, '.msd-profile');
   const profileMarker = fs.existsSync(markerPath) ? fs.readFileSync(markerPath, 'utf8').trim() : null;
   const agentCount = Object.keys(m.files || {}).filter(k => k.startsWith('agents/')).length;
   _sharedMinimalManifestInstall = { targetDir, mode: m.mode, skillCount, agentCount, profileMarker };
@@ -444,7 +444,7 @@ after(() => {
 
 describe('install: manifest records mode for both profiles', () => {
   function manifestModeAfterInstall(extraArgs) {
-    const targetDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-manifest-mode-'));
+    const targetDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-manifest-mode-'));
     try {
       runNode(
         [INSTALL_SCRIPT, '--claude', '--global', '--config-dir', targetDir, ...extraArgs],
@@ -497,7 +497,7 @@ describe('install-minimal-backcompat: PROFILES.core matches MINIMAL_SKILL_ALLOWL
 
 describe('install-minimal-backcompat: --minimal and --profile=core produce same manifest', () => {
   function installAndGetManifest(extraArgs) {
-    const targetDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-backcompat-'));
+    const targetDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-backcompat-'));
     try {
       runNode(
         [INSTALL_SCRIPT, '--claude', '--global', '--config-dir', targetDir, ...extraArgs],
@@ -510,7 +510,7 @@ describe('install-minimal-backcompat: --minimal and --profile=core produce same 
       const skillCount = Object.keys(m.files || {}).filter(
         k => k.startsWith('skills/') && k.endsWith('/SKILL.md'),
       ).length;
-      const markerPath = path.join(targetDir, '.gsd-profile');
+      const markerPath = path.join(targetDir, '.msd-profile');
       const profileMarker = fs.existsSync(markerPath) ? fs.readFileSync(markerPath, 'utf8').trim() : null;
       return { mode: m.mode, skillCount, profileMarker };
     } finally {
@@ -524,47 +524,47 @@ describe('install-minimal-backcompat: --minimal and --profile=core produce same 
     assert.strictEqual(r.skillCount, 8);
   });
 
-  test('--minimal writes .gsd-profile marker "core"', () => {
+  test('--minimal writes .msd-profile marker "core"', () => {
     const r = sharedMinimalManifestInstall();
     assert.strictEqual(r.profileMarker, 'core');
   });
 
-  test('default install writes .gsd-profile marker "full"', () => {
+  test('default install writes .msd-profile marker "full"', () => {
     const r = installAndGetManifest([]);
     assert.strictEqual(r.profileMarker, 'full');
   });
 
-  test('--profile=core writes .gsd-profile marker "core"', () => {
+  test('--profile=core writes .msd-profile marker "core"', () => {
     const r = installAndGetManifest(['--profile=core']);
     assert.strictEqual(r.profileMarker, 'core');
   });
 
-  test('--profile=standard writes .gsd-profile marker "standard"', () => {
+  test('--profile=standard writes .msd-profile marker "standard"', () => {
     const r = installAndGetManifest(['--profile=standard']);
     assert.strictEqual(r.profileMarker, 'standard');
   });
 });
 
 describe('install: Codex full → minimal downgrade cleans stale agent state', () => {
-  test('--minimal removes stale .toml agents and strips [agents.gsd-*] from config.toml', () => {
-    const targetDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-codex-downgrade-'));
+  test('--minimal removes stale .toml agents and strips [agents.msd-*] from config.toml', () => {
+    const targetDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-codex-downgrade-'));
     try {
       const agentsDir = path.join(targetDir, 'agents');
       fs.mkdirSync(agentsDir, { recursive: true });
-      fs.writeFileSync(path.join(agentsDir, 'gsd-executor.md'), 'stale\n');
-      fs.writeFileSync(path.join(agentsDir, 'gsd-planner.md'), 'stale\n');
-      fs.writeFileSync(path.join(agentsDir, 'gsd-executor.toml'), 'name = "gsd-executor"\n');
-      fs.writeFileSync(path.join(agentsDir, 'gsd-planner.toml'), 'name = "gsd-planner"\n');
+      fs.writeFileSync(path.join(agentsDir, 'msd-executor.md'), 'stale\n');
+      fs.writeFileSync(path.join(agentsDir, 'msd-planner.md'), 'stale\n');
+      fs.writeFileSync(path.join(agentsDir, 'msd-executor.toml'), 'name = "msd-executor"\n');
+      fs.writeFileSync(path.join(agentsDir, 'msd-planner.toml'), 'name = "msd-planner"\n');
       fs.writeFileSync(path.join(agentsDir, 'my-custom-agent.md'), 'user owns this\n');
       const codexConfig = [
         '# user-owned setting',
         'model = "gpt-5"',
         '',
-        '# GSD Agent Configuration — managed by gsd-core installer',
-        '[agents.gsd-executor]',
+        '# MSD Agent Configuration — managed by msd-core installer',
+        '[agents.msd-executor]',
         'cmd = "stale"',
         '',
-        '[agents.gsd-planner]',
+        '[agents.msd-planner]',
         'cmd = "stale"',
         '',
       ].join('\n');
@@ -572,7 +572,7 @@ describe('install: Codex full → minimal downgrade cleans stale agent state', (
 
       // Sandbox HOME/USERPROFILE to targetDir: Codex's skills-kind `home: ".agents"`
       // override (ADR-1239 upgrade 3, #2088) resolves via os.homedir(), so an
-      // unsandboxed spawn here would write gsd-* skill dirs into the developer's
+      // unsandboxed spawn here would write msd-* skill dirs into the developer's
       // real $HOME/.agents/skills. This test only asserts on agents/ and
       // config.toml (both under targetDir), so the sandbox has no effect on intent.
       const result = runNode(
@@ -582,17 +582,17 @@ describe('install: Codex full → minimal downgrade cleans stale agent state', (
       assert.ok(result.stdout || result.stderr);
 
       const remaining = fs.existsSync(agentsDir) ? fs.readdirSync(agentsDir) : [];
-      assert.ok(!remaining.includes('gsd-executor.md'));
-      assert.ok(!remaining.includes('gsd-planner.md'));
-      assert.ok(!remaining.includes('gsd-executor.toml'));
-      assert.ok(!remaining.includes('gsd-planner.toml'));
+      assert.ok(!remaining.includes('msd-executor.md'));
+      assert.ok(!remaining.includes('msd-planner.md'));
+      assert.ok(!remaining.includes('msd-executor.toml'));
+      assert.ok(!remaining.includes('msd-planner.toml'));
       assert.ok(remaining.includes('my-custom-agent.md'));
 
       const configPath = path.join(targetDir, 'config.toml');
       if (fs.existsSync(configPath)) {
         const config = fs.readFileSync(configPath, 'utf8');
-        assert.ok(!config.includes('[agents.gsd-executor]'));
-        assert.ok(!config.includes('[agents.gsd-planner]'));
+        assert.ok(!config.includes('[agents.msd-executor]'));
+        assert.ok(!config.includes('[agents.msd-planner]'));
         assert.ok(config.includes('model = "gpt-5"'));
       }
       assert.ok(fs.existsSync(configPath));
@@ -603,13 +603,13 @@ describe('install: Codex full → minimal downgrade cleans stale agent state', (
 });
 
 describe('install: Claude full → minimal downgrade removes stale agents', () => {
-  test('--minimal removes stale gsd-*.md agents but preserves user-owned agents', () => {
-    const targetDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-claude-downgrade-'));
+  test('--minimal removes stale msd-*.md agents but preserves user-owned agents', () => {
+    const targetDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-claude-downgrade-'));
     try {
       const agentsDir = path.join(targetDir, 'agents');
       fs.mkdirSync(agentsDir, { recursive: true });
-      fs.writeFileSync(path.join(agentsDir, 'gsd-executor.md'), 'stale\n');
-      fs.writeFileSync(path.join(agentsDir, 'gsd-planner.md'), 'stale\n');
+      fs.writeFileSync(path.join(agentsDir, 'msd-executor.md'), 'stale\n');
+      fs.writeFileSync(path.join(agentsDir, 'msd-planner.md'), 'stale\n');
       fs.writeFileSync(path.join(agentsDir, 'my-custom-agent.md'), 'user owns this\n');
 
       runNode(
@@ -618,10 +618,10 @@ describe('install: Claude full → minimal downgrade removes stale agents', () =
       );
 
       const remaining = fs.existsSync(agentsDir) ? fs.readdirSync(agentsDir) : [];
-      assert.ok(!remaining.includes('gsd-executor.md'));
-      assert.ok(!remaining.includes('gsd-planner.md'));
+      assert.ok(!remaining.includes('msd-executor.md'));
+      assert.ok(!remaining.includes('msd-planner.md'));
       assert.ok(remaining.includes('my-custom-agent.md'));
-      assert.deepStrictEqual(remaining.filter(f => f.startsWith('gsd-')), []);
+      assert.deepStrictEqual(remaining.filter(f => f.startsWith('msd-')), []);
     } finally {
       cleanup(targetDir);
     }
@@ -641,7 +641,7 @@ const isWindows = process.platform === 'win32';
 
 describe('#1755: .sh hooks are copied and executable after install', () => {
   let tmpDir;
-  beforeEach(() => { tmpDir = createTempDir('gsd-hook-copy-'); });
+  beforeEach(() => { tmpDir = createTempDir('msd-hook-copy-'); });
   afterEach(() => { cleanup(tmpDir); });
 
   test('all expected hooks are copied from hooks/dist/ to target', () => {
@@ -681,8 +681,8 @@ describe('#1755: .sh hooks are copied and executable after install', () => {
 // OpenCode, pi — and, corrected by #2305, Kilo — ALSO declare
 // hooksSurface:'none', but each has a native plugin adapter that spawns the
 // staged hooks/*.js scripts as subprocesses (OpenCode's #1914
-// plugins/gsd-core.js via OpenCode's event bus; pi's #2102 Stage 2 pi/gsd.cjs
-// → extensions/gsd.js via pi.on(...) bridges; Kilo's plugins/gsd-core.js,
+// plugins/msd-core.js via OpenCode's event bus; pi's #2102 Stage 2 pi/msd.cjs
+// → extensions/msd.js via pi.on(...) bridges; Kilo's plugins/msd-core.js,
 // byte-identical to OpenCode's) — so for all three, the hooks are LIVE and
 // must keep being copied. ZCode has no plugin surface at all, so its staged
 // hooks are genuinely dead: that is the case #1821's fix removes. (#1821
@@ -692,17 +692,17 @@ describe('#1755: .sh hooks are copied and executable after install', () => {
 // hooks; Kilo/OpenCode/pi (and Claude) do.
 
 describe('#1821/#2305: ZCode receives no dead hook files; Kilo/OpenCode/Claude keep their hooks', () => {
-  function gsdHookFilesUnder(configDir, hooksDirName) {
+  function msdHookFilesUnder(configDir, hooksDirName) {
     const hooksDir = path.join(configDir, hooksDirName);
     if (!fs.existsSync(hooksDir)) return [];
     return walk(hooksDir).filter((f) => {
       const base = path.basename(f);
-      return /^gsd-.*\.(js|sh)$/.test(base);
+      return /^msd-.*\.(js|sh)$/.test(base);
     });
   }
 
   function installAndCollect(runtime, opts = {}) {
-    const targetDir = fs.mkdtempSync(path.join(os.tmpdir(), `gsd-1821-${runtime}-`));
+    const targetDir = fs.mkdtempSync(path.join(os.tmpdir(), `msd-1821-${runtime}-`));
     try {
       const result = runNode(
         [INSTALL_SCRIPT, `--${runtime}`, '--global', '--config-dir', targetDir],
@@ -711,14 +711,14 @@ describe('#1821/#2305: ZCode receives no dead hook files; Kilo/OpenCode/Claude k
       assert.strictEqual(result.exitCode, 0,
         `installer exited with status ${result.exitCode} for --${runtime} --global\nstdout: ${result.stdout}\nstderr: ${result.stderr}`);
       // Collect results while targetDir still exists — cleanup() below removes it.
-      const pluginRelPath = opts.pluginRelPath || path.join('plugins', 'gsd-core.js');
+      const pluginRelPath = opts.pluginRelPath || path.join('plugins', 'msd-core.js');
       // #3023: the shared hooks bundle's staged directory name is per-runtime
-      // (hostBehaviors.sharedHooksDirName; pi renames it to `gsd-hooks/`) —
+      // (hostBehaviors.sharedHooksDirName; pi renames it to `msd-hooks/`) —
       // resolve it the same way the installer does rather than hardcoding
       // 'hooks', or every non-default runtime would look hookless.
       const hooksDirName = resolveSharedHooksDirName(runtime);
       return {
-        hookFiles: gsdHookFilesUnder(targetDir, hooksDirName),
+        hookFiles: msdHookFilesUnder(targetDir, hooksDirName),
         hooksLibExists: fs.existsSync(path.join(targetDir, hooksDirName, 'lib')),
         gitCmdExists: fs.existsSync(path.join(targetDir, hooksDirName, 'lib', 'git-cmd.js')),
         pluginExists: fs.existsSync(path.join(targetDir, pluginRelPath)),
@@ -733,23 +733,23 @@ describe('#1821/#2305: ZCode receives no dead hook files; Kilo/OpenCode/Claude k
   // removes. (Kilo was originally in this loop; #2305 moved it to the
   // OpenCode group below — its native plugin spawns the staged guard hooks.)
   for (const runtime of ['zcode']) {
-    test(`${runtime} --global install creates no gsd-*.js/.sh hook files or hooks/lib`, () => {
+    test(`${runtime} --global install creates no msd-*.js/.sh hook files or hooks/lib`, () => {
       const { hookFiles, hooksLibExists } = installAndCollect(runtime);
-      assert.deepStrictEqual(hookFiles, [], `${runtime} install must not copy any gsd-*.js/.sh hook files, found: ${hookFiles.join(', ')}`);
+      assert.deepStrictEqual(hookFiles, [], `${runtime} install must not copy any msd-*.js/.sh hook files, found: ${hookFiles.join(', ')}`);
       assert.ok(!hooksLibExists, `${runtime} install must not create hooks/lib/`);
     });
   }
 
-  // #2305: Kilo's native plugin (plugins/gsd-core.js, byte-identical to
+  // #2305: Kilo's native plugin (plugins/msd-core.js, byte-identical to
   // OpenCode's) spawns the staged PreToolUse guard hooks as subprocesses, so
-  // Kilo must receive the shared hooks bundle as a sibling of gsd-core/ —
+  // Kilo must receive the shared hooks bundle as a sibling of msd-core/ —
   // the shape the plugin's resolveRepoRoot walk requires. #1821 excluded
   // Kilo on the false premise that it had no plugin surface; with the skip
   // flag set, every guard silently no-opped on every Kilo install.
   test('kilo --global install stages the guard hooks its plugin spawns, hooks/lib, and the plugin', () => {
     const { hookFiles, hooksLibExists, gitCmdExists, pluginExists } = installAndCollect('kilo');
     const basenames = hookFiles.map((f) => path.basename(f));
-    for (const expected of ['gsd-prompt-guard.js', 'gsd-read-guard.js', 'gsd-worktree-path-guard.js']) {
+    for (const expected of ['msd-prompt-guard.js', 'msd-read-guard.js', 'msd-worktree-path-guard.js']) {
       assert.ok(
         basenames.includes(expected),
         `kilo install must copy ${expected} (spawned by the plugin's runHook), found: ${basenames.join(', ')}`,
@@ -757,7 +757,7 @@ describe('#1821/#2305: ZCode receives no dead hook files; Kilo/OpenCode/Claude k
     }
     assert.ok(hooksLibExists, 'kilo install must create hooks/lib/');
     assert.ok(gitCmdExists, 'kilo install must copy hooks/lib/git-cmd.js (required by the shared hooks)');
-    assert.ok(pluginExists, 'kilo install must install plugins/gsd-core.js (the hook-spawning plugin)');
+    assert.ok(pluginExists, 'kilo install must install plugins/msd-core.js (the hook-spawning plugin)');
   });
 
   // Regression guard for #1914: OpenCode's plugin adapter spawns the staged
@@ -767,28 +767,28 @@ describe('#1821/#2305: ZCode receives no dead hook files; Kilo/OpenCode/Claude k
     const { hookFiles, pluginExists } = installAndCollect('opencode');
     const basenames = hookFiles.map((f) => path.basename(f));
     assert.ok(
-      basenames.includes('gsd-context-monitor.js'),
-      `opencode install must still copy gsd-*.js hooks (spawned by the #1914 plugin), found: ${basenames.join(', ')}`,
+      basenames.includes('msd-context-monitor.js'),
+      `opencode install must still copy msd-*.js hooks (spawned by the #1914 plugin), found: ${basenames.join(', ')}`,
     );
-    assert.ok(pluginExists, 'opencode install must install plugins/gsd-core.js (#1914 hook bridge)');
+    assert.ok(pluginExists, 'opencode install must install plugins/msd-core.js (#1914 hook bridge)');
   });
 
   // pi ALSO declares hooksSurface:'none', but — like OpenCode — it is NOT a
-  // dead-weight case: pi's native extension (pi/gsd.cjs → extensions/gsd.js)
-  // spawns the staged gsd-hooks/*.js scripts as bounded subprocesses (session_start
-  // → gsd-ensure-canonical-path.js, before_agent_start → gsd-workflow-guard.js,
-  // session_before_compact → gsd-context-monitor.js — #2102 Stage 2), and its
-  // /gsd command handler tokenizes raw args via the shared gsd-hooks/lib/git-cmd.js
+  // dead-weight case: pi's native extension (pi/msd.cjs → extensions/msd.js)
+  // spawns the staged msd-hooks/*.js scripts as bounded subprocesses (session_start
+  // → msd-ensure-canonical-path.js, before_agent_start → msd-workflow-guard.js,
+  // session_before_compact → msd-context-monitor.js — #2102 Stage 2), and its
+  // /msd command handler tokenizes raw args via the shared msd-hooks/lib/git-cmd.js
   // tokenizer. hostBehaviors.skipSharedHooksInstall is therefore NOT set for
   // pi (unlike Kilo/ZCode/Cursor/Cline/Trae/Copilot/Windsurf/Kimi) — pi is in
   // the OpenCode group, not the Kilo/ZCode group. #3023: pi's bundle is staged
-  // under `gsd-hooks/` (hostBehaviors.sharedHooksDirName), not the default
+  // under `msd-hooks/` (hostBehaviors.sharedHooksDirName), not the default
   // `hooks/` every other runtime in this describe block uses.
-  test('pi --global install still copies gsd-hooks/ (spawned by the native extension) + gsd-hooks/lib/git-cmd.js + the extension itself', () => {
+  test('pi --global install still copies msd-hooks/ (spawned by the native extension) + msd-hooks/lib/git-cmd.js + the extension itself', () => {
     // #2470: derive the extension filename from pi's own descriptor rather than
     // hardcoding it, and assert it satisfies pi's isExtensionFile() discovery
     // filter (.ts/.js only) — a dest pi cannot discover installs "successfully"
-    // while /gsd never registers, which is exactly how this shipped broken.
+    // while /msd never registers, which is exactly how this shipped broken.
     const piNativePlugin = JSON.parse(
       fs.readFileSync(path.join(__dirname, '..', 'capabilities', 'pi', 'capability.json'), 'utf8'),
     ).runtime.hostBehaviors.nativePlugin;
@@ -801,14 +801,14 @@ describe('#1821/#2305: ZCode receives no dead hook files; Kilo/OpenCode/Claude k
       pluginRelPath: path.join(piNativePlugin.dir, piNativePlugin.file),
     });
     const basenames = hookFiles.map((f) => path.basename(f));
-    for (const expected of ['gsd-ensure-canonical-path.js', 'gsd-workflow-guard.js', 'gsd-context-monitor.js']) {
+    for (const expected of ['msd-ensure-canonical-path.js', 'msd-workflow-guard.js', 'msd-context-monitor.js']) {
       assert.ok(
         basenames.includes(expected),
-        `pi install must copy ${expected} (spawned by pi/gsd.cjs's event bridges), found: ${basenames.join(', ')}`,
+        `pi install must copy ${expected} (spawned by pi/msd.cjs's event bridges), found: ${basenames.join(', ')}`,
       );
     }
-    assert.ok(hooksLibExists, 'pi install must create gsd-hooks/lib/');
-    assert.ok(gitCmdExists, 'pi install must copy gsd-hooks/lib/git-cmd.js (the /gsd command tokenizer)');
+    assert.ok(hooksLibExists, 'pi install must create msd-hooks/lib/');
+    assert.ok(gitCmdExists, 'pi install must copy msd-hooks/lib/git-cmd.js (the /msd command tokenizer)');
     assert.ok(
       pluginExists,
       `pi install must install ${piNativePlugin.dir}/${piNativePlugin.file} (the native-extension hook bridge)`,
@@ -817,58 +817,58 @@ describe('#1821/#2305: ZCode receives no dead hook files; Kilo/OpenCode/Claude k
 
   // Positive control: guards against over-exclusion breaking runtimes that
   // legitimately need hooks (hooksSurface !== 'none').
-  test('claude --global install still copies gsd-*.js hooks', () => {
+  test('claude --global install still copies msd-*.js hooks', () => {
     const { hookFiles } = installAndCollect('claude');
     const basenames = hookFiles.map((f) => path.basename(f));
     assert.ok(
-      basenames.includes('gsd-context-monitor.js'),
-      `claude install must still copy gsd-context-monitor.js, found: ${basenames.join(', ')}`,
+      basenames.includes('msd-context-monitor.js'),
+      `claude install must still copy msd-context-monitor.js, found: ${basenames.join(', ')}`,
     );
   });
 });
 
-// Migrated (#455): uses typed export GSD_UNINSTALL_HOOKS instead of
+// Migrated (#455): uses typed export MSD_UNINSTALL_HOOKS instead of
 // source-grep assertions on bin/install.js for the uninstall hook list tests.
 describe('install.js uninstall hooks registry (typed assertions)', () => {
-  test('GSD_UNINSTALL_HOOKS is a non-empty array', () => {
-    assert.ok(Array.isArray(GSD_UNINSTALL_HOOKS), 'GSD_UNINSTALL_HOOKS must be an array');
-    assert.ok(GSD_UNINSTALL_HOOKS.length > 0, 'GSD_UNINSTALL_HOOKS must not be empty');
+  test('MSD_UNINSTALL_HOOKS is a non-empty array', () => {
+    assert.ok(Array.isArray(MSD_UNINSTALL_HOOKS), 'MSD_UNINSTALL_HOOKS must be an array');
+    assert.ok(MSD_UNINSTALL_HOOKS.length > 0, 'MSD_UNINSTALL_HOOKS must not be empty');
   });
 
-  test('gsd-workflow-guard.js is in GSD_UNINSTALL_HOOKS', () => {
+  test('msd-workflow-guard.js is in MSD_UNINSTALL_HOOKS', () => {
     assert.ok(
-      GSD_UNINSTALL_HOOKS.includes('gsd-workflow-guard.js'),
-      'GSD_UNINSTALL_HOOKS must include gsd-workflow-guard.js'
+      MSD_UNINSTALL_HOOKS.includes('msd-workflow-guard.js'),
+      'MSD_UNINSTALL_HOOKS must include msd-workflow-guard.js'
     );
   });
 
-  test('phantom gsd-check-update.sh is NOT in GSD_UNINSTALL_HOOKS', () => {
+  test('phantom msd-check-update.sh is NOT in MSD_UNINSTALL_HOOKS', () => {
     assert.ok(
-      !GSD_UNINSTALL_HOOKS.includes('gsd-check-update.sh'),
-      'GSD_UNINSTALL_HOOKS must not include the phantom gsd-check-update.sh entry'
+      !MSD_UNINSTALL_HOOKS.includes('msd-check-update.sh'),
+      'MSD_UNINSTALL_HOOKS must not include the phantom msd-check-update.sh entry'
     );
   });
 
-  test('GSD_UNINSTALL_HOOKS covers all 3 opt-in bash hooks', () => {
-    const required = ['gsd-session-state.sh', 'gsd-validate-commit.sh', 'gsd-phase-boundary.sh'];
+  test('MSD_UNINSTALL_HOOKS covers all 3 opt-in bash hooks', () => {
+    const required = ['msd-session-state.sh', 'msd-validate-commit.sh', 'msd-phase-boundary.sh'];
     for (const hook of required) {
       assert.ok(
-        GSD_UNINSTALL_HOOKS.includes(hook),
-        `GSD_UNINSTALL_HOOKS must include ${hook}`
+        MSD_UNINSTALL_HOOKS.includes(hook),
+        `MSD_UNINSTALL_HOOKS must include ${hook}`
       );
     }
   });
 
-  test('GSD_UNINSTALL_HOOKS covers core JS hooks', () => {
+  test('MSD_UNINSTALL_HOOKS covers core JS hooks', () => {
     const coreJsHooks = [
-      'gsd-check-update.js', 'gsd-statusline.js', 'gsd-session-state.sh',
-      'gsd-context-monitor.js', 'gsd-phase-boundary.sh', 'gsd-prompt-guard.js',
-      'gsd-read-guard.js', 'gsd-validate-commit.sh', 'gsd-workflow-guard.js',
+      'msd-check-update.js', 'msd-statusline.js', 'msd-session-state.sh',
+      'msd-context-monitor.js', 'msd-phase-boundary.sh', 'msd-prompt-guard.js',
+      'msd-read-guard.js', 'msd-validate-commit.sh', 'msd-workflow-guard.js',
     ];
     for (const hook of coreJsHooks) {
       assert.ok(
-        GSD_UNINSTALL_HOOKS.includes(hook),
-        `GSD_UNINSTALL_HOOKS must include ${hook}`
+        MSD_UNINSTALL_HOOKS.includes(hook),
+        `MSD_UNINSTALL_HOOKS must include ${hook}`
       );
     }
   });
@@ -877,7 +877,7 @@ describe('install.js uninstall hooks registry (typed assertions)', () => {
 describe('writeManifest includes .sh hooks', () => {
   let tmpDir;
   beforeEach(() => {
-    tmpDir = createTempDir('gsd-manifest-');
+    tmpDir = createTempDir('msd-manifest-');
     const hooksDir = path.join(tmpDir, 'hooks');
     simulateHookCopy(HOOKS_DIST, hooksDir);
   });
@@ -885,7 +885,7 @@ describe('writeManifest includes .sh hooks', () => {
 
   test('manifest contains .sh hook entries', () => {
     writeManifest(tmpDir, 'claude');
-    const manifest = JSON.parse(fs.readFileSync(path.join(tmpDir, 'gsd-file-manifest.json'), 'utf8'));
+    const manifest = JSON.parse(fs.readFileSync(path.join(tmpDir, 'msd-file-manifest.json'), 'utf8'));
     for (const sh of EXPECTED_SH_HOOKS) {
       assert.ok(manifest.files['hooks/' + sh], `manifest should contain hash for ${sh}`);
     }
@@ -893,7 +893,7 @@ describe('writeManifest includes .sh hooks', () => {
 
   test('manifest contains .js hook entries', () => {
     writeManifest(tmpDir, 'claude');
-    const manifest = JSON.parse(fs.readFileSync(path.join(tmpDir, 'gsd-file-manifest.json'), 'utf8'));
+    const manifest = JSON.parse(fs.readFileSync(path.join(tmpDir, 'msd-file-manifest.json'), 'utf8'));
     for (const js of EXPECTED_ALL_HOOKS.filter(h => h.endsWith('.js'))) {
       assert.ok(manifest.files['hooks/' + js], `manifest should contain hash for ${js}`);
     }
@@ -901,18 +901,18 @@ describe('writeManifest includes .sh hooks', () => {
 });
 
 describe('uninstall settings cleanup preserves user hooks', () => {
-  const isGsdHook = (cmd) =>
-    cmd && (cmd.includes('gsd-check-update') || cmd.includes('gsd-statusline') ||
-      cmd.includes('gsd-session-state') || cmd.includes('gsd-context-monitor') ||
-      cmd.includes('gsd-phase-boundary') || cmd.includes('gsd-prompt-guard') ||
-      cmd.includes('gsd-read-guard') || cmd.includes('gsd-validate-commit') ||
-      cmd.includes('gsd-workflow-guard'));
+  const isMsdHook = (cmd) =>
+    cmd && (cmd.includes('msd-check-update') || cmd.includes('msd-statusline') ||
+      cmd.includes('msd-session-state') || cmd.includes('msd-context-monitor') ||
+      cmd.includes('msd-phase-boundary') || cmd.includes('msd-prompt-guard') ||
+      cmd.includes('msd-read-guard') || cmd.includes('msd-validate-commit') ||
+      cmd.includes('msd-workflow-guard'));
 
-  function filterGsdHooks(entries) {
+  function filterMsdHooks(entries) {
     return entries
       .map(e => {
         if (!e.hooks || !Array.isArray(e.hooks)) return e;
-        e.hooks = e.hooks.filter(h => !isGsdHook(h.command));
+        e.hooks = e.hooks.filter(h => !isMsdHook(h.command));
         return e.hooks.length > 0 ? e : null;
       })
       .filter(Boolean);
@@ -922,29 +922,29 @@ describe('uninstall settings cleanup preserves user hooks', () => {
     const entries = [{
       matcher: 'Bash',
       hooks: [
-        { type: 'command', command: 'node /path/gsd-prompt-guard.js' },
+        { type: 'command', command: 'node /path/msd-prompt-guard.js' },
         { type: 'command', command: 'bash /my/custom-lint.sh' },
       ],
     }];
-    const result = filterGsdHooks(entries);
+    const result = filterMsdHooks(entries);
     assert.strictEqual(result.length, 1);
     assert.strictEqual(result[0].hooks.length, 1);
     assert.ok(result[0].hooks[0].command.includes('custom-lint'));
   });
 
-  test('entry with only GSD hooks is fully removed', () => {
+  test('entry with only MSD hooks is fully removed', () => {
     const entries = [{
       hooks: [
-        { type: 'command', command: 'node /path/gsd-check-update.js' },
-        { type: 'command', command: 'node /path/gsd-statusline.js' },
+        { type: 'command', command: 'node /path/msd-check-update.js' },
+        { type: 'command', command: 'node /path/msd-statusline.js' },
       ],
     }];
-    assert.strictEqual(filterGsdHooks(entries).length, 0);
+    assert.strictEqual(filterMsdHooks(entries).length, 0);
   });
 
   test('entry with only user hooks is untouched', () => {
     const entries = [{ matcher: 'Bash', hooks: [{ type: 'command', command: 'bash /my/pre-check.sh' }] }];
-    const result = filterGsdHooks(entries);
+    const result = filterMsdHooks(entries);
     assert.strictEqual(result.length, 1);
     assert.strictEqual(result[0].hooks.length, 1);
   });
@@ -952,65 +952,65 @@ describe('uninstall settings cleanup preserves user hooks', () => {
   test('non-array hook entries are preserved (#1825)', () => {
     const entries = [
       { type: 'custom', command: 'echo hello' },
-      { matcher: 'Bash', hooks: [{ type: 'command', command: 'node /path/gsd-prompt-guard.js' }] },
+      { matcher: 'Bash', hooks: [{ type: 'command', command: 'node /path/msd-prompt-guard.js' }] },
       { url: 'https://example.com/webhook' },
     ];
-    const result = filterGsdHooks(JSON.parse(JSON.stringify(entries)));
+    const result = filterMsdHooks(JSON.parse(JSON.stringify(entries)));
     assert.strictEqual(result.length, 2);
     assert.deepStrictEqual(result[0], { type: 'custom', command: 'echo hello' });
     assert.deepStrictEqual(result[1], { url: 'https://example.com/webhook' });
   });
 
-  test('all GSD hook names are recognised', () => {
+  test('all MSD hook names are recognised', () => {
     const cmds = [
-      'node /path/gsd-check-update.js', 'node /path/gsd-statusline.js',
-      'bash /path/gsd-session-state.sh', 'node /path/gsd-context-monitor.js',
-      'bash /path/gsd-phase-boundary.sh', 'node /path/gsd-prompt-guard.js',
-      'node /path/gsd-read-guard.js', 'bash /path/gsd-validate-commit.sh',
-      'node /path/gsd-workflow-guard.js',
+      'node /path/msd-check-update.js', 'node /path/msd-statusline.js',
+      'bash /path/msd-session-state.sh', 'node /path/msd-context-monitor.js',
+      'bash /path/msd-phase-boundary.sh', 'node /path/msd-prompt-guard.js',
+      'node /path/msd-read-guard.js', 'bash /path/msd-validate-commit.sh',
+      'node /path/msd-workflow-guard.js',
     ];
     for (const cmd of cmds) {
-      assert.ok(isGsdHook(cmd), `should recognise: ${cmd}`);
+      assert.ok(isMsdHook(cmd), `should recognise: ${cmd}`);
     }
   });
 });
 
-describe('Codex legacy gsd-update-check migration', () => {
+describe('Codex legacy msd-update-check migration', () => {
   // #3508: behavioral replacement for a source-grep that used to check
-  // install.js's own text for the literal strings 'gsd-update-check' and
+  // install.js's own text for the literal strings 'msd-update-check' and
   // 'replace(' -- i.e. it asserted characteristics of the SOURCE CODE, not
-  // an observable effect. `stripStaleGsdHookBlocks` (bin/install.js) is the
+  // an observable effect. `stripStaleMsdHookBlocks` (bin/install.js) is the
   // REAL exported function that performs this migration; drive it directly
   // with a legacy Shape-1 config.toml block (same shape the two tests below
   // already exercise) and assert the stale hook block is actually removed.
-  test('install.js strips legacy gsd-update-check hook blocks', () => {
+  test('install.js strips legacy msd-update-check hook blocks', () => {
     const legacyToml = ['[features]', 'codex_hooks = true', '',
-      '# GSD Hooks', '[[hooks]]', 'event = "SessionStart"',
-      'command = "node /old/path/gsd-update-check.js"', ''].join('\n');
-    const stripped = stripStaleGsdHookBlocks(legacyToml);
-    assert.ok(!stripped.includes('gsd-update-check'), 'legacy gsd-update-check hook block must be stripped');
+      '# MSD Hooks', '[[hooks]]', 'event = "SessionStart"',
+      'command = "node /old/path/msd-update-check.js"', ''].join('\n');
+    const stripped = stripStaleMsdHookBlocks(legacyToml);
+    assert.ok(!stripped.includes('msd-update-check'), 'legacy msd-update-check hook block must be stripped');
     assert.ok(stripped.includes('[features]'), 'unrelated config content must survive stripping');
   });
 
   test('migration regex removes LF legacy hook block', () => {
     const legacyBlock = ['[features]', 'codex_hooks = true', '',
-      '# GSD Hooks', '[[hooks]]', 'event = "SessionStart"',
-      'command = "node /old/path/gsd-update-check.js"', ''].join('\n');
+      '# MSD Hooks', '[[hooks]]', 'event = "SessionStart"',
+      'command = "node /old/path/msd-update-check.js"', ''].join('\n');
     let content = legacyBlock.replace(
-      /\n# GSD Hooks\n\[\[hooks\]\]\nevent = "SessionStart"\ncommand = "node [^\n]*gsd-update-check\.js"\n/g, '\n',
+      /\n# MSD Hooks\n\[\[hooks\]\]\nevent = "SessionStart"\ncommand = "node [^\n]*msd-update-check\.js"\n/g, '\n',
     );
-    assert.ok(!content.includes('gsd-update-check'));
+    assert.ok(!content.includes('msd-update-check'));
     assert.ok(content.includes('[features]'));
   });
 
   test('migration regex removes CRLF legacy hook block', () => {
     const legacyBlock = ['[features]', 'codex_hooks = true', '',
-      '# GSD Hooks', '[[hooks]]', 'event = "SessionStart"',
-      'command = "node /old/path/gsd-update-check.js"', ''].join('\r\n');
+      '# MSD Hooks', '[[hooks]]', 'event = "SessionStart"',
+      'command = "node /old/path/msd-update-check.js"', ''].join('\r\n');
     let content = legacyBlock.replace(
-      /\r\n# GSD Hooks\r\n\[\[hooks\]\]\r\nevent = "SessionStart"\r\ncommand = "node [^\r\n]*gsd-update-check\.js"\r\n/g, '\r\n',
+      /\r\n# MSD Hooks\r\n\[\[hooks\]\]\r\nevent = "SessionStart"\r\ncommand = "node [^\r\n]*msd-update-check\.js"\r\n/g, '\r\n',
     );
-    assert.ok(!content.includes('gsd-update-check'));
+    assert.ok(!content.includes('msd-update-check'));
     assert.ok(content.includes('[features]'));
   });
 });
@@ -1050,17 +1050,17 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const { createTempDir, cleanup, captureConsole } = require('./helpers.cjs');
-const { applySettingsJsonHooks } = require('../gsd-core/bin/lib/runtime-hooks-surface.cjs');
+const { applySettingsJsonHooks } = require('../msd-core/bin/lib/runtime-hooks-surface.cjs');
 
 const JS_HOOKS = [
-  'gsd-check-update.js',
-  'gsd-context-monitor.js',
-  'gsd-prompt-guard.js',
-  'gsd-read-guard.js',
-  'gsd-workflow-guard.js',
-  'gsd-worktree-path-guard.js',
-  'gsd-write-guard.js',
-  'gsd-secret-read-guard.js',
+  'msd-check-update.js',
+  'msd-context-monitor.js',
+  'msd-prompt-guard.js',
+  'msd-read-guard.js',
+  'msd-workflow-guard.js',
+  'msd-worktree-path-guard.js',
+  'msd-write-guard.js',
+  'msd-secret-read-guard.js',
 ];
 
 // Drives the real guarded registration function directly (local-install
@@ -1086,11 +1086,11 @@ function runApplySettingsJsonHooks(targetDir, presentHooks) {
       hookEvents: 'claude',
       extendedHookEvents: [],
       hooksSurface: 'settings-json',
-      updateCheckCommand: localCmd('gsd-check-update.js'),
-      contextMonitorCommand: localCmd('gsd-context-monitor.js'),
-      promptGuardCommand: localCmd('gsd-prompt-guard.js'),
-      readGuardCommand: localCmd('gsd-read-guard.js'),
-      readInjectionScannerCommand: localCmd('gsd-read-injection-scanner.js'),
+      updateCheckCommand: localCmd('msd-check-update.js'),
+      contextMonitorCommand: localCmd('msd-context-monitor.js'),
+      promptGuardCommand: localCmd('msd-prompt-guard.js'),
+      readGuardCommand: localCmd('msd-read-guard.js'),
+      readInjectionScannerCommand: localCmd('msd-read-injection-scanner.js'),
       configReloadCommand: null,
       hookOpts: { portableHooks: false, runtime: 'claude' },
       localCmd,
@@ -1111,7 +1111,7 @@ function settingsReferencesHook(settings, hookBaseName) {
 
 describe('bug #1754: .js hook registration guards', () => {
   let targetDir;
-  beforeEach(() => { targetDir = createTempDir('gsd-hook-guard-js-'); });
+  beforeEach(() => { targetDir = createTempDir('msd-hook-guard-js-'); });
   afterEach(() => { cleanup(targetDir); });
 
   for (const hookName of JS_HOOKS) {
@@ -1174,12 +1174,12 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const { createTempDir, cleanup, captureConsole } = require('./helpers.cjs');
-const { applySettingsJsonHooks } = require('../gsd-core/bin/lib/runtime-hooks-surface.cjs');
+const { applySettingsJsonHooks } = require('../msd-core/bin/lib/runtime-hooks-surface.cjs');
 
 const SH_HOOKS = [
-  'gsd-validate-commit.sh',
-  'gsd-session-state.sh',
-  'gsd-phase-boundary.sh',
+  'msd-validate-commit.sh',
+  'msd-session-state.sh',
+  'msd-phase-boundary.sh',
 ];
 
 // Same seam as the bug-1754 block above, duplicated locally rather than
@@ -1203,11 +1203,11 @@ function runApplySettingsJsonHooksForSh(targetDir, presentHooks) {
       hookEvents: 'claude',
       extendedHookEvents: [],
       hooksSurface: 'settings-json',
-      updateCheckCommand: localCmd('gsd-check-update.js'),
-      contextMonitorCommand: localCmd('gsd-context-monitor.js'),
-      promptGuardCommand: localCmd('gsd-prompt-guard.js'),
-      readGuardCommand: localCmd('gsd-read-guard.js'),
-      readInjectionScannerCommand: localCmd('gsd-read-injection-scanner.js'),
+      updateCheckCommand: localCmd('msd-check-update.js'),
+      contextMonitorCommand: localCmd('msd-context-monitor.js'),
+      promptGuardCommand: localCmd('msd-prompt-guard.js'),
+      readGuardCommand: localCmd('msd-read-guard.js'),
+      readInjectionScannerCommand: localCmd('msd-read-injection-scanner.js'),
       configReloadCommand: null,
       hookOpts: { portableHooks: false, runtime: 'claude' },
       localCmd,
@@ -1228,7 +1228,7 @@ function shSettingsReferencesHook(settings, hookBaseName) {
 
 describe('bug #1817: .sh hook registration guards', () => {
   let targetDir;
-  beforeEach(() => { targetDir = createTempDir('gsd-hook-guard-sh-'); });
+  beforeEach(() => { targetDir = createTempDir('msd-hook-guard-sh-'); });
   afterEach(() => { cleanup(targetDir); });
 
   for (const hookName of SH_HOOKS) {
@@ -1266,7 +1266,7 @@ describe('bug #1817: .sh hook registration guards', () => {
   __foldDescribe("folded:enh-1076-extended-hook-events-drive (consolidation epic #1969 B1 #1970)", () => {
 'use strict';
 
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 /**
  * ADR-857 phase 5f-3: extended hook event guards are driven by the
@@ -1299,7 +1299,7 @@ before(() => {
   ensureHooksDist();
 });
 
-const { applySettingsJsonHooks } = require('../gsd-core/bin/lib/runtime-hooks-surface.cjs');
+const { applySettingsJsonHooks } = require('../msd-core/bin/lib/runtime-hooks-surface.cjs');
 const { cleanup } = require('./helpers.cjs');
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -1324,23 +1324,23 @@ function hasHooksFor(settings, eventName) {
  * Returns the targetDir path.
  */
 function createStubTargetDir() {
-  const tmpDir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'gsd-1076-'));
+  const tmpDir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'msd-1076-'));
   const hooksDir = path.join(tmpDir, 'hooks');
   fs.mkdirSync(hooksDir, { recursive: true });
   // Stubs for the hooks applySettingsJsonHooks existsSync-checks
   const stubs = [
-    'gsd-check-update.js',
-    'gsd-context-monitor.js',
-    'gsd-prompt-guard.js',
-    'gsd-read-guard.js',
-    'gsd-read-injection-scanner.js',
-    'gsd-config-reload.js',
-    'gsd-workflow-guard.js',
-    'gsd-worktree-path-guard.js',
-    'gsd-validate-commit.sh',
-    'gsd-session-state.sh',
-    'gsd-phase-boundary.sh',
-    'gsd-graphify-update.sh',
+    'msd-check-update.js',
+    'msd-context-monitor.js',
+    'msd-prompt-guard.js',
+    'msd-read-guard.js',
+    'msd-read-injection-scanner.js',
+    'msd-config-reload.js',
+    'msd-workflow-guard.js',
+    'msd-worktree-path-guard.js',
+    'msd-validate-commit.sh',
+    'msd-session-state.sh',
+    'msd-phase-boundary.sh',
+    'msd-graphify-update.sh',
   ];
   const hooksDistDir = path.join(REPO_ROOT, 'hooks', 'dist');
   for (const stub of stubs) {
@@ -1377,12 +1377,12 @@ function buildOpts(targetDir, { runtime, extendedHookEvents }) {
     postToolEvent: 'PostToolUse',
     hookEvents: undefined,         // not the hookEvents dialect — we're testing extendedHookEvents
     extendedHookEvents,
-    updateCheckCommand: `${node} "${path.join(targetDir, 'hooks', 'gsd-check-update.js')}"`,
-    contextMonitorCommand: `${node} "${path.join(targetDir, 'hooks', 'gsd-context-monitor.js')}"`,
-    promptGuardCommand: `${node} "${path.join(targetDir, 'hooks', 'gsd-prompt-guard.js')}"`,
-    readGuardCommand: `${node} "${path.join(targetDir, 'hooks', 'gsd-read-guard.js')}"`,
-    readInjectionScannerCommand: `${node} "${path.join(targetDir, 'hooks', 'gsd-read-injection-scanner.js')}"`,
-    configReloadCommand: `${node} "${path.join(targetDir, 'hooks', 'gsd-config-reload.js')}"`,
+    updateCheckCommand: `${node} "${path.join(targetDir, 'hooks', 'msd-check-update.js')}"`,
+    contextMonitorCommand: `${node} "${path.join(targetDir, 'hooks', 'msd-context-monitor.js')}"`,
+    promptGuardCommand: `${node} "${path.join(targetDir, 'hooks', 'msd-prompt-guard.js')}"`,
+    readGuardCommand: `${node} "${path.join(targetDir, 'hooks', 'msd-read-guard.js')}"`,
+    readInjectionScannerCommand: `${node} "${path.join(targetDir, 'hooks', 'msd-read-injection-scanner.js')}"`,
+    configReloadCommand: `${node} "${path.join(targetDir, 'hooks', 'msd-config-reload.js')}"`,
     hookOpts,
     localCmd: () => null,
     localShellCmd: () => null,
@@ -1694,7 +1694,7 @@ describe('enh-1076 phase 5g drive 3: hooksSurface:settings-json writes hooks eve
   __foldDescribe("folded:enh-1077-install-hook-events-dialect-drive (consolidation epic #1969 B1 #1970)", () => {
 'use strict';
 
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 /**
  * ADR-857 phase 5f-2: hook-events dialect is driven from the registry descriptor.
@@ -1732,7 +1732,7 @@ const { createTempDir, cleanup } = require('./helpers.cjs');
 // In CI the scoped/windows test jobs do NOT run build:hooks before running
 // tests, so install() finds no hook files → event arrays come back empty →
 // every "expected AfterTool/PostToolUse/BeforeTool/PreToolUse hooks" assertion
-// fails. This mirrors the pattern in bug-376-claude-js-hook-gsd-rewriter.test.cjs.
+// fails. This mirrors the pattern in bug-376-claude-js-hook-msd-rewriter.test.cjs.
 
 before(() => {
   ensureHooksDist();
@@ -1740,7 +1740,7 @@ before(() => {
 
 // ─── Registry lookup ──────────────────────────────────────────────────────────
 
-const REGISTRY_PATH = path.join(__dirname, '..', 'gsd-core', 'bin', 'lib', 'capability-registry.cjs');
+const REGISTRY_PATH = path.join(__dirname, '..', 'msd-core', 'bin', 'lib', 'capability-registry.cjs');
 const registry = (() => {
   try { return require(REGISTRY_PATH); } catch { return undefined; }
 })();
@@ -1785,7 +1785,7 @@ describe('enh-1077 phase 5f-2: gemini hookEvents dialect → AfterTool/BeforeToo
     let settings;
 
     beforeEach(() => {
-      tmpDir = createTempDir('gsd-1077-antigrav-');
+      tmpDir = createTempDir('msd-1077-antigrav-');
       previousCwd = process.cwd();
       process.chdir(tmpDir);
 
@@ -1820,21 +1820,21 @@ describe('enh-1077 phase 5f-2: gemini hookEvents dialect → AfterTool/BeforeToo
 
     test('antigravity install does NOT register context-monitor under PostToolUse', () => {
       const cmds = hooksForEvent(settings, 'PostToolUse');
-      const hasMonitor = cmds.some(c => c && c.includes('gsd-context-monitor'));
+      const hasMonitor = cmds.some(c => c && c.includes('msd-context-monitor'));
       assert.strictEqual(hasMonitor, false,
         `antigravity must NOT use PostToolUse for context-monitor; got: ${JSON.stringify(cmds)}`);
     });
 
     test('antigravity install registers at least one pre-tool hook (prompt-guard) under BeforeTool', () => {
       const cmds = hooksForEvent(settings, 'BeforeTool');
-      const hasPromptGuard = cmds.some(c => c && c.includes('gsd-prompt-guard'));
+      const hasPromptGuard = cmds.some(c => c && c.includes('msd-prompt-guard'));
       assert.ok(hasPromptGuard,
         `Expected prompt-guard hook under BeforeTool on antigravity; BeforeTool commands: ${JSON.stringify(cmds)}; hooks keys: ${JSON.stringify(Object.keys((settings && settings.hooks) || {}))}`);
     });
 
     test('antigravity install does NOT register prompt-guard under PreToolUse (wrong pre-tool dialect)', () => {
       const cmds = hooksForEvent(settings, 'PreToolUse');
-      const hasPromptGuard = cmds.some(c => c && c.includes('gsd-prompt-guard'));
+      const hasPromptGuard = cmds.some(c => c && c.includes('msd-prompt-guard'));
       assert.strictEqual(hasPromptGuard, false,
         `antigravity must NOT use PreToolUse for prompt-guard; got PreToolUse commands: ${JSON.stringify(cmds)}`);
     });
@@ -1854,7 +1854,7 @@ describe('enh-1077 phase 5f-2: claude hookEvents dialect → PostToolUse/PreTool
     let settings;
 
     beforeEach(() => {
-      tmpDir = createTempDir('gsd-1077-claude-');
+      tmpDir = createTempDir('msd-1077-claude-');
       previousCwd = process.cwd();
       process.chdir(tmpDir);
 
@@ -1889,21 +1889,21 @@ describe('enh-1077 phase 5f-2: claude hookEvents dialect → PostToolUse/PreTool
 
     test('claude install does NOT register context-monitor under AfterTool (wrong dialect)', () => {
       const cmds = hooksForEvent(settings, 'AfterTool');
-      const hasMonitor = cmds.some(c => c && c.includes('gsd-context-monitor'));
+      const hasMonitor = cmds.some(c => c && c.includes('msd-context-monitor'));
       assert.strictEqual(hasMonitor, false,
         `claude must NOT use AfterTool for context-monitor; got AfterTool commands: ${JSON.stringify(cmds)}`);
     });
 
     test('claude install registers at least one pre-tool hook (prompt-guard) under PreToolUse', () => {
       const cmds = hooksForEvent(settings, 'PreToolUse');
-      const hasPromptGuard = cmds.some(c => c && c.includes('gsd-prompt-guard'));
+      const hasPromptGuard = cmds.some(c => c && c.includes('msd-prompt-guard'));
       assert.ok(hasPromptGuard,
         `Expected prompt-guard hook under PreToolUse on claude; PreToolUse commands: ${JSON.stringify(cmds)}; hooks keys: ${JSON.stringify(Object.keys((settings && settings.hooks) || {}))}`);
     });
 
     test('claude install does NOT register prompt-guard under BeforeTool (wrong pre-tool dialect)', () => {
       const cmds = hooksForEvent(settings, 'BeforeTool');
-      const hasPromptGuard = cmds.some(c => c && c.includes('gsd-prompt-guard'));
+      const hasPromptGuard = cmds.some(c => c && c.includes('msd-prompt-guard'));
       assert.strictEqual(hasPromptGuard, false,
         `claude must NOT use BeforeTool for prompt-guard; got BeforeTool commands: ${JSON.stringify(cmds)}`);
     });
@@ -1917,7 +1917,7 @@ describe('enh-1077 phase 5f-2: claude hookEvents dialect → PostToolUse/PreTool
     let settings;
 
     beforeEach(() => {
-      tmpDir = createTempDir('gsd-1077-augment-');
+      tmpDir = createTempDir('msd-1077-augment-');
       previousCwd = process.cwd();
       process.chdir(tmpDir);
 
@@ -1952,21 +1952,21 @@ describe('enh-1077 phase 5f-2: claude hookEvents dialect → PostToolUse/PreTool
 
     test('augment install does NOT register context-monitor under AfterTool', () => {
       const cmds = hooksForEvent(settings, 'AfterTool');
-      const hasMonitor = cmds.some(c => c && c.includes('gsd-context-monitor'));
+      const hasMonitor = cmds.some(c => c && c.includes('msd-context-monitor'));
       assert.strictEqual(hasMonitor, false,
         `augment must NOT use AfterTool for context-monitor; got: ${JSON.stringify(cmds)}`);
     });
 
     test('augment install registers at least one pre-tool hook (prompt-guard) under PreToolUse', () => {
       const cmds = hooksForEvent(settings, 'PreToolUse');
-      const hasPromptGuard = cmds.some(c => c && c.includes('gsd-prompt-guard'));
+      const hasPromptGuard = cmds.some(c => c && c.includes('msd-prompt-guard'));
       assert.ok(hasPromptGuard,
         `Expected prompt-guard hook under PreToolUse on augment; PreToolUse commands: ${JSON.stringify(cmds)}; hooks keys: ${JSON.stringify(Object.keys((settings && settings.hooks) || {}))}`);
     });
 
     test('augment install does NOT register prompt-guard under BeforeTool (wrong pre-tool dialect)', () => {
       const cmds = hooksForEvent(settings, 'BeforeTool');
-      const hasPromptGuard = cmds.some(c => c && c.includes('gsd-prompt-guard'));
+      const hasPromptGuard = cmds.some(c => c && c.includes('msd-prompt-guard'));
       assert.strictEqual(hasPromptGuard, false,
         `augment must NOT use BeforeTool for prompt-guard; got BeforeTool commands: ${JSON.stringify(cmds)}`);
     });
@@ -2003,7 +2003,7 @@ describe('enh-1077 phase 5f-2: registry-parity — hookEvents descriptor drives 
       const unexpectedPreEvent = he === 'gemini' ? 'PreToolUse' : 'BeforeTool';
 
       const previousCwd = process.cwd();
-      const tmpDir = createTempDir(`gsd-1077-parity-${runtimeId}-`);
+      const tmpDir = createTempDir(`msd-1077-parity-${runtimeId}-`);
       try {
         process.chdir(tmpDir);
         const result = install(false, runtimeId);
@@ -2013,7 +2013,7 @@ describe('enh-1077 phase 5f-2: registry-parity — hookEvents descriptor drives 
         // Post-tool event assertions
         const hasExpected = hasHooksFor(settings, expectedPostEvent);
         const hasUnexpected = hooksForEvent(settings, unexpectedPostEvent)
-          .some(c => c && c.includes('gsd-context-monitor'));
+          .some(c => c && c.includes('msd-context-monitor'));
 
         if (!hasExpected) {
           failures.push(`${runtimeId}: expected context-monitor hook under ${expectedPostEvent} (hookEvents=${he}), but none found`);
@@ -2024,9 +2024,9 @@ describe('enh-1077 phase 5f-2: registry-parity — hookEvents descriptor drives 
 
         // Pre-tool event assertions: prompt-guard must land under the dialect-correct key.
         const preToolCmdsExpected = hooksForEvent(settings, expectedPreEvent);
-        const hasPromptGuardExpected = preToolCmdsExpected.some(c => c && c.includes('gsd-prompt-guard'));
+        const hasPromptGuardExpected = preToolCmdsExpected.some(c => c && c.includes('msd-prompt-guard'));
         const preToolCmdsUnexpected = hooksForEvent(settings, unexpectedPreEvent);
-        const hasPromptGuardUnexpected = preToolCmdsUnexpected.some(c => c && c.includes('gsd-prompt-guard'));
+        const hasPromptGuardUnexpected = preToolCmdsUnexpected.some(c => c && c.includes('msd-prompt-guard'));
 
         if (!hasPromptGuardExpected) {
           failures.push(`${runtimeId}: expected prompt-guard hook under ${expectedPreEvent} (hookEvents=${he}), but none found; ${expectedPreEvent} cmds: ${JSON.stringify(preToolCmdsExpected)}`);
@@ -2057,22 +2057,22 @@ describe('enh-1077 phase 5f-2: registry-parity — hookEvents descriptor drives 
   __foldDescribe("folded:enh-788-qwen-hook-events (consolidation epic #1969 B1 #1970)", () => {
 'use strict';
 
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 /**
  * Enhancement #788: Expand Qwen Code hook-event coverage.
  *
- * Qwen Code supports 15 hook events; gsd previously registered only
+ * Qwen Code supports 15 hook events; msd previously registered only
  * SessionStart and PostToolUse.  This suite asserts that a Qwen install
  * registers the 3 new high-value events:
  *   - SubagentStop  — subagent lifecycle finalisation (context tracking)
  *   - Stop          — model stop / final-response hook (context tracking)
  *   - PreCompact    — pre-compaction awareness (context tracking)
  *
- * All three are wired to gsd-context-monitor.js — the same hook used for
+ * All three are wired to msd-context-monitor.js — the same hook used for
  * PostToolUse — so context headroom warnings surface at these moments too.
  *
- * Note: UserPromptSubmit is NOT wired — gsd-prompt-guard exits unless
+ * Note: UserPromptSubmit is NOT wired — msd-prompt-guard exits unless
  * tool_name is Write|Edit (PreToolUse shape), so it would be a no-op for
  * the UserPromptSubmit payload.  Deferred to a follow-on issue.
  *
@@ -2106,10 +2106,10 @@ function hooksForEvent(settings, eventName) {
 // registration guards pass even when hooks/dist/ isn't built.
 const HOOKS_SRC = path.join(__dirname, '..', 'hooks');
 const STUB_HOOKS = [
-  'gsd-context-monitor.js',
-  'gsd-prompt-guard.js',
-  'gsd-check-update.js',
-  'gsd-config-reload.js', // Added in #770
+  'msd-context-monitor.js',
+  'msd-prompt-guard.js',
+  'msd-check-update.js',
+  'msd-config-reload.js', // Added in #770
 ];
 
 function stubHooksIntoTarget(targetDir) {
@@ -2146,7 +2146,7 @@ describe('enh-788: Qwen install registers 3 new hook events', () => {
   let settings;
 
   beforeEach(() => {
-    tmpDir = createTempDir('gsd-788-qwen-');
+    tmpDir = createTempDir('msd-788-qwen-');
     previousCwd = process.cwd();
     process.chdir(tmpDir);
 
@@ -2189,7 +2189,7 @@ describe('enh-788: Qwen install registers 3 new hook events', () => {
   });
 
   test('UserPromptSubmit is NOT registered (handler not yet implemented for that payload shape)', () => {
-    // gsd-prompt-guard exits unless tool_name is Write|Edit — it is a no-op
+    // msd-prompt-guard exits unless tool_name is Write|Edit — it is a no-op
     // for UserPromptSubmit payloads.  Registration is deferred until a
     // dedicated hook can process the user-prompt payload shape.
     const cmds = hooksForEvent(settings, 'UserPromptSubmit');
@@ -2197,18 +2197,18 @@ describe('enh-788: Qwen install registers 3 new hook events', () => {
       `UserPromptSubmit should NOT be registered yet; got: ${JSON.stringify(cmds)}`);
   });
 
-  test('SubagentStop / Stop / PreCompact all use gsd-context-monitor', () => {
+  test('SubagentStop / Stop / PreCompact all use msd-context-monitor', () => {
     for (const event of ['SubagentStop', 'Stop', 'PreCompact']) {
       const cmds = hooksForEvent(settings, event);
       assert.ok(
-        cmds.some(c => c.includes('gsd-context-monitor')),
-        `Event ${event} should use gsd-context-monitor; got commands: ${JSON.stringify(cmds)}`
+        cmds.some(c => c.includes('msd-context-monitor')),
+        `Event ${event} should use msd-context-monitor; got commands: ${JSON.stringify(cmds)}`
       );
     }
   });
 
   test('FileChanged is NOT registered for Qwen (Claude-only event)', () => {
-    // gsd-config-reload / FileChanged is a Claude Code-only registration.
+    // msd-config-reload / FileChanged is a Claude Code-only registration.
     // Qwen does not support the FileChanged hook event at all.
     const cmds = hooksForEvent(settings, 'FileChanged');
     assert.strictEqual(cmds.length, 0,
@@ -2226,7 +2226,7 @@ describe('enh-788 (updated by #770): Claude install registers context lifecycle 
   let settings;
 
   beforeEach(() => {
-    tmpDir = createTempDir('gsd-788-claude-');
+    tmpDir = createTempDir('msd-788-claude-');
     previousCwd = process.cwd();
     process.chdir(tmpDir);
     stubHooksIntoTarget(path.join(tmpDir, '.claude'));
@@ -2266,7 +2266,7 @@ describe('enh-788: Qwen install is idempotent across persisted reinstalls', () =
   let previousCwd;
 
   beforeEach(() => {
-    tmpDir = createTempDir('gsd-788-idem-');
+    tmpDir = createTempDir('msd-788-idem-');
     previousCwd = process.cwd();
     process.chdir(tmpDir);
 
@@ -2305,7 +2305,7 @@ describe('enh-788: Qwen uninstall removes new hook event entries', () => {
   let previousCwd;
 
   beforeEach(() => {
-    tmpDir = createTempDir('gsd-788-uninstall-');
+    tmpDir = createTempDir('msd-788-uninstall-');
     previousCwd = process.cwd();
     process.chdir(tmpDir);
 
@@ -2349,7 +2349,7 @@ describe('enh-788: Qwen uninstall removes new hook event entries', () => {
 /**
  * Regression test for #3735: PROFILES.core must include 'surface' in its
  * resolved closure so that --profile=core users can expand via
- * /gsd:surface enable <cluster> — the advertised use-case from ADR-0011.
+ * /msd:surface enable <cluster> — the advertised use-case from ADR-0011.
  *
  * Stage 2 (RED): This test must fail before the fix is applied.
  * Stage 3 (GREEN): This test must pass after 'surface' is added to PROFILES.core.
@@ -2362,12 +2362,12 @@ const path = require('path');
 const {
   resolveProfile,
   loadSkillsManifest,
-} = require('../gsd-core/bin/lib/install-profiles.cjs');
+} = require('../msd-core/bin/lib/install-profiles.cjs');
 
-const REAL_COMMANDS_DIR = path.join(__dirname, '..', 'commands', 'gsd');
+const REAL_COMMANDS_DIR = path.join(__dirname, '..', 'commands', 'msd');
 
 describe('PROFILES.core — ADR-0011 expand contract', () => {
-  test("PROFILES.core includes 'surface' so users can expand via /gsd:surface enable", () => {
+  test("PROFILES.core includes 'surface' so users can expand via /msd:surface enable", () => {
     const manifest = loadSkillsManifest(REAL_COMMANDS_DIR);
     const result = resolveProfile({ modes: ['core'], manifest });
 
@@ -2375,7 +2375,7 @@ describe('PROFILES.core — ADR-0011 expand contract', () => {
       'resolveProfile must return a skills Set for core profile');
 
     // The primary assertion: surface must be in the resolved closure.
-    // ADR-0011 documents that --profile=core users expand via /gsd:surface enable <cluster>.
+    // ADR-0011 documents that --profile=core users expand via /msd:surface enable <cluster>.
     // That sub-command is only available if surface.md is staged — which requires it to be
     // in the resolved set for the core profile.
     assert.ok(result.skills.has('surface'),
@@ -2405,7 +2405,7 @@ describe('PROFILES.core — ADR-0011 expand contract', () => {
   __foldDescribe("folded:enh-770-claude-hook-events (consolidation epic #1969 B5 #1974)", () => {
 'use strict';
 
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 /**
  * Enhancement #770: Register Claude Code lifecycle hooks (SubagentStop / Stop /
@@ -2415,12 +2415,12 @@ process.env.GSD_TEST_MODE = '1';
  * that were wired for Qwen Code in #788.  This suite asserts:
  *
  *   1. Claude Code installs register SubagentStop, Stop, and PreCompact, each
- *      wired to gsd-context-monitor.js (same as Qwen).
+ *      wired to msd-context-monitor.js (same as Qwen).
  *   2. Claude Code installs register a FileChanged hook for .planning/config.json
- *      wired to gsd-config-reload.js (new hook; hot-reloads gsd config).
+ *      wired to msd-config-reload.js (new hook; hot-reloads msd config).
  *   3. All four registrations are idempotent (reinstall does not duplicate).
  *   4. Uninstall removes all four event registrations.
- *   5. The gsd-config-reload.js hook script exists in hooks/ and has the
+ *   5. The msd-config-reload.js hook script exists in hooks/ and has the
  *      expected structure (reads on stdin, emits additionalContext or exits 0).
  *   6. The hooks/hooks.json plugin manifest includes the new events.
  *
@@ -2459,10 +2459,10 @@ const HOOKS_SRC = path.join(__dirname, '..', 'hooks');
 // Hooks the installer existsSync-checks before registering; must be present
 // in targetDir/hooks/ so the registration guards pass.
 const STUB_HOOKS = [
-  'gsd-context-monitor.js',
-  'gsd-prompt-guard.js',
-  'gsd-check-update.js',
-  'gsd-config-reload.js',
+  'msd-context-monitor.js',
+  'msd-prompt-guard.js',
+  'msd-check-update.js',
+  'msd-config-reload.js',
 ];
 
 /**
@@ -2505,7 +2505,7 @@ describe('enh-770: Claude install registers SubagentStop / Stop / PreCompact con
   let settings;
 
   beforeEach(() => {
-    tmpDir = createTempDir('gsd-770-claude-ctx-');
+    tmpDir = createTempDir('msd-770-claude-ctx-');
     previousCwd = process.cwd();
     process.chdir(tmpDir);
     stubHooksIntoTarget(path.join(tmpDir, '.claude'));
@@ -2542,12 +2542,12 @@ describe('enh-770: Claude install registers SubagentStop / Stop / PreCompact con
       `Expected PreCompact hooks; got hooks: ${JSON.stringify(settings && settings.hooks)}`);
   });
 
-  test('SubagentStop / Stop / PreCompact all use gsd-context-monitor', () => {
+  test('SubagentStop / Stop / PreCompact all use msd-context-monitor', () => {
     for (const event of ['SubagentStop', 'Stop', 'PreCompact']) {
       const cmds = hooksForEvent(settings, event);
       assert.ok(
-        cmds.some(c => c.includes('gsd-context-monitor')),
-        `Event ${event} should use gsd-context-monitor; got commands: ${JSON.stringify(cmds)}`
+        cmds.some(c => c.includes('msd-context-monitor')),
+        `Event ${event} should use msd-context-monitor; got commands: ${JSON.stringify(cmds)}`
       );
     }
   });
@@ -2561,7 +2561,7 @@ describe('enh-770: Claude install registers FileChanged hook for .planning/confi
   let settings;
 
   beforeEach(() => {
-    tmpDir = createTempDir('gsd-770-filechanged-');
+    tmpDir = createTempDir('msd-770-filechanged-');
     previousCwd = process.cwd();
     process.chdir(tmpDir);
     stubHooksIntoTarget(path.join(tmpDir, '.claude'));
@@ -2581,11 +2581,11 @@ describe('enh-770: Claude install registers FileChanged hook for .planning/confi
       `Expected FileChanged hooks; got hooks: ${JSON.stringify(settings && settings.hooks)}`);
   });
 
-  test('FileChanged hook uses gsd-config-reload', () => {
+  test('FileChanged hook uses msd-config-reload', () => {
     const cmds = hooksForEvent(settings, 'FileChanged');
     assert.ok(
-      cmds.some(c => c.includes('gsd-config-reload')),
-      `FileChanged should use gsd-config-reload; got commands: ${JSON.stringify(cmds)}`
+      cmds.some(c => c.includes('msd-config-reload')),
+      `FileChanged should use msd-config-reload; got commands: ${JSON.stringify(cmds)}`
     );
   });
 
@@ -2605,7 +2605,7 @@ describe('enh-770: Claude install is idempotent for the new hook events', () => 
   let previousCwd;
 
   beforeEach(() => {
-    tmpDir = createTempDir('gsd-770-idem-');
+    tmpDir = createTempDir('msd-770-idem-');
     previousCwd = process.cwd();
     process.chdir(tmpDir);
     stubHooksIntoTarget(path.join(tmpDir, '.claude'));
@@ -2652,7 +2652,7 @@ describe('enh-770: Uninstall removes new hook event entries', () => {
   let previousCwd;
 
   beforeEach(() => {
-    tmpDir = createTempDir('gsd-770-uninstall-');
+    tmpDir = createTempDir('msd-770-uninstall-');
     previousCwd = process.cwd();
     process.chdir(tmpDir);
     stubHooksIntoTarget(path.join(tmpDir, '.claude'));
@@ -2679,44 +2679,44 @@ describe('enh-770: Uninstall removes new hook event entries', () => {
   });
 });
 
-// ─── Suite 5: gsd-config-reload.js hook script exists and has correct shape ───
+// ─── Suite 5: msd-config-reload.js hook script exists and has correct shape ───
 
-describe('enh-770: gsd-config-reload.js hook script', () => {
-  const reloadScript = path.join(__dirname, '..', 'hooks', 'gsd-config-reload.js');
+describe('enh-770: msd-config-reload.js hook script', () => {
+  const reloadScript = path.join(__dirname, '..', 'hooks', 'msd-config-reload.js');
 
-  test('gsd-config-reload.js exists in hooks/', () => {
+  test('msd-config-reload.js exists in hooks/', () => {
     assert.ok(fs.existsSync(reloadScript),
-      `gsd-config-reload.js must exist at ${reloadScript}`);
+      `msd-config-reload.js must exist at ${reloadScript}`);
   });
 
-  test('gsd-config-reload.js contains the gsd-hook-version stamp', () => {
+  test('msd-config-reload.js contains the msd-hook-version stamp', () => {
     // allow-test-rule: source-text-is-the-product — the stamp template token (see #770)
     // IS the product surface that the installer must find and replace with the
     // real version at copy time; asserting its presence is required.
     const content = fs.readFileSync(reloadScript, 'utf8');
     assert.ok(
-      content.includes('gsd-hook-version'),
-      'gsd-config-reload.js must contain the gsd-hook-version stamp for installer stamping'
+      content.includes('msd-hook-version'),
+      'msd-config-reload.js must contain the msd-hook-version stamp for installer stamping'
     );
   });
 
-  test('gsd-config-reload.js reads from stdin and emits JSON output', () => {
+  test('msd-config-reload.js reads from stdin and emits JSON output', () => {
     // allow-test-rule: source-text-is-the-product — the stdin-read and (see #770)
     // JSON-emit pattern IS the hook contract; asserting its presence is required.
     const content = fs.readFileSync(reloadScript, 'utf8');
     assert.ok(
       content.includes('process.stdin') && content.includes('JSON.stringify'),
-      'gsd-config-reload.js must read stdin and emit JSON output per hook protocol'
+      'msd-config-reload.js must read stdin and emit JSON output per hook protocol'
     );
   });
 
-  test('gsd-config-reload.js targets the FileChanged hook event', () => {
+  test('msd-config-reload.js targets the FileChanged hook event', () => {
     // allow-test-rule: source-text-is-the-product — the hookEventName is (see #770)
     // the protocol surface; asserting its presence verifies the contract.
     const content = fs.readFileSync(reloadScript, 'utf8');
     assert.ok(
       content.includes('FileChanged'),
-      'gsd-config-reload.js must reference FileChanged in its hookSpecificOutput'
+      'msd-config-reload.js must reference FileChanged in its hookSpecificOutput'
     );
   });
 });
@@ -2771,14 +2771,14 @@ describe('enh-770: hooks/hooks.json plugin manifest includes new hook events', (
   });
 });
 
-// ─── Suite 7: managed-hooks-registry includes gsd-config-reload.js ───────────
+// ─── Suite 7: managed-hooks-registry includes msd-config-reload.js ───────────
 
-describe('enh-770: managed-hooks-registry includes gsd-config-reload.js', () => {
-  test('MANAGED_HOOKS array includes gsd-config-reload.js', () => {
+describe('enh-770: managed-hooks-registry includes msd-config-reload.js', () => {
+  test('MANAGED_HOOKS array includes msd-config-reload.js', () => {
     const { MANAGED_HOOKS } = require('../hooks/managed-hooks-registry.cjs');
     assert.ok(
-      MANAGED_HOOKS.includes('gsd-config-reload.js'),
-      `MANAGED_HOOKS must include gsd-config-reload.js; got: ${JSON.stringify(MANAGED_HOOKS)}`
+      MANAGED_HOOKS.includes('msd-config-reload.js'),
+      `MANAGED_HOOKS must include msd-config-reload.js; got: ${JSON.stringify(MANAGED_HOOKS)}`
     );
   });
 });
@@ -2792,13 +2792,13 @@ describe('enh-770: managed-hooks-registry includes gsd-config-reload.js', () => 
   const { describe: __foldDescribe } = require('node:test');
   __foldDescribe("folded:bug-1834-sh-hooks-installed (consolidation epic #1969 B6 #1975)", () => {
   // Consolidation #1969: this block spawns a REAL install and asserts side effects.
-  // The host suite sets GSD_TEST_MODE=1 at collection time, which the install child
+  // The host suite sets MSD_TEST_MODE=1 at collection time, which the install child
   // inherits via process.env and which suppresses hook/skill writes. Clear it for
   // this block's duration (standalone had it unset); restore after.
   const { before: __gtmBefore, after: __gtmAfter } = require('node:test');
-  let __savedGsdTestMode;
-  __gtmBefore(() => { __savedGsdTestMode = process.env.GSD_TEST_MODE; delete process.env.GSD_TEST_MODE; });
-  __gtmAfter(() => { if (__savedGsdTestMode === undefined) delete process.env.GSD_TEST_MODE; else process.env.GSD_TEST_MODE = __savedGsdTestMode; });
+  let __savedMsdTestMode;
+  __gtmBefore(() => { __savedMsdTestMode = process.env.MSD_TEST_MODE; delete process.env.MSD_TEST_MODE; });
+  __gtmAfter(() => { if (__savedMsdTestMode === undefined) delete process.env.MSD_TEST_MODE; else process.env.MSD_TEST_MODE = __savedMsdTestMode; });
 /**
  * Regression tests for bug #1834
  *
@@ -2807,7 +2807,7 @@ describe('enh-770: managed-hooks-registry includes gsd-config-reload.js', () => 
  * because the install loop did not handle non-.js files from hooks/dist/.
  *
  * This test runs the actual installer (not a simulation) and verifies that
- * gsd-session-state.sh, gsd-validate-commit.sh, and gsd-phase-boundary.sh
+ * msd-session-state.sh, msd-validate-commit.sh, and msd-phase-boundary.sh
  * are present and executable in the target hooks directory.
  *
  * Distinct from:
@@ -2833,9 +2833,9 @@ const isWindows = process.platform === 'win32';
 const { BUILD_TIMEOUT_MS: BUILD_HOOKS_TIMEOUT_MS } = require('./helpers/timeouts.cjs');
 
 const SH_HOOKS = [
-  'gsd-session-state.sh',
-  'gsd-validate-commit.sh',
-  'gsd-phase-boundary.sh',
+  'msd-session-state.sh',
+  'msd-validate-commit.sh',
+  'msd-phase-boundary.sh',
 ];
 
 // ─── Ensure hooks/dist/ is populated before any install test ────────────────
@@ -2885,32 +2885,32 @@ describe('#1834: installer deploys .sh hooks alongside .js hooks', () => {
   let tmpDir;
 
   beforeEach(() => {
-    tmpDir = createTempDir('gsd-install-1834-');
+    tmpDir = createTempDir('msd-install-1834-');
   });
 
   afterEach(() => {
     cleanup(tmpDir);
   });
 
-  test('gsd-session-state.sh, gsd-validate-commit.sh, gsd-phase-boundary.sh, and all SH_HOOKS are present after install', () => {
+  test('msd-session-state.sh, msd-validate-commit.sh, msd-phase-boundary.sh, and all SH_HOOKS are present after install', () => {
     const hooksDir = runInstaller(tmpDir);
 
-    const sessionStateTarget = path.join(hooksDir, 'gsd-session-state.sh');
+    const sessionStateTarget = path.join(hooksDir, 'msd-session-state.sh');
     assert.ok(
       fs.existsSync(sessionStateTarget),
-      'gsd-session-state.sh must be installed to hooks/ — missing file causes SessionStart hook errors'
+      'msd-session-state.sh must be installed to hooks/ — missing file causes SessionStart hook errors'
     );
 
-    const validateCommitTarget = path.join(hooksDir, 'gsd-validate-commit.sh');
+    const validateCommitTarget = path.join(hooksDir, 'msd-validate-commit.sh');
     assert.ok(
       fs.existsSync(validateCommitTarget),
-      'gsd-validate-commit.sh must be installed to hooks/ — missing file causes PreToolUse hook errors'
+      'msd-validate-commit.sh must be installed to hooks/ — missing file causes PreToolUse hook errors'
     );
 
-    const phaseBoundaryTarget = path.join(hooksDir, 'gsd-phase-boundary.sh');
+    const phaseBoundaryTarget = path.join(hooksDir, 'msd-phase-boundary.sh');
     assert.ok(
       fs.existsSync(phaseBoundaryTarget),
-      'gsd-phase-boundary.sh must be installed to hooks/ — missing file causes PostToolUse hook errors'
+      'msd-phase-boundary.sh must be installed to hooks/ — missing file causes PostToolUse hook errors'
     );
 
     for (const hook of SH_HOOKS) {
@@ -2943,7 +2943,7 @@ describe('#1834: installer deploys .sh hooks alongside .js hooks', () => {
 // recursed, and Codex is excluded from installSharedHooksBundle (the path that
 // stages hooks/lib/ for full-bundle runtimes). Excluding hooks/lib/ was a
 // correct, scoped decision for #3579 — until #3911 (2ea5efc15) gave
-// gsd-context-monitor.js a real `require('./lib/hook-exit.js')`. From then on a
+// msd-context-monitor.js a real `require('./lib/hook-exit.js')`. From then on a
 // fresh --codex install staged the hook without its helper, and the hook died
 // with MODULE_NOT_FOUND at module load — before its own try/catch — on every
 // event Codex registers it for. The install still exited 0, so nothing surfaced
@@ -2954,20 +2954,20 @@ describe('#1834: installer deploys .sh hooks alongside .js hooks', () => {
 // failure is at load, and a require chain one level deeper than the assertion
 // looks identical to success on a file listing.
 describe('#4087 regression: Codex install stages the hook helpers its hooks require', () => {
-  // These rows spawn a REAL install. The host suite sets GSD_TEST_MODE=1 at
+  // These rows spawn a REAL install. The host suite sets MSD_TEST_MODE=1 at
   // collection time, which the child inherits and which gates bin/install.js's
   // whole main() block — the install then writes nothing at all and every
   // assertion below fails on an absent hooks/ dir rather than on the defect.
   // Same clear-and-restore the folded #1834 block uses for the same reason.
   const { before: __gtmBefore, after: __gtmAfter } = require('node:test');
-  let __savedGsdTestMode;
-  __gtmBefore(() => { __savedGsdTestMode = process.env.GSD_TEST_MODE; delete process.env.GSD_TEST_MODE; });
-  __gtmAfter(() => { if (__savedGsdTestMode === undefined) delete process.env.GSD_TEST_MODE; else process.env.GSD_TEST_MODE = __savedGsdTestMode; });
+  let __savedMsdTestMode;
+  __gtmBefore(() => { __savedMsdTestMode = process.env.MSD_TEST_MODE; delete process.env.MSD_TEST_MODE; });
+  __gtmAfter(() => { if (__savedMsdTestMode === undefined) delete process.env.MSD_TEST_MODE; else process.env.MSD_TEST_MODE = __savedMsdTestMode; });
 
   let tmpDir;
 
   beforeEach(() => {
-    tmpDir = createTempDir('gsd-install-4087-');
+    tmpDir = createTempDir('msd-install-4087-');
   });
 
   afterEach(() => {
@@ -2978,7 +2978,7 @@ describe('#4087 regression: Codex install stages the hook helpers its hooks requ
     // HOME/USERPROFILE must be sandboxed for the CHILD, not just --config-dir.
     // Codex's "skills" kind declares a global `home` override, so it resolves
     // from os.homedir() rather than the configDir — and install/uninstall PRUNE
-    // GSD entries there. Without this the #3712 real-home guard refuses the call
+    // MSD entries there. Without this the #3712 real-home guard refuses the call
     // outright (correctly: it would otherwise write into and prune the
     // developer's real ~/.agents/skills). sandboxHome() from helpers covers
     // IN-PROCESS calls; this install is spawned, so the sandbox goes in the
@@ -3006,8 +3006,8 @@ describe('#4087 regression: Codex install stages the hook helpers its hooks requ
     const hooksDir = installCodex(tmpDir);
     const libDir = path.join(hooksDir, 'lib');
 
-    assert.strictEqual(fs.existsSync(path.join(hooksDir, 'gsd-context-monitor.js')), false,
-      'gsd-context-monitor.js must not be staged for Codex post-#2586');
+    assert.strictEqual(fs.existsSync(path.join(hooksDir, 'msd-context-monitor.js')), false,
+      'msd-context-monitor.js must not be staged for Codex post-#2586');
     assert.strictEqual(fs.existsSync(libDir), false,
       'hooks/lib/ must not exist at all — nothing else Codex stages requires a lib/ helper');
 
@@ -3017,7 +3017,7 @@ describe('#4087 regression: Codex install stages the hook helpers its hooks requ
     //
     // Seed from hook scripts: only the explicit './lib/X' spelling is a lib
     // requirement. A bare './X' from a hook script is a sibling in hooks/
-    // (gsd-check-update-worker.js requires './managed-hooks-registry.cjs'),
+    // (msd-check-update-worker.js requires './managed-hooks-registry.cjs'),
     // which is NOT under lib/ — conflating the two demands the wrong file.
     const seedRe = /require\(\s*['"]\.\/lib\/([A-Za-z0-9._-]+)['"]\s*\)/g;
     // From inside lib/, a sibling is already local, so './X' IS a lib require.
@@ -3036,7 +3036,7 @@ describe('#4087 regression: Codex install stages the hook helpers its hooks requ
       if (!/\.(js|cjs)$/.test(entry)) continue;
       scan(fs.readFileSync(full, 'utf8'), seedRe);
     }
-    // #2586: gsd-context-monitor.js was the only staged Codex hook requiring
+    // #2586: msd-context-monitor.js was the only staged Codex hook requiring
     // a ./lib/ helper; it is no longer staged for Codex at all, so the
     // dependency closure is correctly empty. This row still proves the
     // GRAMMAR holds (whatever IS required must be staged) — it is just that
@@ -3070,7 +3070,7 @@ describe('#4087 regression: Codex install stages the hook helpers its hooks requ
     // boundary is that helpers nothing requires must NOT ship (review of #4087).
     // Now compared as SETS, with the difference asserted in both directions.
     const stagedLibs = fs.existsSync(libDir) ? fs.readdirSync(libDir).sort() : [];
-    // #2586: Codex's closure is now legitimately empty (gsd-context-monitor.js,
+    // #2586: Codex's closure is now legitimately empty (msd-context-monitor.js,
     // the only staged Codex hook that ever required a helper, is no longer
     // staged) — the deepStrictEqual below is still the real assertion and
     // holds for the empty case too; the non-empty case remains covered live
@@ -3132,10 +3132,10 @@ describe('#4087 regression: Codex install stages the hook helpers its hooks requ
   // DISCOVERY GRAMMAR directly, which is what has to hold for the
   // "future dependencies cannot silently regress" claim to mean anything.
   describe('stageTransitiveHookLibs discovery grammar', () => {
-    const { stageTransitiveHookLibs } = require('../gsd-core/bin/lib/runtime-hooks-surface.cjs');
+    const { stageTransitiveHookLibs } = require('../msd-core/bin/lib/runtime-hooks-surface.cjs');
     let dir;
 
-    beforeEach(() => { dir = createTempDir('gsd-stage-libs-'); });
+    beforeEach(() => { dir = createTempDir('msd-stage-libs-'); });
     afterEach(() => { cleanup(dir); });
 
     function fixture(libFiles) {
@@ -3206,7 +3206,7 @@ describe('#4087 regression: Codex install stages the hook helpers its hooks requ
 //
 // pi (pi.dev) renamed its `hooks/` directory to `extensions/` and now prints a
 // deprecation warning on every startup when a `hooks/` directory exists in its
-// agent dir. GSD's installer stages the shared hook bundle at
+// agent dir. MSD's installer stages the shared hook bundle at
 // `<destRootDir>/hooks` for every runtime that does not set
 // hostBehaviors.skipSharedHooksInstall — which since #2102 Stage 2 includes pi.
 // The bundle must live under a name pi does not reserve.
@@ -3227,12 +3227,12 @@ describe('#4087 review: Windsurf install stages the hook helpers its hooks requi
   // "assert existence, never execute the installed copy" blind spot that let
   // #4087 ship. These rows execute the INSTALLED copy.
   const { before: __gtmBefore, after: __gtmAfter } = require('node:test');
-  let __savedGsdTestMode;
-  __gtmBefore(() => { __savedGsdTestMode = process.env.GSD_TEST_MODE; delete process.env.GSD_TEST_MODE; });
-  __gtmAfter(() => { if (__savedGsdTestMode === undefined) delete process.env.GSD_TEST_MODE; else process.env.GSD_TEST_MODE = __savedGsdTestMode; });
+  let __savedMsdTestMode;
+  __gtmBefore(() => { __savedMsdTestMode = process.env.MSD_TEST_MODE; delete process.env.MSD_TEST_MODE; });
+  __gtmAfter(() => { if (__savedMsdTestMode === undefined) delete process.env.MSD_TEST_MODE; else process.env.MSD_TEST_MODE = __savedMsdTestMode; });
 
   let tmpDir;
-  beforeEach(() => { tmpDir = createTempDir('gsd-install-4087-windsurf-'); });
+  beforeEach(() => { tmpDir = createTempDir('msd-install-4087-windsurf-'); });
   afterEach(() => { cleanup(tmpDir); });
 
   function installWindsurf(configDir) {
@@ -3250,7 +3250,7 @@ describe('#4087 review: Windsurf install stages the hook helpers its hooks requi
   test('both installed Windsurf guards LOAD AND RUN, and their transitive helpers are staged', () => {
     const hooksDir = installWindsurf(tmpDir);
 
-    for (const script of ['gsd-windsurf-pre-write.js', 'gsd-windsurf-pre-command.js']) {
+    for (const script of ['msd-windsurf-pre-write.js', 'msd-windsurf-pre-command.js']) {
       const hook = path.join(hooksDir, script);
       assert.ok(fs.existsSync(hook), `precondition: ${script} must be staged`);
       const result = runNode([hook], { timeoutMs: INSTALLED_HOOK_EXEC_TIMEOUT_MS, input: '{}', env: { ...process.env } });
@@ -3278,7 +3278,7 @@ describe('#4087 review: Windsurf install stages the hook helpers its hooks requi
 
 describe('#3023 pi shared-hooks bundle avoids the host-reserved hooks/ directory', () => {
   const PI_RESERVED_DIR = 'hooks';
-  const PI_BUNDLE_DIR = 'gsd-hooks';
+  const PI_BUNDLE_DIR = 'msd-hooks';
 
   for (const scope of ['local', 'global']) {
     test(`pi ${scope} install: no host-reserved hooks/ dir, bundle staged under ${PI_BUNDLE_DIR}/, manifested`, (t) => {
@@ -3290,7 +3290,7 @@ describe('#3023 pi shared-hooks bundle avoids the host-reserved hooks/ directory
         fs.existsSync(reserved),
         false,
         `pi reserves <configDir>/${PI_RESERVED_DIR} as its deprecated extension location; ` +
-        `GSD must not create it (found ${reserved})`
+        `MSD must not create it (found ${reserved})`
       );
 
       const bundle = path.join(configDir, PI_BUNDLE_DIR);
@@ -3300,7 +3300,7 @@ describe('#3023 pi shared-hooks bundle avoids the host-reserved hooks/ directory
         `pi's shared hook bundle must be staged at ${bundle}`
       );
 
-      // The adapter's live require target (pi/gsd.cjs parseGsdCommandArgs).
+      // The adapter's live require target (pi/msd.cjs parseMsdCommandArgs).
       const gitCmd = path.join(bundle, 'lib', 'git-cmd.js');
       assert.equal(
         fs.existsSync(gitCmd) && fs.statSync(gitCmd).isFile(),
@@ -3339,12 +3339,12 @@ describe('#3023 pi shared-hooks bundle avoids the host-reserved hooks/ directory
 
 describe('bug #3981: blocking-guard timeout budget + migration', () => {
   let targetDir;
-  beforeEach(() => { targetDir = createTempDir('gsd-3981-'); });
+  beforeEach(() => { targetDir = createTempDir('msd-3981-'); });
   afterEach(() => { cleanup(targetDir); });
 
   // Local to this describe: the #1754 helpers above are scoped to their own
   // describe, so re-require the seam and rebuild the runner here.
-  const { applySettingsJsonHooks } = require('../gsd-core/bin/lib/runtime-hooks-surface.cjs');
+  const { applySettingsJsonHooks } = require('../msd-core/bin/lib/runtime-hooks-surface.cjs');
   const { captureConsole } = require('./helpers.cjs');
   function runApplySettingsJsonHooks(dir, presentHooks) {
     fs.mkdirSync(path.join(dir, 'hooks'), { recursive: true });
@@ -3363,11 +3363,11 @@ describe('bug #3981: blocking-guard timeout budget + migration', () => {
         hookEvents: 'claude',
         extendedHookEvents: [],
         hooksSurface: 'settings-json',
-        updateCheckCommand: localCmd('gsd-check-update.js'),
-        contextMonitorCommand: localCmd('gsd-context-monitor.js'),
-        promptGuardCommand: localCmd('gsd-prompt-guard.js'),
-        readGuardCommand: localCmd('gsd-read-guard.js'),
-        readInjectionScannerCommand: localCmd('gsd-read-injection-scanner.js'),
+        updateCheckCommand: localCmd('msd-check-update.js'),
+        contextMonitorCommand: localCmd('msd-context-monitor.js'),
+        promptGuardCommand: localCmd('msd-prompt-guard.js'),
+        readGuardCommand: localCmd('msd-read-guard.js'),
+        readInjectionScannerCommand: localCmd('msd-read-injection-scanner.js'),
         configReloadCommand: null,
         hookOpts: { portableHooks: false, runtime: 'claude' },
         localCmd,
@@ -3378,21 +3378,21 @@ describe('bug #3981: blocking-guard timeout budget + migration', () => {
   }
 
   const BLOCKING_GUARDS = [
-    'gsd-prompt-guard.js',
-    'gsd-workflow-guard.js',
-    'gsd-worktree-path-guard.js',
-    'gsd-agent-isolation-guard.js',
-    'gsd-write-guard.js',
-    'gsd-secret-read-guard.js',
-    'gsd-validate-commit.sh',
+    'msd-prompt-guard.js',
+    'msd-workflow-guard.js',
+    'msd-worktree-path-guard.js',
+    'msd-agent-isolation-guard.js',
+    'msd-write-guard.js',
+    'msd-secret-read-guard.js',
+    'msd-validate-commit.sh',
   ];
 
   test('blocking PreToolUse guards register with a host-stall-proof timeout (#3981)', () => {
-    const { settings } = runApplySettingsJsonHooks(targetDir, ['gsd-prompt-guard.js']);
+    const { settings } = runApplySettingsJsonHooks(targetDir, ['msd-prompt-guard.js']);
     const entry = (settings.hooks.PreToolUse || []).find((e) =>
-      (e.hooks || []).some((h) => h.command && h.command.includes('gsd-prompt-guard.js')));
+      (e.hooks || []).some((h) => h.command && h.command.includes('msd-prompt-guard.js')));
     assert.ok(entry, 'prompt guard should be registered on a fresh install');
-    const h = entry.hooks.find((x) => x.command.includes('gsd-prompt-guard.js'));
+    const h = entry.hooks.find((x) => x.command.includes('msd-prompt-guard.js'));
     assert.equal(h.timeout, 120,
       `Claude Code treats a timed-out hook as non-blocking, so a 5 s budget silently disables the gate under host stalls; expected 120, got ${h.timeout}`);
   });
@@ -3451,11 +3451,11 @@ describe('bug #3981: blocking-guard timeout budget + migration', () => {
         localCmd, localShellCmd: localCmd,
       });
     });
-    assert.equal(mine.timeout, 5, 'the migration must only touch entries referencing managed GSD guards');
+    assert.equal(mine.timeout, 5, 'the migration must only touch entries referencing managed MSD guards');
   });
 
   test('advisory hook budgets are unchanged (#3981)', () => {
-    const { settings } = runApplySettingsJsonHooks(targetDir, ['gsd-read-guard.js', 'gsd-context-monitor.js']);
+    const { settings } = runApplySettingsJsonHooks(targetDir, ['msd-read-guard.js', 'msd-context-monitor.js']);
     const events = Object.values(settings.hooks).flat();
     const findTimeout = (basename) => {
       for (const entry of events) {
@@ -3466,7 +3466,7 @@ describe('bug #3981: blocking-guard timeout budget + migration', () => {
       }
       return undefined;
     };
-    assert.equal(findTimeout('gsd-read-guard.js'), 5, 'advisory read guard keeps its 5 s budget');
-    assert.equal(findTimeout('gsd-context-monitor.js'), 10, 'context monitor keeps its 10 s budget');
+    assert.equal(findTimeout('msd-read-guard.js'), 5, 'advisory read guard keeps its 5 s budget');
+    assert.equal(findTimeout('msd-context-monitor.js'), 10, 'context monitor keeps its 10 s budget');
   });
 });

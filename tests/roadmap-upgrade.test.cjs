@@ -7,7 +7,7 @@ const path = require('node:path');
 const { gitOrThrow } = require('./helpers/git-fixture.cjs');
 const { createTempDir, cleanup } = require('./helpers.cjs');
 
-const { computeMigrationPlan, applyMigration } = require('../gsd-core/bin/lib/roadmap-upgrade.cjs');
+const { computeMigrationPlan, applyMigration } = require('../msd-core/bin/lib/roadmap-upgrade.cjs');
 
 /**
  * Build a git project whose `.planning/` is GITIGNORED (commit_docs:false) —

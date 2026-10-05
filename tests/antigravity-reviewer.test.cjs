@@ -2,7 +2,7 @@
  * Antigravity (agy) reviewer lane — the #2073 invariants.
  *
  * These tests pinned the three real failure modes of agy 1.0.16 against the hand-authored bash
- * block in `gsd-core/workflows/review.md`. Phase 5b (#2799) deleted that block: the lane is now
+ * block in `msd-core/workflows/review.md`. Phase 5b (#2799) deleted that block: the lane is now
  * declared data plus a named first-party handler, so the assertions move to those surfaces — and
  * the source-text exemption this file used to carry is no longer needed, because nothing here reads
  * a source file any more.
@@ -22,8 +22,8 @@
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { REVIEWER_LANES } = require('../gsd-core/bin/lib/review-lane-descriptor.cjs');
-const { resolveLanePlan } = require('../gsd-core/bin/lib/review-lane-invocation.cjs');
+const { REVIEWER_LANES } = require('../msd-core/bin/lib/review-lane-descriptor.cjs');
+const { resolveLanePlan } = require('../msd-core/bin/lib/review-lane-invocation.cjs');
 const {
   antigravityDiagnostic,
   antigravityFailureMode,
@@ -31,7 +31,7 @@ const {
   antigravityTranscriptFallback,
   stampBlindReview,
   runLane,
-} = require('../gsd-core/bin/lib/review-lane-runner.cjs');
+} = require('../msd-core/bin/lib/review-lane-runner.cjs');
 
 const RUN = '/run';
 const ROOT = '/repo';
@@ -73,7 +73,7 @@ describe('Antigravity lane — #2073 mode 1 (exec arg-list overflow)', () => {
     assert.equal(LANE.invoke.promptChannel, 'argv-file-ref');
     const argv = planFor().argv;
     const promptArg = argv[argv.length - 1];
-    assert.ok(promptArg.includes(`${RUN}/gsd-review-prompt.md`), 'must reference the prompt file');
+    assert.ok(promptArg.includes(`${RUN}/msd-review-prompt.md`), 'must reference the prompt file');
     assert.ok(promptArg.length < 1000, 'the reference must stay short, never carry the prompt body');
   });
 

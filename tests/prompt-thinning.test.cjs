@@ -17,13 +17,13 @@ const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { collectSection } = require('../gsd-core/bin/lib/markdown-sectionizer.cjs');
+const { collectSection } = require('../msd-core/bin/lib/markdown-sectionizer.cjs');
 
-const EXECUTE_PHASE = path.join(__dirname, '..', 'gsd-core', 'workflows', 'execute-phase.md');
-const EXECUTOR_AGENT = path.join(__dirname, '..', 'agents', 'gsd-executor.md');
-const PLANNER_AGENT = path.join(__dirname, '..', 'agents', 'gsd-planner.md');
-const EXECUTOR_EXAMPLES_REF = path.join(__dirname, '..', 'gsd-core', 'references', 'executor-examples.md');
-const PLANNER_ANTIPATTERNS_REF = path.join(__dirname, '..', 'gsd-core', 'references', 'planner-antipatterns.md');
+const EXECUTE_PHASE = path.join(__dirname, '..', 'msd-core', 'workflows', 'execute-phase.md');
+const EXECUTOR_AGENT = path.join(__dirname, '..', 'agents', 'msd-executor.md');
+const PLANNER_AGENT = path.join(__dirname, '..', 'agents', 'msd-planner.md');
+const EXECUTOR_EXAMPLES_REF = path.join(__dirname, '..', 'msd-core', 'references', 'executor-examples.md');
+const PLANNER_ANTIPATTERNS_REF = path.join(__dirname, '..', 'msd-core', 'references', 'planner-antipatterns.md');
 
 describe('prompt thinning — sub-200K context window support (#1978)', () => {
 
@@ -53,22 +53,22 @@ describe('prompt thinning — sub-200K context window support (#1978)', () => {
     });
   });
 
-  describe('gsd-executor.md — reference to extracted examples', () => {
+  describe('msd-executor.md — reference to extracted examples', () => {
     test('references executor-examples.md for extended examples', () => {
       const content = fs.readFileSync(EXECUTOR_AGENT, 'utf-8');
       assert.ok(
         content.includes('executor-examples.md'),
-        'gsd-executor.md must reference executor-examples.md for extended deviation/checkpoint examples'
+        'msd-executor.md must reference executor-examples.md for extended deviation/checkpoint examples'
       );
     });
   });
 
-  describe('gsd-planner.md — reference to extracted anti-patterns', () => {
+  describe('msd-planner.md — reference to extracted anti-patterns', () => {
     test('references planner-antipatterns.md for extended anti-patterns', () => {
       const content = fs.readFileSync(PLANNER_AGENT, 'utf-8');
       assert.ok(
         content.includes('planner-antipatterns.md'),
-        'gsd-planner.md must reference planner-antipatterns.md for extended checkpoint anti-patterns and specificity examples'
+        'msd-planner.md must reference planner-antipatterns.md for extended checkpoint anti-patterns and specificity examples'
       );
     });
 
@@ -107,7 +107,7 @@ describe('prompt thinning — sub-200K context window support (#1978)', () => {
     test('file exists', () => {
       assert.ok(
         fs.existsSync(EXECUTOR_EXAMPLES_REF),
-        'gsd-core/references/executor-examples.md must exist'
+        'msd-core/references/executor-examples.md must exist'
       );
     });
 
@@ -140,7 +140,7 @@ describe('prompt thinning — sub-200K context window support (#1978)', () => {
     test('file exists', () => {
       assert.ok(
         fs.existsSync(PLANNER_ANTIPATTERNS_REF),
-        'gsd-core/references/planner-antipatterns.md must exist'
+        'msd-core/references/planner-antipatterns.md must exist'
       );
     });
 

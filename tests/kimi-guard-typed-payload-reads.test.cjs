@@ -14,10 +14,10 @@
  * throw one line later, landing in the script's outer `catch { process.exit(0) }`.
  * That is crash-to-allow: a should-block call is silently downgraded to an allow.
  *
- * The review found this at `gsd-worktree-path-guard.js`'s block read. Sweeping
+ * The review found this at `msd-worktree-path-guard.js`'s block read. Sweeping
  * the class rather than the instance found the same untyped shape at five more
  * read sites across four other hooks — advisory-only there, but the same one
- * line away from a blocking path, and at `gsd-prompt-guard.js` it silenced the
+ * line away from a blocking path, and at `msd-prompt-guard.js` it silenced the
  * injection scan exactly as a shadowed `new_string` did.
  *
  * ## Why this is a source scan and not a behavioural test
@@ -40,12 +40,12 @@
  *
  * Deliberately the whole hooks/ directory, not the five #2304-normalized
  * guards. The class is "untyped read of a model-supplied path field", which has
- * nothing to do with Kimi normalization — `gsd-windsurf-pre-write.js` is not a
+ * nothing to do with Kimi normalization — `msd-windsurf-pre-write.js` is not a
  * normalized guard and reads `tool_info.file_path`, already typed. A new hook
  * added later gets swept in automatically.
  */
 
-process.env.GSD_TEST_MODE = '1';
+process.env.MSD_TEST_MODE = '1';
 
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
@@ -62,13 +62,13 @@ const PATH_FIELD_READ = /\b(?:tool_input|tool_info|toolInfo)\s*\??\.\s*(?:file_p
 // Floor: a scan that matches nothing is a BROKEN scan reporting green, not a
 // clean repo. These files are known to read a path field off the payload.
 const KNOWN_READERS = [
-  'gsd-prompt-guard.js',
-  'gsd-read-guard.js',
-  'gsd-read-injection-scanner.js',
-  'gsd-secret-read-guard.js',
-  'gsd-windsurf-pre-write.js',
-  'gsd-workflow-guard.js',
-  'gsd-worktree-path-guard.js',
+  'msd-prompt-guard.js',
+  'msd-read-guard.js',
+  'msd-read-injection-scanner.js',
+  'msd-secret-read-guard.js',
+  'msd-windsurf-pre-write.js',
+  'msd-workflow-guard.js',
+  'msd-worktree-path-guard.js',
 ];
 
 /**
@@ -153,7 +153,7 @@ describe('guard hooks read model-supplied path fields TYPED (#2547 / #2595 Major
         'they pass an `if (!value)` early-out and then throw inside ' +
         'path.isAbsolute() / .includes() / .replace(), reaching the outer ' +
         '`catch { process.exit(0) }` — crash-to-allow (#2547). Read it as ' +
-        "`typeof x === 'string' ? x : ''`, as hooks/gsd-windsurf-pre-write.js " +
+        "`typeof x === 'string' ? x : ''`, as hooks/msd-windsurf-pre-write.js " +
         'already does.\nOffenders:\n  ' + offenders.join('\n  ')
     );
   });

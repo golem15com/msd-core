@@ -29,7 +29,7 @@
  * nothing happened.
  *
  * ADR-457 build-at-publish: source in src/task-content-resolution.cts,
- * compiled to gsd-core/bin/lib/task-content-resolution.cjs (gitignored).
+ * compiled to msd-core/bin/lib/task-content-resolution.cjs (gitignored).
  */
 
 // Use non-destructured namespace import so test-time mock.method(childProcess,
@@ -192,8 +192,8 @@ const TRACKER_PREFIX_RE = /^[a-z][a-z0-9-]*$/;
 /**
  * Split a `tracker-id` attribute value into its prefix and id, on the FIRST
  * `:` only — colons after the first stay in the id verbatim (a tracker whose
- * native ids contain colons, e.g. `beads:issue:GSD-1` → `{prefix: "beads",
- * id: "issue:GSD-1"}`).
+ * native ids contain colons, e.g. `beads:issue:MSD-1` → `{prefix: "beads",
+ * id: "issue:MSD-1"}`).
  *
  * PURE. Returns `null` for `null`/empty input, and for a string with no `:`
  * at all (nothing to split — there is no prefix to match a resolver against).

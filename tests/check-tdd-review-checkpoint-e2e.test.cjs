@@ -34,7 +34,7 @@ const { cleanup, TEST_ENV_BASE } = require('./helpers.cjs');
 const { gitOrThrow } = require('./helpers/git-fixture.cjs');
 const { LOOP_HOOK_POINT_CLI_TIMEOUT_MS } = require('./helpers/timeouts.cjs');
 
-const TOOLS_PATH = path.join(__dirname, '..', 'gsd-core', 'bin', 'gsd-tools.cjs');
+const TOOLS_PATH = path.join(__dirname, '..', 'msd-core', 'bin', 'msd-tools.cjs');
 
 // ─── Git fixture helper (inlined — do NOT modify helpers.cjs) ──────────────────
 
@@ -46,7 +46,7 @@ const TOOLS_PATH = path.join(__dirname, '..', 'gsd-core', 'bin', 'gsd-tools.cjs'
  * Returns { tmpDir } — cleanup() in afterEach.
  */
 function createTddGitFixture({ planFiles = [] } = {}) {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-tdd-e2e-'));
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-tdd-e2e-'));
 
   function git(...args) {
     return gitOrThrow(args, {
@@ -169,7 +169,7 @@ describe('execute:post render-hooks — typed envelope resolution', () => {
   afterEach(() => { if (tmpDir) { cleanup(tmpDir); tmpDir = null; } });
 
   test('[happy] tdd_mode=true and code_review=true: both hooks in typed shape with step before gate', () => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-ep-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-ep-'));
     fs.mkdirSync(path.join(tmpDir, '.planning'), { recursive: true });
     fs.writeFileSync(
       path.join(tmpDir, '.planning', 'config.json'),
@@ -203,7 +203,7 @@ describe('execute:post render-hooks — typed envelope resolution', () => {
   });
 
   test('[negative] code_review=false and tdd_mode=false: empty activeHooks with no-hooks rendered text', () => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-ep-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-ep-'));
     fs.mkdirSync(path.join(tmpDir, '.planning'), { recursive: true });
     fs.writeFileSync(
       path.join(tmpDir, '.planning', 'config.json'),
@@ -225,7 +225,7 @@ describe('execute:post render-hooks — typed envelope resolution', () => {
   });
 
   test('[negative] tdd_mode=false excludes tdd gate but code-review step active by schema default', () => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-ep-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-ep-'));
     fs.mkdirSync(path.join(tmpDir, '.planning'), { recursive: true });
     fs.writeFileSync(
       path.join(tmpDir, '.planning', 'config.json'),
@@ -247,7 +247,7 @@ describe('execute:post render-hooks — typed envelope resolution', () => {
   });
 
   test('[happy] rendered text format: Step 1 code-review before Gate tdd in correct markdown', () => {
-    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-ep-'));
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-ep-'));
     fs.mkdirSync(path.join(tmpDir, '.planning'), { recursive: true });
     fs.writeFileSync(
       path.join(tmpDir, '.planning', 'config.json'),
@@ -500,7 +500,7 @@ describe('check tdd.review-checkpoint — CLI subprocess E2E with git fixtures',
   });
 
   test('[negative] missing phase argument: exitCode 1 and error contains required message', () => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gsd-tdd-noarg-'));
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-tdd-noarg-'));
     fs.mkdirSync(path.join(tmpDir, '.planning'), { recursive: true });
 
     try {

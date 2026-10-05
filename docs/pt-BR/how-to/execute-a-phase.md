@@ -2,19 +2,19 @@
 
 **Objetivo:** Executar uma fase planejada por meio de execução paralela em ondas e registrar cada plano como um commit git atômico.
 
-**Pré-requisitos:** A fase deve ter pelo menos um arquivo `PLAN.md`. Se o planejamento ainda não foi concluído, execute `/gsd-plan-phase N` primeiro — consulte [Planejar uma fase](plan-a-phase.md).
+**Pré-requisitos:** A fase deve ter pelo menos um arquivo `PLAN.md`. Se o planejamento ainda não foi concluído, execute `/msd-plan-phase N` primeiro — consulte [Planejar uma fase](plan-a-phase.md).
 
 ---
 
 ## Executar a fase completa
 
 ```bash
-/gsd-execute-phase 1
+/msd-execute-phase 1
 ```
 
-O GSD Core lê os arquivos de plano da fase, agrupa-os em ondas de dependência e cria um agente executor independente por plano. Cada executor confirma seu trabalho atomicamente antes de a próxima onda começar.
+O MSD Core lê os arquivos de plano da fase, agrupa-os em ondas de dependência e cria um agente executor independente por plano. Cada executor confirma seu trabalho atomicamente antes de a próxima onda começar.
 
-Antes de qualquer agente ser despachado, o GSD Core exibe uma tabela de ondas:
+Antes de qualquer agente ser despachado, o MSD Core exibe uma tabela de ondas:
 
 ```
 ## Execution Plan
@@ -38,24 +38,24 @@ Para o modelo de coordenação de agentes subjacente, consulte [Orquestração m
 Se você quiser executar apenas uma onda — por exemplo, para inspecionar a saída da Onda 1 antes de avançar para a Onda 2 — use `--wave N`:
 
 ```bash
-/gsd-execute-phase 1 --wave 2
+/msd-execute-phase 1 --wave 2
 ```
 
-O GSD Core executa apenas os planos da Onda 2. Ele primeiro verifica se todas as ondas anteriores estão completas; se algum plano da Onda 1 ainda estiver marcado como incompleto, ele para e solicita que você conclua as ondas anteriores.
+O MSD Core executa apenas os planos da Onda 2. Ele primeiro verifica se todas as ondas anteriores estão completas; se algum plano da Onda 1 ainda estiver marcado como incompleto, ele para e solicita que você conclua as ondas anteriores.
 
 ---
 
 ## Retomar uma execução paralisada
 
-Se a execução parar no meio — um erro de cota, uma queda de rede ou uma sessão travada — o progresso no nível de onda é preservado. O GSD Core verifica a existência de um arquivo `SUMMARY.md` para cada plano; planos que já possuem esse arquivo são ignorados automaticamente ao reexecutar:
+Se a execução parar no meio — um erro de cota, uma queda de rede ou uma sessão travada — o progresso no nível de onda é preservado. O MSD Core verifica a existência de um arquivo `SUMMARY.md` para cada plano; planos que já possuem esse arquivo são ignorados automaticamente ao reexecutar:
 
 ```bash
-/gsd-execute-phase 1
+/msd-execute-phase 1
 ```
 
-O GSD Core ignorará os planos onde `SUMMARY.md` já existe e retomará a partir do primeiro plano incompleto.
+O MSD Core ignorará os planos onde `SUMMARY.md` já existe e retomará a partir do primeiro plano incompleto.
 
-**Se commits existem mas `SUMMARY.md` está ausente** (o executor confirmou o commit mas não escreveu o resumo antes de a sessão encerrar), o GSD Core exibe uma porta de retomada segura e oferece três opções:
+**Se commits existem mas `SUMMARY.md` está ausente** (o executor confirmou o commit mas não escreveu o resumo antes de a sessão encerrar), o MSD Core exibe uma porta de retomada segura e oferece três opções:
 
 - `close out manually` — inspecione os commits, escreva o `SUMMARY.md` e reexecute.
 - `re-execute from scratch` — reverta ou substitua os commits parciais antes de despachar um novo executor.
@@ -88,13 +88,13 @@ O histórico git exibirá um commit por tarefa (de cada executor), seguido de co
 Para delegar a execução a uma CLI de IA externa (Codex, Antigravity, etc.) configurada em `workflow.cross_ai_command`:
 
 ```bash
-/gsd-execute-phase 2 --cross-ai
+/msd-execute-phase 2 --cross-ai
 ```
 
 Para forçar a execução local mesmo quando a execução cross-AI está habilitada na configuração:
 
 ```bash
-/gsd-execute-phase 2 --no-cross-ai
+/msd-execute-phase 2 --no-cross-ai
 ```
 
 ---

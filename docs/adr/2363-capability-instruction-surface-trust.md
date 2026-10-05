@@ -35,19 +35,19 @@ This ADR answers that. It does not report a defect: nothing here violates a stat
 
 Installing a third-party capability that ships skills grants that capability **instruction reach**: its `SKILL.md` bodies are copied verbatim into the user's agent instruction context and are not inspected. Their reach is bounded only by what the agent will do when told.
 
-This is the same posture GSD already takes toward capability *code* — [ADR-1244](1244-capability-ecosystem.md) D5's "artifact parity is not trust parity," where the barrier is consent, integrity, and reversibility rather than a sandbox. D1 states that the same barrier, and only that barrier, applies to instructions. A capability is trusted code the user chose to install, in the sense an npm dependency is; the difference is that here the "code" is prose and the runtime is a language model.
+This is the same posture MSD already takes toward capability *code* — [ADR-1244](1244-capability-ecosystem.md) D5's "artifact parity is not trust parity," where the barrier is consent, integrity, and reversibility rather than a sandbox. D1 states that the same barrier, and only that barrier, applies to instructions. A capability is trusted code the user chose to install, in the sense an npm dependency is; the difference is that here the "code" is prose and the runtime is a language model.
 
 This posture is now **recorded** rather than emergent. That is the substance of D1: not a change in behavior, but the end of an unstated one.
 
 ### D2 — Content scanning is rejected
 
-GSD will **not** scan capability skill bodies for prompt-injection or suspicious content, at stage time or at any other time. This is a decision, not a deferral: there is no "until we build a scanner."
+MSD will **not** scan capability skill bodies for prompt-injection or suspicious content, at stage time or at any other time. This is a decision, not a deferral: there is no "until we build a scanner."
 
 Three arguments, in order of weight.
 
-**Kerckhoffs's principle — decisive.** A scanner's rule set ships inside the package the adversary installs. A hostile capability author reads the patterns, tests against them locally, and writes prose that passes on the first attempt. The scanner's entire security value would rest on the adversary not knowing the rules — the precise condition Kerckhoffs forbids relying on. The controls GSD *does* use survive the same test: an adversary with full knowledge of consent, integrity pinning, and reversibility gains nothing from that knowledge.
+**Kerckhoffs's principle — decisive.** A scanner's rule set ships inside the package the adversary installs. A hostile capability author reads the patterns, tests against them locally, and writes prose that passes on the first attempt. The scanner's entire security value would rest on the adversary not knowing the rules — the precise condition Kerckhoffs forbids relying on. The controls MSD *does* use survive the same test: an adversary with full knowledge of consent, integrity pinning, and reversibility gains nothing from that knowledge.
 
-**The threat model does not transfer from [ADR-1577](1577-untrusted-input-boundary-and-injection-blocking.md).** That scanner works because it looks for instructions that are **anomalous inside data** — a directive embedded in a fetched web page has no business being there, and its presence is itself the signal. In a capability `SKILL.md`, instructions are the payload's *legitimate form*. There is no anomaly to detect. A hostile author does not need an injection signature, an evasion phrasing, or a forged `<instructions>` tag; plainly-worded malicious guidance is indistinguishable from plainly-worded legitimate guidance, because that is what the file is *for*. That ADR's scanner (`hooks/gsd-read-injection-scanner.js`) describes itself in its own header as *"a static pattern match — NOT a semantic guard, NOT PromptArmor"*, and ships a documented false-positive exclusion list. Promoting it to a security boundary here would misrepresent what it is.
+**The threat model does not transfer from [ADR-1577](1577-untrusted-input-boundary-and-injection-blocking.md).** That scanner works because it looks for instructions that are **anomalous inside data** — a directive embedded in a fetched web page has no business being there, and its presence is itself the signal. In a capability `SKILL.md`, instructions are the payload's *legitimate form*. There is no anomaly to detect. A hostile author does not need an injection signature, an evasion phrasing, or a forged `<instructions>` tag; plainly-worded malicious guidance is indistinguishable from plainly-worded legitimate guidance, because that is what the file is *for*. That ADR's scanner (`hooks/msd-read-injection-scanner.js`) describes itself in its own header as *"a static pattern match — NOT a semantic guard, NOT PromptArmor"*, and ships a documented false-positive exclusion list. Promoting it to a security boundary here would misrepresent what it is.
 
 **Goodhart's law — the scanner would make users less safe.** A "scanned ✓" line in a consent summary reads to a user as "reviewed and safe." The measure becomes the target: a green scan **displaces the judgment the consent prompt exists to provoke**. Honest disclosure that a capability ships agent instructions produces a better security decision than a passing scan that means almost nothing.
 
@@ -107,8 +107,8 @@ The design is deliberately **additive** — a new independent collector and a ne
 
 **What is deliberately not fixed.**
 
-- **Disclosure is not a safety property.** Naming an instruction surface tells a user a capability ships agent instructions. It says nothing about whether they are benign — exactly as an integrity SHA says nothing about whether the pinned bundle is safe. GSD is honest about this for code and is now honest about it for instructions.
-- **First-party skills are equally unscanned.** Their assurance is provenance — they are the shipped package, and the GSD Core release process is their control — not content inspection. No content control exists on the first-party side either, and no reader should infer one.
+- **Disclosure is not a safety property.** Naming an instruction surface tells a user a capability ships agent instructions. It says nothing about whether they are benign — exactly as an integrity SHA says nothing about whether the pinned bundle is safe. MSD is honest about this for code and is now honest about it for instructions.
+- **First-party skills are equally unscanned.** Their assurance is provenance — they are the shipped package, and the MSD Core release process is their control — not content inspection. No content control exists on the first-party side either, and no reader should infer one.
 - **Global-scope skill-body change on upgrade is not consent-gated.** That is true of a global install's code too, and D4 does not change it either way. See D4.
 
 **Ratification bar.** This ADR flips to `Accepted` when #3248 has merged, the consent summary renders instruction surfaces, and the D4 signature behavior is pinned by a passing test. **All three were met on 2026-08-09** — see the Ratification section below.
@@ -126,7 +126,7 @@ Ratified against `docs/adr/README.md` → "Ratifying a stale `Proposed`". Tracke
 | D4 — signature untouched | `disclosureSignature` in `src/capability-trust.cts` carries no instruction-surface term; pinned by the signature-invariance tests in `tests/instruction-surface-disclosure.security.test.cjs` |
 | D5 — the mechanism | `instructionSurfaces` on `Disclosure`, its `safeCollect`-wrapped collector, and `summarizeInstructionSurfaces` (called from **both** branches of `summarizeDisclosure`) in `src/capability-trust.cts` |
 
-Verified by `gsd-test` for the exact merged HEAD, plus CI's Linux and Windows lanes, the coverage gate, and the 80% mutation gate on changed files.
+Verified by `msd-test` for the exact merged HEAD, plus CI's Linux and Windows lanes, the coverage gate, and the 80% mutation gate on changed files.
 
 **2. The owning issue is closed as completed.** [#2363](https://github.com/open-gsd/gsd-core/issues/2363) — `stateReason: COMPLETED`, as are both phase children [#3247](https://github.com/open-gsd/gsd-core/issues/3247) and [#3248](https://github.com/open-gsd/gsd-core/issues/3248).
 
@@ -192,7 +192,7 @@ was not worth carrying as a permanently unhashed name. `.DS_Store` now stays bou
 file.
 
 `isSafeHookScriptPath` (`src/capability-lifecycle.cts` and its mirror
-`gsd-core/bin/lib/capability-validator.cjs`) rejects any DECLARED script path containing a
+`msd-core/bin/lib/capability-validator.cjs`) rejects any DECLARED script path containing a
 `__pycache__`/`.pytest_cache` path segment, or whose basename ends `.pyc`/`.pyo` — a file named
 e.g. `x.pyc` can contain perfectly valid JavaScript and would be executed by `node` regardless of
 extension. This raises the bar for a manifest-declared hook `script`, but it is NOT a containment

@@ -2,12 +2,12 @@
 /**
  * lint-descriptions.cjs
  *
- * Enforces the 100-char description budget for commands/gsd/*.md files.
+ * Enforces the 100-char description budget for commands/msd/*.md files.
  *
  * Usage:
  *   node scripts/lint-descriptions.cjs [file.md ...]
  *
- * If no args are given, scans commands/gsd/ automatically.
+ * If no args are given, scans commands/msd/ automatically.
  * Exits 1 if any description exceeds 100 chars; exits 0 if all pass.
  */
 
@@ -18,7 +18,7 @@ const path = require('path');
 const { ExitError, runMain } = require('./lib/cli-exit.cjs');
 
 const MAX_LENGTH = 100;
-const COMMANDS_DIR = path.join(__dirname, '..', 'commands', 'gsd');
+const COMMANDS_DIR = path.join(__dirname, '..', 'commands', 'msd');
 
 /**
  * Parse the description field from frontmatter in a .md file.
