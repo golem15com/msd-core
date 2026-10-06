@@ -411,16 +411,6 @@ export function detectAntigravityDirAmbiguity(
 }
 
 /**
- * Config-home descriptors resolved OUTSIDE the capability registry.
- *
- * Anything added here is picked up by every derived consumer in the same commit —
- * which is the property that makes the derivation structurally incapable of being
- * narrower than the surface it guards. Adding a hardcoded resolver WITHOUT adding
- * its descriptor here is the defect this array exists to make hard.
- */
-export const NON_REGISTRY_CONFIG_HOME_DESCRIPTORS: ConfigHomeDescriptor[] = [];
-
-/**
  * MSD's OWN location vars — a second family, not runtime configHomes.
  *
  * #2665 round 3: the registry describes where each *third-party runtime* keeps its

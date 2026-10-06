@@ -159,17 +159,10 @@ function getAgentsDir(runtime?: string, projectRoot?: string): string {
     return installRelative;
   }
   if (projectRoot) {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { runtimes } = require('./capability-registry.cjs') as {
-      runtimes: Record<string, { runtime?: { hostBehaviors?: { localTargetIsProjectRoot?: boolean } } }>;
-    };
-    const runtimeConfig = runtimes[resolved]?.runtime;
     const localConfigDirName = getDirName(resolved);
     const localConfigDir = localConfigDirName === NO_LOCAL_CONFIG_DIR_SENTINEL
       ? undefined
-      : runtimeConfig?.hostBehaviors?.localTargetIsProjectRoot
-        ? projectRoot
-        : path.join(projectRoot, localConfigDirName);
+      : path.join(projectRoot, localConfigDirName);
     if (!localConfigDir) {
       return path.join(getGlobalConfigDir(resolved), 'agents');
     }

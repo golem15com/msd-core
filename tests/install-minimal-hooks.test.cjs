@@ -40,7 +40,7 @@ const { createTempDir, cleanup } = require('./helpers.cjs');
 const {
   writeManifest,
   MSD_UNINSTALL_HOOKS,
-  resolveSharedHooksDirName,
+  SHARED_HOOKS_DIR,
   stripStaleMsdHookBlocks,
 } = require('../bin/install.js');
 
@@ -679,11 +679,7 @@ describe('#1821/#2305: ZCode receives no dead hook files; OpenCode/Claude keep t
         `installer exited with status ${result.exitCode} for --${runtime} --global\nstdout: ${result.stdout}\nstderr: ${result.stderr}`);
       // Collect results while targetDir still exists — cleanup() below removes it.
       const pluginRelPath = opts.pluginRelPath || path.join('plugins', 'msd-core.js');
-      // #3023: the shared hooks bundle's staged directory name is per-runtime
-      // (hostBehaviors.sharedHooksDirName) —
-      // resolve it the same way the installer does rather than hardcoding
-      // 'hooks', or every non-default runtime would look hookless.
-      const hooksDirName = resolveSharedHooksDirName(runtime);
+      const hooksDirName = SHARED_HOOKS_DIR;
       return {
         hookFiles: msdHookFilesUnder(targetDir, hooksDirName),
         hooksLibExists: fs.existsSync(path.join(targetDir, hooksDirName, 'lib')),

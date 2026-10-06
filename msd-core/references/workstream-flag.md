@@ -40,7 +40,7 @@ When MSD resolves the session-scoped pointer in step 3 above, it uses this order
 
 1. Explicit runtime/session env vars such as `MSD_SESSION_KEY`, `CODEX_THREAD_ID`,
    `CLAUDE_SESSION_ID`, `CLAUDE_CODE_SESSION_ID`, `CLAUDE_CODE_SSE_PORT`, `OPENCODE_SESSION_ID`,
-   `GEMINI_SESSION_ID`, `CURSOR_SESSION_ID`, `WINDSURF_SESSION_ID`,
+   `GEMINI_SESSION_ID`, `CURSOR_SESSION_ID`,
    `TERM_SESSION_ID`, `WT_SESSION`, `TMUX_PANE`, and `ZELLIJ_SESSION_NAME`
 2. `TTY` or `SSH_TTY` if the shell/runtime already exposes the terminal path
 3. A single best-effort `tty` probe, but only when stdin is interactive

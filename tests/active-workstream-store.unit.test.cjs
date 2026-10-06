@@ -499,12 +499,6 @@ describe('getWorkstreamSessionKey', () => {
     assert.equal(key, 'cursor-session-id-cur-001');
   });
 
-  test('returns windsurf-session-id for WINDSURF_SESSION_ID', () => {
-    process.env.WINDSURF_SESSION_ID = 'ws-surf';
-    const key = getWorkstreamSessionKey();
-    assert.equal(key, 'windsurf-session-id-ws-surf');
-  });
-
   test('returns term-session-id for TERM_SESSION_ID', () => {
     process.env.TERM_SESSION_ID = 'term-1';
     const key = getWorkstreamSessionKey();

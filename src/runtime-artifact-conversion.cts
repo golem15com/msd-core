@@ -18,7 +18,6 @@
 
 import path from 'node:path';
 import os from 'node:os';
-import fs from 'node:fs';
 // #2874 (ADR-58 cleanup phase): route this module's content-rewrite-pass fs
 // calls through the installRuntimeArtifacts call tree's injectable seam —
 // see install-fs-adapter.cts's module doc. Resolves to real `node:fs` unless
@@ -49,40 +48,6 @@ import { isGlobalScope } from './install-scope.cjs';
 import installEffortResolver = require('./install-effort-resolver.cjs');
 const { readMsdEffectiveEffortConfig, resolveInstallTimeEffort, _getMsdEffortCatalog } = installEffortResolver;
 
-// #1383: resolve MSD's version WITHOUT a top-level
-// `require('../../../package.json')`. That require ran at module load on every
-// msd-tools invocation (this module sits in the msd-tools loader chain) and
-// threw `Cannot find module '../../../package.json'` on runtimes whose root has
-// no package.json — originally just Codex, where the installer never wrote the
-// synthetic root package.json; since #2544 that is true of EVERY runtime, as
-// MSD's markers moved into `hooks/` and the native plugin dir and the config
-// root is no longer written at all — taking the entire CLI down before it did
-// anything. And even where it used to resolve (the synthetic
-// `{"type":"commonjs"}`), there is no `version` field, so the single consumer
-// below already emitted `version: undefined`. Resolve lazily and defensively
-// instead:
-//   1. Installed trees carry <root>/msd-core/VERSION (written by the installer);
-//      this module lives at <root>/msd-core/bin/lib, so VERSION is two dirs up.
-//   2. The source / npm-package tree has no msd-core/VERSION but carries a real
-//      package.json three dirs up — read it lazily, never at module-load time.
-// A failed/invalid lookup degrades to '' (the caller omits the field) rather
-// than crashing or emitting `version: undefined`. Both sources are validated
-// against the same semver shape the repo's other VERSION reader enforces
-// (src/update-context.cts) so a garbled VERSION file is never emitted verbatim.
-// Exported for the #1383 regression (no in-module consumer remains).
-const SEMVER_PREFIX = /^\d+\.\d+\.\d+/; // mirrors src/update-context.cts SEMVER_PREFIX
-function resolveVersionFrom(libDir: string): string {
-  try {
-    const v = fs.readFileSync(path.join(libDir, '..', '..', 'VERSION'), 'utf8').trim();
-    if (SEMVER_PREFIX.test(v)) return v;
-  } catch { /* not an installed tree (no msd-core/VERSION) */ }
-  try {
-    const pkg = require(path.join(libDir, '..', '..', '..', 'package.json'));
-    if (pkg && typeof pkg.version === 'string' && SEMVER_PREFIX.test(pkg.version)) return pkg.version;
-  } catch { /* runtime root has no package.json (e.g. Codex) */ }
-  return '';
-}
-
 /**
  * Host-specific install behaviors declared on the runtime descriptor
  * (capabilities/<runtime>/capability.json -> runtime.hostBehaviors). Mirrors
@@ -102,19 +67,6 @@ function _hostBehaviors(runtime: string): Record<string, unknown> {
       capabilityRegistry.runtimes[runtime].runtime.hostBehaviors) ||
     {}
   );
-}
-
-/**
- * Public accessor for the `hostBehaviors.agentFileExtension` descriptor field
- * (ADR-1239 / #2099 / #2103). Returns the runtime's declared agent-file
- * destination-suffix rename target, or `undefined` when the runtime declares
- * none (the generic no-rename default). Exported so callers outside this
- * module (surface.cts's `_syncMsdDir`) can derive the SAME rename decision as
- * install-engine.cts's staged-copy loop from ONE descriptor read (#2103 fold).
- */
-function agentFileExtensionFor(runtime: string): string | undefined {
-  const ext = _hostBehaviors(runtime).agentFileExtension;
-  return typeof ext === 'string' ? ext : undefined;
 }
 
 
@@ -874,24 +826,11 @@ function frontmatterScalar(key: string, value: string): string {
     : `${key} ${value}`;
 }
 
-// Bold `**<Runtime>:**` section headings inside a `<runtime_note>` that are
-// scoped to one runtime. Empty today — every runtime that declared one has
-// been retired — but the filter below still honours the map so a future
-// runtime-scoped heading can be added without touching the parser.
-const RUNTIME_NOTE_AUDIENCE_BY_HEADING = new Map<string, string>([]);
-
 function filterRuntimeNotesForTarget(content: string, targetRuntime: string): string {
   return content.replace(/<runtime_note(?:\s+runtime=["']([^"']+)["'])?>([\s\S]*?)<\/runtime_note>/g,
     (whole, declaredAudience: string | undefined, inner: string) => {
     if (declaredAudience && declaredAudience.toLowerCase() !== targetRuntime) return '';
-    const remaining = inner.replace(
-      /(?:^|\n)[ \t]*\*\*([^*\n]+):\*\*[^\n]*(?:\n(?![ \t]*\n)[^\n]*)*/g,
-      (section, heading: string) => {
-        const audience = RUNTIME_NOTE_AUDIENCE_BY_HEADING.get(heading.trim().toLowerCase());
-        return audience && audience !== targetRuntime ? '' : section;
-      },
-    );
-    const body = remaining.trim();
+    const body = inner.trim();
     return body ? `<runtime_note>\n${body}\n</runtime_note>` : '';
   });
 }
@@ -1457,14 +1396,6 @@ function projectRelativePrefixFromProjectRoot(projectRoot: unknown, resolvedTarg
 }
 
 /**
- * A runtime installed directly at the project root cannot use its descriptor
- * directory in a project-relative include: that directory was never created.
- */
-function localIncludeDirName(runtime: string): string | undefined {
-  return _hostBehaviors(runtime).localTargetIsProjectRoot === true ? undefined : getDirName(runtime);
-}
-
-/**
  * #4377: the project-relative prefix for a local install, or `''` when the
  * runtime cannot express one and the caller must fall back to absolute.
  *
@@ -1982,7 +1913,7 @@ function rewriteStagedSkillBodies(stagedDir, opts) {
   const isWindowsHost = platform === 'win32';
   // #4377: localDirName lets a local install emit a project-relative prefix
   // when opted in; ignored for a global install and when the opt-in is off.
-  const pathPrefix = computePathPrefix({ isGlobal, isOpencode, isWindowsHost, resolvedTarget, homeDir, localDirName: localIncludeDirName(runtime) });
+  const pathPrefix = computePathPrefix({ isGlobal, isOpencode, isWindowsHost, resolvedTarget, homeDir, localDirName: getDirName(runtime) });
   const attribution = resolveAttribution ? resolveAttribution(runtime) : undefined;
 
   applyRuntimeContentRewritesInPlace(stagedDir, runtime, pathPrefix, isGlobal, attribution);
@@ -2036,7 +1967,7 @@ function rewriteStagedCommandBodies(stagedDir, opts) {
   const isWindowsHost = platform === 'win32';
   // #4377: localDirName lets a local install emit a project-relative prefix
   // when opted in; ignored for a global install and when the opt-in is off.
-  const pathPrefix = computePathPrefix({ isGlobal, isOpencode, isWindowsHost, resolvedTarget, homeDir, localDirName: localIncludeDirName(runtime) });
+  const pathPrefix = computePathPrefix({ isGlobal, isOpencode, isWindowsHost, resolvedTarget, homeDir, localDirName: getDirName(runtime) });
   const attribution = resolveAttribution ? resolveAttribution(runtime) : undefined;
 
   return applyRuntimeContentRewritesForCommandsInPlace(stagedDir, runtime, pathPrefix, isGlobal, attribution);
@@ -2305,10 +2236,6 @@ function processAttribution(
 export = {
   processAttribution,
   appendAgentTools,
-  // #2103: public accessor for hostBehaviors.agentFileExtension, exported so
-  // surface.cts's _syncMsdDir can derive any agent-file rename from the SAME
-  // descriptor read as install-engine.cts.
-  agentFileExtensionFor,
   yamlIdentifier,
   yamlQuote,
   toSingleLine,
@@ -2345,9 +2272,6 @@ export = {
   _splitToolScalars: splitToolScalars,
   readMsdCommandNames,
   transformContentToHyphen,
-  // #1383: version resolver (exported for regression test of the Codex
-  // missing-package.json crash + the VERSION-file source of truth).
-  resolveVersionFrom,
   // #1182: agent converters + tool-name table dependency closure
   claudeToAntigravityTools,
   convertAntigravityToolName,
@@ -2384,7 +2308,6 @@ export = {
   _relativeIncludesEnabled: relativeIncludesEnabled,
   _projectRelativePrefix: projectRelativePrefix,
   _projectRelativePrefixFromProjectRoot: projectRelativePrefixFromProjectRoot,
-  _localIncludeDirName: localIncludeDirName,
   _restoreClaudeGlobalAtRefTilde: restoreClaudeGlobalAtRefTilde,
   _applyRuntimeRewrites,
   _stampNonClaudeRuntimeDefaults,

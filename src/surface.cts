@@ -63,6 +63,7 @@ import type { ClusterMap } from './clusters.cjs';
 import { isGlobalScope } from './install-scope.cjs';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 import runtimeArtifactLayout = require('./runtime-artifact-layout.cjs');
+import { getDirName } from './runtime-name-policy.cjs';
 const { findInstallSourceRoot } = runtimeArtifactLayout;
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 import runtimeArtifactConversion = require('./runtime-artifact-conversion.cjs');
@@ -425,7 +426,7 @@ function applySurface(runtimeConfigDir: string, layout: Layout, manifest: Map<st
   // A later msd-tools surface apply runs in another process, so it must reuse
   // the persisted, root-relative prefix the installer actually emitted.
   const _relativeIncludePrefix = readRelativeIncludePrefix(runtimeConfigDir);
-  const _pathPrefix = runtimeArtifactConversion._computePathPrefix({ isGlobal: _isGlobal, isOpencode: _isOpencode, isWindowsHost: _isWindowsHost, resolvedTarget: _resolvedTarget, homeDir: _homeDir, projectRelative: !_isGlobal && typeof _relativeIncludePrefix === 'string', projectRelativePath: _relativeIncludePrefix, localDirName: runtimeArtifactConversion._localIncludeDirName(layout.runtime) });
+  const _pathPrefix = runtimeArtifactConversion._computePathPrefix({ isGlobal: _isGlobal, isOpencode: _isOpencode, isWindowsHost: _isWindowsHost, resolvedTarget: _resolvedTarget, homeDir: _homeDir, projectRelative: !_isGlobal && typeof _relativeIncludePrefix === 'string', projectRelativePath: _relativeIncludePrefix, localDirName: getDirName(layout.runtime) });
   const _attribution = opts?.resolveAttribution ? opts.resolveAttribution(layout.runtime) : undefined;
   // #2875 Part 2 (row I1): layout.configDir is this call's install root.
   const agentCtx: AgentCtx = { runtime: layout.runtime, pathPrefix: _pathPrefix, attribution: _attribution, targetDir: layout.configDir };
@@ -495,7 +496,7 @@ function applySurface(runtimeConfigDir: string, layout: Layout, manifest: Map<st
     // and the persisted surface state untouched.
     retiredArtifactCleanup.pruneRetiredRuntimeArtifacts(layout.runtime, layout.configDir);
     for (const item of stagedKinds) {
-      _syncMsdDir(item.staged, item.dest, item.kind, skillManifest, layout.runtime);
+      _syncMsdDir(item.staged, item.dest, item.kind, skillManifest);
     }
 
     if (hasCandidateState) {
@@ -642,22 +643,13 @@ function pruneSkillDirs(skillsDir: string, retainedNames: Set<string>, prefix: s
  * user-owned dirs. MSD-owned = stem in manifest; removal targets = in manifest AND
  * not in staged set. User-owned (not in manifest) are always preserved.
  */
-function _syncMsdDir(stagedDir: string, destDir: string, kind: ArtifactKind | string, manifest?: Map<string, string[]>, runtime?: string): void {
+function _syncMsdDir(stagedDir: string, destDir: string, kind: ArtifactKind | string, manifest?: Map<string, string[]>): void {
   if (!fs.existsSync(stagedDir)) return;
   fs.mkdirSync(destDir, { recursive: true });
 
   // Normalize: allow legacy string context for backward-compat with internal callers
   const kindName = (typeof kind === 'string') ? kind : kind.kind;
   const kindPrefix = (typeof kind === 'object' && kind !== null) ? kind.prefix : 'msd-';
-
-  // #1575 / #2103: agent files are renamed .md -> <agentFileExtension> at copy
-  // time when the runtime's descriptor declares hostBehaviors.agentFileExtension
-  // mirroring install-engine.cts's staged-copy loop (`_copyStaged`) — ONE
-  // descriptor read shared by both surfaces. Runtimes with no
-  // agentFileExtension declared (all of them today) keep the staged filename
-  // verbatim.
-  const _agentExt = runtime ? runtimeArtifactConversion.agentFileExtensionFor(runtime) : undefined;
-  const isRenamedAgents = !!_agentExt && kindName === 'agents';
 
   if (kindName === 'skills') {
     // Skills kind: work with directories, not files.
@@ -695,11 +687,9 @@ function _syncMsdDir(stagedDir: string, destDir: string, kind: ArtifactKind | st
     const stagedFiles = fs.readdirSync(stagedDir).filter(f => f.endsWith('.md'));
     const stagedDestNames = new Set<string>();
     for (const file of stagedFiles) {
-      const destName = isRenamedAgents
-        ? file.replace(/\.md$/, _agentExt)
-        : (kindName === 'agents' || namespacedByDir)
-          ? file
-          : `${kindPrefix}${file.slice(0, -3)}.md`;
+      const destName = (kindName === 'agents' || namespacedByDir)
+        ? file
+        : `${kindPrefix}${file.slice(0, -3)}.md`;
       fs.copyFileSync(path.join(stagedDir, file), path.join(destDir, destName));
       stagedDestNames.add(destName);
     }

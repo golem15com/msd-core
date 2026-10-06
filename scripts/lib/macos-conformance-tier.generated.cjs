@@ -185,7 +185,6 @@ module.exports = {
   "tests/runtime-name-policy.test.cjs",
   "tests/security.test.cjs",
   "tests/settings-jsonc.test.cjs",
-  "tests/shared-hooks-dir-resolution.test.cjs",
   "tests/shell-command-projection-dispatch.test.cjs",
   "tests/spawn-liveness-banner.test.cjs",
   "tests/state-document.test.cjs",

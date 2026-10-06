@@ -1267,10 +1267,10 @@ describe('#3883 one-impl-per-rule: slug re-implementation divergence', () => {
       reason:
         'The slugified text is never caller-supplied: it is always one of a '
         + 'fixed ASCII whitelist of environment-variable KEY NAMES '
-        + '(WORKSTREAM_SESSION_ENV_KEYS, all 13 entries: MSD_SESSION_KEY, '
+        + '(WORKSTREAM_SESSION_ENV_KEYS, all 12 entries: MSD_SESSION_KEY, '
         + 'CODEX_THREAD_ID, CLAUDE_SESSION_ID, CLAUDE_CODE_SESSION_ID, '
         + 'CLAUDE_CODE_SSE_PORT, OPENCODE_SESSION_ID, GEMINI_SESSION_ID, '
-        + 'CURSOR_SESSION_ID, WINDSURF_SESSION_ID, TERM_SESSION_ID, WT_SESSION, '
+        + 'CURSOR_SESSION_ID, TERM_SESSION_ID, WT_SESSION, '
         + 'TMUX_PANE, ZELLIJ_SESSION_NAME). The shared unicode/CJK/emoji/'
         + 'boundary-length corpus can never reach this call site in '
         + 'production, so it is checked separately below against its own real '
@@ -1410,7 +1410,7 @@ describe('#3883 one-impl-per-rule: slug re-implementation divergence', () => {
       const REAL_ENV_KEYS = [
         'MSD_SESSION_KEY', 'CODEX_THREAD_ID', 'CLAUDE_SESSION_ID', 'CLAUDE_CODE_SESSION_ID',
         'CLAUDE_CODE_SSE_PORT', 'OPENCODE_SESSION_ID', 'GEMINI_SESSION_ID', 'CURSOR_SESSION_ID',
-        'WINDSURF_SESSION_ID', 'TERM_SESSION_ID', 'WT_SESSION', 'TMUX_PANE', 'ZELLIJ_SESSION_NAME',
+        'TERM_SESSION_ID', 'WT_SESSION', 'TMUX_PANE', 'ZELLIJ_SESSION_NAME',
       ];
       for (const envKey of REAL_ENV_KEYS) {
         test(`${envKey} slugifies identically to generateSlugInternal(${envKey})`, () => {

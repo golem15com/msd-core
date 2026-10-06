@@ -3707,12 +3707,6 @@ describe('#4377 project-relative prefix properties', () => {
   });
 });
 
-test('#4377: a project-root local target falls back to absolute includes', () => {
-  // No shipped runtime installs at the project root any more, so the `undefined` branch is not
-  // reachable through a real descriptor; only the descriptor-directory branch is asserted.
-  assert.equal(conversion._localIncludeDirName('claude'), '.claude');
-});
-
 describe('#4377 relative rewrites preserve every runtime launcher shell default', () => {
   test('the shared mask preserves a complete nested shell default as one unit', () => {
     const nested = '${OUTER:-${INNER:-$HOME/.claude}/msd-core}';

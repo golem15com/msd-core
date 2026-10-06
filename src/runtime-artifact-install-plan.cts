@@ -12,6 +12,7 @@
 const _require: NodeRequire = require;
 const path = _require('node:path') as typeof import('node:path');
 const { tryWithinRootLexical } = _require('./security.cjs') as typeof import('./security.cjs');
+const { getDirName } = _require('./runtime-name-policy.cjs') as typeof import('./runtime-name-policy.cjs');
 
 // #2870: InstallScope is owned by install-scope.cts, not re-declared here.
 // `isGlobalScope` centralizes the `scope === 'global'` boolean projection
@@ -93,7 +94,6 @@ interface RuntimeArtifactConversionExports {
   rewriteStagedSkillBodies: (stagedDir: string, opts: RewriteOpts) => string | void;
   rewriteStagedCommandBodies: (stagedDir: string, opts: RewriteOpts) => string | void;
   _computePathPrefix: (opts: ComputePathPrefixOpts) => string;
-  _localIncludeDirName: (runtime: string) => string | undefined;
 }
 
 interface PlanItem {
@@ -222,7 +222,7 @@ function createRuntimeArtifactInstallPlan(args: CreateRuntimeArtifactInstallPlan
   const isWindowsHost = (platform ?? process.platform) === 'win32';
   // #4377: descriptor-derived local dir name, so an opted-in local install
   // emits a project-relative prefix instead of this checkout's absolute path.
-  const pathPrefix = conversionExports._computePathPrefix({ isGlobal, isOpencode, isWindowsHost, resolvedTarget, homeDir, localDirName: conversionExports._localIncludeDirName(layout.runtime) });
+  const pathPrefix = conversionExports._computePathPrefix({ isGlobal, isOpencode, isWindowsHost, resolvedTarget, homeDir, localDirName: getDirName(layout.runtime) });
   const attribution = resolveAttribution ? resolveAttribution(layout.runtime) : undefined;
   // #2875 Part 2 (row I1): layout.configDir IS the install root the inline
   // agent loop called `targetDir` — same value, same resolution.
