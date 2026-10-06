@@ -17,7 +17,7 @@ describe('resolveDispatchType (pure function, #2508 Phase 4 Option A)', () => {
     });
   });
 
-  describe('built-in-only runtimes (namedDispatch: false, e.g. kimi-code)', () => {
+  describe('built-in-only runtimes (namedDispatch: false, e.g. hosts with only built-in agents)', () => {
     test('maps -planner / -roadmapper / -selector / -spec suffixes to plan', () => {
       assert.equal(resolveDispatchType('msd-planner', { namedDispatch: false }), 'plan');
       assert.equal(resolveDispatchType('msd-roadmapper', { namedDispatch: false }), 'plan');

@@ -170,7 +170,7 @@ describe('runner — probe (ADR-2782 D7)', () => {
   });
 
   test('a capability probe that times out reports unavailable, never hangs', async () => {
-    // The original probe (closed PR #2776) was an unbounded `kimi --help | grep` that ran on EVERY
+    // The original probe (closed PR #2776) was an unbounded `<binary> --help | grep` that ran on EVERY
     // review regardless of flags — a live instance of the named Unbounded Subprocesses defect.
     const p = capabilityPlan();
     const r = await probeLane(p, deps({

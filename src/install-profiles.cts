@@ -489,8 +489,8 @@ function stageSkillsForProfile(srcDir: string, resolvedProfile: ResolvedProfile)
  * markers. It is still called, by `bin/install.js`'s `_stageAgents`, whose output
  * feeds the inline agent loop and `installCodexConfig`; both of those compose the
  * content themselves before writing, so the raw output never reaches disk. What
- * changed in #2995 is that `agentsKind` and `kimiAgentsKind` no longer use it —
- * they route through `stageAgentsForRuntimeWithConverter`, which composes.
+ * changed in #2995 is that `agentsKind` no longer uses it —
+ * it routes through `stageAgentsForRuntimeWithConverter`, which composes.
  *
  * The invariant to preserve: anything that takes this function's output and WRITES
  * it as a runtime artifact must call `composeWorkflow` on each file first, or it

@@ -53,14 +53,10 @@
  *
  *   3. Both scopes are exercised for every runtime that declares a
  *      per-scope `agents` kind (claude, codex, opencode × global+local). The prior revision was global-only, which
- *      is exactly the class of gap that let two separate agents-drop
- *      regressions reach `next` undetected: cline-local (fixed alongside
+ *      is exactly the class of gap that let an agents-drop
+ *      regression reach `next` undetected: cline-local (fixed alongside
  *      this rewrite — capabilities/cline/capability.json's `local`
- *      artifactLayout now declares an `agents` kind) and kimi-code-local
- *      (fixed the same way — its `local` artifactLayout previously declared
- *      no `agents` kind at all, so the deleted inline loop's implicit
- *      scope-gate was silently replaced with NO gate, dropping every
- *      kimi-code local install's agents/msd-*.md entirely).
+ *      artifactLayout now declares an `agents` kind).
  *
  * H8 is mandatory, not optional: a parity harness never demonstrated failing
  * is decoration. It feeds the oracle a DELIBERATELY WRONG (but real,

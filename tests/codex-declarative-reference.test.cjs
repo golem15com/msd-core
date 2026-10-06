@@ -168,7 +168,7 @@ test('upgrade 3 — the pre-move location is migrated (stale ~/.codex/skills/msd
   const oldDir = install._resolveMovedSkillsOldDir('codex', codexHome, 'global');
   assert.equal(oldDir, path.join(codexHome, 'skills'), 'the pre-move location is $CODEX_HOME/skills');
   // A runtime with no home override yields null (no false migration).
-  assert.equal(install._resolveMovedSkillsOldDir('kimi', path.join(os.homedir(), '.kimi'), 'global'), null);
+  assert.equal(install._resolveMovedSkillsOldDir('claude', path.join(os.homedir(), '.claude'), 'global'), null);
 
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'codex-migrate-'));
   const skillsDir = path.join(tmp, 'skills');

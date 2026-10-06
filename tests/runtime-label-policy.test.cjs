@@ -21,8 +21,8 @@
  * snapshot here.
  *
  * Voice: these SHORT UI labels are intentionally distinct from the descriptor
- * `title` (the long product name). Two prior-chain inconsistencies are resolved
- * by the canonical map: kimi → 'Kimi CLI'; cline → 'Cline'.
+ * `title` (the long product name). One prior-chain inconsistency is resolved
+ * by the canonical map: cline → 'Cline'.
  *
  * ADR-1239 Phase B (#1679). Behavioral tests only: assert on returned values.
  */

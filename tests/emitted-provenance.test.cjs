@@ -17,9 +17,9 @@
  * The residual this does NOT close is false attribution — a rule can point at the
  * WRONG source and still be total. The spot-checks below pin the pairs where that
  * is most likely, and ADR-2719 designates the Phase 3 (#2723) dual-run as the
- * mitigation for the rest. Three real instances of that class were caught while
- * building this table (Copilot's `<name>.agent.md` rename, Kimi's `agents/msd.md`
- * root agent, and Copilot's `hooks/msd-session.json`), all of which passed totality
+ * mitigation for the rest. Two real instances of that class were caught while
+ * building this table (Copilot's `<name>.agent.md` rename and Copilot's
+ * `hooks/msd-session.json`), both of which passed totality
  * while resolving to repo files that do not exist — which is why the
  * "every attributed source exists" test below is a first-class gate, not a nicety.
  *

@@ -169,30 +169,16 @@ const VOLATILE_FILES = new Set([
 // node-runner command as settings.json, so excluded for the same reason (#2086).
 const HOOK_CONFIG_FILES = new Set(['settings.json', 'settings.local.json', 'hooks.json']);
 
-// Kimi's native config.toml (#2095 EoS/kimi Upgrade 1) embeds the same
-// platform-varying node-runner command as the HOOK_CONFIG_FILES above (via the
-// same buildHookCommand/projectManagedHookCommand machinery), so it needs the
-// same exclusion — but it is NOT matched by basename like HOOK_CONFIG_FILES:
-// Codex's OWN config.toml (installSurface 'codex-toml') is a stable, tracked
-// top-level `config.toml` entry in its golden fixture (it only ever gets a
-// platform-stable `[features] hooks = true` flag — the real hook commands
-// live in Codex's separate hooks.json, already excluded above). Blanket-
-// excluding the 'config.toml' basename would silently blind Codex's fixture
-// to any future regression there — and it would blind kimi-code's too: since
-// #3547 the harness installs into each runtime's REAL global subdirectory, so
-// kimi-code's hooks config.toml sits at its configDir root (rel `config.toml`)
-// and is legitimately manifest-visible. Tracking it is safe now: the
-// install-tree fixture carries paths only, and the ADR-2719 differential
-// compares base-vs-current on the same machine, so the platform-varying
-// node-runner command embedded in the TOML never crosses platforms inside a
-// gate (that was a golden-content-era hazard, and the goldens are gone).
-// Kimi CLI's config.toml (KIMI_SHARE_DIR root ~/.kimi) lives OUTSIDE its MSD
-// configDir (~/.config/agents) and never enters the walk. The pre-#3547
-// relative-path exclusions ('.kimi/config.toml', '.kimi-code/config.toml')
-// existed only for the collapsed shape — where the walked root was the HOME
-// itself and those HOME-level siblings were inside it; with no walker rooting
-// at HOME anymore they matched nothing and were removed (#3547). kimi-code
-// resolves its own root since #2755.
+// Native config.toml files are deliberately NOT excluded by basename like the
+// HOOK_CONFIG_FILES above: Codex's OWN config.toml (installSurface 'codex-toml') is
+// a stable, tracked top-level `config.toml` entry in its golden fixture (it only
+// ever gets a platform-stable `[features] hooks = true` flag — the real hook
+// commands live in Codex's separate hooks.json, already excluded above).
+// Blanket-excluding the 'config.toml' basename would silently blind Codex's
+// fixture to any future regression there. Relative-path exclusions existed only
+// for the pre-#3547 collapsed shape, where the walked root was the HOME itself
+// and HOME-level siblings were inside it; with no walker rooting at HOME anymore
+// they matched nothing and were removed (#3547).
 const HOOK_CONFIG_RELATIVE_PATHS = new Set();
 
 // Path prefixes excluded from the parity manifest. `msd-core/bin/lib/` holds the
@@ -637,7 +623,7 @@ function runMinimalInstall({ runtime, scope, extraArgs = [], installScript = INS
       cwd = root;
       // #3031: local scope reads RUNTIME_META.localDir — the SAME table the
       // global branch above reads — instead of a second hand-maintained map.
-      // That duplicate map was missing four runtimes (hermes, kimi, kimi-code,
+      // That duplicate map was missing several runtimes (e.g. hermes,
       // zcode), so `scope: 'local'` for any of them resolved
       // `path.join(root, undefined)` and threw a bare TypeError naming neither
       // the runtime nor the map at fault. #3023 fixed exactly this for `pi` by

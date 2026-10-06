@@ -183,7 +183,7 @@ describe('msd-agent-isolation-guard.js: applicability matrix (#3045)', () => {
     assert.equal(out.decision, 'block');
     assert.match(out.reason, /harness-worktree/);
     assert.match(out.reason, /isolation="worktree"/);
-    assert.equal(r.stderr, out.reason, 'stderr must carry the same reason (Kimi reads stderr on exit 2)');
+    assert.equal(r.stderr, out.reason, 'stderr must carry the same reason (some hosts read stderr on exit 2)');
   });
 
   test('row 2: isolation="worktree" present -> allow', () => {

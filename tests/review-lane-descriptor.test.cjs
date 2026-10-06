@@ -107,9 +107,9 @@ describe('reviewer lane parity — the shipped repo', () => {
 
 describe('reviewer lane parity — descriptor vs roster', () => {
   test('a roster slug with no descriptor entry is a violation', () => {
-    const r = check({ roster: [...KNOWN_REVIEWER_SLUGS, 'kimi_code'] });
+    const r = check({ roster: [...KNOWN_REVIEWER_SLUGS, 'unknown_lane'] });
     assert.deepStrictEqual(reasons(r), [
-      `${PARITY_VIOLATION.ROSTER_SLUG_UNDECLARED}:kimi_code`,
+      `${PARITY_VIOLATION.ROSTER_SLUG_UNDECLARED}:unknown_lane`,
     ]);
   });
 

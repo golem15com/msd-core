@@ -21,10 +21,9 @@
  *
  *   1. bin/install.js's inline agent loop   — non-descriptor runtimes
  *   2. stageAgentsForRuntimeWithConverter   — the 9 descriptor runtimes
- *   3. kimiAgentsKind's own readFileSync    — kimi
- *   4. agentsKind (converter: null)         — claude(local), zcode
+ *   3. agentsKind (converter: null)         — claude(local), zcode
  *
- * Point 4 never reads content into JS at all: `stageAgentsForProfile` returns a
+ * Point 3 never reads content into JS at all: `stageAgentsForProfile` returns a
  * raw byte copy — or, under the DEFAULT `full` profile, the real unstaged
  * `agents/` directory itself — and `_copyStaged` copies bytes.
  *
@@ -69,7 +68,7 @@ const MARKER_TOKEN = 'msd:section';
 
 /** Path fragment identifying artifacts derived from the probe agent. Emitted
  *  artifacts are named after the source agent on every runtime that emits them
- *  (`.md`, Codex's `.toml`, Kimi's `subagents/<name>.{yaml,md}`), so this is the
+ *  (`.md`, Codex's `.toml`), so this is the
  *  precise derived-artifact filter.
  *
  *  Scoping matters: several SHIPPED library files under `msd-core/bin/lib/`

@@ -19,7 +19,7 @@
  *   the old switch's scope-agnostic behaviour.
  *
  *   For runtimes that had explicit scope branches in the old switch
- *   (claude: distinct local=commands+agents; cline: local=[]; kimi: local=[]),
+ *   (claude: distinct local=commands+agents; cline: local=[]),
  *   the STEP-0 golden matches the descriptor exactly and is left unchanged.
  *
  * Unknown runtime case:

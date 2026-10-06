@@ -1252,7 +1252,7 @@ describe('#3906: terminateNow', () => {
     assert.deepEqual(JSON.parse(r.stdout), { reason: 'blocked-by-guard', detail: 'x' });
   });
 
-  test('HOOK_DENY writes the SAME payload to both stdout and stderr (Kimi reads exit-2 output from stderr)', () => {
+  test('HOOK_DENY writes the SAME payload to both stdout and stderr (some hosts read exit-2 output from stderr)', () => {
     const r = spawnTerminateNow([
       `const c = require(${JSON.stringify(BUILT_CLI_EXIT_PATH)});`,
       `c.terminateNow('HOOK_DENY', { reason: 'blocked' });`,

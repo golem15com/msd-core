@@ -3899,7 +3899,7 @@ describe('ADR-1016 phase 5a: validateConfigHome unit tests', () => {
   });
 
   test('valid generic-agents-root with probe → no errors', () => {
-    const errors = validateConfigHome('test', { kind: 'generic-agents-root', name: 'agents', env: ['KIMI_CONFIG_DIR'], probe: ['~/.config/agents'] });
+    const errors = validateConfigHome('test', { kind: 'generic-agents-root', name: 'agents', env: ['EXAMPLE_CONFIG_DIR'], probe: ['~/.config/agents'] });
     assert.deepEqual(errors, []);
   });
 
@@ -4183,7 +4183,7 @@ describe('FIX 3: tightened runtime validator — ArtifactKind field type checks'
 describe('FIX 3: tightened runtime validator — probeExists optional string', () => {
   test('probeExists: "skills" is accepted', () => {
     const errors = validateConfigHome('test', {
-      kind: 'generic-agents-root', name: 'agents', env: ['KIMI_CONFIG_DIR'],
+      kind: 'generic-agents-root', name: 'agents', env: ['EXAMPLE_CONFIG_DIR'],
       probe: ['~/.config/agents', '~/.agents'],
       probeExists: 'skills',
     });
@@ -4214,7 +4214,7 @@ describe('FIX 3: tightened runtime validator — probeExists optional string', (
 
   test('probeExists absent → no error (optional)', () => {
     const errors = validateConfigHome('test', {
-      kind: 'generic-agents-root', name: 'agents', env: ['KIMI_CONFIG_DIR'],
+      kind: 'generic-agents-root', name: 'agents', env: ['EXAMPLE_CONFIG_DIR'],
       probe: ['~/.config/agents'],
     });
     const probeExistsErrors = errors.filter((e) => e.includes('probeExists'));

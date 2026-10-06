@@ -12,8 +12,7 @@
  * `tools:` frontmatter as a REQUIRED MCP server and throws CONFIGURATION_ERROR on
  * spawn when it is not connected. Claude Code treats the same grants as an optional
  * allowlist, which is why the MSD sources carry them. The install must therefore
- * filter `mcp__*` entries out of the tools list for ZCode — the same outcome Kimi
- * already gets via its own conversion path — while leaving Claude Code's verbatim
+ * filter `mcp__*` entries out of the tools list for ZCode while leaving Claude Code's verbatim
  * copy untouched.
  *
  * Every row spawns a REAL installer and asserts on the parsed frontmatter of what

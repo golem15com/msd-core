@@ -408,7 +408,7 @@ function runSmoke({
   lifecycleCommands = ['init', 'discuss-phase', 'plan-phase', 'execute-phase'],
   // claude and codex cover the two top-level config surfaces this scan knows
   // how to read (settings.json, and hooks.json + config.toml). Most other
-  // runtimes reuse one of those two shapes; Cline and Kimi do not (see
+  // runtimes reuse one of those two shapes; Cline does not (see
   // RUNTIME_CONFIG_FILES), so they are out of scope here rather than covered.
   entrypointRuntimes = ['claude', 'codex'],
   dryRun = false,

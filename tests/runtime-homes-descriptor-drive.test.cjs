@@ -78,8 +78,6 @@ function restoreEnvKeys(saved) {
 // ── STEP 0: golden scenarios captured from old switch BEFORE edits ────────────
 
 // GOLDEN DEFAULTS (no env vars set, no existsSync probe hits).
-// kimi is NOT included here because it depends on real filesystem probing —
-// its probe-miss/hit scenarios are covered separately via injected existsSync.
 // antigravity default also depends on probing; the default assumes NO dirs exist.
 const GOLDEN_DEFAULTS = {
   claude:      path.join(HOME, '.claude'),
@@ -304,11 +302,11 @@ describe('#3023 review finding 1: whitespace-only env override falls back to def
         {
           kind: 'generic-agents-root',
           name: 'agents',
-          env: ['KIMI_CONFIG_DIR'],
+          env: ['EXAMPLE_CONFIG_DIR'],
           probe: ['~/.config/agents', '~/.agents'],
           probeExists: 'skills',
         },
-        { env: { KIMI_CONFIG_DIR: '   ' }, home: '/home/u', existsSync: () => false },
+        { env: { EXAMPLE_CONFIG_DIR: '   ' }, home: '/home/u', existsSync: () => false },
       );
       assert.strictEqual(result, path.join('/home/u', '.config', 'agents'));
     });
@@ -676,7 +674,7 @@ describe('descriptor-driven equivalence: explicitDir short-circuit', () => {
   test('explicitDir absolute path returned as-is (any runtime)', () => {
     assert.strictEqual(String(getGlobalConfigDir('claude', '/tmp/explicit')).replace(/\\/g, '/'), '/tmp/explicit');
     assert.strictEqual(String(getGlobalConfigDir('opencode', '/tmp/explicit')).replace(/\\/g, '/'), '/tmp/explicit');
-    assert.strictEqual(String(getGlobalConfigDir('kimi', '/tmp/explicit')).replace(/\\/g, '/'), '/tmp/explicit');
+    assert.strictEqual(String(getGlobalConfigDir('cursor', '/tmp/explicit')).replace(/\\/g, '/'), '/tmp/explicit');
     assert.strictEqual(String(getGlobalConfigDir('grok', '/tmp/explicit')).replace(/\\/g, '/'), '/tmp/explicit');
   });
 
@@ -769,7 +767,6 @@ describe('descriptor-driven parity: 13 non-probe registry runtimes × no-env-var
   // This is the hardest assertion: it drives getGlobalConfigDir() (which calls
   // the registry internally) and compares against GOLDEN_DEFAULTS captured from
   // the old switch. Any discrepancy means a regression.
-  // kimi is excluded because its default depends on real filesystem probing.
   // antigravity is excluded because it also depends on real fs probing — a machine
   // with ~/.gemini/antigravity-ide or ~/.gemini/antigravity-cli (but not
   // ~/.gemini/antigravity) gets a different result. Probe scenarios are covered in

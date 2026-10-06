@@ -282,8 +282,8 @@ const SPAWN_STDIN_STDOUT = {
  *
  * The `gemini` lane was retired by #4709: Google sunset Gemini CLI on 2026-06-18 (the same
  * sunset that removed the gemini RUNTIME in #1928/1.8.0), so the lane spawned a binary that no
- * longer serves the free/Pro/Ultra tiers that are MSD's audience. The `qwen` and `kimi-code`
- * lanes were retired together with their runtimes.
+ * longer serves the free/Pro/Ultra tiers that are MSD's audience. The `qwen`
+ * lane was retired together with its runtime.
  */
 export const REVIEWER_LANES: ReadonlyArray<ReviewerLane> = Object.freeze([
   {

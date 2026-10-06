@@ -1736,7 +1736,7 @@ function main() {
   if (liveConfigGuardEnabled) {
     liveConfigRoots = resolveLiveConfigRoots();
     // #2665 round 3: $MSD_HOME/.msd, and one native config.toml per non-registry
-    // config-home descriptor (Kimi CLI's and, since #2755, Kimi Code's), are live
+    // config-home descriptor, are live
     // write surfaces that are not runtime config ROOTS, so they are invisible to the
     // line above. Watched independently — and note the OR: the extras alone are
     // reason enough to snapshot, so an unbuilt tree that yields zero roots no

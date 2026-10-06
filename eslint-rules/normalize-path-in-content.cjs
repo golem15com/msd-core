@@ -121,7 +121,7 @@ function isContentPathReturningCall(node) {
     if (CONTENT_PATH_FNS.has(dotted)) return true;
   }
 
-  // Bare call: getGlobalConfigDir(), resolveKimiGlobalDir(), etc.
+  // Bare call: getGlobalConfigDir(), getGlobalSkillsBase(), etc.
   if (callee.type === 'Identifier') {
     if (CONTENT_PATH_FNS.has(callee.name)) return true;
   }

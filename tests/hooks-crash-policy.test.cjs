@@ -30,8 +30,7 @@
  *
  * Crash trigger: malformed JSON on stdin ('{not json'). Every one of the 9
  * hooks that declares an ON_CRASH policy parses its stdin payload as the
- * FIRST statement inside its outer try — `JSON.parse(input)` (or the Kimi-
- * normalized `normalizeKimiPayload(JSON.parse(input))`) — so a syntax error
+ * FIRST statement inside its outer try — `JSON.parse(input)` — so a syntax error
  * there throws before any applicability logic runs and is a real, hook-
  * authored crash, not a synthetic fault injected by this suite.
  */

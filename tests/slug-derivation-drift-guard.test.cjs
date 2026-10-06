@@ -99,8 +99,7 @@ describe('findSlugDerivationDrift — T2: the canonical owner (src/core-utils.ct
   });
 });
 
-// ─── T3-T5: the sanctioned sites are exempted BY the allowlist
-// (normalizeKimiSkillName left with the retired kimi runtime — prune-runtimes) ──────────
+// ─── T3-T5: the sanctioned sites are exempted BY the allowlist ──────────
 
 describe('findSlugDerivationDrift — T3-T5: sanctioned sites are exempted BY the allowlist, not by accident', () => {
   const sanctioned = [

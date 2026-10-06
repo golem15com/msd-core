@@ -60,17 +60,15 @@ const PATH_RETURNING_FNS = [
   // #2088 (ADR-1239 upgrade 3): resolves the on-disk skills-install dir honoring
   // a skills-kind `home` override (e.g. Codex → $HOME/.agents/skills).
   '_resolveSkillsRootDir',
-  // #3664: shared kind-destination resolver (skills/agents/kimi-agents kinds).
+  // #3664: shared kind-destination resolver (skills/agents kinds).
   '_kindDestDir',
   'getGlobalSkillDir',
   'getGlobalSkillDisplayPath',
   'resolveSkillsBaseFromDescriptor',
   'resolveConfigHomeFromDescriptor',
   'resolveKimiGlobalDir',
-  // #2095 (EoS/kimi): resolves the directory holding Kimi CLI's OWN native
-  // config.toml (~/.kimi by default, KIMI_SHARE_DIR override) — a sibling of,
-  // and deliberately separate from, resolveKimiGlobalDir's generic
-  // Agent-Skills root above.
+  // #2095: resolves the directory holding a host's OWN native config.toml — a
+  // sibling of, and deliberately separate from, the generic Agent-Skills root above.
   'resolveKimiHooksTomlDir',
   'resolveAntigravityGlobalDir',
   'getGlobalDir',
@@ -190,7 +188,7 @@ function isPathReturningCall(node) {
     if (PATH_RETURNING_FNS.includes(dotted)) return true;
   }
 
-  // Bare call: getGlobalConfigDir(), resolveKimiGlobalDir(), etc.
+  // Bare call: getGlobalConfigDir(), getGlobalSkillsBase(), etc.
   if (callee.type === 'Identifier') {
     if (PATH_RETURNING_FNS.includes(callee.name)) return true;
   }

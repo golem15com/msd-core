@@ -900,7 +900,7 @@ const VALID_SANDBOX_TIERS = new Set(['none', 'codex-agent-sandbox']);
 const VALID_ARTIFACT_KIND_NAMES = new Set(['commands', 'agents', 'skills']);
 const VALID_ARTIFACT_NESTINGS = new Set(['flat', 'nested']);
 // #2871 Phase 2 — only `commands` and `skills` are trigger-bearing (a `/msd-<name>`
-// the USER types). `agents` and `kimi-agents` are a separate dispatch interface
+// the USER types). `agents` is a separate dispatch interface
 // point (subagent invocation via `subagent_type`/named dispatch), never a trigger —
 // see 40-design.md's "agents are not trigger-bearing" correction. A narrower set
 // than VALID_ARTIFACT_KIND_NAMES on purpose: an artifact KIND can be agents; a
@@ -1719,7 +1719,7 @@ function validateRuntimeBody(cap) {
 
       // promptFlag — optional; string or null (#2627, Phase 3). `null`/absent
       // means the host takes the executor prompt positionally (codex, opencode);
-      // a string names the flag that carries it (kimi/kimi-code: --prompt).
+      // a string names the flag that carries it (e.g. --prompt).
       if (oe.promptFlag !== undefined && oe.promptFlag !== null && typeof oe.promptFlag !== 'string') {
         errors.push(
           'runtime.orchestratorExec.promptFlag must be a string or null (got: ' + JSON.stringify(oe.promptFlag) + ')',
@@ -2459,10 +2459,9 @@ function validateReviewerBodyFields(cap) {
  * ADR-2782 D7 — probe.kind is a closed enum WIDER than existence, and every
  * probe that starts a process or a connection MUST be bounded.
  *
- * `command-exists` alone is structurally insufficient: `kimi` is claimed by both
- * Kimi Code CLI and the legacy Python kimi-cli (a separate first-party runtime
- * capability in this repo), so an existence-only probe registers the wrong tool.
- * The unbounded form of that probe was a live instance of this repo's named
+ * `command-exists` alone is structurally insufficient: one binary name can be
+ * claimed by more than one tool, so an existence-only probe may register the
+ * wrong tool. The unbounded form of such a probe was a live instance of this repo's named
  * Unbounded Subprocesses defect — it ran on EVERY /msd:review invocation
  * regardless of which flags were passed, so a binary waiting on a first-run auth
  * prompt hung every future review, including reviews that never asked for it.

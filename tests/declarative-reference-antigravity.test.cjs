@@ -93,7 +93,7 @@ test('a real Antigravity install emits a msd command/skill surface (invocable)',
 
 // ---------------------------------------------------------------------------
 // #2096 EoS/antigravity — AC3/AC5: fail-closed negotiation + validator
-// acceptance + the folded descriptor (mirrors kimi/codex reference tests).
+// acceptance + the folded descriptor (mirrors the codex reference tests).
 // ---------------------------------------------------------------------------
 
 // -- AC5: negotiation fails CLOSED on a corrupted descriptor ------------------

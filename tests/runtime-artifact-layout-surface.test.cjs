@@ -1381,7 +1381,7 @@ describe('skills-kind destination parity: installer vs surface-apply (#2911)', (
             return; // runtime/scope combination not supported
           }
           const skillsKind = layout.kinds.find((k) => k.kind === 'skills');
-          if (!skillsKind) return; // e.g. cline/kimi at local scope: no skills kind
+          if (!skillsKind) return; // e.g. cline at local scope: no skills kind
 
           if (typeof skillsKind.home === 'string' && skillsKind.home !== '') {
             discriminatingRuntimes++;

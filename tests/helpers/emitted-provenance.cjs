@@ -200,7 +200,7 @@ const RUNTIME_NOTE_FILTERED_FAMILIES = new Set(
 /**
  * A `sources` entry ending in `/` is a PREFIX, not a file: it means "any repo path
  * under this directory legitimately explains this emitted path". Used where an
- * emitted artifact aggregates a whole directory (Kimi's root agent enumerates every
+ * emitted artifact aggregates a whole directory (a root agent enumerating every
  * staged agent). Phase 3 must honor the trailing slash when testing a changed-path
  * set against these sources; a plain string is an exact path.
  */
@@ -338,8 +338,8 @@ const PROVENANCE_RULES = [
     // per-runtime `kind`) and why this wholesale reclassification was chosen instead.
     kind: 'derived',
     roots: ['agents'],
-    // Excludes `msd.md`: that is Kimi's ROOT agent, built from a code literal and
-    // NOT a repo agent file. Without the exclusion it matched here and resolved to
+    // Excludes `msd.md`: that is a ROOT agent built from a code literal, NOT a
+    // repo agent file. Without the exclusion it matched here and resolved to
     // `agents/msd.md`, which does not exist — a false attribution that still passed
     // totality, i.e. the exact residual ADR-2719 records. Every repo agent is
     // `msd-<name>.md`, so excluding the bare `msd.md` is precise.
@@ -441,8 +441,7 @@ const PROVENANCE_RULES = [
     // Sources are scoped PER ROOT, not declared as one flat union. Each root has
     // exactly one writer besides the shared marker module, and a flat list would
     // attribute every root to all of them — `extensions/package.json` to the
-    // hooks-surface writer that never touches it, `.kimi/hooks/package.json` to
-    // the native-plugin writer, and so on. That matters because
+    // hooks-surface writer that never touches it, and so on. That matters because
     // `emitted-diff.cjs` accepts the FIRST satisfied source: a flat list
     // containing `bin/install.js` lets any change anywhere in that 13k-line file
     // authorise marker drift for every root — the blanket escape hatch this
@@ -451,7 +450,6 @@ const PROVENANCE_RULES = [
     //   hooks/ (shared bundle)  -> bin/install.js  (installSharedHooksBundle)
     //   hooks/ (#2717 runtimes) -> src/runtime-hooks-surface.cts + bin/install.js
     //                              (the codex copy block calls the exported helper)
-    //   .kimi/hooks/            -> bin/install.js  (the kimi hooks-root bundle)
     //   plugins/, extensions/   -> src/install-engine.cts
     //                              (_installNativePluginIfDeclared)
     //
@@ -467,7 +465,7 @@ const PROVENANCE_RULES = [
       if (root === 'plugins' || root === 'extensions') {
         return [COMMONJS_MARKER_SRC, INSTALL_ENGINE_SRC];
       }
-      // Both Kimi products install the shared bundle into their own native hook
+      // Some products install the shared bundle into their own native hook
       // root rather than under the generic Agent-Skills configDir (#2755).
       if (root === '.kimi/hooks' || root === '.kimi-code/hooks') {
         return [COMMONJS_MARKER_SRC, INSTALLER_SRC];
@@ -561,7 +559,7 @@ const PROVENANCE_RULES = [
   // real global subdirectory those files sit outside the walked configDir,
   // the rules matched nothing, and the totality guard's dead-rule arm fired
   // — exactly as designed. The files are still written, still covered by the
-  // existence/config suites (kimi-upgrades, codex-config, install suites);
+  // existence/config suites (codex-config, install suites);
   // they are simply no longer manifest members to attribute.
 
   // ── Synthesized: install-time / environment state, no repo content source ──
@@ -569,10 +567,6 @@ const PROVENANCE_RULES = [
     id: 'synthesized-install-metadata',
     kind: 'synthesized',
     roots: null,
-    // `.kimi/package.json` and `.kimi-code/package.json` are the same literal
-    // `{"type":"commonjs"}` CommonJS-mode marker as the root one, written into
-    // each Kimi product's separate hooks root (installSharedHooksBundle; the
-    // per-runtime root split is #2755).
     pattern: /^(\.msd-profile|package\.json|msd-core\/VERSION|msd-core\/\.msd-runtime)$/,
     sources: () => [],
   },

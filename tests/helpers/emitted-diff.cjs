@@ -178,8 +178,8 @@ const REMEDIATION = Object.freeze({
 /**
  * Does a changed repo path satisfy a provenance `sources` entry?
  *
- * A trailing `/` marks a PREFIX (Phase 2's SOURCE_PREFIX_SUFFIX contract) — e.g. Kimi's
- * root agent aggregates all of `agents/`. Prefix matching is SEGMENT-AWARE on purpose:
+ * A trailing `/` marks a PREFIX (Phase 2's SOURCE_PREFIX_SUFFIX contract) — e.g. an
+ * aggregate artifact built from all of `agents/`. Prefix matching is SEGMENT-AWARE on purpose:
  * a bare `startsWith('agents/')` would also accept `agentsfoo/x.md` under a source of
  * `agents`, and silently over-attribute. Exact entries compare exactly.
  */
