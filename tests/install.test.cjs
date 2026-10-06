@@ -103,7 +103,7 @@ describe('getGlobalConfigDir — all runtimes default paths', () => {
     }
   });
 
-  for (const runtime of allRuntimes.filter(runtime => runtime !== 'kimi')) {
+  for (const runtime of allRuntimes) {
     test(`getGlobalConfigDir('${runtime}') returns expected home-relative path`, () => {
       const expected = path.join(os.homedir(), RUNTIME_META[runtime].globalSuffix);
       assert.strictEqual(getGlobalConfigDir(runtime), expected);
@@ -665,12 +665,6 @@ describe('antigravity local install writes to .agents/ canonical dir (#791)', ()
     }
   });
 });
-// ─── Section 6: Windsurf / devin-desktop alias (#792) ───────────────────────
-
-// ─── Section N: Windsurf workflow slash-command install (#1615) ─────────────
-// Reads deployed workflow .md files whose text IS the product surface the
-// Windsurf runtime loads at startup (path references, command names).
-
 // ─── Section N+1: #767 — disallowedTools injection for read-only agents ──────
 //
 // Verifies (installer-behavioral test — drives install() to a temp dir):
@@ -4915,7 +4909,7 @@ describe('bug #505: dead SDK verification subsystem removed from bin/install.js'
  * Fix: the `.js` branch of the hook-copy loop now applies
  * `content.replace(/msd:/gi, 'msd-')` when
  * `shouldNormalizeHyphenNamespaceInAgentBody(runtime)` is true (covers
- * claude, qwen, hermes).
+ * claude).
  *
  * Test plan:
  *   1. Claude install to tmp prefix — installed .js hook files must contain
@@ -5432,7 +5426,7 @@ test('install-effort-resolver.cjs tier-defaults object has exactly the same keys
  * the directory name as a namespace, so `commands/msd/update.md` became `/msd:update`.
  *
  * Fix: write each command as `msd-<stem>.md` directly in `commands/` (flat layout).
- * This is the same approach used for OpenCode/Kilo (see `copyFlattenedCommands`).
+ * This is the same approach used for OpenCode (see `copyFlattenedCommands`).
  */
 
 'use strict';

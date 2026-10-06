@@ -983,7 +983,7 @@ describe('F. Lane scalars', () => {
 
     // Behavioural parity, not just source equality: the same inputs must get the
     // same verdict from both surfaces.
-    for (const slug of ['gemini', 'lm_studio', 'llama_cpp', '4o-mini', '2b-local', 'kimi-code']) {
+    for (const slug of ['gemini', 'lm_studio', 'llama_cpp', '4o-mini', '2b-local']) {
       const lane = laneOverride((l) => { l.slug = slug; });
       const accepted = validateReviewerBody({ id: 'x', reviewer: lane }).length === 0;
       assert.equal(

@@ -226,18 +226,16 @@ describe('slash-command namespace invariant (#3443)', () => {
 
 /**
  * Regression for #3677 — installed agent bodies leak `/msd:<cmd>` colon refs
- * for Claude / Qwen / Hermes (unroutable since #2808).
+ * for Claude (unroutable since #2808).
  *
  * Root cause: `bin/install.js` agent install loop (around line 8350-8447)
  * reads each agent .md, runs runtime-specific transforms via
  * `convertClaudeAgentToXAgent()`, then writes the result. For:
- *   - Self-converting runtimes (Copilot/Codex/Cursor/Windsurf/Augment/Trae/
- *     Codebuddy/Cline/Antigravity/Opencode/Kilo): their converters handle
+ *   - Self-converting runtimes (Codex/Cursor/Antigravity/Opencode): their converters handle
  *     namespace themselves.
  *   - Gemini: intentionally uses colon namespace.
- *   - Claude-default / Qwen / Hermes: register hyphen-form `name:` (#2808)
- *     but copy bodies verbatim (Qwen/Hermes do branding-only swaps; Claude
- *     does no namespace work). The retired `/msd:<cmd>` colon refs leak.
+ *   - Claude-default: registers hyphen-form `name:` (#2808)
+ *     but copies bodies verbatim (Claude does no namespace work). The retired `/msd:<cmd>` colon refs leak.
  *
  * Sibling fixes #3583 (SKILL.md, via #3629) and #3584 (runtime emissions, via
  * #3606) covered the other two surfaces. This is the agent-body surface.

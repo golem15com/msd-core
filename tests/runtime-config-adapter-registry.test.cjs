@@ -134,7 +134,7 @@ describe('writesSharedSettings — descriptor-driven equivalence', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Test 4: finishPermissionWriter — opencode/kilo are non-null, the rest null.
+// Test 4: finishPermissionWriter — opencode/antigravity are non-null, the rest null.
 // Spot-check the two non-null writers (stable curated values) plus the
 // descriptor-derived null set.
 // ---------------------------------------------------------------------------

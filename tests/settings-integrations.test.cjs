@@ -218,7 +218,7 @@ describe('#3651 workflow — review.models settable-set rule', () => {
     // Lanes whose capability declares modelConfigKey: null — the workflow used
     // to walk users into writing these keys, and config-set rejects them.
     // `cursor` gained a real modelConfigKey (#3653) and is no longer keyless.
-    for (const keyless of ['qwen', 'coderabbit']) {
+    for (const keyless of ['coderabbit']) {
       assert.ok(
         !isValidConfigKey(`review.models.${keyless}`),
         `review.models.${keyless} must not validate (lane declares no modelConfigKey)`
@@ -234,7 +234,7 @@ describe('#3651 workflow — review.models settable-set rule', () => {
     const tmp = createTempProject();
     t.after(() => cleanup(tmp));
     runMsdTools(['config-ensure-section'], tmp);
-    const r = runMsdTools(['config-set', 'review.models.qwen', 'qwen-model'], tmp);
+    const r = runMsdTools(['config-set', 'review.models.coderabbit', 'coderabbit-model'], tmp);
     assert.ok(
       !r.success,
       'config-set must reject a keyless lane — the exact error the old workflow steered users into'

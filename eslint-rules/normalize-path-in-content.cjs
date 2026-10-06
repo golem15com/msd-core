@@ -13,7 +13,7 @@
  * The canonical defect is computePathPrefix returning `${resolvedTarget}/`
  * verbatim on Windows (PR #1622) — backslashes leaked into `@~/.claude/...`
  * markdown content, breaking cross-platform substring checks and producing
- * malformed @-references in Windsurf workflow files.
+ * malformed @-references in installed workflow files.
  *
  * References:
  *   DEFECT.WINDOWS-PATH-LEAK-IN-MARKDOWN-CONTENT (CONTEXT.md)

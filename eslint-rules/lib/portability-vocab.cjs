@@ -66,14 +66,9 @@ const PATH_RETURNING_FNS = [
   'getGlobalSkillDisplayPath',
   'resolveSkillsBaseFromDescriptor',
   'resolveConfigHomeFromDescriptor',
-  'resolveKimiGlobalDir',
-  // #2095: resolves the directory holding a host's OWN native config.toml — a
-  // sibling of, and deliberately separate from, the generic Agent-Skills root above.
-  'resolveKimiHooksTomlDir',
   'resolveAntigravityGlobalDir',
   'getGlobalDir',
   'getConfigDirFromHome',
-  'resolveKiloConfigPath',
   'resolveOpencodeConfigPath',
   'computePathPrefix',
   'expandHome',

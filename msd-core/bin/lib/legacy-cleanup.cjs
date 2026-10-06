@@ -59,7 +59,7 @@ const MSD_SKILL_DIR_PREFIX = 'msd-';
 
 /**
  * File extensions eligible for the stale-skill-path scan.
- * SKILL.md is the only file in a codex/cursor/kilo/etc skill directory that
+ * SKILL.md is the only file in a codex/cursor/etc skill directory that
  * embeds an @-import path to the MSD runtime config tree.
  */
 const SKILL_MD_EXTENSIONS = new Set(['.md']);

@@ -7,7 +7,7 @@
  *
  * Because 1.7.0 (ADR-1016 / ADR-1239) makes runtimes pluggable data, the label
  * table is CURATED (a runtime id → short label mapping that cannot be derived
- * from the id alone, e.g. "Claude Code", "Qwen Code", "ZCode"). This test
+ * from the id alone, e.g. "Claude Code", "ZCode"). This test
  * enforces the COVERAGE CONTRACT rather than a frozen per-runtime snapshot:
  *
  *   - every runtime in the capability registry MUST resolve to a distinct,
@@ -21,8 +21,7 @@
  * snapshot here.
  *
  * Voice: these SHORT UI labels are intentionally distinct from the descriptor
- * `title` (the long product name). One prior-chain inconsistency is resolved
- * by the canonical map: cline → 'Cline'.
+ * `title` (the long product name).
  *
  * ADR-1239 Phase B (#1679). Behavioral tests only: assert on returned values.
  */

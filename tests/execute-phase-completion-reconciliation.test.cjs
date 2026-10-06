@@ -227,7 +227,7 @@ describe('execute-phase completion reconciliation (#4217 — split A of #3754)',
       assert.ok(content.includes('spot-check'), 'execute-phase must keep spot-check fallback vocabulary');
       assert.ok(
         content.includes('sequential inline execution'),
-        'execute-phase must keep the Copilot sequential inline fallback wording'
+        'execute-phase must keep the sequential inline fallback wording'
       );
     });
 

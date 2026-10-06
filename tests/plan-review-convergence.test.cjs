@@ -211,7 +211,7 @@ describe('plan-review-convergence: --agy/--antigravity reviewer whitelist (#2293
     // #2800: the runtime contract used to be a hand-written grep-accumulation
     // block — one `grep -q '\-\-<flag>'` line per recognized flag. Absence meant
     // the flag was silently dropped, and that whitelist drifted three separate
-    // times (--coderabbit, then --qwen/--cursor, then the unanchored
+    // times (--coderabbit, then --cursor, then the unanchored
     // --agy pattern matching inside --antigravity). The fix derives the whitelist
     // structurally from the declared lane roster via `msd_run review-lane flags`,
     // so --agy/--antigravity (and every other lane flag) are guaranteed reachable

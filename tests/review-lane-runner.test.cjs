@@ -1079,10 +1079,10 @@ describe('#2605 local OpenAI-compatible lanes produce diagnosable output', () =>
   });
 });
 
-// Folded from tests/fix-2794-review-qwen-empty-guard (qwen retired; cursor stands in).test.cjs (#3334/H3).
+// Folded from tests/fix-2794-review-*-empty-guard.test.cjs (#3334/H3).
 //
-// #2794 — the qwen reviewer leg was the last one still sending stderr to /dev/null. Every other lane
-// captured stderr to a `.err` sidecar and appended it to the stub (#2494/#2605); qwen wrote a bare
+// #2794 — one reviewer leg was the last still sending stderr to /dev/null. Every other lane
+// captured stderr to a `.err` sidecar and appended it to the stub (#2494/#2605); that leg wrote a bare
 // "failed or returned empty output." with no diagnostic at all, so a missing binary, an auth prompt
 // and a rate-limit were indistinguishable from each other AND from a clean empty review.
 describe('#2794 cursor reviewer stderr capture', () => {

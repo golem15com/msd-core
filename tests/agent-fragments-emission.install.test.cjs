@@ -106,7 +106,7 @@ function scopesForRuntime(registry, runtime) {
   if (layout) {
     for (const scope of ['global', 'local']) {
       for (const entry of layout[scope] || []) {
-        if (entry.kind === 'agents' || entry.kind === 'kimi-agents') scopes.add(scope);
+        if (entry.kind === 'agents') scopes.add(scope);
       }
     }
   }

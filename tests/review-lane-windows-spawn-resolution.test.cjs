@@ -5,7 +5,7 @@
  *
  * Root cause: `routeReviewLane`'s `deps.spawn` (msd-core/bin/msd-tools.cjs) mediate
  * Windows `.cmd`/`.bat` shims through cmd.exe only when the binary name ALREADY
- * carries the extension, but lane descriptors declare BARE names ('codex', 'kimi',
+ * carries the extension, but lane descriptors declare BARE names ('codex',
  * 'agy') and nothing resolved them to the on-disk extensioned form — while
  * `deps.hasBinary` scanned PATH WITH PATHEXT, so probes reported the lane
  * available for a spawn that could never start.
@@ -14,10 +14,10 @@
  * from msd-tools.cjs. This file exercises:
  *   - the resolver itself, portably, against staged fake-bin dirs (P1–P8);
  *   - the real CLI end-to-end on Windows: staged `codex.CMD` (primary invocation
- *     path, file-arg) and `kimi.CMD` (capability-probe path) invoked through
- *     `msd-tools review-lane invoke` with the staged dir first on PATH (W1–W2).
+ *     path, file-arg) invoked through
+ *     `msd-tools review-lane invoke` with the staged dir first on PATH (W1).
  *
- * The E2E cases stage an extensionless POSIX sh shim NEXT to each `.CMD` on
+ * The E2E case stages an extensionless POSIX sh shim NEXT to the `.CMD` on
  * purpose: an `['', ...PATHEXT]` resolver resolves to it and re-opens the exact
  * ENOENT (field-reported on Windows 11), so its presence pins the ordering.
  *
@@ -151,8 +151,7 @@ describe('resolveSpawnBinary (#3275)', () => {
 // ────────────────────────────────────────────────────────────────────────
 // Windows-gated end-to-end: the REAL CLI seam (no injected deps), staged
 // shims first on PATH, mirroring how `npm install -g` lays down CLIs.
-// Pre-fix, W1 stubs with `[spawn error: ENOENT]` and W2 fails its
-// capability probe — the two symptoms the issue reports.
+// Pre-fix, W1 stubs with `[spawn error: ENOENT]`.
 // ────────────────────────────────────────────────────────────────────────
 describe('review-lane invoke on Windows (#3275)', () => {
   const isWin = process.platform === 'win32';
@@ -226,43 +225,9 @@ describe('review-lane invoke on Windows (#3275)', () => {
     }
   });
 
-  test('W2: kimi-code lane passes its capability probe and runs through a staged kimi.CMD shim', { skip: !isWin }, () => {
-    const binDir = createTempDir('msd-3275-w2-bin-');
-    const runDir = createTempDir('msd-3275-w2-run-');
-    const repoRoot = createTempDir('msd-3275-w2-repo-');
-    try {
-      stageBin(binDir, {
-        kimi: '#!/bin/sh\nexit 1\n',
-        'kimi.CMD': [
-          '@echo off',
-          'if /I "%~1"=="--help" (',
-          '  echo Usage: kimi [-m MODEL] [-p PROMPT] --output-format FORMAT',
-          '  exit /b 0',
-          ')',
-          'echo fake kimi-code review from the #3275 Windows shim',
-          'exit /b 0',
-        ].join('\r\n'),
-      });
-      const { result } = invokeLane({ slug: 'kimi-code', binDir, runDir, repoRoot });
-
-      assert.equal(result.ok, true, `lane failed: ${result.reason} ${result.detail}`);
-      assert.equal(result.stubbed, false, `review was stubbed: ${JSON.stringify(result)}`);
-
-      const review = fs.readFileSync(path.join(runDir, 'msd-review-kimi-code.md'), 'utf8');
-      assert.ok(
-        review.includes('#3275 Windows shim'),
-        `review file should carry the shim's output, got: ${review}`,
-      );
-    } finally {
-      cleanup(binDir);
-      cleanup(runDir);
-      cleanup(repoRoot);
-    }
-  });
-
   test('E2E wiring is aimed at the real CLI seam', () => {
     // Guards the test itself: if TOOLS_PATH or the review-lane verb ever moves,
-    // W1/W2 would silently skip their assertions behind the win32 gate.
+    // W1 would silently skip their assertions behind the win32 gate.
     assert.ok(fs.existsSync(TOOLS_PATH), `msd-tools.cjs not found at ${TOOLS_PATH}`);
   });
 });

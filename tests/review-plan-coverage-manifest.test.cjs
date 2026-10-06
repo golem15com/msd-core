@@ -381,11 +381,11 @@ describe('#3301 write_reviews grades each lane against the plan coverage manifes
         .filter((id) => id !== '07')
         .map((id) => `## ${id}\n\ncovered\n`)
         .join('\n');
-      const fx = buildCoverageFixture(ids, { qwen: body });
+      const fx = buildCoverageFixture(ids, { cursor: body });
       t.after(() => cleanup(fx.root));
       const res = runScript(shell, extractCoverageCheckBlock(), fx.root, fx.runDir, fx.env, REPO_ROOT);
       assert.strictEqual(res.status, 0, `block exited ${res.status}: ${res.stderr}`);
-      const cov = readCoverageJson(fx.runDir, 'qwen');
+      const cov = readCoverageJson(fx.runDir, 'cursor');
       assert.strictEqual(cov.complete, false);
       assert.deepEqual(cov.missing_ids, ['07']);
       assert.strictEqual(cov.total, 7);

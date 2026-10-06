@@ -19,11 +19,11 @@
  *   UPGRADE 2 — MCP companion config: `configureAntigravityMcpConfig` writes
  *   a standalone `mcp_config.json` (antigravity.google/docs/cli/gcli-migration)
  *   registering the `msd` MCP server (`bin/msd-mcp-server.js`, the SAME
- *   companion OpenCode/Kilo document/wire), non-destructively preserving any
+ *   companion OpenCode documents/wires), non-destructively preserving any
  *   other user-configured `mcpServers` entries. Uninstall removes only the
  *   `msd` entry.
  *
- * Both writers are NOT MSD_TEST_MODE-gated (mirrors Kilo's dispatch, not
+ * Both writers are NOT MSD_TEST_MODE-gated (unlike
  * OpenCode's) — runMinimalInstall strips MSD_TEST_MODE from the spawned
  * installer's env, so both fire during a "minimal" install too.
  */

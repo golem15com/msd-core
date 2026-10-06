@@ -219,8 +219,8 @@ process.env.MSD_TEST_MODE = '1';
  * --codex --global`.
  *
  * Fix: re-wire copyCommandsAsCodexSkills() back into the install dispatch path
- * so the same skill-shape that Claude / Copilot / Antigravity / Cursor /
- * Windsurf / Augment / Trae installs produce is also produced for Codex.
+ * so the same skill-shape that Claude / Antigravity / Cursor
+ * installs produce is also produced for Codex.
  */
 
 const { describe, test, beforeEach, afterEach } = require('node:test');
@@ -1966,7 +1966,7 @@ process.env.MSD_TEST_MODE = '1';
  *   the right one per its HookHandlerConfig schema
  *   (codex-rs/config/src/hook_config.rs: commandWindows / command_windows alias).
  *
- * Note: UserPromptSubmit is NOT wired (same rationale as Qwen #788 — the
+ * Note: UserPromptSubmit is NOT wired (same rationale as #788 — the
  * msd-prompt-guard handler exits unless tool_name is Write|Edit, so it would be
  * a silent no-op for the UserPromptSubmit payload shape).
  *

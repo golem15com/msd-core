@@ -92,7 +92,7 @@ const { formatMsdSlash, resolveRuntime } = require(
 const { cleanup } = require('./helpers.cjs');
 
 describe('formatMsdSlash — runtime-aware slash command formatter', () => {
-  describe('hyphen-form runtimes (claude, cursor, opencode, kilo, etc.)', () => {
+  describe('hyphen-form runtimes (claude, cursor, opencode, etc.)', () => {
     test('emits /msd-<cmd> for claude', () => {
       assert.strictEqual(formatMsdSlash('execute-phase', 'claude'), '/msd-execute-phase');
     });
@@ -103,10 +103,6 @@ describe('formatMsdSlash — runtime-aware slash command formatter', () => {
 
     test('emits /msd-<cmd> for opencode', () => {
       assert.strictEqual(formatMsdSlash('discuss-phase', 'opencode'), '/msd-discuss-phase');
-    });
-
-    test('emits /msd-<cmd> for kilo', () => {
-      assert.strictEqual(formatMsdSlash('health', 'kilo'), '/msd-health');
     });
 
     test('unknown runtime defaults to hyphen form', () => {

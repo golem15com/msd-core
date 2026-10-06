@@ -175,7 +175,7 @@ describe('resolveScope', () => {
   });
 
   // Row 14
-  test('preserves opencode/kilo config-file precedence', () => {
+  test('preserves opencode config-file precedence', () => {
     const filePath = '/home/x/custom/opencode-config.json';
     const result = resolveScope(fixture({
       id: 'global',

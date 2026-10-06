@@ -126,7 +126,7 @@ const migration: InstallerMigration = {
   destructive: true,
   plan: (ctx: MigrationPlanContext): MigrationAction[] => {
     // Defense in depth ahead of the framework's own runtimes/scope filters:
-    // a claude/kimi/etc. skills/ or agents/ directory is a live install
+    // a claude/etc. skills/ or agents/ directory is a live install
     // surface, never a retirement target, and so is antigravity's LOCAL
     // .agents/skills layout.
     if (ctx.runtime !== 'antigravity') return [];

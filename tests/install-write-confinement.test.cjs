@@ -2872,7 +2872,7 @@ describe('#2875: user-artifact-staging confinement (E1-E5)', () => {
     );
 
     // Run from a cwd that resolves the relative destDir straight back to
-    // configDir (mirrors the real cline-local call shape, where targetDir
+    // configDir (mirrors a local call shape where targetDir
     // === process.cwd()) — the exact case that must NOT be treated as
     // "correctly resolved" just because the coincidence lines up.
     const previousCwd = process.cwd();

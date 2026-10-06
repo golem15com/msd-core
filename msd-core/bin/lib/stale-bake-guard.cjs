@@ -5,8 +5,7 @@
  *
  * Runtimes `codex` and `opencode` bake the resolved
  * model ID into each agent's static config at install time (bin/install.js
- * ~5667-5767 for codex, ~10008-10026 for opencode, and the adjacent kilo
- * branch added by #2093). Their task/spawn_agent interfaces do not accept
+ * ~5667-5767 for codex, ~10008-10026 for opencode). Their task/spawn_agent interfaces do not accept
  * an inline `model` parameter, so editing `model_overrides` in
  * `.planning/config.json` or `~/.msd/defaults.json` has NO effect until the
  * user re-runs `msd install <runtime>` (or `msd update`). The failure is
@@ -26,8 +25,7 @@ const os = require('os');
  * Runtimes whose agent config is static frontmatter/TOML baked at install time.
  * MUST stay in sync with the bake paths in bin/install.js. The parity test in
  * tests/stale-bake-guard.test.cjs asserts this matches the runtimes that
- * actually emit a baked model: line id #2256 (opencode), #49/#2256 (codex),
- * and #2093 (kilo).
+ * actually emit a baked model: line id #2256 (opencode) and #49/#2256 (codex).
  */
 const STATIC_FRONTMATTER_RUNTIMES = Object.freeze(['codex', 'opencode']);
 
@@ -87,7 +85,7 @@ function resolveRuntimeFromConfig(config) {
 
 /**
  * Resolve the install root for a runtime's agent files, honoring the same env
- * vars the installer does (CODEX_HOME, OPENCODE_CONFIG_DIR, KILO_CONFIG_DIR).
+ * vars the installer does (CODEX_HOME, OPENCODE_CONFIG_DIR).
  * Returns the absolute directory or `null` for unsupported runtimes.
  */
 function resolveAgentDir(runtime, { env = process.env, homedir = os.homedir } = {}) {

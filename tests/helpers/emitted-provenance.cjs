@@ -59,8 +59,7 @@ const { MANIFEST_FAMILIES, runMinimalInstall, buildParityManifest } = require('.
 const EXPECTED_MANIFEST_COUNT = MANIFEST_FAMILIES.length;
 
 // ─── Emitted roots ────────────────────────────────────────────────────────────
-// Longest-first: `skills/msd` (hermes category dir) must win over `skills` for
-// `skills/msd/...`, and `.agents/skills` must win over `.agents`.
+// Longest-first: `.agents/skills` must win over `.agents`.
 
 const SKILLS_ROOTS = ['.agents/skills', 'skills'];
 const HOOKS_ROOTS = ['hooks'];
@@ -68,16 +67,10 @@ const HOOKS_ROOTS = ['hooks'];
 /** Source-of-truth command dir every skill/command surface converts from. */
 const COMMANDS_SRC = 'commands/msd';
 
-/** Installer source file that emits the Cline/AGENTS.md instruction bodies as
- *  code literals (buildClineRulesBody / buildClineAgentsMdBody /
- *  buildClinePreToolUseHook). */
-const CLINE_BODY_SRC = 'src/runtime-hooks-surface.cts';
-
 /**
  * Installer source file that GENERATES the Windows-only `hooks/<name>.cmd` shim
  * wrapping a Codex hook's `.js` script (#3426). Same physical file as
- * CLINE_BODY_SRC — kept as its own named constant because the two constants
- * attribute unrelated transform code that happens to live in one file:
+ * Transform code:
  * buildCodexHookWindowsShimIR / ensureCodexHooksJsonSessionStart /
  * ensureCodexHooksJsonEvent (verified via Memtrace: these are the ONLY writers
  * of a `.cmd` file anywhere in the installer — no other runtime's hook surface
@@ -85,8 +78,7 @@ const CLINE_BODY_SRC = 'src/runtime-hooks-surface.cts';
  */
 const HOOKS_WINDOWS_SHIM_SRC = 'src/runtime-hooks-surface.cts';
 
-/** Installer source file that emits the Hermes skill-category DESCRIPTION.md
- *  (writeHermesCategoryDescription) as a code literal. */
+/** Installer source file that emits shared code-literal artifacts. */
 const INSTALLER_SRC = 'bin/install.js';
 
 /** Module owning the #2544 `{"type":"commonjs"}` marker literal and the
@@ -96,9 +88,6 @@ const COMMONJS_MARKER_SRC = 'src/commonjs-marker.cts';
 /** Engine module that stages the native plugin adapter and writes the marker
  *  beside it (_installNativePluginIfDeclared). */
 const INSTALL_ENGINE_SRC = 'src/install-engine.cts';
-
-/** Source file holding the Kimi root-agent literal (runtime-artifact-layout.cts:303). */
-const KIMI_ROOT_AGENT_SRC = 'src/runtime-artifact-layout.cts';
 
 /**
  * Transform sources for the per-runtime agent-content pipeline (#2757).
@@ -187,7 +176,7 @@ const ZCODE_BODY_TRANSFORM_SRCS = [
   'bin/install.js',
 ];
 
-// #4482: every non-Copilot runtime filters audience-specific notes through the
+// #4482: every runtime filters audience-specific notes through the
 // conversion module and the published installer copy path.
 const RUNTIME_NOTE_FILTER_TRANSFORM_SRCS = [
   'src/runtime-artifact-conversion.cts',
@@ -282,7 +271,7 @@ const PROVENANCE_RULES = [
   {
     id: 'msd-core-verbatim',
     // Markdown payloads pass through copyWithPathReplacement's audience
-    // filter for non-Copilot runtimes. Non-Markdown payloads remain byte-for-
+    // filter for every runtime. Non-Markdown payloads remain byte-for-
     // byte copies, but one rule has one kind; the match-specific transform
     // list below keeps the causal attribution precise.
     kind: 'derived',
@@ -343,10 +332,7 @@ const PROVENANCE_RULES = [
     // `agents/msd.md`, which does not exist — a false attribution that still passed
     // totality, i.e. the exact residual ADR-2719 records. Every repo agent is
     // `msd-<name>.md`, so excluding the bare `msd.md` is precise.
-    // `.agent.md` is likewise excluded — Copilot emits a RENAMED copy
-    // (`<name>.agent.md`) whose source is `agents/<name>.md`; matching it here
-    // resolved to a file that does not exist. Same false-attribution class.
-    pattern: /^(?!msd\.md$)(?!.*\.agent\.md$)[^/]+\.md$/,
+    pattern: /^(?!msd\.md$)[^/]+\.md$/,
     sources: (m) => [`agents/${m[0]}`],
     transforms: AGENT_TRANSFORM_SRCS,
   },
@@ -381,11 +367,8 @@ const PROVENANCE_RULES = [
     roots: HOOKS_ROOTS,
     // Emitted from hooks/dist/, which scripts/build-hooks.js builds from hooks/.
     // Attribute to the REPO source a PR actually edits, not the build artifact.
-    // Excludes Copilot's hook-registration JSON (next rule) — that is a code
-    // literal, not a built script, and attributing it here resolved to a
-    // nonexistent `hooks/msd-session.json`. `package.json` is excluded for the
-    // same reason (the #2544 `commonjs-marker` rule below): there is no
-    // `hooks/package.json` in the repo to attribute to.
+    // `package.json` is excluded (the #2544 `commonjs-marker` rule below):
+    // there is no `hooks/package.json` in the repo to attribute to.
     //
     // `.cmd` shims are a SEPARATE, Windows-only emission path folded into this
     // SAME rule rather than a dedicated one (see the `transforms` doc above for
@@ -400,11 +383,11 @@ const PROVENANCE_RULES = [
     // same source file. The wrapped `.js` file's NAME flows into the `.cmd`
     // bytes; its CONTENT never does — see the `sources` comment below for why
     // that rules out attributing to `hooks/<name>.js`.
-    pattern: /^(?!msd-session\.json$|package\.json$).+$/,
+    pattern: /^(?!package\.json$).+$/,
     // `package.json` (the CommonJS marker) is excluded here and owned by the
     // dedicated `commonjs-marker` rule below. #2717 attributed it inside THIS
     // rule, routing it to HOOKS_WINDOWS_SHIM_SRC because at that point
-    // src/runtime-hooks-surface.cts was its only emitter (cursor/windsurf, plus
+    // src/runtime-hooks-surface.cts was its only emitter (cursor, plus
     // the codex copy block calling the same exported helper). #2544 adds a
     // second emitter — src/commonjs-marker.cts, via installSharedHooksBundle and
     // _installNativePluginIfDeclared — and two roots this rule does not cover
@@ -418,8 +401,7 @@ const PROVENANCE_RULES = [
     // source file), but its CONTENT never does, so attributing `sources` to
     // `hooks/<name>.js` would be a false byte-provenance claim. Point `sources`
     // at the same file as `transforms`, matching the `code-derived` convention
-    // used elsewhere in this table (copilot-hook-registration, cline-rules-
-    // code-derived, hermes-category-description). The redundancy between
+    // used elsewhere in this table. The redundancy between
     // `sources` and `transforms` here is harmless — the mis-attribution was not.
     // No `package.json` arm here: the pattern above excludes it, so the branch
     // #2717 added for it is unreachable from this rule.
@@ -434,8 +416,8 @@ const PROVENANCE_RULES = [
     roots: [...HOOKS_ROOTS, 'plugins', 'extensions'],
     // #2544: a `{"type":"commonjs"}` module-type marker, written as a code
     // literal so Node's ancestor walk resolves MSD's staged `.js` files as
-    // CommonJS under an ambient `"type": "module"`. Like the Copilot
-    // registration JSON above it is emitted, never built — there is no
+    // CommonJS under an ambient `"type": "module"`. It is emitted,
+    // never built — there is no
     // `hooks/package.json` or `plugins/package.json` in the repo, so the
     // built-script rule would attribute it to a path that does not exist.
     // Sources are scoped PER ROOT, not declared as one flat union. Each root has
@@ -465,13 +447,8 @@ const PROVENANCE_RULES = [
       if (root === 'plugins' || root === 'extensions') {
         return [COMMONJS_MARKER_SRC, INSTALL_ENGINE_SRC];
       }
-      // Some products install the shared bundle into their own native hook
-      // root rather than under the generic Agent-Skills configDir (#2755).
-      if (root === '.kimi/hooks' || root === '.kimi-code/hooks') {
-        return [COMMONJS_MARKER_SRC, INSTALLER_SRC];
-      }
       // 'hooks' — written by the shared bundle for most runtimes and by the
-      // #2717 dedicated paths for cursor/windsurf/codex.
+      // #2717 dedicated paths for cursor/codex.
       return [COMMONJS_MARKER_SRC, INSTALLER_SRC, HOOKS_WINDOWS_SHIM_SRC];
     },
   },
@@ -533,8 +510,7 @@ const PROVENANCE_RULES = [
     kind: 'descriptor',
     roots: ['plugins', 'extensions'],
     pattern: /^[^/]+\.(js|cjs|mjs)$/,
-    // Source is per-runtime (opencode -> .opencode/…, kilo -> .kilo/…,
-    // pi -> pi/msd.cjs), so attribution is a function of (rel, runtime).
+    // Source is per-runtime (opencode -> .opencode/…), so attribution is a function of (rel, runtime).
     sources: (m, ctx) => {
       const np = nativePluginDescriptor(ctx.runtime);
       if (!np || !np.source) {
@@ -554,8 +530,7 @@ const PROVENANCE_RULES = [
   // ^AGENTS\.md$) and `synthesized-msd-defaults` (^\.msd/defaults\.json$):
   // both paths only appeared in a manifest while the harness collapsed
   // configDir onto the sandbox HOME, walking HOME-level siblings
-  // (cline's ~/.agents/AGENTS.md, every non-Claude runtime's
-  // ~/.msd/defaults.json). With the harness installing into each runtime's
+  // (every non-Claude runtime's ~/.msd/defaults.json). With the harness installing into each runtime's
   // real global subdirectory those files sit outside the walked configDir,
   // the rules matched nothing, and the totality guard's dead-rule arm fired
   // — exactly as designed. The files are still written, still covered by the
@@ -863,13 +838,11 @@ module.exports = {
   EXPECTED_MANIFEST_COUNT,
   PROVENANCE_RULES,
   SKILLS_ROOTS,
-  KIMI_ROOT_AGENT_SRC,
   AGENT_TRANSFORM_SRCS,
   RUNTIME_NOTE_FILTER_TRANSFORM_SRCS,
   SOURCE_PREFIX_SUFFIX,
   HOOKS_ROOTS,
   COMMANDS_SRC,
-  CLINE_BODY_SRC,
   HOOKS_WINDOWS_SHIM_SRC,
   INSTALLER_SRC,
   stripSkillPrefix,

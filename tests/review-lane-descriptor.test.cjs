@@ -207,7 +207,7 @@ describe('reviewer lane parity — not-corruption (must NOT fire)', () => {
     // (ADR-2782 D8). Instances take no part in the roster, the flag set, or uniqueness.
     const withNewInstance = WORKFLOW_TEXT.replace(
       '## Consensus Summary',
-      '## Qwen Review (qwen-turbo)\n\n{x}\n\n---\n\n## Consensus Summary',
+      '## Example Review (example-turbo)\n\n{x}\n\n---\n\n## Consensus Summary',
     );
     assert.deepStrictEqual(check({ workflowText: withNewInstance }).violations, []);
   });
@@ -245,11 +245,11 @@ describe('reviewer lane parity — cross-platform and hostile input', () => {
     const crlf = asCrlf(
       WORKFLOW_TEXT.replace(
         '<step name="invoke_reviewers">',
-        '<step name="invoke_reviewers">\n<!-- reviewer-lane: qwen -->',
+        '<step name="invoke_reviewers">\n<!-- reviewer-lane: example -->',
       ),
     );
     assert.deepStrictEqual(reasons(check({ workflowText: crlf })), [
-      `${PARITY_VIOLATION.BESPOKE_LEG_PRESENT}:qwen`,
+      `${PARITY_VIOLATION.BESPOKE_LEG_PRESENT}:example`,
     ]);
   });
 

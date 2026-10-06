@@ -128,7 +128,7 @@ describe('detectWorkflowBackend', () => {
   });
 
   test('non-Claude runtime -> inline (criterion 6: no change to non-Claude loop)', () => {
-    for (const runtimeId of ['codex', 'cursor', 'opencode', 'copilot', ' Windsurf'.trim()]) {
+    for (const runtimeId of ['codex', 'cursor', 'opencode', 'zcode', 'antigravity']) {
       const r = detectWorkflowBackend({
         runtimeId,
         hostIntegration: CAPABLE_HOST,

@@ -8,10 +8,9 @@
  *
  * The committed artifact is plain JSON (not a `.cjs` CommonJS module): a
  * shipped runtime module is the wrong place for ~120 KB of arbitrary
- * CONTEXT.md prose, and embedding it there tripped both
- * tests/cline-install.test.cjs (leaked `.claude/hooks/...` path literals) and
+ * CONTEXT.md prose, and embedding it there tripped
  * tests/package-name-single-source.test.cjs (hardcoded package-name
- * literals) — both true positives against runtime-code content scanning.
+ * literals) — a true positive against runtime-code content scanning.
  * docs/CONTEXT-INDEX.json mirrors docs/INVENTORY-MANIFEST.json's precedent:
  * a committed, generated, `--check`-guarded JSON manifest that is not
  * runtime code.

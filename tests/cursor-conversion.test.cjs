@@ -90,7 +90,7 @@ Planner body
 // inside backtick spans, before punctuation) survived and triggered the
 // post-install audit "Found N unreplaced .claude path reference(s)".
 //
-// Fix: add three bare-form rewrites (mirroring augment/windsurf/trae) using
+// Fix: add three bare-form rewrites using
 // (?![\w-]) to avoid corrupting .claude-plugin / .claudeignore.
 //
 // TDD proof: these assertions FAIL before the fix and PASS after.

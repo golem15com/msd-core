@@ -4,7 +4,7 @@
  * THE GOLDEN TABLE IS THE POINT OF THIS FILE. Phase 5b deleted ~640 lines of hand-authored per-CLI
  * bash, and every one of those legs encoded a hard-won fix (#2494/#2605 empty output, #1698 Codex
  * stdout teardown noise, #1936 OpenCode zero-output turns, #2073 Antigravity's three modes, #2176
- * repo-root anchoring, #2589 no jq on stock Windows, #2794 Qwen's missing sidecar). Old and new
+ * repo-root anchoring, #2589 no jq on stock Windows). Old and new
  * cannot literally run in parallel, so the golden table below IS the strangler-fig substitute: each
  * row is the invocation the bash leg produced, and the resolver must reproduce it exactly.
  *

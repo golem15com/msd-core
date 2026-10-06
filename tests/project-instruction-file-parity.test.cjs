@@ -51,9 +51,6 @@ const RUNTIMES = [
   'claude',
   'codex',
   'opencode',
-  'kilo',
-  'kimi',
-  'copilot',
   'antigravity',
   // 'gemini' intentionally excluded from this loop — #4709 AC#1 made it
   // REFUSE (RetiredRuntimeError) on both surfaces instead of agreeing on a

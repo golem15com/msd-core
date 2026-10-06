@@ -150,8 +150,8 @@ const MSD_OWNED_NESTED = [
  * them, for the same reason TEST_ENV_BASE derives its keys: a hand-list is only
  * ever as complete as its author's recall, and this one was measurably not.
  *
- * Round 5's adversarial review found the hand-list missing Kilo's SINGULAR
- * `command/`, `workflows/`, and Hermes' `skills/msd` -- the last being a whole
+ * Round 5's adversarial review found the hand-list missing a SINGULAR
+ * `command/` dir, `workflows/`, and a `skills/msd` dir -- the last being a whole
  * directory whose name carries no `msd-` prefix, so no prefix rule reaches it.
  * A capability that declares a new destSubpath now extends this set in the same
  * commit that declares it.

@@ -193,7 +193,7 @@ Reviewer capabilities declare a cross-AI **reviewer lane** — one external CLI 
 model endpoint \`/msd-review\` hands a plan to (ADR-2782 D3). They are not install
 targets: they emit no skills, agents, hooks or surface files, so their
 extension-point and hook-kind cells are \`—\`. A host that is *also* a reviewer
-(Claude, Codex, Cursor, OpenCode, Qwen, Antigravity) keeps one manifest and
+(Claude, Codex, Cursor, OpenCode, Antigravity) keeps one manifest and
 appears under **runtime** above, carrying its lane alongside its runtime body;
 only lanes that MSD never installs into appear here.
 

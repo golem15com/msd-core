@@ -21,8 +21,8 @@ const ROOT = path.join(__dirname, '..');
 
 // Product names that appear in install blocks as comment headers
 const PRODUCTS = [
-  'Claude Code', 'Claude', 'OpenCode', 'Kilo', 'Codex', 'Copilot',
-  'Cursor', 'Windsurf', 'Antigravity', 'Trae', 'Cline', 'Augment',
+  'Claude Code', 'Claude', 'OpenCode', 'Codex',
+  'Cursor', 'Antigravity',
   'Gemini', 'Gemini CLI',
 ];
 

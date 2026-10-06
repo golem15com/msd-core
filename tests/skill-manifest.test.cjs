@@ -152,7 +152,7 @@ describe('skill-manifest', () => {
   // bug-929: nested layout discovery
   test('bug-929: discovers concrete skills nested under msd-ns-* routers', () => {
     // Mirrors the on-disk shape that stageSkillsForRuntimeAsSkills emits for
-    // cline/qwen/hermes/augment/trae/antigravity when nested=true:
+    // antigravity when nested=true:
     //   <root>/msd-ns-workflow/SKILL.md             — router (top-level)
     //   <root>/msd-ns-workflow/skills/plan/SKILL.md — concrete
     //   <root>/msd-ns-workflow/skills/execute/SKILL.md — concrete

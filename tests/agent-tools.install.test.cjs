@@ -221,7 +221,7 @@ test('every installable runtime accepts a configured MCP grant without crashing 
   // only 6 have deep per-runtime assertions elsewhere in this file. This locks
   // in that the other runtimes' own converters don't choke or mangle output
   // when a canonical grant is appended into their frontmatter dialect.
-  // scope: 'global' — universally supported (cline is global-only; local
+  // scope: 'global' — universally supported (local
   // support varies per runtime, global does not). Search from `install.home`,
   // not `install.configDir`: a nested-home runtime (e.g. antigravity) places
   // agents in a sibling directory outside its own configDir subtree.

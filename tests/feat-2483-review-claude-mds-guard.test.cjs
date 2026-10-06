@@ -7,9 +7,9 @@
  *
  * That made it the only reviewer seeing anything beyond the prompt file: the prompt is assembled
  * once (PROJECT.md, the roadmap section, every PLAN file, CONTEXT.md, RESEARCH.md, REQUIREMENTS.md)
- * before any lane runs, qwen receives only that prompt, and codex runs `--ephemeral`. Beyond the
+ * before any lane runs, the other lanes receive only that prompt, and codex runs `--ephemeral`. Beyond the
  * measured injection cost, the asymmetry cuts at the workflow's premise — "independent review"
- * meant something different for the claude lane than for the other two.
+ * meant something different for the claude lane than for the others.
  *
  * The fix is declared data, not a handler: the claude lane carries `invoke.env`, the resolver folds
  * it into the plan, and the runner merges it over the inherited environment for that ONE child.
@@ -121,7 +121,7 @@ describe('#2483 the claude reviewer lane suppresses CLAUDE.md + auto-memory inje
       'the claude lane must declare BOTH CLAUDE_CODE_DISABLE_CLAUDE_MDS=1 and ' +
       'CLAUDE_CODE_DISABLE_AUTO_MEMORY=1 — CLAUDE.md loading and auto-memory are ' +
       'independently-toggled mechanisms, and a lane missing either re-inherits that half of the ' +
-      'context, reintroducing the asymmetry against the prompt-fed qwen and codex lanes'
+      'context, reintroducing the asymmetry against the prompt-fed lanes'
     );
   });
 

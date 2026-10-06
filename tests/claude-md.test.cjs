@@ -41,7 +41,7 @@ describe('generate-claude-md', () => {
     const content = fs.readFileSync(claudePath, 'utf-8');
     assert.ok(content.includes('## MSD Workflow Enforcement'));
     // #3584: generated CLAUDE.md must emit the runtime-routable hyphen-form
-    // (Claude/Cursor/OpenCode/Kilo etc.); the legacy colon form is no longer
+    // (Claude/Cursor/OpenCode etc.); the legacy colon form is no longer
     // dispatched by current skill installs.
     assert.ok(content.includes('/msd-quick'));
     assert.ok(content.includes('/msd-debug'));

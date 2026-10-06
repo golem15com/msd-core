@@ -838,48 +838,25 @@ function validateTaskContentResolverFields(cap) {
   return errors;
 }
 
-// ADR-857 phase 5e: Closed ConverterName enum — complete set used across 16 runtime descriptors,
+// ADR-857 phase 5e: Closed ConverterName enum — complete set used across the runtime descriptors,
 // all exported by bin/install.js (commands/skills) and src/runtime-artifact-conversion.cts (agents).
 // Any ArtifactKind with a non-null converter must use one of these.
 const VALID_CONVERTER_NAMES = new Set([
   // commands / skills converters (pre-existing)
   'convertClaudeCommandToAntigravitySkill',
-  'convertClaudeCommandToAugmentSkill',
-  'convertClaudeCommandToClineSkill',
   'convertClaudeCommandToClaudeSkill',
-  'convertClaudeCommandToCodebuddyCommand',
-  'convertClaudeCommandToCodebuddySkill',
   'convertClaudeCommandToCodexSkill',
-  'convertClaudeCommandToCopilotSkill',
   'convertClaudeCommandToCursorSkill',
-  'convertClaudeCommandToKiloSkill',
-  'convertClaudeCommandToKimiSkill',
-  'convertClaudeCommandToKimiCodeSkill',
   'convertClaudeCommandToOpencodeSkill',
-  'convertClaudeCommandToTraeSkill',
-  'convertClaudeCommandToWindsurfSkill',
-  'convertClaudeCommandToWindsurfWorkflow',
   // agent converters (#1173 — descriptor-driven agent conversion wiring)
-  'convertClaudeAgentToCopilotAgent',
   'convertClaudeAgentToAntigravityAgent',
   'convertClaudeAgentToCursorAgent',
-  'convertClaudeAgentToWindsurfAgent',
-  'convertClaudeAgentToAugmentAgent',
-  'convertClaudeAgentToTraeAgent',
-  'convertClaudeAgentToCodebuddyAgent',
-  'convertClaudeAgentToClineAgent',
   'convertClaudeAgentToCodexAgent',
-  // ADR-1239 / #2092 Phase B Upgrade 1 — native .qwen/agents/*.md subagent projection.
-  'convertClaudeAgentToQwenAgent',
   // #3384 — ZCode agents are Claude-shaped but its dispatcher treats mcp__* tools
   // grants as required MCP servers; this converter strips them at install time.
   'convertClaudeAgentToZcodeAgent',
-  // #2875 Part 2 (the agents-bypass closure) — data-driven Hermes branding
-  // converter (reads hostBehaviors.brandingRewrites rather than a hardcode),
-  // and the kilo/opencode agent converters (shared with those runtimes'
-  // commands-kind entries, options-bag signature `(content, {isAgent, modelOverride})`).
-  'convertClaudeAgentToHermesAgent',
-  'convertClaudeToKiloFrontmatter',
+  // opencode agent converter (shared with the runtime's commands-kind entries,
+  // options-bag signature `(content, {isAgent, modelOverride})`).
   'convertClaudeToOpencodeFrontmatter',
 ]);
 
@@ -893,7 +870,7 @@ const VALID_HOOKS_SURFACES = new Set(['settings-json', 'codex-hooks-json', 'curs
 const VALID_HOOK_EVENTS = new Set(['claude', 'gemini']);
 // extensionEvents — the plugin/extension-system event dialect (ADR-1239 amendment / #1943).
 // DISTINCT from hookEvents (managed-hook dialect): extensionEvents describes the
-// plugin-owned event subset imperative hosts expose (opencode / pi); 'none' = the
+// plugin-owned event subset imperative hosts expose (opencode); 'none' = the
 // host exposes no extension surface (engine owns the bus, e.g. VS Code).
 const VALID_EXTENSION_EVENTS = new Set(['opencode', 'none']);
 const VALID_SANDBOX_TIERS = new Set(['none', 'codex-agent-sandbox']);
@@ -910,8 +887,8 @@ const VALID_TRIGGER_PRECEDENCE_KINDS = new Set(['commands', 'skills']);
 // descriptor omits the axis (see validateRuntimeBody's required-with-default
 // handling below). Not invented: `['skills', 'commands']` is the ordering every
 // in-tree runtime that emits both kinds (from the same trigger stems) wants —
-// claude's local/global collision and the same-scope collision (codebuddy, kilo,
-// opencode, zcode) all resolve to skills winning. claude's shipped descriptor
+// claude's local/global collision and the same-scope collision (opencode,
+// zcode) all resolve to skills winning. claude's shipped descriptor
 // declares this SAME value explicitly, and
 // tests/runtime-artifact-layout-trigger-surface.test.cjs asserts the two agree
 // (a parity assertion — two surfaces reading one rule must not silently drift).
@@ -922,8 +899,7 @@ const FEATURE_FIELDS_FORBIDDEN_ON_RUNTIME = ['skills', 'agents', 'steps', 'contr
 const VALID_INSTALL_SURFACES = new Set(['settings-json', 'codex-toml', 'cursor-hooks-json', 'profile-marker-only', 'none']);
 // 'antigravity' added #2096 Phase B Upgrade 1 — settings.json permissions.allow writer.
 const VALID_PERMISSION_WRITERS = new Set(['opencode', 'antigravity']);
-// SubagentStart added #2092 Phase B Upgrade 2 (qwen-only today — see
-// capabilities/qwen/capability.json's extendedHookEvents).
+// SubagentStart added #2092 Phase B Upgrade 2.
 const VALID_EXTENDED_HOOK_EVENTS = new Set(['SubagentStop', 'Stop', 'PreCompact', 'FileChanged', 'BeforeAgent', 'AfterAgent', 'BeforeModel', 'SubagentStart']);
 
 // ADR-1239 Phase A: hostIntegration axes (MUST stay parity-identical to HOST_INTEGRATION_AXES in src/host-integration.cts)
@@ -1078,7 +1054,7 @@ const INSTALL_SURFACE_TO_ALLOWED_HOOKS_SURFACES = new Map([
 // Gemini agent-events require hookEvents='gemini'; Claude-family events require hookEvents='claude'.
 const GEMINI_AGENT_EVENTS = new Set(['BeforeAgent', 'AfterAgent', 'BeforeModel']);
 // SubagentStart added #2092 Phase B Upgrade 2 — Claude hook-event dialect
-// counterpart of SubagentStop (qwen-only today).
+// counterpart of SubagentStop.
 const CLAUDE_FAMILY_EVENTS = new Set(['SubagentStop', 'Stop', 'PreCompact', 'FileChanged', 'SubagentStart']);
 
 /**

@@ -22,7 +22,7 @@
  * (`resolveRuntimeArtifactLayoutFromRegistry`) and `resolveTriggerSurface` —
  * never `resolveScope`, which always consults the REAL
  * `capability-registry.cjs`. So every test below uses a REAL registered
- * runtime id (`claude`, `cursor`, `cline`, `windsurf`) for scope resolution,
+ * runtime id (`claude`, `cursor`, `codex`, `zcode`) for scope resolution,
  * and reaches for `opts.registry` only when a row needs a layout shape the
  * real registry does not currently ship (namespaced-by-dir commands, B2/B8).
  * C7/C8 (the all-runtimes sweep) are asserted against the real registry only

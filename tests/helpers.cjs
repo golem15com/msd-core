@@ -126,7 +126,7 @@ function configLocationEnvKeys() {
     // 1. Every runtime descriptor the capability registry carries — including
     //    the nested skillsHome descriptor, which resolves independently of
     //    configHome (resolveSkillsBaseFromDescriptor) and can carry its own
-    //    env array. Inert today (only kilo declares skillsHome, with env: []),
+    //    env array. Inert today (no runtime declares skillsHome env),
     //    but walking configHome.env alone is the identical gap-shape this PR
     //    closed twice already, one field over. (#2665 round 4)
     ...Object.values(runtimes).flatMap((r) => r?.runtime?.configHome?.env ?? []),

@@ -428,7 +428,7 @@ describe('model-catalog: AGENT_TO_PHASE_TYPE / AGENT_DEFAULT_TIERS (#3915)', () 
 
 describe('model-catalog: RUNTIME_PROFILE_MAP filtering (#3915)', () => {
   // The catalog's runtimeTierDefaults has runtimes whose opus/sonnet/haiku
-  // entries are ALL null (e.g. 'cline') as a deliberate "no defaults yet"
+  // entries are ALL null as a deliberate "no defaults yet"
   // sentinel, and runtimes fully populated (e.g. 'claude'). This pair is
   // the exact boundary the filter's `Object.keys(filtered).length > 0`
   // check exists for.

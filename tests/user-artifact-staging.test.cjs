@@ -7,7 +7,7 @@
  *
  * Confinement rows (E1-E5) live in tests/install-write-confinement.test.cjs
  * (this suite's own file-count ratchet keeps them there — see 50-test-matrix.md
- * "Suites"). Call-site integration (Hermes/Claude dev-preferences migration,
+ * "Suites"). Call-site integration (Claude dev-preferences migration,
  * the mainline msd-core copy, and C7 production-reachability) lives in
  * tests/install-runtime-artifacts.test.cjs.
  *

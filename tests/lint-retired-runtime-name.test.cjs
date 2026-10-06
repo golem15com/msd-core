@@ -647,13 +647,13 @@ describe('lint-retired-runtime-name — a version number never launders a claim'
     ['a version ending the sentence', 'docs/guides/b1.md',
       `The installer now offers ${RETIRED_NAME} 3.`],
     ['a version inside a runtime list', 'docs/guides/b2.md',
-      `MSD installs cleanly on ${RETIRED_NAME} 3, Cline, and Codex.`],
+      `MSD installs cleanly on ${RETIRED_NAME} 3, Cursor, and Codex.`],
     ['a version in parentheses', 'docs/guides/b3.md',
       `Pick your coding tool (${RETIRED_NAME} 3) during setup.`],
     ['a "plugins" list — "plugin" is not a runtime word', 'docs/guides/c3.md',
       `Supported plugins: Claude Code, Codex, ${RETIRED_NAME} 3.`],
     ['an "agents" list — "agent" is deliberately not a runtime word', 'docs/guides/c4.md',
-      `Supported agents include ${RETIRED_NAME} 3, Cline, and Cursor.`],
+      `Supported agents include ${RETIRED_NAME} 3, OpenCode, and Cursor.`],
   ];
 
   for (const [label, relPath, body] of CASES) {

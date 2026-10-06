@@ -290,7 +290,7 @@ test('noSectionMarkerLeaksIntoEmittedArtifacts', (t) => {
 
     // #4570: assert against the real installed workflow bytes for every runtime,
     // after composition and runtime conversion. The background parameter itself
-    // is runtime vocabulary (`run_in_background` becomes `background` on Hermes),
+    // is runtime vocabulary (it can be renamed per runtime),
     // so parity is pinned on the shared gate and its two semantic branches.
     for (const relativePath of [PLAN_PHASE_REL, CHUNKED_PLAN_REL, STALL_HELPERS_REL]) {
       const installedPath = path.join(configDir, relativePath);
