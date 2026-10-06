@@ -105,11 +105,6 @@ describe('#2176 — the prompt is anchored and demands a self-report', () => {
     const p = planFor('cursor');
     assert.ok(p.argv[p.argv.length - 1].includes(ROOT));
   });
-
-  test('kimi-code carries it too', () => {
-    const p = planFor('kimi-code');
-    assert.ok(p.argv[p.argv.length - 1].includes(ROOT));
-  });
 });
 
 describe('#2176 — blind-review marking', () => {

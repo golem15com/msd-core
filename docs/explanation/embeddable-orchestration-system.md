@@ -81,7 +81,7 @@ two adapter shapes it uses, set by the `embeddingMode` axis.
 dispatch directly at invocation time (`embeddingMode: imperative`). The host
 hands control to MSD's runtime launcher and MSD does the rest, live, on every
 invocation. Most CLI-style and IDE-embedded hosts work this way — OpenCode,
-Cursor, Cline, Hermes, Qwen, Kilo, Trae, Kimi, Antigravity, and Augment are
+Cursor, and Antigravity are
 all imperative integrations.
 
 **Declarative** hosts cannot run arbitrary code at dispatch time. They
@@ -113,8 +113,8 @@ scale in the same cycle. Fourteen runtimes moved onto the public interface via a
 (#2087–#2100) — existing bespoke integrations were rewritten to express
 themselves as EoS descriptors rather than as ad hoc code.
 
-Three new hosts joined over the same window, each exercising a different
-part of the interface: ZCode (#1925), pi (#2102), and a VS Code extension
+Two new hosts joined over the same window, each exercising a different
+part of the interface: ZCode (#1925) and a VS Code extension
 driven entirely through the adapter layer (#2103). Gemini CLI was retired in
 favor of its successor, Antigravity, which shares its underlying
 infrastructure (#1928).

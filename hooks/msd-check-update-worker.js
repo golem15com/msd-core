@@ -101,16 +101,16 @@ try {
 // Check for stale hooks — compare hook version headers against installed VERSION
 // Since #3023 the bundle directory name is resolved from __dirname (this
 // worker is staged INSIDE the bundle), not assumed to be configDir/hooks —
-// the directory name is runtime-descriptor-driven (e.g. `msd-hooks/` for pi).
+// the directory name is runtime-descriptor-driven (hostBehaviors.sharedHooksDirName).
 // Only check hooks that MSD currently ships — orphaned files from removed features
 // (e.g., msd-intel-*.js) must be ignored to avoid permanent stale warnings (#1750)
 // MANAGED_HOOKS is imported from ./managed-hooks-registry.cjs above.
 
 const staleHooks = [];
 if (configDir) {
-  // #3023: the bundle's directory name is runtime-descriptor-driven (pi stages
-  // it as `msd-hooks/`), so deriving it as `<configDir>/hooks` silently scanned
-  // nothing there. This worker is staged INSIDE the bundle, so __dirname is the
+  // #3023: the bundle's directory name is runtime-descriptor-driven
+  // (hostBehaviors.sharedHooksDirName), so deriving it as `<configDir>/hooks`
+  // could silently scan nothing there. This worker is staged INSIDE the bundle, so __dirname is the
   // bundle directory by construction — name-agnostic and one fewer assumption.
   const hooksDir = __dirname;
   try {

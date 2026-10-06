@@ -105,7 +105,7 @@ they must be updated together. Document the new value's meaning in the matrix le
 
 ## 7. Fold an already-hardcoded host into the interface (worked example: `claude`)
 
-Sections 1–6 cover a *green-field* host (`pi`, `antigravity` — a fresh descriptor + reference
+Sections 1–6 cover a *green-field* host (`antigravity` — a fresh descriptor + reference
 binding). This section covers the other case: a host that already has a **real production install**
 driven by scattered `runtime === '<id>'` string-equality branches in `bin/install.js`, which you want
 to move onto the Host-Integration Interface **without changing a single installed byte**. `claude`
@@ -150,20 +150,6 @@ yields the same truth value**, so behavior is unchanged and only the brittle cou
    the host correctly, negotiation fails closed on a corrupted descriptor, and — with a source-grep behind
    an `// allow-test-rule:` exemption — that **no `runtime === '<id>'` branch remains** in `bin/install.js`.
 
-**Another completed worked example: `copilot` (#2099).** Copilot was already installing through the
-declarative artifactLayout (not the direct `installRuntimeArtifacts` calls step 4 describes), so its
-migration folded the *residual* hardcoded branches rather than the whole install path: the `.agent.md`
-destination-suffix rename in `src/install-engine.cts` (→ `hostBehaviors.agentFileExtension`), two
-uninstall side-effect branches in `bin/install.js` (→
-`resolveInstallPlan(runtime).installSurface === 'copilot-instructions'`, already a live descriptor field
-elsewhere in the same file), and two `skipSharedHooksInstall` gates (→
-`hostBehaviors.skipSharedHooksInstall: true`). A dead legacy agent-converter dispatch arm — unreachable
-because copilot was a member of the then-existing `_DESCRIPTOR_AGENTS_RUNTIMES` allow-list — was deleted
-outright rather than re-gated, mirroring step 6's guard:
-`tests/declarative-reference-copilot.test.cjs` source-greps both files for the retired `isCopilot` reads.
-See the `copilot` section of the reference matrix for the full EoS migration note, including the two
-upgrades (multi-event hook bus; negotiated `dispatch.background`) this PR adds.
-
 > **`_DESCRIPTOR_AGENTS_RUNTIMES` no longer exists (#2875).** It was an allow-list naming the runtimes
 > whose `agents` came from the descriptor; everything absent from it fell through to an inline
 > `_hostBehaviors()` dispatch loop in `bin/install.js`. That loop and the set are both gone — the
@@ -174,7 +160,7 @@ upgrades (multi-event hook bus; negotiated `dispatch.background`) this PR adds.
 > rather than reintroducing an inline branch. The three extension points added when the loop was
 > removed are the pattern to follow: `hostBehaviors.agentFrontmatterExtensions` for injected
 > frontmatter keys, per-agent model-override resolution threaded through the converter's options,
-> and a named converter driven by descriptor data (hermes's branding rewrites are declared in
+> and a named converter driven by descriptor data (branding rewrites are declared in
 > `capability.json`, not hardcoded). All three exist because the descriptor pipeline lacked one
 > thing: per-agent resolution context (`targetDir` + `agentName`).
 >

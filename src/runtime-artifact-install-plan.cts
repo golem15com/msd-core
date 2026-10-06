@@ -20,7 +20,7 @@ const { tryWithinRootLexical } = _require('./security.cjs') as typeof import('./
 // projection is centralized rather than eliminated).
 import { isGlobalScope, type InstallScope } from './install-scope.cjs';
 
-type ArtifactKindName = 'commands' | 'agents' | 'skills' | 'kimi-agents';
+type ArtifactKindName = 'commands' | 'agents' | 'skills';
 
 interface ResolvedProfile {
   name?: string;
@@ -248,7 +248,7 @@ function createRuntimeArtifactInstallPlan(args: CreateRuntimeArtifactInstallPlan
       if (kind.kind === 'commands') {
         const rewrittenDir = rewriteStagedCommandBodies(stagedDir, rewriteOpts);
         sourceDir = addCleanupDir(cleanupDirs, stagedDir, rewrittenDir);
-      } else if (kind.kind === 'skills' || kind.kind === 'kimi-agents') {
+      } else if (kind.kind === 'skills') {
         const rewrittenDir = rewriteStagedSkillBodies(stagedDir, rewriteOpts);
         sourceDir = addCleanupDir(cleanupDirs, stagedDir, rewrittenDir);
       }

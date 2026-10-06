@@ -5,15 +5,10 @@
 /**
  * Installer Module — Sections 1–5.
  *
- * Covers: getDirName/getGlobalConfigDir/getConfigDirFromHome, per-runtime
- * install/uninstall spot-checks (hermes/qwen/trae), uninstall skills
- * cleanup, Claude-reference leak tests, and Kilo-specific helpers.
+ * Covers: getDirName/getGlobalConfigDir/getConfigDirFromHome and the
+ * antigravity/changeset/normalizeNodePath install checks.
  *
  * Consolidates (original sources from #3758):
- *   hermes-install.test.cjs
- *   kilo-install.test.cjs
- *   qwen-install.test.cjs
- *   trae-install.test.cjs
  *   antigravity-install.test.cjs
  *
  * Closes #3758
@@ -29,9 +24,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 
-const { createTempDir, createTempProject, cleanup, parseFrontmatter } = require('./helpers.cjs');
+const { createTempDir, cleanup } = require('./helpers.cjs');
 const { runNode } = require('./helpers/process-seam.cjs');
-const pkg = require('../package.json');
 
 // #3145: class-norm timeout, not a per-suite value — see helpers/timeouts.cjs.
 const { PROBE_TIMEOUT_MS, QUICK_SPAWN_TIMEOUT_MS } = require('./helpers/timeouts.cjs');
@@ -55,41 +49,18 @@ const {
   uninstall,
   writeManifest,
   allRuntimes,
-  runtimeMap,
-  buildRuntimePromptText,
-  resolveKiloConfigPath,
-  configureKiloPermissions,
-  selectRuntimesFromArgs,
   MSD_CHANGESET_FILES,
   MSD_SCRIPTS_LIB_FILES,
 } = require('../bin/install.js');
 
 const { getDirName } = require('../msd-core/bin/lib/runtime-name-policy.cjs');
 const { normalizeNodePath } = require('../msd-core/bin/lib/runtime-hooks-surface.cjs');
-const { installRuntimeArtifacts } = require('../msd-core/bin/lib/install-engine.cjs');
 
 const { getGlobalConfigDir } = require('../msd-core/bin/lib/runtime-homes.cjs');
 const { findTableWithColumns } = require('../msd-core/bin/lib/markdown-table.cjs');
-// #2874 AC3 exemplar (see the qwen install/uninstall group below): resolves
-// the SAME 'full' profile install(false, <runtime>) resolves by default
-// (bin/install.js's _activeProfileName falls back to 'full' when no
-// --profile/marker is present), so a direct installRuntimeArtifacts() call
-// against an already-installed targetDir reproduces the same executed-plan
-// shape the production install() call just wrote, without re-deriving
-// install()'s own profile-resolution logic in this test file.
-const { loadSkillsManifest, resolveProfile } = require('../msd-core/bin/lib/install-profiles.cjs');
-const RESOLVED_FULL = resolveProfile({
-  modes: ['full'],
-  manifest: loadSkillsManifest(path.join(__dirname, '..', 'commands', 'msd')),
-});
-
 const {
   RUNTIME_META,
-  stripAnsi,
-  walk,
 } = require('./helpers/install-shared.cjs');
-
-const { CHILD_ROUTER, nestedSkillPath } = require('./helpers/nested-layout.cjs');
 
 // ─── Section 1: getDirName / getGlobalConfigDir / getConfigDirFromHome ──────────
 
@@ -236,104 +207,10 @@ describe('getGlobalConfigDir/getConfigDirFromHome — antigravity 2.x layout det
   });
 });
 
-describe('getGlobalConfigDir — explicit configDir overrides env for all runtimes', () => {
-  test('explicit dir overrides any env var for hermes', () => {
-    const savedHome = process.env.HERMES_HOME;
-    process.env.HERMES_HOME = '~/from-env';
-    try {
-      assert.strictEqual(String(getGlobalConfigDir('hermes', '/explicit/hermes')).replace(/\\/g, '/'), '/explicit/hermes');
-    } finally {
-      if (savedHome !== undefined) process.env.HERMES_HOME = savedHome;
-      else delete process.env.HERMES_HOME;
-    }
-  });
-
-  test('explicit dir overrides KILO_CONFIG_DIR', () => {
-    const saved = process.env.KILO_CONFIG_DIR;
-    process.env.KILO_CONFIG_DIR = '~/from-env';
-    try {
-      assert.strictEqual(String(getGlobalConfigDir('kilo', '/explicit/kilo')).replace(/\\/g, '/'), '/explicit/kilo');
-    } finally {
-      if (saved !== undefined) process.env.KILO_CONFIG_DIR = saved;
-      else delete process.env.KILO_CONFIG_DIR;
-    }
-  });
-});
-
-describe('getGlobalConfigDir — HERMES_HOME env var', () => {
-  let saved;
-  beforeEach(() => { saved = process.env.HERMES_HOME; });
-  afterEach(() => {
-    if (saved !== undefined) process.env.HERMES_HOME = saved;
-    else delete process.env.HERMES_HOME;
-  });
-
-  test('respects HERMES_HOME env var (tilde-expanded)', () => {
-    process.env.HERMES_HOME = '~/custom-hermes';
-    assert.strictEqual(getGlobalConfigDir('hermes'), path.join(os.homedir(), 'custom-hermes'));
-  });
-});
-
-describe('getGlobalConfigDir — Kilo env var priority', () => {
-  let savedEnv;
-  beforeEach(() => {
-    savedEnv = {
-      KILO_CONFIG_DIR: process.env.KILO_CONFIG_DIR,
-      KILO_CONFIG: process.env.KILO_CONFIG,
-      XDG_CONFIG_HOME: process.env.XDG_CONFIG_HOME,
-    };
-    delete process.env.KILO_CONFIG_DIR;
-    delete process.env.KILO_CONFIG;
-    delete process.env.XDG_CONFIG_HOME;
-  });
-  afterEach(() => {
-    for (const [k, v] of Object.entries(savedEnv)) {
-      if (v !== undefined) process.env[k] = v;
-      else delete process.env[k];
-    }
-  });
-
-  test('respects KILO_CONFIG_DIR', () => {
-    process.env.KILO_CONFIG_DIR = '~/custom-kilo';
-    assert.strictEqual(getGlobalConfigDir('kilo'), path.join(os.homedir(), 'custom-kilo'));
-  });
-
-  test('falls back to XDG_CONFIG_HOME/kilo', () => {
-    process.env.XDG_CONFIG_HOME = '~/xdg-config';
-    assert.strictEqual(getGlobalConfigDir('kilo'), path.join(os.homedir(), 'xdg-config', 'kilo'));
-  });
-
-  test('uses dirname(KILO_CONFIG) when KILO_CONFIG_DIR unset', () => {
-    process.env.KILO_CONFIG = '~/profiles/work/kilo.jsonc';
-    assert.strictEqual(getGlobalConfigDir('kilo'), path.join(os.homedir(), 'profiles', 'work'));
-  });
-
-  test('KILO_CONFIG_DIR takes precedence over KILO_CONFIG', () => {
-    process.env.KILO_CONFIG_DIR = '~/custom-kilo';
-    process.env.KILO_CONFIG = '~/profiles/work/kilo.jsonc';
-    assert.strictEqual(getGlobalConfigDir('kilo'), path.join(os.homedir(), 'custom-kilo'));
-  });
-});
-
 describe('getConfigDirFromHome — spot-checks', () => {
   test('claude returns .claude for both scopes', () => {
     assert.strictEqual(getConfigDirFromHome('claude', false), "'.claude'");
     assert.strictEqual(getConfigDirFromHome('claude', true), "'.claude'");
-  });
-
-  test('hermes returns .hermes for both scopes', () => {
-    assert.strictEqual(getConfigDirFromHome('hermes', false), "'.hermes'");
-    assert.strictEqual(getConfigDirFromHome('hermes', true), "'.hermes'");
-  });
-
-  test('qwen returns .qwen for both scopes', () => {
-    assert.strictEqual(getConfigDirFromHome('qwen', false), "'.qwen'");
-    assert.strictEqual(getConfigDirFromHome('qwen', true), "'.qwen'");
-  });
-
-  test('trae returns .trae for both scopes', () => {
-    assert.strictEqual(getConfigDirFromHome('trae', false), "'.trae'");
-    assert.strictEqual(getConfigDirFromHome('trae', true), "'.trae'");
   });
 
   test('antigravity returns .agents (local) and legacy fallback global path when no 2.x dirs exist', () => {
@@ -358,626 +235,20 @@ describe('getConfigDirFromHome — spot-checks', () => {
     }
   });
 
-  test('kilo returns .kilo (local) and .config, kilo (global)', () => {
-    assert.strictEqual(getConfigDirFromHome('kilo', false), "'.kilo'");
-    assert.strictEqual(getConfigDirFromHome('kilo', true), "'.config', 'kilo'");
-  });
 });
 
-// ─── Section 2: Local install / uninstall for subset of runtimes ─────────────
-// Full E2E for runtimes that have distinct install paths (hermes nested layout,
-// qwen flat layout, trae flat layout). Others are covered by layout-loop tests.
+// ─── Section 5: update workflow ──────────────────────────────────────────────
 
-describe('install/uninstall — hermes (nested skills/msd/<router>/skills/<stem>/ layout)', () => {
-  let tmpDir;
-  let previousCwd;
-
-  beforeEach(() => {
-    tmpDir = createTempDir('msd-hermes-install-');
-    previousCwd = process.cwd();
-    process.chdir(tmpDir);
-  });
-
-  afterEach(() => {
-    process.chdir(previousCwd);
-    cleanup(tmpDir);
-  });
-
-  test('installs MSD into ./.hermes and removes it cleanly', () => {
-    const result = install(false, 'hermes');
-    const targetDir = path.join(tmpDir, '.hermes');
-
-    assert.strictEqual(result.runtime, 'hermes');
-    assert.strictEqual(result.configDir, fs.realpathSync(targetDir));
-
-    // hermes nests: skills/msd/msd-<router>/skills/<stem>/SKILL.md (#947 — canonical msd- prefix)
-    const hermesHelpPath = nestedSkillPath(path.join(targetDir, 'skills', 'msd'), 'msd-', 'help');
-    assert.ok(fs.existsSync(hermesHelpPath),
-      `help SKILL.md must exist at nested path: ${path.relative(targetDir, hermesHelpPath)}`);
-    assert.ok(fs.existsSync(path.join(targetDir, 'skills', 'msd', 'DESCRIPTION.md')),
-      'DESCRIPTION.md at category root');
-    assert.ok(fs.existsSync(path.join(targetDir, 'msd-core', 'VERSION')));
-    assert.ok(fs.existsSync(path.join(targetDir, 'agents')));
-
-    const manifest = writeManifest(targetDir, 'hermes');
-    assert.ok(
-      Object.keys(manifest.files).some(f =>
-        f.startsWith('skills/msd/msd-' + CHILD_ROUTER['help'] + '/skills/help/')
-      ),
-      JSON.stringify(manifest.files)
-    );
-
-    uninstall(false, 'hermes');
-
-    assert.ok(!fs.existsSync(hermesHelpPath));
-    assert.ok(!fs.existsSync(path.join(targetDir, 'skills', 'msd')));
-    assert.ok(!fs.existsSync(path.join(targetDir, 'msd-core')));
-  });
-
-  test('installed SKILL.md frontmatter conforms to Hermes spec', () => {
-    install(false, 'hermes');
-    const targetDir = path.join(tmpDir, '.hermes');
-    const categoryDir = path.join(targetDir, 'skills', 'msd');
-    const skillDirs = fs.readdirSync(categoryDir, { withFileTypes: true })
-      .filter(e => e.isDirectory() && e.name !== 'DESCRIPTION.md')
-      .map(e => e.name);
-
-    assert.ok(skillDirs.length > 0, 'at least one skill installed');
-
-    for (const dir of skillDirs) {
-      const content = fs.readFileSync(path.join(categoryDir, dir, 'SKILL.md'), 'utf8');
-      const fm = parseFrontmatter(content);
-      assert.strictEqual(fm.name, dir, `${dir}/SKILL.md name matches dir`);
-      assert.ok(typeof fm.description === 'string' && fm.description.length > 0,
-        `${dir}/SKILL.md has description`);
-      assert.strictEqual(fm.version, pkg.version,
-        `${dir}/SKILL.md declares version ${pkg.version}`);
-    }
-
-    const desc = fs.readFileSync(path.join(categoryDir, 'DESCRIPTION.md'), 'utf8');
-    const descFm = parseFrontmatter(desc);
-    assert.strictEqual(descFm.name, 'msd');
-    assert.ok(typeof descFm.description === 'string' && descFm.description.length > 0);
-    assert.strictEqual(descFm.version, pkg.version);
-
-    uninstall(false, 'hermes');
-  });
-
-  test('replaces CLAUDE.md references with HERMES.md', () => {
-    install(false, 'hermes');
-    const targetDir = path.join(tmpDir, '.hermes');
-    const skillsDir = path.join(targetDir, 'skills');
-
-    let referencedHermesMd = false;
-    const checkWalk = (dir) => {
-      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-        const full = path.join(dir, entry.name);
-        if (entry.isDirectory()) { checkWalk(full); continue; }
-        if (!entry.name.endsWith('.md')) continue;
-        const content = fs.readFileSync(full, 'utf8');
-        assert.ok(!/\bCLAUDE\.md\b/.test(content),
-          `${path.relative(targetDir, full)} still references CLAUDE.md`);
-        if (/\bHERMES\.md\b/.test(content)) referencedHermesMd = true;
-      }
-    };
-    checkWalk(skillsDir);
-    assert.ok(referencedHermesMd, 'at least one skill references HERMES.md');
-    uninstall(false, 'hermes');
-  });
-});
-
-describe('install/uninstall — qwen (nested skills/msd-<router>/skills/<stem>/ layout)', () => {
-  let tmpDir;
-  let previousCwd;
-
-  beforeEach(() => {
-    tmpDir = createTempDir('msd-qwen-install-');
-    previousCwd = process.cwd();
-    process.chdir(tmpDir);
-  });
-
-  afterEach(() => {
-    process.chdir(previousCwd);
-    cleanup(tmpDir);
-  });
-
-  test('installs MSD into ./.qwen and removes it cleanly', () => {
-    const result = install(false, 'qwen');
-    const targetDir = path.join(tmpDir, '.qwen');
-
-    assert.strictEqual(result.runtime, 'qwen');
-    assert.strictEqual(result.configDir, fs.realpathSync(targetDir));
-
-    // #2874 AC3 exemplar: install(false, 'qwen') above already wrote the
-    // skills/ and agents/ dirs, but its own internal installRuntimeArtifacts
-    // call (bin/install.js) discards the executed plan it returns. Calling
-    // installRuntimeArtifacts directly here — same runtime/targetDir/scope,
-    // same 'full' profile install() resolved by default — is an idempotent
-    // re-run over the already-installed tree (prune + rewrite converges to
-    // the same on-disk result) that surfaces the SAME plan value production
-    // discarded. What replaces fs.existsSync probing below is this ONE
-    // deepStrictEqual against that plan: previously each destination
-    // directory's existence was checked with a separate fs.existsSync() call
-    // (a probe of a SIDE EFFECT); now both are read off the single typed
-    // value the call contractually returns (40-design.md: "returns a plan
-    // naming every kind with its sourceDir, destDir", never undefined).
-    const plan = installRuntimeArtifacts('qwen', targetDir, 'global', RESOLVED_FULL);
-    const kindsByName = new Map(plan.kinds.map((k) => [k.kind, k]));
-    assert.deepStrictEqual(
-      {
-        skillsDestDir: kindsByName.get('skills') && kindsByName.get('skills').destDir,
-        agentsDestDir: kindsByName.get('agents') && kindsByName.get('agents').destDir,
-      },
-      {
-        skillsDestDir: path.join(targetDir, 'skills'),
-        agentsDestDir: path.join(targetDir, 'agents'),
-      },
-      'qwen executed plan must record a skills-kind write to skills/ and an agents-kind write to agents/',
-    );
-
-    // qwen nests: skills/msd-<router>/skills/<stem>/SKILL.md. The plan above
-    // proves the skills-kind DESTINATION ROOT; which concrete stem (e.g.
-    // "help") landed under it is finer-grained than the plan's per-kind
-    // contract (one destDir per kind, not a file list), so that specific
-    // fact still needs an fs probe — nothing here is a regression from the
-    // pre-migration test, only the destDir-existence checks moved to the
-    // plan value above.
-    const qwenHelpPath = nestedSkillPath(path.join(targetDir, 'skills'), 'msd-', 'help');
-    assert.ok(fs.existsSync(qwenHelpPath),
-      `help SKILL.md must exist at nested path: ${path.relative(targetDir, qwenHelpPath)}`);
-    // msd-core/VERSION is written by install()'s own msd-core copy step, not
-    // by installRuntimeArtifacts (outside the executed-plan contract) — stays
-    // an fs probe.
-    assert.ok(fs.existsSync(path.join(targetDir, 'msd-core', 'VERSION')));
-
-    const manifest = writeManifest(targetDir, 'qwen');
-    assert.ok(
-      Object.keys(manifest.files).some(f =>
-        f.startsWith('skills/msd-' + CHILD_ROUTER['help'] + '/skills/help/')
-      )
-    );
-
-    uninstall(false, 'qwen');
-    assert.ok(!fs.existsSync(qwenHelpPath));
-    assert.ok(!fs.existsSync(path.join(targetDir, 'msd-core')));
-  });
-});
-
-describe('install/uninstall — trae (nested skills/msd-<router>/skills/<stem>/ layout)', () => {
-  let tmpDir;
-  let previousCwd;
-
-  beforeEach(() => {
-    tmpDir = createTempDir('msd-trae-install-');
-    previousCwd = process.cwd();
-    process.chdir(tmpDir);
-  });
-
-  afterEach(() => {
-    process.chdir(previousCwd);
-    cleanup(tmpDir);
-  });
-
-  test('installs MSD into ./.trae and removes it cleanly (typed IR result)', () => {
-    const result = install(false, 'trae');
-    const targetDir = path.join(tmpDir, '.trae');
-
-    assert.equal(typeof result.rollbackInstallerMigrations, 'function');
-    const { rollbackInstallerMigrations: _rollbackInstallerMigrations, ...resultWithoutRollback } = result;
-    assert.deepStrictEqual(resultWithoutRollback, {
-      settingsPath: null,
-      settings: null,
-      statuslineCommand: null,
-      updateBannerCommand: null,
-      runtime: 'trae',
-      configDir: fs.realpathSync(targetDir),
-      configuredEntrypoints: [],
-    });
-
-    // trae nests: skills/msd-<router>/skills/<stem>/SKILL.md
-    const traeHelpPath = nestedSkillPath(path.join(targetDir, 'skills'), 'msd-', 'help');
-    assert.ok(fs.existsSync(traeHelpPath),
-      `help SKILL.md must exist at nested path: ${path.relative(targetDir, traeHelpPath)}`);
-    assert.ok(fs.existsSync(path.join(targetDir, 'msd-core', 'VERSION')));
-    assert.ok(fs.existsSync(path.join(targetDir, 'agents')));
-
-    const manifest = writeManifest(targetDir, 'trae');
-    assert.ok(
-      Object.keys(manifest.files).some(f =>
-        f.startsWith('skills/msd-' + CHILD_ROUTER['help'] + '/skills/help/')
-      )
-    );
-
-    uninstall(false, 'trae');
-    assert.ok(!fs.existsSync(traeHelpPath));
-    assert.ok(!fs.existsSync(path.join(targetDir, 'msd-core')));
-  });
-});
-
-// ─── Section 3: Uninstall skills cleanup — parameterised ─────────────────────
-
-describe('uninstall skills cleanup — hermes', () => {
-  let tmpDir;
-  let previousCwd;
-
-  beforeEach(() => {
-    tmpDir = createTempDir('msd-hermes-uninstall-');
-    previousCwd = process.cwd();
-    process.chdir(tmpDir);
-  });
-
-  afterEach(() => {
-    process.chdir(previousCwd);
-    cleanup(tmpDir);
-  });
-
-  test('removes skills/msd/ category dir', () => {
-    install(false, 'hermes');
-    const targetDir = path.join(tmpDir, '.hermes');
-    const categoryDir = path.join(targetDir, 'skills', 'msd');
-    assert.ok(fs.existsSync(categoryDir));
-    const skills = fs.readdirSync(categoryDir, { withFileTypes: true }).filter(e => e.isDirectory());
-    assert.ok(skills.length > 0);
-
-    uninstall(false, 'hermes');
-    assert.ok(!fs.existsSync(categoryDir));
-  });
-
-  test('preserves non-MSD skill directories', () => {
-    install(false, 'hermes');
-    const targetDir = path.join(tmpDir, '.hermes');
-    const custom = path.join(targetDir, 'skills', 'my-custom-skill');
-    fs.mkdirSync(custom, { recursive: true });
-    fs.writeFileSync(path.join(custom, 'SKILL.md'), '# custom\n');
-
-    uninstall(false, 'hermes');
-    assert.ok(fs.existsSync(path.join(custom, 'SKILL.md')));
-  });
-
-  test('removes engine directory', () => {
-    install(false, 'hermes');
-    const targetDir = path.join(tmpDir, '.hermes');
-    assert.ok(fs.existsSync(path.join(targetDir, 'msd-core', 'VERSION')));
-    uninstall(false, 'hermes');
-    assert.ok(!fs.existsSync(path.join(targetDir, 'msd-core')));
-  });
-});
-
-// ─── Section 4: No Claude references leak into non-Claude runtimes ────────────
-
-// #2284(b): a `<runtime_compatibility>...</runtime_compatibility>` block (e.g.
-// execute-phase.md/plan-phase.md's "**Subagent spawning is runtime-specific:**"
-// table) INTENTIONALLY retains "Claude Code" as a COMPARISON-RUNTIME LABEL —
-// "- **Claude Code:** Uses `Agent(subagent_type=..., ...)`" documents how
-// Claude Code behaves for a reader on ANY installed runtime; it is never a
-// host-self-reference the install is supposed to rebrand away. Strip these
-// blocks before the leak scan below so that legitimate retention doesn't trip
-// the "zero Claude references" invariant — everything OUTSIDE a
-// `runtime_compatibility` block is still held to zero, so an actual leaked
-// self-reference elsewhere in the file still fails this test.
-function stripRuntimeCompatibilityBlocks(content) {
-  return content.replace(/<runtime_compatibility>[\s\S]*?<\/runtime_compatibility>/g, '');
-}
-
-for (const runtime of ['hermes', 'qwen']) {
-  describe(`no Claude references leak into ${runtime} install`, () => {
-    let tmpDir;
-    let previousCwd;
-
-    beforeEach(() => {
-      tmpDir = createTempDir(`msd-${runtime}-refs-`);
-      previousCwd = process.cwd();
-      process.chdir(tmpDir);
-      install(false, runtime);
-    });
-
-    afterEach(() => {
-      process.chdir(previousCwd);
-      cleanup(tmpDir);
-    });
-
-    test('skills contain no CLAUDE.md or Claude Code references', () => {
-      const rtDir = path.join(tmpDir, getDirName(runtime));
-      const skillsDir = path.join(rtDir, 'skills');
-      assert.ok(fs.existsSync(skillsDir));
-
-      const skillFiles = walk(skillsDir).filter(f => f.endsWith('.md'));
-      assert.ok(skillFiles.length > 0);
-
-      const leaks = skillFiles.filter(f => {
-        const c = fs.readFileSync(f, 'utf8');
-        return /\bCLAUDE\.md\b/.test(c) || /\bClaude Code\b/.test(c);
-      }).map(f => path.relative(tmpDir, f));
-      assert.strictEqual(leaks.length, 0, `Leaking: ${leaks.join(', ')}`);
-    });
-
-    test('agents contain no CLAUDE.md or Claude Code references', () => {
-      // Not the shared listAgentFiles() helper: walks the INSTALLED dest dir
-      // and returns absolute paths (for leak scanning), not the source roster.
-      const agentsDir = path.join(tmpDir, getDirName(runtime), 'agents');
-      assert.ok(fs.existsSync(agentsDir));
-
-      const agentFiles = walk(agentsDir).filter(f => f.endsWith('.md'));
-      assert.ok(agentFiles.length > 0);
-
-      const leaks = agentFiles.filter(f => {
-        const c = fs.readFileSync(f, 'utf8');
-        return /\bCLAUDE\.md\b/.test(c) || /\bClaude Code\b/.test(c);
-      }).map(f => path.relative(tmpDir, f));
-      assert.strictEqual(leaks.length, 0, `Leaking: ${leaks.join(', ')}`);
-    });
-
-    test('full tree scan finds zero Claude references outside CHANGELOG.md', () => {
-      const rtDir = path.join(tmpDir, getDirName(runtime));
-      const allFiles = walk(rtDir).filter(f =>
-        (f.endsWith('.md') || f.endsWith('.cjs') || f.endsWith('.js')) &&
-        path.basename(f) !== 'CHANGELOG.md'
-      );
-      const leaks = allFiles.filter(f => {
-        // #2284(b): exempt `<runtime_compatibility>` comparison-table content
-        // — see the exemption's rationale above the `for` loop.
-        const c = stripRuntimeCompatibilityBlocks(fs.readFileSync(f, 'utf8'));
-        return /\bCLAUDE\.md\b/.test(c) || /\bClaude Code\b/.test(c) || /\.claude\//.test(c);
-      }).map(f => path.relative(tmpDir, f));
-      assert.strictEqual(leaks.length, 0, `Leaking: ${leaks.join(', ')}`);
-    });
-  });
-}
-
-// ─── Section 5: Kilo-specific helpers ────────────────────────────────────────
-
-describe('resolveKiloConfigPath', () => {
-  let tmpDir;
-  beforeEach(() => { tmpDir = createTempProject('msd-kilo-'); });
-  afterEach(() => { cleanup(tmpDir); });
-
-  test('prefers kilo.jsonc when present', () => {
-    const configDir = path.join(tmpDir, '.kilo');
-    fs.mkdirSync(configDir, { recursive: true });
-    fs.writeFileSync(path.join(configDir, 'kilo.jsonc'), '{\n}\n');
-    assert.strictEqual(resolveKiloConfigPath(configDir), path.join(configDir, 'kilo.jsonc'));
-  });
-
-  test('falls back to kilo.json', () => {
-    const configDir = path.join(tmpDir, '.kilo');
-    fs.mkdirSync(configDir, { recursive: true });
-    assert.strictEqual(resolveKiloConfigPath(configDir), path.join(configDir, 'kilo.json'));
-  });
-});
-
-describe('configureKiloPermissions', () => {
-  let tmpDir;
-  let configDir;
-  let savedEnv;
-
-  beforeEach(() => {
-    tmpDir = createTempProject('msd-kilo-perms-');
-    configDir = path.join(tmpDir, '.config', 'kilo');
-    savedEnv = {
-      KILO_CONFIG_DIR: process.env.KILO_CONFIG_DIR,
-      XDG_CONFIG_HOME: process.env.XDG_CONFIG_HOME,
-    };
-    process.env.KILO_CONFIG_DIR = configDir;
-    delete process.env.XDG_CONFIG_HOME;
-  });
-
-  afterEach(() => {
-    for (const [k, v] of Object.entries(savedEnv)) {
-      if (v !== undefined) process.env[k] = v;
-      else delete process.env[k];
-    }
-    cleanup(tmpDir);
-  });
-
-  test('writes MSD permissions to kilo.json when config is missing', () => {
-    configureKiloPermissions(true);
-    const configPath = path.join(configDir, 'kilo.json');
-    const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
-    const msdPath = `${configDir.replace(/\\/g, '/')}/msd-core/*`;
-    assert.strictEqual(config.permission.read[msdPath], 'allow');
-    assert.strictEqual(config.permission.external_directory[msdPath], 'allow');
-  });
-
-  test('updates existing kilo.jsonc configs via JSONC parsing', () => {
-    fs.mkdirSync(configDir, { recursive: true });
-    const configPath = path.join(configDir, 'kilo.jsonc');
-    fs.writeFileSync(configPath, '{\n  // existing\n  "permission": {\n    "bash": "ask",\n  },\n}\n');
-    configureKiloPermissions(true);
-    const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
-    const msdPath = `${configDir.replace(/\\/g, '/')}/msd-core/*`;
-    assert.strictEqual(config.permission.bash, 'ask');
-    assert.strictEqual(config.permission.read[msdPath], 'allow');
-    assert.strictEqual(config.permission.external_directory[msdPath], 'allow');
-  });
-
-  test('writes permissions to an explicit config dir argument', () => {
-    const explicitDir = path.join(tmpDir, 'custom-kilo-config');
-    configureKiloPermissions(true, explicitDir);
-    const configPath = path.join(explicitDir, 'kilo.json');
-    const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
-    const msdPath = `${explicitDir.replace(/\\/g, '/')}/msd-core/*`;
-    assert.strictEqual(config.permission.read[msdPath], 'allow');
-    assert.strictEqual(config.permission.external_directory[msdPath], 'allow');
-  });
-});
-
-describe('Kilo integration — install/uninstall behaviour', () => {
+describe('update workflow — preferred custom config dirs', () => {
   // update.md IS the deployed workflow contract — its literal command lines are
   // what the runtime loads, and there is no runtime seam that executes update.md
   // here, so this .md read stays a text assertion (does not trigger no-source-grep).
   const updateWorkflowSrc = fs.readFileSync(
     path.join(__dirname, '..', 'msd-core', 'workflows', 'update.md'), 'utf8');
-  // #498: update.md's runtime/scope/config-dir resolution moved into the tested
-  // projection msd-core/bin/lib/update-context.cjs. Custom-config-dir detection
-  // (kilo.jsonc, KILO_CONFIG) is asserted behaviorally below via
-  // inferPreferredRuntime() itself, not via a source grep on update-context.cjs.
-  const { inferPreferredRuntime } = require('../msd-core/bin/lib/update-context.cjs');
-
-  let tmpDir;
-  let previousCwd;
-  let savedKiloConfigDir;
-
-  beforeEach(() => {
-    tmpDir = createTempDir('msd-kilo-integration-');
-    previousCwd = process.cwd();
-    process.chdir(tmpDir);
-    savedKiloConfigDir = process.env.KILO_CONFIG_DIR;
-    // Point KILO_CONFIG_DIR at the install target so configureKiloPermissions
-    // and uninstall resolve to the same dir without needing the real ~/.config/kilo.
-    process.env.KILO_CONFIG_DIR = path.join(tmpDir, '.kilo');
-  });
-
-  afterEach(() => {
-    process.chdir(previousCwd);
-    if (savedKiloConfigDir !== undefined) process.env.KILO_CONFIG_DIR = savedKiloConfigDir;
-    else delete process.env.KILO_CONFIG_DIR;
-    cleanup(tmpDir);
-  });
-
-  test('--kilo flag routes to kilo runtime via selectRuntimesFromArgs', () => {
-    // Behavioural replacement for source-grep on runtimeArgs.includes('--kilo').
-    // The flag must produce ['kilo'] — a rename or deletion of the flag branch
-    // would make this go red.
-    assert.deepStrictEqual(selectRuntimesFromArgs(['--kilo']), ['kilo']);
-  });
-
-  test('runtimeMap has Kilo as option 12 after Kimi Code (#2454)', () => {
-    assert.strictEqual(runtimeMap['12'], 'kilo');
-  });
-
-  test('prompt text shows Kilo above OpenCode without marketing copy', () => {
-    const plain = stripAnsi(buildRuntimePromptText());
-    assert.ok(/\b12\)\s*Kilo\b/.test(plain));
-    assert.ok(plain.indexOf('12) Kilo') < plain.indexOf('OpenCode'));
-    assert.ok(!plain.includes('the #1 AI coding platform on OpenRouter'));
-  });
-
-  test('install() for kilo writes artifacts to the configDir it returns', () => {
-    // Behavioural replacement for source-grep on the kilo install branch.
-    //
-    // IMPORTANT: MSD_TEST_MODE=1 (set at the top of this file) suppresses the
-    // configureKiloPermissions() call inside install() to avoid mutating the real
-    // ~/.config/kilo during unit tests.  Asserting on kilo.json permissions here
-    // would require manually calling configureKiloPermissions(), which only tests
-    // that helper — not install()'s wiring of it.
-    //
-    // Instead we assert on what install() ITSELF produces on disk, which is the
-    // correct target:
-    //   1. The returned configDir exists and is the KILO_CONFIG_DIR we set.
-    //   2. install() wrote kilo artifacts (skills/, agents/) into that dir.
-    //   3. The configDir returned by install() matches what resolveKiloConfigPath
-    //      resolves for the same env, proving the dir-resolution path is correct.
-    //
-    // If someone breaks the kilo install branch (wrong configDir, wrong skill
-    // target, removed case) these assertions go red immediately.
-    const result = install(false, 'kilo');
-    const configDir = result.configDir;
-
-    // (1) install() returned the expected configDir (respects KILO_CONFIG_DIR env).
-    assert.strictEqual(
-      result.runtime,
-      'kilo',
-      'install() must return runtime: "kilo"',
-    );
-    assert.ok(
-      fs.existsSync(configDir),
-      `install() must create the configDir it returns: ${configDir}`,
-    );
-
-    // (2) Kilo-specific artifacts were written by install() into configDir.
-    const skillsDir = path.join(configDir, 'skills');
-    assert.ok(
-      fs.existsSync(skillsDir),
-      `install() must create skills/ under the kilo configDir: ${skillsDir}`,
-    );
-    const agentsDir = path.join(configDir, 'agents');
-    assert.ok(
-      fs.existsSync(agentsDir),
-      `install() must create agents/ under the kilo configDir: ${agentsDir}`,
-    );
-
-    // (3) The configDir is consistent with resolveKiloConfigPath, proving the
-    // path-resolution wiring between install() and configureKiloPermissions is
-    // stable: both read from the same env (KILO_CONFIG_DIR).
-    const kiloConfigPath = resolveKiloConfigPath(configDir);
-    assert.ok(
-      typeof kiloConfigPath === 'string' && kiloConfigPath.length > 0,
-      `resolveKiloConfigPath must return a valid path for configDir: ${configDir}`,
-    );
-    assert.ok(
-      kiloConfigPath.startsWith(configDir),
-      `resolveKiloConfigPath must return a path inside the install configDir.\n` +
-      `Expected prefix: ${configDir}\n` +
-      `Got: ${kiloConfigPath}`,
-    );
-  });
-
-  test('uninstall removes MSD permissions from the resolved kilo config path', () => {
-    // Behavioural replacement for source-grep on
-    // "const configPath = resolveKiloConfigPath(targetDir)".
-    // The contract: after install + configureKiloPermissions, an uninstall must
-    // strip the MSD permission entries from kilo.json at the resolved path.
-    const result = install(false, 'kilo');
-    const configDir = result.configDir;
-    configureKiloPermissions(true, configDir);
-
-    const kiloJsonPath = resolveKiloConfigPath(configDir);
-    const beforeConfig = JSON.parse(fs.readFileSync(kiloJsonPath, 'utf8'));
-    const msdGlob = `${configDir.replace(/\\/g, '/')}/msd-core/*`;
-    assert.ok(
-      beforeConfig.permission.read[msdGlob] === 'allow',
-      'pre-condition: MSD read permission must exist before uninstall',
-    );
-
-    uninstall(false, 'kilo');
-
-    // After uninstall the MSD permission keys must be absent. The file may
-    // still exist (Kilo preserves user settings) but the msd-core/* entries
-    // must be gone.
-    const afterConfig = JSON.parse(fs.readFileSync(kiloJsonPath, 'utf8'));
-    assert.ok(
-      !(afterConfig.permission && afterConfig.permission.read && afterConfig.permission.read[msdGlob]),
-      `MSD read permission must be removed from ${kiloJsonPath} after uninstall`,
-    );
-    assert.ok(
-      !(afterConfig.permission && afterConfig.permission.external_directory &&
-        afterConfig.permission.external_directory[msdGlob]),
-      `MSD external_directory permission must be removed from ${kiloJsonPath} after uninstall`,
-    );
-  });
 
   test('update workflow checks preferred custom config dirs', () => {
     // update.md still derives the preferred config dir from execution_context…
     assert.ok(updateWorkflowSrc.includes('PREFERRED_CONFIG_DIR'));
-  });
-
-  test('inferPreferredRuntime infers "kilo" from a kilo.jsonc marker in preferredConfigDir', () => {
-    // Behavioural replacement for the update-context.cjs source grep (#3466):
-    // the custom-dir detection (kilo.jsonc config marker) lives in this exact
-    // projection (#498) — calling it directly, with an injected fs seam, proves
-    // the kilo branch actually resolves rather than merely that the string
-    // "kilo.jsonc" appears in the file.
-    const fakeFs = {
-      exists: (p) => String(p).endsWith('kilo.jsonc'),
-    };
-    const runtime = inferPreferredRuntime({
-      fs: fakeFs,
-      env: {},
-      preferredConfigDir: '/fake/kilo-config-dir',
-    });
-    assert.strictEqual(runtime, 'kilo');
-  });
-
-  test('inferPreferredRuntime infers "kilo" from KILO_CONFIG_DIR / KILO_CONFIG env when no config-dir marker is present', () => {
-    const fakeFs = { exists: () => false };
-    assert.strictEqual(
-      inferPreferredRuntime({ fs: fakeFs, env: { KILO_CONFIG_DIR: '/custom/kilo' }, preferredConfigDir: '' }),
-      'kilo',
-    );
-    assert.strictEqual(
-      inferPreferredRuntime({ fs: fakeFs, env: { KILO_CONFIG: '/custom/kilo/kilo.jsonc' }, preferredConfigDir: '' }),
-      'kilo',
-    );
   });
 });
 
@@ -1396,295 +667,17 @@ describe('antigravity local install writes to .agents/ canonical dir (#791)', ()
 });
 // ─── Section 6: Windsurf / devin-desktop alias (#792) ───────────────────────
 
-describe('install — --devin-desktop CLI flag routes to windsurf runtime (#792)', () => {
-  test('--devin-desktop resolves to ["windsurf"] via selectRuntimesFromArgs', () => {
-    const runtimes = selectRuntimesFromArgs(['--devin-desktop']);
-    assert.deepStrictEqual(runtimes, ['windsurf'],
-      '--devin-desktop must resolve to ["windsurf"] via selectRuntimesFromArgs');
-  });
-
-  test('--windsurf and --devin-desktop both resolve to ["windsurf"]', () => {
-    assert.deepStrictEqual(selectRuntimesFromArgs(['--windsurf']), ['windsurf']);
-    assert.deepStrictEqual(selectRuntimesFromArgs(['--devin-desktop']), ['windsurf']);
-  });
-});
 // ─── Section N: Windsurf workflow slash-command install (#1615) ─────────────
 // Reads deployed workflow .md files whose text IS the product surface the
 // Windsurf runtime loads at startup (path references, command names).
 
-describe('windsurf local install writes workflow slash commands (#1615)', () => {
-  let tmpDir;
-  let previousCwd;
-
-  beforeEach(() => {
-    tmpDir = createTempDir('msd-windsurf-1085-');
-    previousCwd = process.cwd();
-    process.chdir(tmpDir);
-  });
-
-  afterEach(() => {
-    process.chdir(previousCwd);
-    cleanup(tmpDir);
-  });
-
-  test('install writes workspace workflows under .windsurf/workflows/', () => {
-    const result = install(false, 'windsurf');
-    const windsurfDir = path.join(tmpDir, '.windsurf');
-    assert.strictEqual(result.runtime, 'windsurf');
-    assert.ok(fs.existsSync(windsurfDir), '.windsurf/ must be created for local windsurf install');
-    const workflowsDir = path.join(windsurfDir, 'workflows');
-    assert.ok(fs.existsSync(workflowsDir), '.windsurf/workflows/ must exist after install');
-    const workflowEntries = fs.readdirSync(workflowsDir, { withFileTypes: true })
-      .filter(e => e.isFile() && e.name.startsWith('msd-') && e.name.endsWith('.md'));
-    assert.ok(workflowEntries.length > 0, 'at least one msd-* workflow must be installed under .windsurf/workflows/');
-    assert.ok(fs.existsSync(path.join(workflowsDir, 'msd-help.md')), 'msd-help.md workflow must exist');
-  });
-
-  test('legacy .devin/skills is NOT written on a fresh local install', () => {
-    install(false, 'windsurf');
-    assert.ok(!fs.existsSync(path.join(tmpDir, '.devin', 'skills')),
-      '.devin/skills must not be created by a fresh install (new installs use .windsurf/workflows)');
-    assert.ok(!fs.existsSync(path.join(tmpDir, '.windsurf', 'skills')),
-      '.windsurf/skills must not be created for slash commands');
-  });
-
-  test('installed workflow content references command body, not skill locations', () => {
-    install(false, 'windsurf');
-    const workflowsDir = path.join(tmpDir, '.windsurf', 'workflows');
-    const workflowEntries = fs.readdirSync(workflowsDir, { withFileTypes: true })
-      .filter(e => e.isFile() && e.name.startsWith('msd-') && e.name.endsWith('.md'));
-    assert.ok(workflowEntries.length > 0, 'pre-condition: at least one msd-* workflow must be installed');
-    for (const workflowEntry of workflowEntries) {
-      const workflowFile = path.join(workflowsDir, workflowEntry.name);
-      const content = fs.readFileSync(workflowFile, 'utf8');
-      assert.ok(
-        content.includes(`${tmpDir}/.windsurf/msd-core/commands/msd/`.replace(/\\/g, '/')),
-        `${workflowEntry.name} must reference the installed canonical command body`,
-      );
-      assert.ok(
-        !content.includes('/skills/') && !content.includes('SKILL.md'),
-        `${workflowEntry.name} must not reference Windsurf skill locations`,
-      );
-    }
-  });
-
-  // #1629 Finding A: every workflow's @-reference target must exist on disk
-  // after install. Pre-fix, msd-core/ was copied AFTER workflows were written;
-  // a throw or kill in that window left workflows pointing at missing files.
-  // Post-fix, msd-core/ is copied first. This behavioral invariant catches
-  // any ordering regression that leaves a workflow target absent.
-  test('every workflow @-reference target exists on disk after install (#1629 Finding A)', () => {
-    install(false, 'windsurf');
-    const workflowsDir = path.join(tmpDir, '.windsurf', 'workflows');
-    const workflowEntries = fs.readdirSync(workflowsDir, { withFileTypes: true })
-      .filter(e => e.isFile() && e.name.startsWith('msd-') && e.name.endsWith('.md'));
-    assert.ok(workflowEntries.length > 0, 'pre-condition: at least one msd-* workflow must be installed');
-
-    const commandsMsdDir = path.join(tmpDir, '.windsurf', 'msd-core', 'commands', 'msd');
-    assert.ok(fs.existsSync(commandsMsdDir),
-      `msd-core/commands/msd/ must exist at ${commandsMsdDir} so workflows can delegate to it`);
-
-    for (const workflowEntry of workflowEntries) {
-      // Workflow naming convention: msd-<stem>.md → delegates to commands/msd/<stem>.md
-      const stem = workflowEntry.name.replace(/^msd-/, '').replace(/\.md$/, '');
-      const targetFile = path.join(commandsMsdDir, `${stem}.md`);
-      assert.ok(
-        fs.existsSync(targetFile),
-        `${workflowEntry.name} delegates to commands/msd/${stem}.md, but that file does not exist at ${targetFile}`,
-      );
-    }
-  });
-
-  test('global windsurf install does not write unsupported workflows or skills', () => {
-    const homeDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-ws-global-'));
-    const savedHome = process.env.HOME;
-    const savedUserProfile = process.env.USERPROFILE;
-    const savedWindsurfConfig = process.env.WINDSURF_CONFIG_DIR;
-    delete process.env.WINDSURF_CONFIG_DIR;
-    process.env.HOME = homeDir;
-    process.env.USERPROFILE = homeDir;
-    try {
-      const result = install(true, 'windsurf');
-      assert.strictEqual(result.runtime, 'windsurf');
-      assert.ok(
-        result.configDir.includes('codeium') || result.configDir.includes('windsurf'),
-        `global windsurf install must go to codeium/windsurf path, got: ${result.configDir}`,
-      );
-      assert.ok(
-        !fs.existsSync(path.join(result.configDir, 'workflows')),
-        'global windsurf install must not create unsupported workflows/ under ~/.codeium/windsurf',
-      );
-      assert.ok(
-        !fs.existsSync(path.join(result.configDir, 'skills')),
-        'global windsurf install must not create dead skills/ artifacts',
-      );
-    } finally {
-      if (savedHome === undefined) delete process.env.HOME;
-      else process.env.HOME = savedHome;
-      if (savedUserProfile === undefined) delete process.env.USERPROFILE;
-      else process.env.USERPROFILE = savedUserProfile;
-      if (savedWindsurfConfig === undefined) delete process.env.WINDSURF_CONFIG_DIR;
-      else process.env.WINDSURF_CONFIG_DIR = savedWindsurfConfig;
-      cleanup(homeDir);
-    }
-  });
-
-  test('global windsurf install still installs shared workflow assets', () => {
-    const homeDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-ws-global-c-'));
-    const savedHome = process.env.HOME;
-    const savedUserProfile = process.env.USERPROFILE;
-    const savedWindsurfConfig = process.env.WINDSURF_CONFIG_DIR;
-    delete process.env.WINDSURF_CONFIG_DIR;
-    process.env.HOME = homeDir;
-    process.env.USERPROFILE = homeDir;
-    try {
-      const result = install(true, 'windsurf');
-      assert.ok(fs.existsSync(path.join(result.configDir, 'msd-core', 'workflows', 'update.md')),
-        'global windsurf install should still copy shared msd-core workflow assets');
-      assert.ok(!fs.existsSync(path.join(result.configDir, 'workflows')),
-        'global windsurf install must not write workflow files into an undocumented global path');
-    } finally {
-      if (savedHome === undefined) delete process.env.HOME;
-      else process.env.HOME = savedHome;
-      if (savedUserProfile === undefined) delete process.env.USERPROFILE;
-      else process.env.USERPROFILE = savedUserProfile;
-      if (savedWindsurfConfig === undefined) delete process.env.WINDSURF_CONFIG_DIR;
-      else process.env.WINDSURF_CONFIG_DIR = savedWindsurfConfig;
-      cleanup(homeDir);
-    }
-  });
-});
-
-// ─── #1629 Finding B: legacy .devin/skills/msd-* cleanup on Windsurf reinstall ─
-describe('cleanupWindsurfLegacyDevinSkills — removes pre-#1615 skill artifacts (#1629)', () => {
-  const { cleanupWindsurfLegacyDevinSkills } = require('../bin/install.js');
-
-  test('removes MSD-managed msd-* dirs under .devin/skills/', (t) => {
-    const tmpDir = createTempDir('msd-1629b-cleanup-');
-    t.after(() => cleanup(tmpDir));
-
-    // Stage legacy .devin/skills/msd-*/ artifacts (pre-#1615 layout)
-    const legacySkillsDir = path.join(tmpDir, '.devin', 'skills');
-    for (const skill of ['msd-help', 'msd-plan-phase', 'msd-ship']) {
-      const skillDir = path.join(legacySkillsDir, skill);
-      fs.mkdirSync(skillDir, { recursive: true });
-      fs.writeFileSync(path.join(skillDir, 'SKILL.md'), '# Legacy skill\n');
-    }
-
-    const removed = cleanupWindsurfLegacyDevinSkills(tmpDir);
-
-    assert.strictEqual(removed, 3, 'should remove exactly 3 msd-* dirs');
-    for (const skill of ['msd-help', 'msd-plan-phase', 'msd-ship']) {
-      assert.ok(
-        !fs.existsSync(path.join(legacySkillsDir, skill)),
-        `${skill} should be removed from .devin/skills/`,
-      );
-    }
-    // Empty container dirs should also be pruned
-    assert.ok(!fs.existsSync(legacySkillsDir), '.devin/skills/ should be pruned when empty');
-    assert.ok(!fs.existsSync(path.join(tmpDir, '.devin')), '.devin/ should be pruned when empty');
-  });
-
-  test('preserves user-owned non-msd- content under .devin/skills/', (t) => {
-    const tmpDir = createTempDir('msd-1629b-preserve-');
-    t.after(() => cleanup(tmpDir));
-
-    const legacySkillsDir = path.join(tmpDir, '.devin', 'skills');
-    // Stage mixed content: legacy MSD + user-authored + user-owned msd-dev-preferences
-    fs.mkdirSync(path.join(legacySkillsDir, 'msd-help'), { recursive: true });
-    fs.writeFileSync(path.join(legacySkillsDir, 'msd-help', 'SKILL.md'), '# legacy\n');
-    fs.mkdirSync(path.join(legacySkillsDir, 'my-custom-skill'), { recursive: true });
-    fs.writeFileSync(path.join(legacySkillsDir, 'my-custom-skill', 'SKILL.md'), '# user\n');
-    fs.mkdirSync(path.join(legacySkillsDir, 'msd-dev-preferences'), { recursive: true });
-    fs.writeFileSync(path.join(legacySkillsDir, 'msd-dev-preferences', 'SKILL.md'), '# prefs\n');
-
-    const removed = cleanupWindsurfLegacyDevinSkills(tmpDir);
-
-    assert.strictEqual(removed, 1, 'only msd-help should be removed (msd-dev-preferences is user-owned)');
-    assert.ok(!fs.existsSync(path.join(legacySkillsDir, 'msd-help')), 'legacy msd-help removed');
-    assert.ok(
-      fs.existsSync(path.join(legacySkillsDir, 'my-custom-skill')),
-      'user-authored my-custom-skill must be preserved',
-    );
-    assert.ok(
-      fs.existsSync(path.join(legacySkillsDir, 'msd-dev-preferences')),
-      'user-owned msd-dev-preferences must be preserved (#2973)',
-    );
-    // Container NOT pruned because it still has user content
-    assert.ok(fs.existsSync(legacySkillsDir), '.devin/skills/ preserved when user content remains');
-    assert.ok(fs.existsSync(path.join(tmpDir, '.devin')), '.devin/ preserved when user content remains');
-  });
-
-  test('skips symlinks pointing outside the .devin tree (escape guard)', (t) => {
-    const tmpDir = createTempDir('msd-1629b-symlink-');
-    t.after(() => cleanup(tmpDir));
-
-    const legacySkillsDir = path.join(tmpDir, '.devin', 'skills');
-    fs.mkdirSync(legacySkillsDir, { recursive: true });
-    // Create a symlink that points outside the tree
-    const outsideTarget = path.join(tmpDir, 'secret');
-    fs.mkdirSync(outsideTarget);
-    fs.writeFileSync(path.join(outsideTarget, 'secret.txt'), 'secret\n');
-    fs.symlinkSync(outsideTarget, path.join(legacySkillsDir, 'msd-symlinked'));
-
-    const removed = cleanupWindsurfLegacyDevinSkills(tmpDir);
-
-    assert.strictEqual(removed, 0, 'symlinked msd-* dir must not be removed');
-    assert.ok(
-      fs.existsSync(path.join(legacySkillsDir, 'msd-symlinked')),
-      'symlink must be preserved (escape guard)',
-    );
-    assert.ok(
-      fs.existsSync(path.join(outsideTarget, 'secret.txt')),
-      'out-of-tree target must not be touched',
-    );
-  });
-
-  test('no-op when .devin/skills/ does not exist', () => {
-    const tmpDir = createTempDir('msd-1629b-noop-');
-    const removed = cleanupWindsurfLegacyDevinSkills(tmpDir);
-    assert.strictEqual(removed, 0, 'should return 0 when .devin/skills/ is absent');
-    cleanup(tmpDir);
-  });
-
-  test('install(false, "windsurf") removes pre-existing .devin/skills/msd-* on reinstall', (t) => {
-    // End-to-end: stage legacy artifacts, run a fresh Windsurf install,
-    // verify the old layout is cleaned up while the new .windsurf/ layout is written.
-    const tmpDir = createTempDir('msd-1629b-e2e-');
-    t.after(() => cleanup(tmpDir));
-    const previousCwd = process.cwd();
-    process.chdir(tmpDir);
-    try {
-      // Stage pre-#1615 artifacts
-      const legacyDir = path.join(tmpDir, '.devin', 'skills', 'msd-help');
-      fs.mkdirSync(legacyDir, { recursive: true });
-      fs.writeFileSync(path.join(legacyDir, 'SKILL.md'), '# legacy\n');
-
-      // Fresh Windsurf install
-      install(false, 'windsurf');
-
-      // Legacy layout should be cleaned up
-      assert.ok(
-        !fs.existsSync(path.join(tmpDir, '.devin', 'skills', 'msd-help')),
-        'pre-existing .devin/skills/msd-help should be removed by fresh windsurf install',
-      );
-      // New layout should be present
-      assert.ok(
-        fs.existsSync(path.join(tmpDir, '.windsurf', 'workflows')),
-        '.windsurf/workflows/ should exist after fresh install',
-      );
-    } finally {
-      process.chdir(previousCwd);
-    }
-  });
-});
 // ─── Section N+1: #767 — disallowedTools injection for read-only agents ──────
 //
 // Verifies (installer-behavioral test — drives install() to a temp dir):
 //   1. Claude install: Group A agents have disallowedTools == {Write, Edit, MultiEdit} exactly.
 //   2. Claude install: Group B agents have disallowedTools == {Edit, MultiEdit} exactly.
 //   3. Negative: msd-nyquist-auditor has NO disallowedTools key (legitimately writes+edits).
-//   4. Cross-runtime no-leak: Qwen-installed read-only agents do NOT contain disallowedTools.
+//   4. Cross-runtime no-leak: OpenCode-installed read-only agents do NOT contain disallowedTools.
 //   5. Source purity: source agents/*.md must not contain disallowedTools (inject-only).
 //   6. Parity: docs/AGENTS.md "Disallowed Tools" rows match READONLY_AGENT_DISALLOWED_TOOLS.
 //      (DEFECT.GENERATIVE-FIX guard)
@@ -1730,7 +723,7 @@ function parseDisallowedToolsSet(fm) {
 function runGlobalInstall767(runtime, tmpHome) {
   const envVarMap = {
     claude: 'CLAUDE_CONFIG_DIR',
-    qwen: 'QWEN_CONFIG_DIR',
+    opencode: 'OPENCODE_CONFIG_DIR',
   };
   const envVar = envVarMap[runtime];
   if (!envVar) throw new Error(`Unsupported runtime in #767 test: ${runtime}`);
@@ -1848,15 +841,15 @@ describe('#767 Claude install: msd-nyquist-auditor has no disallowedTools (legit
   });
 });
 
-describe('#767 Qwen install: read-only agents do NOT contain disallowedTools (cross-runtime leak guard)', () => {
+describe('#767 OpenCode install: read-only agents do NOT contain disallowedTools (cross-runtime leak guard)', () => {
   let tmpDir;
-  let qwenHome;
+  let opencodeHome;
 
   beforeEach(() => {
-    tmpDir = createTempDir('msd-767-qwen-');
-    qwenHome = path.join(tmpDir, 'qwen-home');
-    fs.mkdirSync(qwenHome, { recursive: true });
-    runGlobalInstall767('qwen', qwenHome);
+    tmpDir = createTempDir('msd-767-opencode-');
+    opencodeHome = path.join(tmpDir, 'opencode-home');
+    fs.mkdirSync(opencodeHome, { recursive: true });
+    runGlobalInstall767('opencode', opencodeHome);
   });
 
   afterEach(() => {
@@ -1864,11 +857,11 @@ describe('#767 Qwen install: read-only agents do NOT contain disallowedTools (cr
   });
 
   for (const agent of [...GROUP_A_767, ...GROUP_B_767]) {
-    test(`Qwen ${agent}.md has no disallowedTools`, () => {
-      const agentPath = path.join(qwenHome, 'agents', `${agent}.md`);
+    test(`OpenCode ${agent}.md has no disallowedTools`, () => {
+      const agentPath = path.join(opencodeHome, 'agents', `${agent}.md`);
       const content = fs.readFileSync(agentPath, 'utf8');
       assert.ok(!content.includes('disallowedTools'),
-        `${agent} (Qwen) must NOT contain disallowedTools\nContent excerpt:\n${content.slice(0, 400)}`);
+        `${agent} (OpenCode) must NOT contain disallowedTools\nContent excerpt:\n${content.slice(0, 400)}`);
     });
   }
 });
@@ -6301,20 +5294,6 @@ describe('bug #376 — Suite 4: shouldNormalizeHyphenNamespaceInAgentBody covers
     );
   });
 
-  test('4c: qwen is in the hyphen-namespace set', () => {
-    assert.strictEqual(
-      install.shouldNormalizeHyphenNamespaceInAgentBody('qwen'),
-      true,
-    );
-  });
-
-  test('4d: hermes is in the hyphen-namespace set', () => {
-    assert.strictEqual(
-      install.shouldNormalizeHyphenNamespaceInAgentBody('hermes'),
-      true,
-    );
-  });
-
   test('4e: gemini is NOT in the hyphen-namespace set', () => {
     assert.strictEqual(
       install.shouldNormalizeHyphenNamespaceInAgentBody('gemini'),
@@ -6684,9 +5663,7 @@ describe('install.js --skills-root', () => {
     // to the skills-kind home override, not the configHome (~/.gemini/antigravity)
     // that still holds settings.json and the msd-core runtime files.
     { runtime: 'antigravity', expected: path.join(os.homedir(), '.gemini', 'config', 'skills') },
-    { runtime: 'copilot', expected: path.join(os.homedir(), '.copilot', 'skills') },
     { runtime: 'cursor', expected: path.join(os.homedir(), '.cursor', 'skills') },
-    { runtime: 'trae', expected: path.join(os.homedir(), '.trae', 'skills') },
   ];
 
   for (const { runtime, expected } of CASES) {
@@ -6709,7 +5686,7 @@ describe('install.js --skills-root', () => {
   });
 
   test('returns a path ending in /skills', () => {
-    const result = runNode([INSTALL_JS, '--skills-root', 'windsurf'], {
+    const result = runNode([INSTALL_JS, '--skills-root', 'cursor'], {
       timeoutMs: SKILLS_ROOT_PROBE_TIMEOUT_MS,
     });
     assert.ok(result.stdout.trim().endsWith('skills'), 'Skills root must end in /skills');
@@ -7468,19 +6445,19 @@ test('real install: codex-emitted execute-phase.md resolves runtime=codex and le
 });
 
 test('real install: an isolation-none runtime still gets use_worktrees stamped false (#1521 preserved, #2652 scoped)', () => {
-  // The other arm: #2652 narrowed the stamp, it did not remove it. windsurf
+  // The other arm: #2652 narrowed the stamp, it did not remove it. zcode
   // declares `dispatch.isolation: none`, so the false default it writes is the
   // outcome the resolver reaches anyway, and #1521's protection stays intact
   // for every host that genuinely cannot isolate. Without this arm the change
   // above could silently become "never stamp" and nothing would notice.
-  const c = installAndRead('windsurf');
+  const c = installAndRead('zcode');
   assert.ok(
     c.includes('config-get workflow.use_worktrees --default false --raw'),
-    'windsurf declares isolation=none and must still receive the #1521 false stamp',
+    'zcode declares isolation=none and must still receive the #1521 false stamp',
   );
   assert.ok(
-    c.includes('config-get runtime --default windsurf --raw'),
-    'windsurf runtime default not stamped in real install',
+    c.includes('config-get runtime --default zcode --raw'),
+    'zcode runtime default not stamped in real install',
   );
 });
 
@@ -7821,7 +6798,7 @@ describe('Bug #2395: finishInstall persists runtime identity for non-Claude runt
 
   // The clobber guard is runtime-agnostic; parameterize across a representative slice of
   // non-Claude runtimes. Each should populate its own runtime identity when absent.
-  for (const runtime of ['cursor', 'codex', 'opencode', 'antigravity', 'windsurf']) {
+  for (const runtime of ['cursor', 'codex', 'opencode', 'antigravity']) {
     test(`${runtime} install populates runtime: "${runtime}" when absent`, () => {
       withUserPath(() => {
         seedDefaults({ model_profile: 'balanced' });
@@ -7858,7 +6835,7 @@ describe('#3026: installer --help documents every accepted runtime flag', () => 
   const INSTALL_PATH = path.join(__dirname, '..', 'bin', 'install.js');
 
   // Legacy aliases / non-runtime flags that must NOT appear in --help's runtime list.
-  const EXCLUDED_FLAGS = new Set(['--both', '--kimi-code']);
+  const EXCLUDED_FLAGS = new Set(['--both']);
 
   test('every accepted runtime flag appears in --help output', () => {
     // Derive accepted flags behaviorally from the installer's argument parser.
@@ -7868,10 +6845,8 @@ describe('#3026: installer --help documents every accepted runtime flag', () => 
     // The installer's getRuntimeArgs defines which --<runtime> flags it accepts.
     // Mirror that list here (behavioral: if the installer accepts it, --help must name it).
     const acceptedRuntimeFlags = [
-      '--claude', '--opencode', '--kilo', '--codex', '--kimi',
-      '--copilot', '--antigravity', '--cursor', '--windsurf', '--augment',
-      '--trae', '--qwen', '--hermes', '--cline', '--codebuddy',
-      '--zcode', '--pi', '--gemini',
+      '--claude', '--opencode', '--codex', '--antigravity', '--cursor',
+      '--zcode',
     ];
 
     const missing = acceptedRuntimeFlags.filter(
@@ -8363,25 +7338,6 @@ describe('#4377: --relative-includes emits project-relative @ includes for a loc
   test('the local install manifest persists the relative style for a later surface apply', () => {
     const manifest = JSON.parse(fs.readFileSync(path.join(relDir, '.claude', 'msd-file-manifest.json'), 'utf8'));
     assert.equal(manifest.relativeIncludePrefix, '.claude/');
-  });
-
-  test('a project-root runtime falls back to absolute includes instead of inventing its descriptor directory', (t) => {
-    // Cline declares localTargetIsProjectRoot: local agents live in `agents/`,
-    // not `.cline/agents/`.  A relative `.cline/` prefix would therefore point
-    // at a directory the install never creates.  This crosses the real install
-    // plan and agent-rewrite seam; testing _localIncludeDirName alone would not
-    // prove every production consumer uses the guard.
-    const clineDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-4377-cline-'));
-    t.after(() => cleanup(clineDir));
-    install(clineDir, ['--cline', '--local', '--no-sdk', '--relative-includes']);
-
-    const agents = allBodies(clineDir, path.join(clineDir, 'agents'));
-    assert.ok(agents.length > 0, 'the local Cline install must emit agents at the project root');
-    const descriptorRelative = agents.filter((f) => f.content.includes('@.cline/msd-core/')).map((f) => f.rel);
-    assert.deepEqual(descriptorRelative, [], 'Cline has no .cline/ local target, so its includes must not use one');
-    const absoluteFallback = agents.filter((f) => rootSpellings(clineDir)
-      .some((root) => f.content.includes(`@${root}/msd-core/`)));
-    assert.ok(absoluteFallback.length > 0, 'an unrepresentable project-relative target must retain the safe absolute prefix');
   });
 
   test('the launcher shim keeps ABSOLUTE shell defaults even with the flag', () => {

@@ -161,7 +161,7 @@ describe('#4738: writeManifest records staged skills for opencode', () => {
     cleanup(tmpDir);
   });
 
-  test('manifest includes skills/msd-xxx/SKILL.md entries for opencode (mirrors the kilo sibling)', () => {
+  test('manifest includes skills/msd-xxx/SKILL.md entries for opencode', () => {
     // Stage the structure an opencode install creates: converted skills under
     // skills/msd-*/SKILL.md (convertClaudeCommandToOpencodeSkill) plus the
     // msd-core directory writeManifest always records.

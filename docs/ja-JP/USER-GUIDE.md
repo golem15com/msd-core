@@ -35,7 +35,7 @@ execute → verify → review → ship ループにマッピングするレシ�
 
 MSD はサポートされているすべてのランタイムに **同一のスキルセット** を提供しており、ハイフン形式のスラッシュ表記を使用します：
 
-- **ハイフン形式** — `/msd-command-name` — Claude Code、Copilot、OpenCode、Kilo、Cursor、Windsurf、Augment、Antigravity、Trae で使用されます。
+- **ハイフン形式** — `/msd-command-name` — Claude Code、OpenCode、Cursor、Antigravity で使用されます。
 
 インストーラーが、対象とする各ランタイムのコマンドディレクトリにこの形式を書き込みます。
 
@@ -670,7 +670,7 @@ budget プロファイルに切り替えてください: `/msd-config --profile 
 
 完全な監査、ハーネスリファレンス、`model_profile` との組み合わせに関するノートは、バンドルされた `context-budget.md` リファレンスの [MCP ツールスキーマコスト](../../msd-core/references/context-budget.md#mcp-tool-schema-cost-harness-concern) を参照してください。
 
-### 非 Claude ランタイムの使用（Codex、OpenCode、Antigravity CLI、Kilo）
+### 非 Claude ランタイムの使用（Codex、OpenCode、Antigravity CLI）
 
 > **Codex CLI の最小サポートバージョン: `0.130.0`**（イシュー [#3562](https://github.com/open-gsd/gsd-core/issues/3562)）。
 
@@ -715,31 +715,12 @@ MSD インストーラーを実行できない場合、`agents/` のソースフ
 npx @golem15/msd-core@latest --opencode --global
 ```
 
-### Cline へのインストール
-
-```bash
-npx @golem15/msd-core --cline --global   # applies to all projects
-npx @golem15/msd-core --cline --local    # this project only
-```
-
-### CodeBuddy へのインストール
-
-```bash
-npx @golem15/msd-core --codebuddy --global
-```
-
-### Qwen Code へのインストール
-
-```bash
-npx @golem15/msd-core --qwen --global
-```
-
 ### プレリリースエディションへのインストール
 
 インストーラーを実行する前に、ランタイムの `*_CONFIG_DIR` 環境変数をプレリリースディレクトリに設定してください:
 
 ```bash
-WINDSURF_CONFIG_DIR=~/.codeium/windsurf-next npx @golem15/msd-core@latest --windsurf --global
+CURSOR_CONFIG_DIR=~/.cursor-next npx @golem15/msd-core@latest --cursor --global
 ```
 
 **サポートされているランタイムの環境変数リファレンス:**
@@ -749,16 +730,8 @@ WINDSURF_CONFIG_DIR=~/.codeium/windsurf-next npx @golem15/msd-core@latest --wind
 | Claude Code | `~/.claude` | `CLAUDE_CONFIG_DIR` |
 | OpenCode | `XDG_CONFIG_HOME/opencode` | `OPENCODE_CONFIG_DIR` |
 | Codex | （Codex CLI による） | `--config-dir` フラグ |
-| Copilot | `~/.copilot` | `COPILOT_CONFIG_DIR` |
 | Cursor | `~/.cursor` | `CURSOR_CONFIG_DIR` |
-| Windsurf | `~/.codeium/windsurf` | `WINDSURF_CONFIG_DIR` |
 | Antigravity | 自動検出 | `ANTIGRAVITY_CONFIG_DIR` |
-| Augment | `~/.augment` | `AUGMENT_CONFIG_DIR` |
-| Trae | `~/.trae` | `TRAE_CONFIG_DIR` |
-| Qwen Code | `~/.qwen` | `QWEN_CONFIG_DIR` |
-| Kilo | `~/.config/kilo` | `KILO_CONFIG_DIR` |
-| CodeBuddy | `~/.codebuddy` | `CODEBUDDY_CONFIG_DIR` |
-| Cline | `~/.cline` | `CLINE_CONFIG_DIR` |
 
 ### 非 Anthropic プロバイダーでの Claude Code の使用
 

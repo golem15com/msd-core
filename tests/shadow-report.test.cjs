@@ -158,18 +158,6 @@ describe('buildShadowReport — shape (A1-A6)', () => {
     assert.deepStrictEqual(report.shadowedSide, { kind: 'skills', scope: 'local' });
   });
 
-  test('windsurf asymmetry does not collide (A5)', () => {
-    const home = '/fixture/a5-home';
-    const cwd = '/fixture/a5-cwd';
-    const homes = scopeHomes('windsurf', home, cwd);
-    const byConfigHome = new Map([
-      [homes.global, manifest({ manifestVersion: 2, runtime: 'windsurf', scope: 'global', files: { 'agents/msd-planner.md': 'a' } })],
-      [homes.local, manifest({ manifestVersion: 2, runtime: 'windsurf', scope: 'local', files: { 'workflows/msd-plan-phase.md': 'a' } })],
-    ]);
-    const report = buildShadowReport('windsurf', baseOpts(home, cwd, { readManifest: mkReadManifest(byConfigHome) }));
-    assert.strictEqual(report.shadowed, false);
-  });
-
   test('same config home is not self-shadowing (A6)', () => {
     const shared = '/fixture/a6-shared-home';
     const homes = scopeHomes('claude', shared, shared);

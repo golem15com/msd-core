@@ -336,15 +336,6 @@ describe('getAgentsDir', () => {
     assert.strictEqual(agentInstallCheck.checkAgentsInstalled('cursor', projectRoot).agents_installed, true);
   });
 
-  test('a manifest-backed Cline installation resolves from the project root', (t) => {
-    const projectRoot = createTempDir('msd-local-cline-');
-    const localAgentsDir = createCompleteLocalMsdInstall(projectRoot);
-    t.after(() => cleanup(projectRoot));
-
-    assert.strictEqual(agentInstallCheck.getAgentsDir('cline', projectRoot), localAgentsDir);
-    assert.strictEqual(agentInstallCheck.checkAgentsInstalled('cline', projectRoot).agents_installed, true);
-  });
-
   test('a partial manifest-backed local installation remains selected and incomplete', (t) => {
     const projectRoot = createTempDir('msd-local-codex-');
     const localConfigDir = path.join(projectRoot, '.codex');

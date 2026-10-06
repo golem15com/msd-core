@@ -33,12 +33,8 @@ Replace `--claude` with the flag for your runtime:
 |---|---|
 | Claude Code | `--claude` |
 | OpenCode | `--opencode` |
-| Kilo | `--kilo` |
 | Codex | `--codex` |
-| Copilot | `--copilot` |
 | Cursor | `--cursor` |
-| Windsurf | `--windsurf` |
-| Augment | `--augment` |
 | All runtimes | `--all` |
 
 Use `--local` instead of `--global` for a project-scoped install.

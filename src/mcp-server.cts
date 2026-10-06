@@ -2,8 +2,8 @@
  * Companion MCP server (ADR-1239 Phase C-2, #1681 slice 3a).
  *
  * A minimal stdio JSON-RPC 2.0 server exposing two of the six interface points
- * so any MCP-consuming host (Claude/Codex/OpenCode/VS Code/Gemini/Cursor/Cline/
- * Hermes) can drive MSD with NO bespoke plugin:
+ * so any MCP-consuming host (Claude/Codex/OpenCode/VS Code/Cursor)
+ * can drive MSD with NO bespoke plugin:
  *
  *   - point 1 (command): tool `msd_invoke_command` → `dispatchMsdCommand`
  *     (src/shell-command-projection.cts), a bounded subprocess-shim to
@@ -13,8 +13,8 @@
  *     fully-populated hub factory exists anywhere in msd-core (every
  *     createHub() caller builds a single-family hub for its own narrow
  *     purpose), so the fix routes through the SAME shared dispatch helper
- *     the pi extension uses (pi/msd.cjs), mirroring the SUBPROCESS-REUSE
- *     precedent already established for the OpenCode/Kilo hook bridge.
+ *     every host adapter uses, mirroring the SUBPROCESS-REUSE
+ *     precedent already established for the OpenCode hook bridge.
  *   - point 5 (state IO): tools `msd_read_state` / `msd_write_state` → the
  *     Phase 3 `stateIO` seam (src/state-io.cts, filesystem default).
  *

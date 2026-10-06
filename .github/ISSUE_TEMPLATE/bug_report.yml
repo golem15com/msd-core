@@ -39,10 +39,8 @@ body:
         - Claude Code
         - OpenCode
         - Codex
-        - Copilot
         - Antigravity
         - Cursor
-        - Windsurf
         - ZCode (Z.ai)
         - Multiple (specify in description)
     validations:

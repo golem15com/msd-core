@@ -193,7 +193,7 @@ describe('#3651 workflow — review.models settable-set rule', () => {
   test("workflow enumerates exactly the registry's settable review.models lanes (#3651)", () => {
     const registryKeys = collectReviewerModelConfigKeys();
     assert.ok(
-      registryKeys.size >= 9,
+      registryKeys.size >= 8,
       `expected the shipped model-bearing lane set from the registry, found ${registryKeys.size}`
     );
     const src = fs.readFileSync(WORKFLOW_PATH, 'utf-8');

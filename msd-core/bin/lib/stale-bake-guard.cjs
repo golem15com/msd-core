@@ -3,7 +3,7 @@
 /**
  * Stale-bake guard for static-frontmatter runtimes (#1688, follow-up to #1650).
  *
- * Runtimes `codex`, `opencode`, and (since #2093) `kilo` bake the resolved
+ * Runtimes `codex` and `opencode` bake the resolved
  * model ID into each agent's static config at install time (bin/install.js
  * ~5667-5767 for codex, ~10008-10026 for opencode, and the adjacent kilo
  * branch added by #2093). Their task/spawn_agent interfaces do not accept
@@ -29,13 +29,12 @@ const os = require('os');
  * actually emit a baked model: line id #2256 (opencode), #49/#2256 (codex),
  * and #2093 (kilo).
  */
-const STATIC_FRONTMATTER_RUNTIMES = Object.freeze(['codex', 'kilo', 'opencode']);
+const STATIC_FRONTMATTER_RUNTIMES = Object.freeze(['codex', 'opencode']);
 
 /** Per-runtime `msd install` flag, for the remediation hint in the warning. */
 const INSTALL_FLAG_BY_RUNTIME = Object.freeze({
   codex: '--codex',
   opencode: '--opencode',
-  kilo: '--kilo',
 });
 
 const _warnedKeys = new Set();
@@ -99,12 +98,7 @@ function resolveAgentDir(runtime, { env = process.env, homedir = os.homedir } = 
     // verified against a live `--opencode --global` install). The prior
     // singular `agent` never matched the real install output, so this guard's
     // `findOldestAgentMtime` always hit ENOENT and warnIfStaleBake was a
-    // silent no-op for opencode in production — discovered while wiring the
-    // parallel kilo entry below (same bake mechanism, #2093).
-    return path.join(base, 'agents');
-  }
-  if (runtime === 'kilo') {
-    const base = (env.KILO_CONFIG_DIR && String(env.KILO_CONFIG_DIR).trim()) || path.join(homedir(), '.config', 'kilo');
+    // silent no-op for opencode in production.
     return path.join(base, 'agents');
   }
   if (runtime === 'codex') {
@@ -168,7 +162,7 @@ function findOldestAgentMtime(runtime, { env = process.env, homedir = os.homedir
   for (const entry of entries) {
     if (!entry.isFile()) continue;
     if (!entry.name.startsWith('msd-')) continue;
-    const isAgentFile = ((runtime === 'opencode' || runtime === 'kilo') && entry.name.endsWith('.md'))
+    const isAgentFile = (runtime === 'opencode' && entry.name.endsWith('.md'))
       || (runtime === 'codex' && (entry.name.endsWith('.toml') || entry.name.endsWith('.md')));
     if (!isAgentFile) continue;
     try {

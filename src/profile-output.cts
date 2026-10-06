@@ -755,7 +755,7 @@ function cmdWriteProfile(cwd: string, options: CmdWriteProfileOptions, raw: bool
         'claude'
       ) || 'claude';
     }
-    // path.join (not a string literal) keeps the cline-install leaked-path lint quiet.
+    // path.join (not a string literal) keeps the leaked-path lint quiet.
     outputPath = path.join(getGlobalConfigDir(effectiveRuntime), 'msd-core', 'USER-PROFILE.md');
   } else if (!path.isAbsolute(outputPath)) {
     outputPath = path.join(cwd, outputPath);
@@ -916,7 +916,7 @@ function cmdGenerateDevPreferences(cwd: string, options: CmdGenerateDevPreferenc
   // runtime-generated user artifact). Default now points at the skills/
   // location so /msd:profile-user --refresh stops re-creating the legacy
   // directory. The path is constructed via path.join (not a literal
-  // string) so the cline-install leaked-path lint does not flag it.
+  // string) so the leaked-path lint does not flag it.
   let outputPath = options.output;
   if (!outputPath) {
     let effectiveRuntime = 'claude';
@@ -1033,8 +1033,8 @@ function cmdGenerateClaudeProfile(cwd: string, options: CmdGenerateClaudeProfile
   // cmdGenerateClaudeMd above; that fix diverged when it didn't propagate
   // here, leaving /msd-profile-user writing Claude files on Codex installs.
   // - Project scope: getProjectInstructionFile(runtime) is the single source
-  //   of truth (AGENTS.md for codex/opencode/kilo/kimi/unknown; GEMINI.md for
-  //   antigravity; .github/copilot-instructions.md for copilot).
+  //   of truth (AGENTS.md for codex/opencode/unknown; GEMINI.md for
+  //   antigravity).
   // - Global scope: ~/.<config-home>/<instruction-basename>, derived from
   //   getGlobalConfigDir + basename(getProjectInstructionFile), so codex lands
   //   at ~/.codex/AGENTS.md. Claude global is preserved byte-for-byte (no
@@ -1162,9 +1162,8 @@ function cmdGenerateClaudeMd(cwd: string, options: CmdGenerateClaudeMdOptions, r
     // (single source of truth in runtime-name-policy.cjs, shared with the
     // new-project.md bash workflow via `msd-tools query
     // project-instruction-file`). Previously this was a codex-only override
-    // (#3163) that left AGENTS-native runtimes (opencode/kilo/kimi) emitting
-    // CLAUDE.md; copilot now resolves to .github/copilot-instructions.md, and
-    // antigravity to GEMINI.md. MSD_RUNTIME env var takes precedence
+    // (#3163) that left AGENTS-native runtimes (opencode) emitting
+    // CLAUDE.md; antigravity now resolves to GEMINI.md. MSD_RUNTIME env var takes precedence
     // over config.runtime, mirroring detectRuntime().
     //
     // Non-claude runtimes always win over a stale `claude_md_path` (the #3163

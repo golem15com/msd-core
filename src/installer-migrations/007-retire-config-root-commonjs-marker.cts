@@ -46,23 +46,13 @@
  * What runtime and scope does it affect?
  *   Every runtime whose config root received the marker — i.e. every runtime
  *   not excluded from `installSharedHooksBundle(targetDir)` by
- *   `hostBehaviors.skipSharedHooksInstall` and not Codex: antigravity,
- *   augment, claude, claude-local, codebuddy, hermes, qwen, kilo, opencode,
- *   and pi. The `runtimes` field is OMITTED — the framework's "all runtimes" —
+ *   `hostBehaviors.skipSharedHooksInstall` and not Codex (antigravity,
+ *   claude, claude-local, opencode). The `runtimes` field is OMITTED — the
+ *   framework's "all runtimes" —
  *   rather than carrying that hand-list: a runtime that never received the
  *   marker simply has no file to match, so enumerating them would add a second
  *   place for the set to drift out of date without changing behavior. Note it
  *   must be omitted and not `[]`; see the field's own comment below.
- *
- *   ONE DELIBERATE CARVE-OUT — kimi. Kimi's marker was written to its native
- *   hook root (`~/.kimi`, `resolveKimiHooksTomlDir`), which is NOT under
- *   kimi's `configDir` (its generic Agent-Skills root). Migration relPaths are
- *   structurally confined to `configDir` (`validateSafeRelPath` /
- *   `ensureInsideConfig`), so this framework cannot address that path at all.
- *   Kimi's stale root marker is retired by the installer instead, at the same
- *   call site that writes its replacement — see the `kimi-hooks-toml` branch
- *   in `bin/install.js`. Named here so the gap is not mistaken for an
- *   oversight.
  *
  * Is the action safe in non-interactive install?
  *   Yes. `remove-managed` is non-interactive and journaled, the executor takes

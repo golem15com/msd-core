@@ -88,18 +88,6 @@ describe('#1689 resolveAgentHint() — runtime agent-dir resolution', () => {
     }
   });
 
-  test('resolves a specialist present as <name>.agent.md (copilot variant)', () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-agents-copilot-'));
-    process.env.MSD_AGENTS_DIR = dir;
-    const name = 'zzz-test-specialist-copilot-1689';
-    fs.writeFileSync(path.join(dir, `${name}.agent.md`), '---\nname: ' + name + '\n---\n');
-    try {
-      assert.equal(resolveAgentHint(name, 'copilot'), name);
-    } finally {
-      cleanup(dir);
-    }
-  });
-
   test('rejects path-traversing names so they cannot escape the agents dir', () => {
     process.env.MSD_AGENTS_DIR = tmpAgentsRoot;
     assert.equal(resolveAgentHint('../../README', 'claude'), null);

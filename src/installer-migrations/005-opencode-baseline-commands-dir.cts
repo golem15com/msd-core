@@ -32,11 +32,8 @@
  * populations (installs that never ran a baseline scan AND installs that
  * already applied the original 000 scan) and drifts no checksum.
  *
- * Scope: OpenCode only. Kilo shares the same combined-family install path,
- * but its command directory descriptor is still the singular `command/`
- * (already covered by 000's RUNTIME_SURFACES.kilo), so this migration must
- * never touch Kilo installs — enforced by the `runtimes: ['opencode']`
- * scoping below.
+ * Scope: OpenCode only — enforced by the `runtimes: ['opencode']` scoping
+ * below.
  *
  * Classification mirrors 000-first-time-baseline.cts exactly (record-baseline
  * for manifest-proven files, prompt-user for stale-MSD-looking unmanifested

@@ -21,7 +21,7 @@
 
 ## システム概要
 
-MSD Core は、ユーザーと AI コーディングエージェント（Claude Code、Kimi CLI、OpenCode、Kilo、Codex、Copilot、Antigravity、Trae、Cline、Augment Code）の間に位置する **メタプロンプティングフレームワーク** です。以下の機能を提供します：
+MSD Core は、ユーザーと AI コーディングエージェント（Claude Code、OpenCode、Codex、Antigravity、Cursor）の間に位置する **メタプロンプティングフレームワーク** です。以下の機能を提供します：
 
 1. **コンテキストエンジニアリング** — タスクごとに AI が必要とするすべてを提供する構造化アーティファクト（[コンテキストエンジニアリング](explanation/context-engineering.md) 参照）
 2. **マルチエージェントオーケストレーション** — フレッシュなコンテキストウィンドウで専門化されたエージェントを生成する薄いオーケストレーター（[マルチエージェントオーケストレーション](explanation/multi-agent-orchestration.md) 参照）
@@ -109,9 +109,8 @@ MSD Core は、ユーザーと AI コーディングエージェント（Claude 
 ユーザー向けのエントリーポイントです。各ファイルには YAML フロントマター（name、description、allowed-tools）とワークフローをブートストラップするプロンプト本文が含まれています。コマンドは以下の形式でインストールされます：
 
 - **Claude Code:** カスタムスラッシュコマンド（ハイフン形式、`/msd-command-name`）
-- **OpenCode / Kilo:** スラッシュコマンド（ハイフン形式、`/msd-command-name`）
+- **OpenCode:** スラッシュコマンド（ハイフン形式、`/msd-command-name`）
 - **Codex:** スキル（`$msd-command-name`）
-- **Copilot:** スラッシュコマンド（ハイフン形式、`/msd-command-name`）
 - **Antigravity:** スキル
 
 **コマンド総数:** 信頼できる数と完全なロスターについては [`docs/INVENTORY.md`](INVENTORY.md#commands) を参照。
@@ -444,18 +443,9 @@ UI-SPEC.md (per phase) ───────────────────
 他のランタイムでの同等パス：
 
 - **OpenCode:** `~/.config/opencode/` global または `./.opencode/` local
-- **Kilo:** `~/.config/kilo/` global または `./.kilo/` local
 - **Codex:** `~/.codex/` global または `./.codex/` local
-- **Copilot:** `~/.copilot/` global または `./.github/` local
 - **Antigravity:** auto-detected global root（`~/.gemini/antigravity/`、`~/.gemini/antigravity-ide/`、または `~/.gemini/antigravity-cli/`）または `./.agent/` local
 - **Cursor:** `~/.cursor/` global または `./.cursor/` local
-- **Windsurf:** `~/.codeium/windsurf/` global または `./.windsurf/` local
-- **Augment Code:** `~/.augment/` global または `./.augment/` local
-- **Trae:** `~/.trae/` global または `./.trae/` local
-- **Qwen Code:** `~/.qwen/` global または `./.qwen/` local
-- **Hermes Agent:** `~/.hermes/` global または `./.hermes/` local
-- **CodeBuddy:** `~/.codebuddy/` global または `./.codebuddy/` local
-- **Cline:** `~/.cline/` global または project-root `.clinerules` local
 
 ### プロジェクトファイル（`.planning/`）
 
@@ -516,24 +506,15 @@ UI-SPEC.md (per phase) ───────────────────
 
 インストーラー（`bin/install.js`、約 10,700 行）は以下を処理します：
 
-1. **ランタイム検出** — インタラクティブプロンプトまたは CLI フラグ（`--claude`、`--opencode`、`--kimi`、`--kilo`、`--codex`、`--copilot`、`--antigravity`、`--cursor`、`--windsurf`、`--augment`、`--trae`、`--qwen`、`--hermes`、`--codebuddy`、`--cline`、`--all`）
+1. **ランタイム検出** — インタラクティブプロンプトまたは CLI フラグ（`--claude`、`--opencode`、`--codex`、`--antigravity`、`--cursor`、`--all`）
 2. **インストール先の選択** — グローバル（`--global`）またはローカル（`--local`）
 3. **ファイルデプロイ** — コマンド、スキル、ワークフロー、リファレンス、テンプレート、エージェント、フックをコピー
 4. **ランタイム適応** — ランタイムごとにファイル内容を変換：
    - Claude Code: そのまま使用
    - OpenCode: コマンド/エージェントを OpenCode 互換のフラットコマンド + サブエージェント形式に変換
-   - Kilo: OpenCode 変換パイプラインを Kilo の設定パスで再利用
    - Codex: コマンドから TOML 設定 + スキルを生成
-   - Copilot: ツール名をマッピング（Read→read、Bash→execute など）
    - Antigravity: Google モデル同等品によるスキルファースト；フックイベント名を調整（`PostToolUse` の代わりに `AfterTool`）
    - Cursor: ルール参照付きスキルファースト
-   - Windsurf: ルール参照付きスキルファースト
-   - Trae: `~/.trae` / `./.trae` へのスキルファーストインストール、`settings.json` またはフック統合なし
-   - Qwen Code: Qwen ブランドのパスとプロンプト書き換え付きスキルファースト
-   - Hermes Agent: `skills/msd/` 下のカテゴリベーススキル
-   - CodeBuddy: CodeBuddy パスとプロンプト書き換え付きスキルファースト
-   - Cline: ルールベース統合のための `.clinerules` を書き込む
-   - Augment Code: スキルファースト、完全なスキル変換と設定管理
 5. **パス正規化** — `~/.claude/` パスをランタイム固有のパスに置換
 6. **設定統合** — ランタイムの `settings.json` にフックを登録
 7. **パッチバックアップ** — v1.17 以降、ローカルで変更されたファイルを `/msd-update --reapply` 用に `msd-local-patches/` へバックアップ
@@ -630,22 +611,13 @@ MSD Core は統一されたコマンド/ワークフローアーキテクチャ�
 | --- | --- | --- | --- | --- | --- |
 | Claude Code | `~/.claude` | `./.claude` | グローバル `skills/msd-*/SKILL.md`；ローカル `commands/msd/*.md` | `agents/msd-*.md` | `settings.json` フックと statusLine エントリ |
 | OpenCode | `~/.config/opencode` | `./.opencode` | `command/msd-*.md` | `agents/msd-*.md` | `opencode.json` または `opencode.jsonc`；MSD フックなし |
-| Kilo | `~/.config/kilo` | `./.kilo` | `command/msd-*.md` | `agents/msd-*.md` | `kilo.json` または `kilo.jsonc`；MSD フックなし |
 | Codex | `~/.codex` | `./.codex` | `skills/msd-*/SKILL.md` | エージェントソース markdown + エージェントごとの TOML | `config.toml` `[agents.msd-*]`、`[features].hooks`、フックテーブル |
-| GitHub Copilot | `~/.copilot` | `./.github` | `skills/msd-*/SKILL.md` と `copilot-instructions.md` | `.agent.md` ファイル | MSD フックまたは statusline なし |
 | Antigravity | auto-detected：`~/.gemini/antigravity`、`~/.gemini/antigravity-ide`、または `~/.gemini/antigravity-cli` | `./.agent` | `skills/msd-*/SKILL.md` | `agents/msd-*.md` | MSD がインストールした場合の Gemini スタイル `settings.json` フックエントリ |
 | Cursor | `~/.cursor` | `./.cursor` | `skills/msd-*/SKILL.md` | `agents/msd-*.md` | `rules/` 下のルール参照；MSD フックなし |
-| Windsurf | `~/.codeium/windsurf` | `./.windsurf` | `skills/msd-*/SKILL.md` | `agents/msd-*.md` | `rules/` 下のルール参照；MSD フックなし |
-| Augment Code | `~/.augment` | `./.augment` | `skills/msd-*/SKILL.md` | `agents/msd-*.md` | MSD フックまたは statusline なし |
-| Trae | `~/.trae` | `./.trae` | `skills/msd-*/SKILL.md` | `agents/msd-*.md` | `rules/` 下のルール参照；MSD フックなし |
-| Qwen Code | `~/.qwen` | `./.qwen` | `skills/msd-*/SKILL.md` | `agents/msd-*.md` | サポートされている場合の共通 MSD 設定とフックエントリ |
-| Hermes Agent | `~/.hermes` | `./.hermes` | `skills/msd/DESCRIPTION.md` と `skills/msd/msd-*/SKILL.md` | `agents/msd-*.md` | サポートされている場合の共通 MSD 設定とフックエントリ |
-| CodeBuddy | `~/.codebuddy` | `./.codebuddy` | `skills/msd-*/SKILL.md` | `agents/msd-*.md` | サポートされている場合の共通 MSD 設定とフックエントリ |
-| Cline | `~/.cline` | project root | `.clinerules` | ルールのみ | MSD フックまたは statusline なし |
 
 ### 抽象化ポイント
 
-1. **ツール名マッピング** — 各ランタイムは独自のツール名を持つ（例：Claude の `Bash` → Copilot の `execute`）
+1. **ツール名マッピング** — 各ランタイムは独自のツール名を持つ（例：Claude の `Bash` → OpenCode の `bash`）
 2. **フックイベント名** — Claude Code は `PostToolUse`、Antigravity は `AfterTool` を使用
 3. **エージェントフロントマター** — 各ランタイムは独自のエージェント定義形式を持つ
 4. **パス規約** — 各ランタイムは異なるディレクトリに設定を保存

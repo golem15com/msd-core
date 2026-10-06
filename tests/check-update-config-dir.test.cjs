@@ -257,9 +257,7 @@ describe('detectConfigDir runtime behavior (#1860)', () => {
 
   const ADJACENT_PAIRS = [
     ['.claude', '.gemini'],
-    ['.gemini', '.config/kilo'],
-    ['.config/kilo', '.kilo'],
-    ['.kilo', '.config/opencode'],
+    ['.gemini', '.config/opencode'],
     ['.config/opencode', '.opencode'],
   ];
 

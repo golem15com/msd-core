@@ -59,8 +59,7 @@ instead of `origin/HEAD`, so the files your branch added are present inside each
 worktree and the wave can run in parallel. It is honored by MSD-created worktrees by construction
 and, as measured, by Claude Code's harness:
 
-- **Runtimes where MSD itself runs `git worktree add <path> <start-point>`** (Codex, OpenCode,
-  Kimi, Kimi Code) — by construction; the check suppresses on it (`reason: "baseref-head"`).
+- **Runtimes where MSD itself runs `git worktree add <path> <start-point>`** (Codex, OpenCode) — by construction; the check suppresses on it (`reason: "baseref-head"`).
 - **Claude Code's `Agent(isolation="worktree")`** — because the harness reads the setting and
   forks from `HEAD`. This was measured on current Claude Code from the project-local,
   project-shared and user/global settings layers on macOS, Windows and Linux (#4588). Cursor,

@@ -525,32 +525,4 @@ describe('#3662 runtime-resolving managed hook runners', () => {
       }
     });
   });
-
-  describe('kimi config.toml surface', () => {
-    test('kimi toml hook commands resolve node at run time', (t) => {
-      if (skipOnWin32(t, 'POSIX sh execution lane')) return;
-      const { home, configDir } = makeHookTree(t, 'kimi-run');
-      withHome(t, home);
-      const block = hooksSurface.buildKimiHooksTomlBlock(configDir, {
-        hookOpts: { portableHooks: false, runtime: 'kimi' },
-      });
-      assert.ok(typeof block === 'string' && block.length > 0, 'kimi hooks block not built');
-      const commands = [...block.matchAll(/^command = "(.*)"$/gm)].map((m) =>
-        m[1].replace(/\\"/g, '"').replace(/\\\\/g, '\\'),
-      );
-      assert.ok(commands.length > 0, 'no command entries found in kimi block');
-      const jsCommand = commands.find((c) => c.includes('msd-prompt-guard.js'));
-      assert.ok(jsCommand, `no msd-prompt-guard.js command in block: ${commands.join(' | ')}`);
-      const foreign = foreignizeNodeTokens(jsCommand);
-      const file = writeCommandFile(t, foreign, 'kimi');
-      const result = runHook(file, [], {
-        interpreter: 'bash',
-        cwd: home,
-        env: { ...process.env, HOME: home, PATH: `${posixRealNodeDir()}:/usr/bin:/bin` },
-        timeoutMs: RUN_TIMEOUT_MS,
-      });
-      assert.equal(result.exitCode, 0, `command: ${foreign}\nstderr: ${result.stderr}`);
-      assert.equal(result.stdout, 'hook-ran-ok');
-    });
-  });
 });

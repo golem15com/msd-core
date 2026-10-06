@@ -6,7 +6,7 @@
 
 ## コマンド構文
 
-- **Claude Code / Copilot / OpenCode / Kilo:** `/msd-command-name [args]`（ハイフン形式）
+- **Claude Code / OpenCode:** `/msd-command-name [args]`（ハイフン形式）
 - **Codex:** `$msd-command-name [args]`
 
 どのランタイムを使用していても、インストーラーが正しい形式をランタイムのコマンドディレクトリに書き込みます。
@@ -217,7 +217,7 @@ WebSearch から取得したパッケージは `[ASSUMED]`（`[VERIFIED]` では
 | 引数 / フラグ | 必須 | 説明 |
 |-----------------|----------|-------------|
 | `N` | **Yes** | 計画およびレビューするフェーズ番号 |
-| レビュアーフラグ | No | すべてのレビュアーレーンフラグをそのまま渡す: `--claude`、`--codex`、`--coderabbit`、`--opencode`、`--qwen`、`--cursor`、`--agy` / `--antigravity`、`--ollama`、`--lm-studio`、`--llama-cpp`、`--kimi-code` |
+| レビュアーフラグ | No | すべてのレビュアーレーンフラグをそのまま渡す: `--claude`、`--codex`、`--coderabbit`、`--opencode`、`--cursor`、`--agy` / `--antigravity`、`--ollama`、`--lm-studio`、`--llama-cpp` |
 | `--all` | No | 設定済みのすべてのレビュアーを実行。レーンはデフォルトでは**順次**ディスパッチされます。`review.parallel_lanes` を `true` にすると、1 回のレビューパス内で並行してディスパッチされます |
 | `--max-cycles N` | No | サイクル上限を上書き（デフォルト3） |
 
@@ -1240,11 +1240,9 @@ AI システムの構築を含むフェーズの AI-SPEC.md デザインコン�
 | `--claude` | Claude CLI レビューを含める（別のセッション） |
 | `--codex` | Codex CLI レビューを含める |
 | `--coderabbit` | CodeRabbit レビューを含める |
-| `--opencode` | OpenCode レビューを含める（GitHub Copilot 経由） |
-| `--qwen` | Qwen Code レビューを含める（Alibaba Qwen モデル） |
+| `--opencode` | OpenCode レビューを含める |
 | `--cursor` | Cursor エージェントレビューを含める |
 | `--agy` / `--antigravity` | Antigravity CLI レビューを含める（Google 認証情報で無料） |
-| `--kimi-code` | Kimi Code CLI レビューを含める（Moonshot AI） |
 | `--ollama` | Ollama サーバーレビューを含める |
 | `--lm-studio` | LM Studio サーバーレビューを含める |
 | `--llama-cpp` | llama.cpp サーバーレビューを含める |

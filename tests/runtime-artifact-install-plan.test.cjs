@@ -34,7 +34,6 @@ describe('createRuntimeArtifactInstallPlan', () => {
         kind('commands', 'commands', '/tmp/staged-commands', calls),
         kind('agents', 'agents', '/tmp/staged-agents', calls),
         kind('skills', 'skills', '/tmp/staged-skills', calls),
-        kind('kimi-agents', 'agents', '/tmp/staged-kimi-agents', calls),
       ],
     };
 
@@ -57,12 +56,10 @@ describe('createRuntimeArtifactInstallPlan', () => {
       ['commands', 'core'],
       ['agents', 'core'],
       ['skills', 'core'],
-      ['kimi-agents', 'core'],
     ]);
     assert.deepStrictEqual(rewriteCalls, [
       ['commands', '/tmp/staged-commands', 'claude', configDir, 'global'],
       ['skills', '/tmp/staged-skills', 'claude', configDir, 'global'],
-      ['skills', '/tmp/staged-kimi-agents', 'claude', configDir, 'global'],
     ]);
     assert.deepStrictEqual(result, {
       ok: true,
@@ -72,7 +69,6 @@ describe('createRuntimeArtifactInstallPlan', () => {
           { kind: 'commands', sourceDir: '/tmp/staged-commands-rewritten', destDir: path.join(configDir, 'commands') },
           { kind: 'agents', sourceDir: '/tmp/staged-agents', destDir: path.join(configDir, 'agents') },
           { kind: 'skills', sourceDir: '/tmp/staged-skills', destDir: path.join(configDir, 'skills') },
-          { kind: 'kimi-agents', sourceDir: '/tmp/staged-kimi-agents', destDir: path.join(configDir, 'agents') },
         ],
       },
     });

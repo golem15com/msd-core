@@ -6,7 +6,7 @@
 
 ## 命令语法
 
-- **Claude Code / Copilot / OpenCode / Kilo：** `/msd-command-name [args]`（连字符形式）
+- **Claude Code / OpenCode：** `/msd-command-name [args]`（连字符形式）
 - **Codex：** `$msd-command-name [args]`
 
 无论使用哪种运行时，安装程序都会将正确的形式写入该运行时的命令目录。
@@ -217,7 +217,7 @@ v1.40 中，六个命名空间路由器作为第一阶段入口点随附发布�
 | 参数 / 标志 | 必填 | 描述 |
 |-----------------|----------|-------------|
 | `N` | **是** | 要规划和审查的阶段编号 |
-| 审查者标志 | 否 | 原样传递所有审查者通道标志：`--claude`、`--codex`、`--coderabbit`、`--opencode`、`--qwen`、`--cursor`、`--agy` / `--antigravity`、`--ollama`、`--lm-studio`、`--llama-cpp`、`--kimi-code` |
+| 审查者标志 | 否 | 原样传递所有审查者通道标志：`--claude`、`--codex`、`--coderabbit`、`--opencode`、`--cursor`、`--agy` / `--antigravity`、`--ollama`、`--lm-studio`、`--llama-cpp` |
 | `--all` | 否 | 运行所有已配置的审查者。审查通道默认**顺序**分发；将 `review.parallel_lanes` 设为 `true` 可在单次审查中并发分发 |
 | `--max-cycles N` | 否 | 覆盖循环上限（默认 3） |
 
@@ -1240,11 +1240,9 @@ node msd-tools.cjs intel api-surface              # 渲染 api-map.json → API-
 | `--claude` | 包含 Claude CLI 审查（独立会话） |
 | `--codex` | 包含 Codex CLI 审查 |
 | `--coderabbit` | 包含 CodeRabbit 审查 |
-| `--opencode` | 包含 OpenCode 审查（通过 GitHub Copilot） |
-| `--qwen` | 包含 Qwen Code 审查（阿里巴巴 Qwen 模型） |
+| `--opencode` | 包含 OpenCode 审查 |
 | `--cursor` | 包含 Cursor 代理审查 |
 | `--agy` / `--antigravity` | 包含 Antigravity CLI 审查（使用 Google 凭证免费） |
-| `--kimi-code` | 包含 Kimi Code CLI 审查（Moonshot AI） |
 | `--ollama` | 包含 Ollama 服务器审查 |
 | `--lm-studio` | 包含 LM Studio 服务器审查 |
 | `--llama-cpp` | 包含 llama.cpp 服务器审查 |

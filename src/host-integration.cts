@@ -650,8 +650,7 @@ function negotiateHostCapabilities(
  * This graduates the #853 prose rule (originally `RUNTIME === 'codex'`, then
  * extended to cursor) to a typed, documentation-sourced decision; of the shipped
  * background-capable hosts only cursor (`maxDepth:2`) remains background-eligible under the
- * depth-aware rule — codex (`maxDepth:1`), kimi (`nested:false`), and kimi-code
- * (`built-in-only` toolkit) now correctly flatten. See
+ * depth-aware rule — codex (`maxDepth:1`) now correctly flattens. See
  * docs/reference/host-integration-capability-matrix.md.
  *
  * Null-safety: if dispatch is null, undefined, or not an object, returns true
@@ -683,17 +682,17 @@ function shouldFlattenDispatch(dispatch: UnvalidatedDispatch): boolean {
 // descriptor declares `hostIntegration.dispatch.namedDispatch: true` (Claude,
 // OpenCode, Cursor, …), the requested name is returned unchanged — those hosts
 // can dispatch MSD's named subagents directly. On runtimes with
-// `namedDispatch: false` (kimi-code — only three built-in subagents
-// `coder`/`explore`/`plan`, per moonshotai.github.io/kimi-code/en/customization/
-// agents), the name is mapped to the closest built-in by role-suffix
+// `namedDispatch: false` (a built-in-only host exposing just the
+// `coder`/`explore`/`plan` subagents — none shipped today), the name is
+// mapped to the closest built-in by role-suffix
 // heuristic. The persona rides the existing `${AGENT_SKILLS_*}` prompt
 // injection (Phase 3 / #2510) regardless of the resolved type, so the
 // dispatcher does not need to know the persona — only the toolkit tier.
 //
 // This is Option A of the Phase 4 design (per-workflow runtime detection via
 // `msd_run query resolve-dispatch-type`), not Option B (PreToolUse mutation) —
-// Kimi Code's documented hook API supports only allow/deny on PreToolUse, not
-// tool_input rewriting, so a hook-based remap is infeasible (see #2508).
+// a built-in-only host's hook API may support only allow/deny on PreToolUse,
+// not tool_input rewriting, so a hook-based remap is infeasible (see #2508).
 //
 // Fail-closed: unknown dispatch shape or missing namedDispatch axis ⇒ return
 // the requested name unchanged (named-dispatch is the MSD default; degrading
@@ -718,7 +717,7 @@ const GENERIC_NAMES_TO_CODER: ReadonlySet<string> = Object.freeze(new Set([
 
 function resolveDispatchType(requested: unknown, dispatch: UnvalidatedDispatch): string {
   if (typeof requested !== 'string' || requested.length === 0) return 'coder';
-  // Built-in-only runtime (EXPLICIT namedDispatch: false, e.g. kimi-code):
+  // Built-in-only runtime (EXPLICIT namedDispatch: false):
   // map to coder/explore/plan by suffix heuristic.
   if (dispatch && typeof dispatch === 'object' && dispatch.namedDispatch === false) {
     if (GENERIC_NAMES_TO_CODER.has(requested)) return 'coder';
@@ -769,13 +768,11 @@ function hookEventSurfaceFor(hookEvents: unknown): readonly string[] | null {
 // event subset (imperative hosts' extension API). They are not the same thing.
 //
 // Values are documentation-sourced (ADR-1239 §research): OpenCode ~25 plugin
-// events (session/tool/file/permission); pi ~30 fine-grained extension events;
+// events (session/tool/file/permission);
 // 'none' = the host exposes no extension surface and the engine owns the bus
 // (VS Code). Declarative hosts (no plugin API) do not set `extensionEvents`.
 // OpenCode's plugin event surface (ADR-1239 §research; ~25 documented events,
-// MSD binds this subset). Hoisted to a named const — rather than duplicated
-// object literals — so the `kilo` dialect below (#2093) can reuse the IDENTICAL
-// array instead of a copy-pasted one that could silently drift out of sync.
+// MSD binds this subset).
 const OPENCODE_EXTENSION_EVENTS = Object.freeze([
   'session.created', 'session.idle', 'experimental.session.compacting',
   'tool.execute.before', 'tool.execute.after', 'file.edited',
@@ -786,40 +783,6 @@ const OPENCODE_EXTENSION_EVENTS = Object.freeze([
 
 const EXTENSION_EVENT_SURFACES: Readonly<Record<string, readonly string[]>> = Object.freeze({
   opencode: OPENCODE_EXTENSION_EVENTS,
-  // #2093 — Kilo Code is an OpenCode fork sharing the same plugin/extension
-  // event bus (host hook bus, UPGRADE 1): reuses OPENCODE_EXTENSION_EVENTS
-  // verbatim (not a re-derivation), so the two dialects stay pinned together
-  // by construction. See .kilo/plugins/msd-core.js (copied verbatim from
-  // .opencode/plugins/msd-core.js).
-  kilo: OPENCODE_EXTENSION_EVENTS,
-  // #2091 — Hermes Agent real plugin hook vocabulary (13 events).
-  // Cite: https://github.com/nousresearch/hermes-agent/blob/main/website/docs/user-guide/features/hooks.md
-  // Replaces the borrowed `hookEvents: "claude"` 6-event surface that silently
-  // never fired on Hermes.
-  hermes: Object.freeze([
-    'pre_tool_call', 'post_tool_call',
-    'pre_llm_call', 'post_llm_call',
-    'on_session_start', 'on_session_end',
-    'on_session_finalize', 'on_session_reset',
-    'subagent_start', 'subagent_stop',
-    'pre_gateway_dispatch', 'pre_approval_request',
-    'transform_tool_result',
-  ]),
-  // #2102 Stage 2 — pi's real ExtensionAPI event vocabulary (~30 fine-grained
-  // extension events; documentation-sourced, ADR-1239 §research). Replaces the
-  // placeholder single-event ['tool_call'] surface — the Stage 1 value only
-  // covered the one event pi/msd.cjs happened to bind at the time, not the
-  // full declared surface.
-  pi: Object.freeze([
-    'session_start', 'project_trust', 'resources_discover', 'input',
-    'before_agent_start', 'agent_start', 'message_start', 'message_update',
-    'message_end', 'turn_start', 'context', 'before_provider_request',
-    'after_provider_response', 'tool_execution_start', 'tool_execution_update',
-    'tool_execution_end', 'tool_call', 'tool_result', 'turn_end', 'agent_end',
-    'session_before_switch', 'session_shutdown', 'session_before_fork',
-    'session_info_changed', 'session_before_compact', 'session_compact',
-    'session_before_tree', 'session_tree', 'thinking_level_select', 'model_select',
-  ]),
   none: Object.freeze([]),
 });
 
@@ -867,15 +830,15 @@ type OrchestratorExecResolution =
  * Fail-closed: never throws, always returns a discriminated result. When
  * `cwdFlag` is a non-empty string, `[cwdFlag, cwd]` is appended to `args`
  * exactly once (e.g. codex: `exec --cd <cwd>`); when `cwdFlag` is `null` or
- * absent (e.g. kimi-code, which binds via the spawned process's own cwd —
+ * absent (a host that binds via the spawned process's own cwd — the
  * "process-cwd" case), no flag is appended and `cwd` is returned for the
  * caller to bind via the subprocess's own working-directory option.
  *
  * Prompt passing (Phase 3, #2627) is descriptor data for the same reason the
  * cwd flag is: the confirmed `orchestrator-worktree` hosts disagree on the
  * shape. `codex exec "<prompt>"` and `opencode run "<prompt>"` take it
- * positionally; `kimi --print --prompt "<p>"` and Kimi Code's `kimi -p "<p>"`
- * take a flag. Encoding that as `promptFlag` keeps the scheduler free of the
+ * positionally; other hosts take a flag. Encoding that as `promptFlag` keeps
+ * the scheduler free of the
  * per-host branch ADR-1239 exists to remove. Omit `prompt` entirely and the
  * resolution is byte-identical to Phase 2's (the unconsumed-resolver shape).
  *

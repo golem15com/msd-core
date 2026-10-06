@@ -9,8 +9,8 @@
  * would leak it into every runtime install + break golden parity.)
  *
  * A stdio JSON-RPC 2.0 server exposing MSD interface points 1 (command) + 5
- * (state IO) so any MCP-consuming host (Claude/Codex/OpenCode/VS Code/Gemini/
- * Cursor/Cline/Hermes) can drive MSD with no bespoke plugin. Delegates to the
+ * (state IO) so any MCP-consuming host (Claude/Codex/OpenCode/VS Code/
+ * Antigravity/Cursor) can drive MSD with no bespoke plugin. Delegates to the
  * tested server module (msd-core/bin/lib/mcp-server.cjs runServer). Reads
  * line-delimited JSON-RPC from stdin, writes one response + newline per
  * request, exits cleanly when stdin closes.

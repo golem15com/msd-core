@@ -41,7 +41,7 @@ An `uncovered` finding has exactly two legitimate resolutions. Pick the first on
 
 Open `eslint.config.mjs` and add the path to the `files:` array of the block whose ruleset fits:
 
-- CommonJS Node code (`scripts/`, `eslint-rules/`, `bin/lib/`, `pi/`, `examples/`, `vscode/`) → the **CommonJS Node** block.
+- CommonJS Node code (`scripts/`, `eslint-rules/`, `bin/lib/`, `examples/`, `vscode/`) → the **CommonJS Node** block.
 - Test code → the `tests/**/*.cjs` block.
 - TypeScript sources → the `src/**/*.cts` block.
 

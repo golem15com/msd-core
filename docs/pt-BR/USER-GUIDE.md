@@ -35,7 +35,7 @@ execute → verify → review → ship usando as primitivas MSD existentes.
 
 O MSD fornece **o mesmo conjunto de habilidades** para todos os runtimes suportados, usando a grafia com hífen para o slash-command:
 
-- **Forma com hífen** — `/msd-command-name` — usada por Claude Code, Copilot, OpenCode, Kilo, Cursor, Windsurf, Augment, Antigravity e Trae.
+- **Forma com hífen** — `/msd-command-name` — usada por Claude Code, OpenCode, Cursor e Antigravity.
 
 O instalador grava essa forma no diretório de comandos de cada runtime que você especificar.
 
@@ -675,7 +675,7 @@ Cada servidor desabilitado remove seu esquema de cada turno subsequente. Reduzir
 
 Para a auditoria completa, referência do harness e a nota de composição com `model_profile`, consulte [Custo de esquema de ferramentas MCP](../../msd-core/references/context-budget.md#mcp-tool-schema-cost-harness-concern) na referência `context-budget.md` incluída.
 
-### Usando runtimes não-Claude (Codex, OpenCode, Antigravity CLI, Kilo)
+### Usando runtimes não-Claude (Codex, OpenCode, Antigravity CLI)
 
 > **Versão mínima suportada do Codex CLI: `0.130.0`** (issue [#3562](https://github.com/open-gsd/gsd-core/issues/3562)).
 
@@ -720,31 +720,12 @@ Se você não puder executar o instalador do MSD, não poderá usar os arquivos 
 npx @golem15/msd-core@latest --opencode --global
 ```
 
-### Instalando para o Cline
-
-```bash
-npx @golem15/msd-core --cline --global   # applies to all projects
-npx @golem15/msd-core --cline --local    # this project only
-```
-
-### Instalando para o CodeBuddy
-
-```bash
-npx @golem15/msd-core --codebuddy --global
-```
-
-### Instalando para o Qwen Code
-
-```bash
-npx @golem15/msd-core --qwen --global
-```
-
 ### Instalando para edições de pré-lançamento
 
 Defina a variável de ambiente `*_CONFIG_DIR` do runtime para o diretório de pré-lançamento antes de executar o instalador:
 
 ```bash
-WINDSURF_CONFIG_DIR=~/.codeium/windsurf-next npx @golem15/msd-core@latest --windsurf --global
+CURSOR_CONFIG_DIR=~/.cursor-next npx @golem15/msd-core@latest --cursor --global
 ```
 
 **Referência de variáveis de ambiente para runtimes suportados:**
@@ -754,16 +735,8 @@ WINDSURF_CONFIG_DIR=~/.codeium/windsurf-next npx @golem15/msd-core@latest --wind
 | Claude Code | `~/.claude` | `CLAUDE_CONFIG_DIR` |
 | OpenCode | `XDG_CONFIG_HOME/opencode` | `OPENCODE_CONFIG_DIR` |
 | Codex | (per Codex CLI) | `--config-dir` flag |
-| Copilot | `~/.copilot` | `COPILOT_CONFIG_DIR` |
 | Cursor | `~/.cursor` | `CURSOR_CONFIG_DIR` |
-| Windsurf | `~/.codeium/windsurf` | `WINDSURF_CONFIG_DIR` |
 | Antigravity | auto-detected | `ANTIGRAVITY_CONFIG_DIR` |
-| Augment | `~/.augment` | `AUGMENT_CONFIG_DIR` |
-| Trae | `~/.trae` | `TRAE_CONFIG_DIR` |
-| Qwen Code | `~/.qwen` | `QWEN_CONFIG_DIR` |
-| Kilo | `~/.config/kilo` | `KILO_CONFIG_DIR` |
-| CodeBuddy | `~/.codebuddy` | `CODEBUDDY_CONFIG_DIR` |
-| Cline | `~/.cline` | `CLINE_CONFIG_DIR` |
 
 ### Usando o Claude Code com provedores não-Anthropic
 

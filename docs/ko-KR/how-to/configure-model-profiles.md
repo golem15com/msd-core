@@ -58,7 +58,7 @@
 **Codex와 OpenCode의 중요 사항:** 이러한 런타임은 설치 시 해결된 모델을 각 에이전트의 정적 설정에 임베드합니다. `model_overrides` 편집 후 변경 사항이 적용되도록 인스톨러를 다시 실행하세요:
 
 ```bash
-npx @golem15/msd-core@latest --codex --global   # 또는 --opencode, --kilo 등
+npx @golem15/msd-core@latest --codex --global   # 또는 --opencode 등
 ```
 
 ---
@@ -154,7 +154,7 @@ npx @golem15/msd-core@latest --codex --global   # 또는 --opencode, --kilo 등
 
 ## 비 Anthropic 런타임에서 MSD 사용
 
-Codex, OpenCode, Antigravity CLI, 또는 Kilo용으로 MSD를 설치한 경우 인스톨러가 이미 설정에 `resolve_model_ids: "omit"`을 설정했습니다. 이는 MSD가 Anthropic 모델 ID 해결을 건너뛰고 런타임이 자체 기본 모델을 선택하도록 합니다. 기본 사용 시 수동 설정이 필요 없습니다.
+Codex, OpenCode, 또는 Antigravity CLI용으로 MSD를 설치한 경우 인스톨러가 이미 설정에 `resolve_model_ids: "omit"`을 설정했습니다. 이는 MSD가 Anthropic 모델 ID 해결을 건너뛰고 런타임이 자체 기본 모델을 선택하도록 합니다. 기본 사용 시 수동 설정이 필요 없습니다.
 
 **Codex에서 티어별 모델을 원하는 경우:**
 

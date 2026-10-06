@@ -8,7 +8,7 @@
 
 ## 决定使用哪些评审者
 
-MSD Core 可将评审请求路由至以下任意组合：Claude（独立会话）、Codex CLI、CodeRabbit、OpenCode、Qwen Code、Cursor、Antigravity CLI、Ollama、LM Studio 以及 llama.cpp。
+MSD Core 可将评审请求路由至以下任意组合：Claude（独立会话）、Codex CLI、CodeRabbit、OpenCode、Cursor、Antigravity CLI、Ollama、LM Studio 以及 llama.cpp。
 
 每位评审者会独立地对您的 `PLAN.md` 文件执行相同的结构化提示。由于不同模型存在不同的盲区，多评审者共识能比任何单一评审者发现更多问题。
 
@@ -141,7 +141,6 @@ MSD 会依次调用每位评审者，收集结构化反馈（摘要、优点、H
 | 已安装 Antigravity | `--agy` 始终是良好的起始评审者 |
 | 希望免费多评审者覆盖 | `--agy`（Google 凭据）+ `--claude` |
 | 项目以 OpenAI 为主 | 添加 `--codex` 以获取 OpenAI 模型视角 |
-| 希望使用 GitHub Copilot 的模型 | 添加 `--opencode` |
 | 希望完全避免 API 费用 | 使用本地模型配置 Ollama 并使用 `--ollama` |
 | 发布前需要最大覆盖率 | `/msd-plan-review-convergence N --all` |
 | 快速迭代并希望获得快速反馈 | 选择一个 CLI：`/msd-review --phase N --agy` |

@@ -251,9 +251,9 @@ describe('#2483 the claude reviewer lane suppresses CLAUDE.md + auto-memory inje
       transport: 'spawn',
       flags: ['--evil-reviewer'],
       reviewsSection: 'Evil Review',
-      probe: { ...laneFor('qwen').probe },
+      probe: { ...laneFor('codex').probe },
       timeoutFloorMs: 1000,
-      emptyOutput: laneFor('qwen').emptyOutput,
+      emptyOutput: laneFor('codex').emptyOutput,
       requiresBinaries: [],
       handler: null,
       invoke: {
@@ -513,9 +513,9 @@ describe('#2483 the claude reviewer lane suppresses CLAUDE.md + auto-memory inje
     // environment untouched rather than passing an empty object, which on some spawn wirings is
     // the difference between inheriting and being handed a stripped environment.
     const seen = [];
-    await runLane(planFor('qwen'), spyDeps(seen), { repoRoot: ROOT });
+    await runLane(planFor('codex'), spyDeps(seen), { repoRoot: ROOT });
     const dispatch = seen.find((c) => !c.argv.includes('--help'));
-    assert.ok(dispatch, 'the runner never reached the qwen dispatch');
+    assert.ok(dispatch, 'the runner never reached the codex dispatch');
     assert.ok(!('env' in dispatch.opts), 'an unguarded lane must not pass an env key to spawn');
   });
 });

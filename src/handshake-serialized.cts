@@ -2,7 +2,7 @@
  * Serialized (out-of-process) capability-exchange handshake (ADR-1239 Phase E / #1683).
  *
  * Phase 1's `negotiateHostCapabilities` is IN-PROCESS (a host descriptor merged
- * directly into the engine). Out-of-process SDK hosts (pi, VS Code) cannot share
+ * directly into the engine). Out-of-process SDK hosts (VS Code) cannot share
  * object references with the engine — they exchange a SERIALIZED capability set
  * over a wire boundary (an MCP-style `initialize`). This module is the wire form
  * of that handshake, kept CONSISTENT with the in-process negotiation: a request

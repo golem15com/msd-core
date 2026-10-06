@@ -98,14 +98,14 @@ Use explicit runtime ids when the Capability is intentionally narrower:
 ```json
 "runtimeCompat": {
   "supported": ["claude", "codex"],
-  "unsupported": ["kilo"],
+  "unsupported": ["zcode"],
   "notes": {
-    "kilo": "Requires a hook surface Kilo does not expose yet."
+    "zcode": "Requires a hook surface ZCode does not expose yet."
   }
 }
 ```
 
-`supported` is required and must be non-empty. `"*"` means every descriptor-backed runtime, including future first-party runtime descriptors, is compatible unless it is listed in `unsupported`. Explicit runtime ids and `notes` keys must match runtime Capability ids such as `claude`, `codex`, `opencode`, or `kilo`; typos fail `node scripts/gen-capability-registry.cjs --check`.
+`supported` is required and must be non-empty. `"*"` means every descriptor-backed runtime, including future first-party runtime descriptors, is compatible unless it is listed in `unsupported`. Explicit runtime ids and `notes` keys must match runtime Capability ids such as `claude`, `codex`, or `opencode`; typos fail `node scripts/gen-capability-registry.cjs --check`.
 
 ## Add hooks
 
@@ -214,7 +214,7 @@ Runtime-specific facts belong in the runtime Capability declaration, not in a pa
 
 - `configHome`: the global config root resolver, including env overrides and probes.
 - `configHome.skillsHome`: optional separate base home for runtimes whose global skills root differs from the config root.
-- `artifactLayout.global` and `artifactLayout.local`: command, agent, skill, and Kimi-agent destinations.
+- `artifactLayout.global` and `artifactLayout.local`: command, agent, and skill destinations.
 - `hooksSurface`, `hookEvents`, and `extendedHookEvents`: hook registration surface and event dialect.
 - `installSurface`, `writesSharedSettings`, and `permissionWriter`: install-time config mutation behavior.
 

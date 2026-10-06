@@ -295,13 +295,9 @@ function scanWorkflowColonLeak(filePath, cmdNames) {
  * settings.json, codex into hooks.json and config.toml.
  *
  * This is NOT an exhaustive map of where MSD writes launch paths across all
- * runtimes, and the scan is top-level only by design. Two known surfaces sit
- * outside it: Cline registers its hook at `.clinerules/hooks/PreToolUse` (a
- * subdirectory, and not one of these names — see writeClineArtifacts in
- * src/runtime-hooks-surface.cts), and Kimi's native `[[hooks]]` config.toml
- * lives under `resolveKimiHooksTomlDir()` (`~/.kimi`), a directory separate
- * from Kimi's own MSD configDir. Adding either runtime to entrypointRuntimes
- * requires teaching scanConfiguredEntrypoints about its surface first,
+ * runtimes, and the scan is top-level only by design. A runtime whose hook
+ * surface lives in a subdirectory or outside its MSD configDir must first be
+ * taught to scanConfiguredEntrypoints before being added to entrypointRuntimes,
  * otherwise the scan reports zero entrypoints and silently proves nothing.
  */
 const RUNTIME_CONFIG_FILES = Object.freeze(['settings.json', 'hooks.json', 'config.toml']);

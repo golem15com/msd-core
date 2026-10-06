@@ -4288,7 +4288,7 @@ function cmdAgentSkills(
   );
 
   // #2454: Agent prompt fallback for AGENTS-native runtimes where named
-  // subagents are NOT dispatchable (kimi-code, kimi, opencode, kilo, etc.).
+  // subagents are NOT dispatchable (opencode, etc.).
   // On these runtimes, workflows inject ${AGENT_SKILLS_*} into the dispatch
   // prompt of a built-in subagent (coder/explore/plan). If no
   // model_profile_overrides or agent_skills config entry exists, the block
@@ -4638,7 +4638,7 @@ function buildSkillManifest(cwd: string, skillsDir: string | null = null): Skill
       }
 
       // Nested layout: <entry>/skills/<stem>/SKILL.md
-      // Used by cline, qwen, hermes, augment, trae, antigravity (#69 nested=true).
+      // Used by runtimes whose skills layout declares nesting (#69 nested=true).
       // Descend exactly one level into <entry>/skills/ — no deeper recursion.
       // Scope to msd-ns-* routers only: never vacuum up an unrelated user skill
       // that happens to have its own `skills/` subdirectory.

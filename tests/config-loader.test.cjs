@@ -1763,9 +1763,9 @@ describe('loadConfigResolved — runtime identity fill (#4717)', () => {
   test('MSD_RUNTIME outranks the marker in the identity fill (#4717)', (t) => {
     const projDir = mkTmp4717('msd-4717-proj-');
     t.after(() => cleanup4717(projDir));
-    process.env.MSD_RUNTIME = 'kimi';
+    process.env.MSD_RUNTIME = 'opencode';
     const resolved = loadConfigResolved(projDir, { persist: false });
-    assert.equal(resolved.config.runtime, 'kimi');
+    assert.equal(resolved.config.runtime, 'opencode');
   });
 
   // Branch D (the shared-defaults path) fires only when the project dir has NO

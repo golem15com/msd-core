@@ -8,7 +8,7 @@
  *                              `configHome`. TODAY's behavior. Delegates to fs.
  *   - `sandboxed-storage`    — VS Code web (no arbitrary FS). Seam: a
  *                              host-supplied backend; fail-closed until Phase 5.
- *   - `session-log-append`   — pi (JSONL session log). Seam: host-supplied
+ *   - `session-log-append`   — JSONL session log. Seam: host-supplied
  *                              backend; fail-closed until Phase 5.
  *
  * `filesystem` is the default and reproduces today's IO byte-for-behavior

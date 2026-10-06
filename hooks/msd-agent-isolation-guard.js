@@ -575,7 +575,7 @@ function main() {
           reason_code: decision.reasonCode,
           sentinel_discarded: decision.sentinelDiscarded ?? null,
         };
-        // Kimi feeds stderr (not stdout) back to the model on exit 2.
+        // A native hook bus may feed stderr (not stdout) back to the model on exit 2.
         deny(out, decision.reason);
       }
       allow(undefined);

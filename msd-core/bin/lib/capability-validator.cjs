@@ -889,15 +889,15 @@ const VALID_CONFIG_FORMATS = new Set(['settings-json', 'toml', 'markdown', 'mark
 // no file-projected config directory at all.
 const VALID_CONFIG_HOME_KINDS = new Set(['dot-home', 'dot-home-nested', 'xdg', 'generic-agents-root', 'none']);
 const VALID_COMMAND_STYLES = new Set(['slash-hyphen', 'shell-var']);
-const VALID_HOOKS_SURFACES = new Set(['settings-json', 'codex-hooks-json', 'cursor-hooks-json', 'copilot-inline', 'cline-rules', 'kimi-hooks-toml', 'windsurf-hooks-json', 'none']);
+const VALID_HOOKS_SURFACES = new Set(['settings-json', 'codex-hooks-json', 'cursor-hooks-json', 'none']);
 const VALID_HOOK_EVENTS = new Set(['claude', 'gemini']);
 // extensionEvents — the plugin/extension-system event dialect (ADR-1239 amendment / #1943).
 // DISTINCT from hookEvents (managed-hook dialect): extensionEvents describes the
 // plugin-owned event subset imperative hosts expose (opencode / pi); 'none' = the
 // host exposes no extension surface (engine owns the bus, e.g. VS Code).
-const VALID_EXTENSION_EVENTS = new Set(['opencode', 'pi', 'hermes', 'kilo', 'none']);
+const VALID_EXTENSION_EVENTS = new Set(['opencode', 'none']);
 const VALID_SANDBOX_TIERS = new Set(['none', 'codex-agent-sandbox']);
-const VALID_ARTIFACT_KIND_NAMES = new Set(['commands', 'agents', 'skills', 'kimi-agents']);
+const VALID_ARTIFACT_KIND_NAMES = new Set(['commands', 'agents', 'skills']);
 const VALID_ARTIFACT_NESTINGS = new Set(['flat', 'nested']);
 // #2871 Phase 2 — only `commands` and `skills` are trigger-bearing (a `/msd-<name>`
 // the USER types). `agents` and `kimi-agents` are a separate dispatch interface
@@ -919,9 +919,9 @@ const DEFAULT_TRIGGER_PRECEDENCE = Object.freeze(['skills', 'commands']);
 const FEATURE_FIELDS_FORBIDDEN_ON_RUNTIME = ['skills', 'agents', 'steps', 'contributions', 'gates', 'hooks', 'activationKey'];
 // 'none' added #2103 — Marketplace/VSIX-distributed hosts (e.g. VS Code) that
 // are never CLI-installed (no allRuntimes membership, no install flag).
-const VALID_INSTALL_SURFACES = new Set(['settings-json', 'codex-toml', 'copilot-instructions', 'cline-rules', 'cursor-hooks-json', 'profile-marker-only', 'none']);
+const VALID_INSTALL_SURFACES = new Set(['settings-json', 'codex-toml', 'cursor-hooks-json', 'profile-marker-only', 'none']);
 // 'antigravity' added #2096 Phase B Upgrade 1 — settings.json permissions.allow writer.
-const VALID_PERMISSION_WRITERS = new Set(['opencode', 'kilo', 'antigravity']);
+const VALID_PERMISSION_WRITERS = new Set(['opencode', 'antigravity']);
 // SubagentStart added #2092 Phase B Upgrade 2 (qwen-only today — see
 // capabilities/qwen/capability.json's extendedHookEvents).
 const VALID_EXTENDED_HOOK_EVENTS = new Set(['SubagentStop', 'Stop', 'PreCompact', 'FileChanged', 'BeforeAgent', 'AfterAgent', 'BeforeModel', 'SubagentStart']);
@@ -1067,10 +1067,8 @@ const FEATURE_FIELDS_FORBIDDEN_ON_REVIEWER = ['skills', 'agents', 'steps', 'cont
 const INSTALL_SURFACE_TO_ALLOWED_HOOKS_SURFACES = new Map([
   ['settings-json',        new Set(['settings-json', 'none'])],
   ['codex-toml',           new Set(['codex-hooks-json'])],
-  ['copilot-instructions', new Set(['copilot-inline'])],
-  ['cline-rules',          new Set(['cline-rules'])],
   ['cursor-hooks-json',    new Set(['cursor-hooks-json'])],
-  ['profile-marker-only',  new Set(['none', 'kimi-hooks-toml', 'windsurf-hooks-json'])],
+  ['profile-marker-only',  new Set(['none'])],
   // 'none' added #2103 — VS Code has no CLI install surface at all; its only
   // valid hooksSurface pairing is the other 'none' (engine owns the hook bus).
   ['none',                 new Set(['none'])],
@@ -1899,69 +1897,44 @@ const REVIEWER_EFFORT_LEVELS = new Set(['minimal', 'low', 'medium', 'high', 'xhi
  * silently rot away from reality (DEFECT.GENERATIVE-FIX).
  */
 const KNOWN_HOST_BEHAVIORS = new Set([
-  'agentFileExtension',
   'agentFrontmatterExtensions',
-  'agentManifestStyle',
   'agentTomlFiles',
   'attributionConfigResolver',
   'attributionSource',
   'authorsCanonicalWorkflow',
-  'brandingRewrites',
   'cleanupSkillSidecars',
-  'clineRulesSurface',
   'combinedFamilyInstall',
-  'commandBodyConverter',
-  'doneBannerStyle',
   'flatCommandDir',
   'frontmatterDialect',
   'globalDirResolver',
   'hookPathStyle',
   'hooksJsonSurface',
   'hyphenNameAgentBody',
-  'installsCommandBodiesForWorkflowDelegation',
-  'legacyCommandsMsdCleanup',
   'legacyCommandsMsdInstallMigration',
   'legacyCommandsMsdUninstall',
-  'legacyDevinSkillsCleanup',
-  'localCommandsViaRules',
-  'localInstallDeferred',
   'localInstallStyle',
-  'localTargetIsProjectRoot',
   'managedHookEvents',
-  'mcpCompanion',
-  'namedSubagentsSupported',
   'nativeModelAliases',
   'nativePlugin',
   'noPathRewrite',
   'ownsClaudePaths',
   'permissionsSchema',
-  'pluginOnlyInstall',
   'projectInstructionFile',
   'reapplyCommand',
-  'reportCommandsDir',
-  'reportSkillsCount',
   'retiredArtifacts',
   'settingsFileByScope',
-  'sharedHooksDirName',
-  'skillFrontmatterVersion',
-  'skillPriorityFrontmatter',
   'skillsGlobalOnboarding',
-  'skillsManifestPrefix',
   'skipHomePrefixSubstitution',
   'skipSettingsUi',
   'skipSharedHooksInstall',
   'skipUpdateBannerCommand',
-  'soloStageMetadata',
   'sourceMarkerFile',
   'tomlConfigInstall',
-  'trackCategoryDescription',
   // #2586: declares runtime-level feature axes MSD does not/cannot support on
   // this host (e.g. Codex's `["context-warnings","phase-lifecycle-display"]`)
   // — present-and-populated / absent-is-unsupported-empty convention, so
   // omitting the key on every other runtime carries no inverted meaning.
   'unsupportedFeatures',
-  'verificationStyle',
-  'writeCategoryDescription',
 ]);
 
 /**
@@ -3844,8 +3817,6 @@ function classifyCrossErrors(crossErrors) {
 const INSTALL_SURFACE_TO_CONFIG_FORMAT = new Map([
   ['settings-json',        'settings-json'],
   ['codex-toml',           'toml'],
-  ['copilot-instructions', 'markdown'],
-  ['cline-rules',          'markdown-dir'],
   ['cursor-hooks-json',    'none'],
   ['profile-marker-only',  'none'],
   // 'none' added #2103 — a runtime with NO CLI install surface at all (e.g.

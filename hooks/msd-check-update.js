@@ -31,7 +31,7 @@ try {
 const homeDir = os.homedir();
 const cwd = process.cwd();
 
-// Detect runtime config directory (supports Claude, OpenCode, Kilo, Gemini)
+// Detect runtime config directory (supports Claude, OpenCode, Gemini)
 // Respects CLAUDE_CONFIG_DIR for custom config directory setups
 function detectConfigDir(baseDir) {
   // Check env override first (supports multi-account setups)
@@ -39,7 +39,7 @@ function detectConfigDir(baseDir) {
   if (envDir && fs.existsSync(path.join(envDir, 'msd-core', 'VERSION'))) {
     return envDir;
   }
-  for (const dir of ['.claude', '.gemini', '.config/kilo', '.kilo', '.config/opencode', '.opencode']) {
+  for (const dir of ['.claude', '.gemini', '.config/opencode', '.opencode']) {
     if (fs.existsSync(path.join(baseDir, dir, 'msd-core', 'VERSION'))) {
       return path.join(baseDir, dir);
     }

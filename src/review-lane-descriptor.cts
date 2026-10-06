@@ -105,7 +105,7 @@ export type LaneProbe =
  * `args` is an argv TEMPLATE, not a prefix. The injected pieces — model, effort, output file,
  * argv-borne prompt — do not all go in the same place, and no positional rule expresses that:
  * `codex` injects the model in the MIDDLE (after the `exec --ephemeral` subcommand) and the output
- * file later still, while `kimi-code` injects the model first and five lanes end with a bare `-` that
+ * file later still, while other lanes inject the model first and several end with a bare `-` that
  * must stay last. Splicing by position silently produced
  * `codex --model M -o F exec --ephemeral …`, which is not a valid codex invocation.
  *
@@ -195,8 +195,8 @@ interface ReviewerLaneCommon {
    * config value that is not a positive finite number, falls back to `timeoutFloorMs` unchanged.
    * For a lane whose `args` template ALSO carries a native tool-side timeout (antigravity's
    * `--print-timeout`, via the `{{nativeTimeout}}` ARGV_PLACEHOLDER), the resolved value feeds both
-   * levels — see `resolveLanePlan`'s expansion of that token. Two lanes — `qwen` and `coderabbit` —
-   * accept neither a model flag nor a host and own no `review.timeouts.<slug>` key either, matching
+   * levels — see `resolveLanePlan`'s expansion of that token. The `coderabbit` lane
+   * accepts neither a model flag nor a host and owns no `review.timeouts.<slug>` key either, matching
    * the same narrow key-ownership invariant `modelConfigKey` already follows for them (#3691 narrows
    * #2797). `cursor` gained a model flag (`review.models.cursor`, #3653) but still owns no
    * `review.timeouts.cursor` key of its own.
@@ -278,14 +278,12 @@ const SPAWN_STDIN_STDOUT = {
 } as const;
 
 /**
- * The eleven declared lanes, in `write_reviews` order.
+ * The declared lanes, in `write_reviews` order.
  *
  * The `gemini` lane was retired by #4709: Google sunset Gemini CLI on 2026-06-18 (the same
  * sunset that removed the gemini RUNTIME in #1928/1.8.0), so the lane spawned a binary that no
- * longer serves the free/Pro/Ultra tiers that are MSD's audience.
- *
- * `kimi-code` joined in Phase 5b (#2799, closes #2718) — ADR-2782's phase table lands it here
- * rather than in 5a precisely so it arrives together with the iteration that can invoke it.
+ * longer serves the free/Pro/Ultra tiers that are MSD's audience. The `qwen` and `kimi-code`
+ * lanes were retired together with their runtimes.
  */
 export const REVIEWER_LANES: ReadonlyArray<ReviewerLane> = Object.freeze([
   {
@@ -413,30 +411,6 @@ export const REVIEWER_LANES: ReadonlyArray<ReviewerLane> = Object.freeze([
     // Phase 5b (#2799): was `null`. The review is REBUILT from assistant `text` parts; a plain
     // stdout copy would write the raw JSON envelope as the review (#1936). See LaneHandler.
     handler: 'opencode',
-  },
-  {
-    slug: 'qwen',
-    flags: ['--qwen'],
-    transport: 'spawn',
-    probe: { kind: 'command-exists', binary: 'qwen' },
-    invoke: {
-      binary: 'qwen',
-      args: ['-'],
-      ...SPAWN_STDIN_STDOUT,
-      modelArg: null,
-      effortChannel: 'none',
-    },
-    timeoutFloorMs: 900_000,
-    timeoutConfigKey: null,
-    emptyOutput: 'stub-with-stderr',
-    reviewsSection: 'Qwen',
-    evidenceClass: 'source-grounded',
-    requiresBinaries: [],
-    promptBudgetKey: 'review.max_prompt_tokens_per_reviewer.qwen',
-    modelConfigKey: null,
-    effortConfigKey: null,
-    defaultEffort: null,
-    handler: null,
   },
   {
     // `cursor-agent` is a SEPARATE binary from the `cursor` IDE launcher. Print
@@ -595,54 +569,6 @@ export const REVIEWER_LANES: ReadonlyArray<ReviewerLane> = Object.freeze([
     effortConfigKey: null,
     defaultEffort: null,
     handler: 'openai-compatible',
-  },
-  {
-    // Phase 5b (#2799) — closes #2718. Net-new in this phase BY DESIGN (ADR-2782's phase table):
-    // declaring it in 5a would have made it selectable but not invocable, producing an empty
-    // section for the whole 5a → 5b window.
-    //
-    // The probe is `command-capability`, not `command-exists`, and that is the entire reason D7's
-    // vocabulary ships wider than existence: `kimi` is claimed by BOTH the Kimi Code CLI (Node) and
-    // the legacy Python kimi-cli, which is a separate first-party runtime capability in this repo.
-    // An existence-only probe registers the wrong tool. The needle `--output-format` appears in
-    // Kimi Code's `--help` and is absent from the legacy CLI (whose headless flags are `--print` /
-    // `--work-dir`). Verified in both directions against Kimi Code CLI 0.29.2 and a stub legacy
-    // binary in closed PR #2776 — analysis carried forward with credit to @drungrin.
-    //
-    // The original probe there was an UNBOUNDED `kimi --help | grep` that ran on EVERY /msd:review
-    // regardless of flags: a live instance of this repo's named Unbounded Subprocesses defect, and
-    // the review blocker. Here the bound is declared (`timeoutMs`) and the runner enforces it, and
-    // the probe runs only for a SELECTED lane.
-    slug: 'kimi-code',
-    flags: ['--kimi-code'],
-    transport: 'spawn',
-    probe: {
-      kind: 'command-capability',
-      binary: 'kimi',
-      needle: '--output-format',
-      timeoutMs: 5_000,
-    },
-    invoke: {
-      // Print mode takes the prompt as an ARGUMENT, so the full plan set goes by file reference to
-      // stay clear of the 32,767-char Windows execFileSync ceiling — same shape as cursor.
-      binary: 'kimi',
-      args: ['{{model}}', '-p', '{{prompt}}'],
-      promptChannel: 'argv-file-ref',
-      outputChannel: 'stdout',
-      modelArg: '-m',
-      effortChannel: 'none',
-    },
-    timeoutFloorMs: 900_000,
-    timeoutConfigKey: 'review.timeouts.kimi-code',
-    emptyOutput: 'stub-with-stderr',
-    reviewsSection: 'Kimi Code',
-    evidenceClass: 'source-grounded',
-    requiresBinaries: [],
-    promptBudgetKey: 'review.max_prompt_tokens_per_reviewer.kimi-code',
-    modelConfigKey: 'review.models.kimi-code',
-    effortConfigKey: null,
-    defaultEffort: null,
-    handler: null,
   },
 ].map((lane) => Object.freeze(lane)) as ReviewerLane[]);
 
@@ -1174,7 +1100,7 @@ function findSignatureLine(lines: string[]): number {
  * Three arms, deliberately independent so that gaming one does not green the build:
  *
  *  1. **flag** — every declared flag appears, delimited, somewhere in the doc. This is the arm
- *     that catches #2781 (`--kimi-code` present in `docs/COMMANDS.md` and absent from all four
+ *     that catches #2781 (a lane flag present in `docs/COMMANDS.md` and absent from all four
  *     mirrors).
  *  2. **signature** — where a `Command:` signature line exists it is held to the FULL roster, and
  *     any bracketed non-lane token on it is reported. This restores per-site strictness the

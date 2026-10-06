@@ -4,7 +4,7 @@
  * (#2875 Part 2 / J8).
  *
  * bin/install.js's inline agent-staging loop duplicated this EXACT precedence
- * chain across two runtime branches (OpenCode ~24 lines, Kilo ~24 lines) —
+ * chain across the OpenCode runtime branch —
  * `model_overrides[agent]` > `model_profile_overrides.<runtime>.<tier>` > omit.
  * Extracted here — a `src/*.cts` module compiled into the shipped
  * `msd-core/bin/lib/` tree, mirroring `install-effort-resolver.cts`'s existing
@@ -21,7 +21,7 @@
  *
  * #2875 defect fix: this module is on the `installRuntimeArtifacts` call tree
  * (reached from `runtime-artifact-layout.cts`'s agents-kind `stage()` for the
- * opencode/kilo converters) — every fs touch below routes through
+ * opencode converter) — every fs touch below routes through
  * `installFs()` (install-fs-adapter.cts), matching `retired-artifact-cleanup.cts`
  * / `user-artifact-staging.cts`'s existing precedent, instead of calling
  * `node:fs` directly. A raw `fs` call here silently bypassed a fake adapter
@@ -291,7 +291,7 @@ function readMsdRuntimeProfileResolver(targetDir: string | null = null): Runtime
  * pre-resolved `modelOverrides` map and `runtimeResolver` (both from the
  * functions above). Pure — no filesystem access.
  *
- * Precedence (J8 — identical for kilo and opencode, resolved through this ONE
+ * Precedence (J8 — resolved through this ONE
  * shared function so the two runtimes can never diverge):
  *   1. modelOverrides[agentName]         (#2256 — explicit per-agent override)
  *   2. runtimeResolver.resolve(agentName)?.model

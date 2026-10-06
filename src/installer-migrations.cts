@@ -254,7 +254,7 @@ const MANIFEST_SCHEMA_VERSION = 2;
 
 /**
  * Longest `runtime` string this reader will report. Real runtime ids are
- * registry keys (`claude`, `antigravity`, `kimi-code` — 11 chars at the
+ * registry keys (`claude`, `antigravity` — 11 chars at the
  * longest), so this loses nothing legitimate; it exists because the manifest
  * is attacker-influenceable (a project-local one lives inside a repository a
  * user may merely have cloned) and the value reaches a consumer that renders

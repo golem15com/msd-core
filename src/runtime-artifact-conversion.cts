@@ -69,7 +69,7 @@ const { readMsdEffectiveEffortConfig, resolveInstallTimeEffort, _getMsdEffortCat
 // than crashing or emitting `version: undefined`. Both sources are validated
 // against the same semver shape the repo's other VERSION reader enforces
 // (src/update-context.cts) so a garbled VERSION file is never emitted verbatim.
-// Exported for the #1383 regression.
+// Exported for the #1383 regression (no in-module consumer remains).
 const SEMVER_PREFIX = /^\d+\.\d+\.\d+/; // mirrors src/update-context.cts SEMVER_PREFIX
 function resolveVersionFrom(libDir: string): string {
   try {
@@ -81,12 +81,6 @@ function resolveVersionFrom(libDir: string): string {
     if (pkg && typeof pkg.version === 'string' && SEMVER_PREFIX.test(pkg.version)) return pkg.version;
   } catch { /* runtime root has no package.json (e.g. Codex) */ }
   return '';
-}
-
-let cachedVersion: string | undefined;
-function msdVersion(): string {
-  if (cachedVersion === undefined) cachedVersion = resolveVersionFrom(__dirname);
-  return cachedVersion;
 }
 
 /**
@@ -113,12 +107,10 @@ function _hostBehaviors(runtime: string): Record<string, unknown> {
 /**
  * Public accessor for the `hostBehaviors.agentFileExtension` descriptor field
  * (ADR-1239 / #2099 / #2103). Returns the runtime's declared agent-file
- * destination-suffix rename target (e.g. copilot's `.agent.md`), or
- * `undefined` when the runtime declares none (the generic no-rename
- * default). Exported so callers outside this module (surface.cts's
- * `_syncMsdDir`) can derive the SAME rename decision as
- * install-engine.cts's staged-copy loop from ONE descriptor read, instead of
- * duplicating a hardcoded `runtime === 'copilot'` check (#2103 fold).
+ * destination-suffix rename target, or `undefined` when the runtime declares
+ * none (the generic no-rename default). Exported so callers outside this
+ * module (surface.cts's `_syncMsdDir`) can derive the SAME rename decision as
+ * install-engine.cts's staged-copy loop from ONE descriptor read (#2103 fold).
  */
 function agentFileExtensionFor(runtime: string): string | undefined {
   const ext = _hostBehaviors(runtime).agentFileExtension;
@@ -152,35 +144,6 @@ const claudeToOpencodeTools = {
   WebSearch: 'websearch',  // Plugin/MCP - keep for compatibility
 };
 
-// Tool name mapping from Claude/MSD agents to Kimi CLI module paths.
-// Kimi custom agent YAML requires fully-qualified module paths.
-const claudeToKimiTools = {
-  Read: 'kimi_cli.tools.file:ReadFile',
-  ReadFile: 'kimi_cli.tools.file:ReadFile',
-  Write: 'kimi_cli.tools.file:WriteFile',
-  WriteFile: 'kimi_cli.tools.file:WriteFile',
-  Edit: 'kimi_cli.tools.file:StrReplaceFile',
-  MultiEdit: 'kimi_cli.tools.file:StrReplaceFile',
-  StrReplaceFile: 'kimi_cli.tools.file:StrReplaceFile',
-  Bash: 'kimi_cli.tools.shell:Shell',
-  Shell: 'kimi_cli.tools.shell:Shell',
-  Grep: 'kimi_cli.tools.file:Grep',
-  Glob: 'kimi_cli.tools.file:Glob',
-  Agent: 'kimi_cli.tools.agent:Agent',
-  Task: 'kimi_cli.tools.agent:Agent',
-  AskUserQuestion: 'kimi_cli.tools.ask_user:AskUserQuestion',
-  TodoWrite: 'kimi_cli.tools.todo:SetTodoList',
-  SetTodoList: 'kimi_cli.tools.todo:SetTodoList',
-  WebSearch: 'kimi_cli.tools.web:SearchWeb',
-  SearchWeb: 'kimi_cli.tools.web:SearchWeb',
-  WebFetch: 'kimi_cli.tools.web:FetchURL',
-  FetchURL: 'kimi_cli.tools.web:FetchURL',
-  ReadMediaFile: 'kimi_cli.tools.file:ReadMediaFile',
-  TaskList: 'kimi_cli.tools.background:TaskList',
-  TaskOutput: 'kimi_cli.tools.background:TaskOutput',
-  TaskStop: 'kimi_cli.tools.background:TaskStop',
-};
-
 /**
  * Convert a Claude Code tool name to OpenCode format
  * - Applies special mappings (AskUserQuestion -> question, etc.)
@@ -197,216 +160,6 @@ function convertToolName(claudeTool) {
   }
   // Default: convert to lowercase
   return claudeTool.toLowerCase();
-}
-
-function createKimiToolDiagnostic(reason, tool, source = null) {
-  const isMcp = reason === 'mcp_managed';
-  return {
-    level: 'warning',
-    code: isMcp ? 'kimi_mcp_tool_excluded' : 'kimi_unsupported_tool',
-    reason,
-    message: isMcp
-      ? `MCP-managed tool '${tool}' is configured outside Kimi agent YAML.`
-      : `Tool '${tool}' is not supported by the Kimi tool mapper.`,
-    value: tool,
-    source,
-  };
-}
-
-/**
- * Convert a Claude/MSD tool name to a Kimi CLI module path.
- * @returns {string|null} Kimi module path, or null when excluded/unsupported.
- */
-function convertKimiToolName(claudeTool) {
-  const tool = String(claudeTool || '').trim();
-  if (!tool) return null;
-  if (tool.startsWith('mcp__')) return null;
-  return claudeToKimiTools[tool] || null;
-}
-
-function mapClaudeToolsToKimiTools(claudeTools, options = {}) {
-  const diagnostics = [];
-  const tools = [];
-  const seen = new Set();
-  const source = options && Object.prototype.hasOwnProperty.call(options, 'source')
-    ? options.source
-    : null;
-
-  for (const rawTool of Array.isArray(claudeTools) ? claudeTools : []) {
-    const tool = String(rawTool || '').trim();
-    if (!tool) continue;
-
-    if (tool.startsWith('mcp__')) {
-      diagnostics.push(createKimiToolDiagnostic('mcp_managed', tool, source));
-      continue;
-    }
-
-    const kimiTool = convertKimiToolName(tool);
-    if (!kimiTool) {
-      diagnostics.push(createKimiToolDiagnostic('unsupported_tool', tool, source));
-      continue;
-    }
-
-    if (!seen.has(kimiTool)) {
-      seen.add(kimiTool);
-      tools.push(kimiTool);
-    }
-  }
-
-  return { tools, diagnostics };
-}
-
-const claudeToKiloAgentPermissions = {
-  Read: 'read',
-  Write: 'edit',
-  Edit: 'edit',
-  Bash: 'bash',
-  Grep: 'grep',
-  Glob: 'glob',
-  Task: 'task',
-  WebFetch: 'webfetch',
-  WebSearch: 'websearch',
-  TodoWrite: 'todowrite',
-  AskUserQuestion: 'question',
-  SlashCommand: 'skill',
-};
-
-const kiloAgentPermissionOrder = [
-  'read',
-  'edit',
-  'bash',
-  'grep',
-  'glob',
-  'task',
-  'webfetch',
-  'websearch',
-  'skill',
-  'question',
-  'todowrite',
-  'list',
-  'codesearch',
-  'lsp',
-];
-
-const kiloMcpPermissionPattern = /^mcp__([A-Za-z0-9_-]+)__((?:[A-Za-z0-9_-]+)|\*)$/;
-
-/**
- * Derive Kilo's native `{server}_{tool}` MCP permission key (kilo.ai/docs —
- * external, fixed format we don't control). Not injective: both capture
- * groups allow `_`, so e.g. `mcp__a_b__c` and `mcp__a__b_c` derive the same
- * key. `buildKiloAgentPermissionBlock`'s `Set` resolves any such collision
- * deterministically to first-seen-wins — see its regression test. Changing
- * the derivation to avoid the collision isn't an option: Kilo's own runtime
- * only recognizes this exact key shape.
- */
-function convertClaudeToKiloPermissionTool(claudeTool) {
-  const builtinPermission = claudeToKiloAgentPermissions[claudeTool];
-  if (builtinPermission) return builtinPermission;
-
-  const mcpPermission = kiloMcpPermissionPattern.exec(claudeTool);
-  return mcpPermission ? `${mcpPermission[1]}_${mcpPermission[2]}` : null;
-}
-
-function buildKiloAgentPermissionBlock(claudeTools) {
-  const allowedPermissions = new Set<string>();
-
-  for (const tool of claudeTools) {
-    const mapped = convertClaudeToKiloPermissionTool(tool);
-    if (mapped) {
-      allowedPermissions.add(mapped);
-    }
-  }
-
-  const lines = ['permission:'];
-  for (const permission of kiloAgentPermissionOrder) {
-    lines.push(`  ${permission}: ${allowedPermissions.has(permission) ? 'allow' : 'deny'}`);
-  }
-  for (const permission of allowedPermissions) {
-    if (kiloAgentPermissionOrder.includes(permission)) continue;
-    lines.push(`  ${permission}: allow`);
-  }
-
-  return lines;
-}
-
-function replaceRelativePathReference(content, fromPath, toPath) {
-  const escapedPath = escapeRegExp(fromPath);
-  return content.replace(
-    new RegExp(`(^|[^A-Za-z0-9_./-])${escapedPath}`, 'g'),
-    (_, prefix) => `${prefix}${toPath}`,
-  );
-}
-
-/**
- * Apply Copilot-specific content conversion — CONV-06 (paths) + CONV-07 (command names).
- * Path mappings depend on install mode:
- *   Global: ~/.claude/ → ~/.copilot/, ./.claude/ → ./.github/
- *   Local:  ~/.claude/ → ./.github/, ./.claude/ → ./.github/
- * Applied to ALL Copilot content (skills, agents, engine files).
- * @param {string} content - Source content to convert
- * @param {boolean} [isGlobal=false] - Whether this is a global install
- */
-function convertClaudeToCopilotContent(content, isGlobal = false) {
-  let c = content;
-  // CONV-06: Path replacement — most specific first to avoid substring matches.
-  // Handle both `~/.claude/foo` (trailing slash) and bare `~/.claude` forms in
-  // one pass via a capture group, matching the approach used by Antigravity,
-  // OpenCode, Kilo, and Codex converters (issue #2545).
-  if (isGlobal) {
-    c = c.replace(/\$HOME\/\.claude(\/|\b)/g, '$HOME/.copilot$1');
-    c = c.replace(/~\/\.claude(\/|\b)/g, '~/.copilot$1');
-  } else {
-    c = c.replace(/\$HOME\/\.claude\//g, '.github/');
-    c = c.replace(/~\/\.claude\//g, '.github/');
-    c = c.replace(/\$HOME\/\.claude\b/g, '.github');
-    c = c.replace(/~\/\.claude\b/g, '.github');
-  }
-  c = c.replace(/\.\/\.claude\//g, './.github/');
-  c = c.replace(/\.claude\//g, '.github/');
-  // CONV-07: Command name conversion (all msd: references → msd-)
-  c = c.replace(/msd:/g, 'msd-');
-  // Runtime-neutral agent name replacement (#766)
-  c = neutralizeAgentReferences(c, 'copilot-instructions.md');
-  return c;
-}
-
-/**
- * Convert a Claude command (.md) to a Copilot skill (SKILL.md).
- * Transforms frontmatter only — body passes through with CONV-06/07 applied.
- * Skills keep original tool names (no mapping) per CONTEXT.md decision.
- */
-// isGlobal is the 5th positional arg (3rd/4th are runtime/cmdNames passed by the skills wrapper). See runtime-artifact-layout skillsKind.
-function convertClaudeCommandToCopilotSkill(content, skillName, _runtime = null, _cmdNames = null, isGlobal = false) {
-  const converted = convertClaudeToCopilotContent(content, isGlobal);
-  const { frontmatter, body } = extractFrontmatterAndBody(converted);
-  if (!frontmatter) return converted;
-
-  const description = extractFrontmatterField(frontmatter, 'description') || '';
-  const argumentHint = extractFrontmatterField(frontmatter, 'argument-hint');
-  const agent = extractFrontmatterField(frontmatter, 'agent');
-
-  // CONV-02: Extract allowed-tools YAML multiline list → comma-separated string
-  const toolsMatch = frontmatter.match(/^allowed-tools:\s*\n((?:\s+-\s+.+\n?)*)/m);
-  let toolsLine = '';
-  if (toolsMatch) {
-    const tools = toolsMatch[1].match(/^\s+-\s+(.+)/gm);
-    if (tools) {
-      toolsLine = tools.map(t => t.replace(/^\s+-\s+/, '').trim()).join(', ');
-    }
-  }
-
-  // Reconstruct frontmatter in Copilot format
-  // #2876: descriptions starting with a YAML flow indicator (`[BETA] …`,
-  // `{ … }`, `*ref`, `&anchor`, etc.) parse as flow sequences/mappings and
-  // crash gh-copilot's frontmatter loader. Always quote so any leading
-  // character is parser-safe.
-  let fm = `---\nname: ${skillName}\ndescription: ${yamlQuote(description)}\n`;
-  if (argumentHint) fm += `argument-hint: ${yamlQuote(argumentHint)}\n`;
-  if (agent) fm += `agent: ${agent}\n`;
-  if (toolsLine) fm += `allowed-tools: ${toolsLine}\n`;
-  fm += '---';
-
-  return `${fm}\n${body}`;
 }
 
 /**
@@ -429,53 +182,19 @@ function skillFrontmatterName(skillDirName) {
 }
 
 /**
- * Qwen Code skills accept an optional numeric `priority` frontmatter field.
- * Per the Qwen skills spec (qwen-code/docs/users/features/skills.md, verified
- * #778): HIGHER values sort EARLIER in the `/skills` TUI listing (omitted ≈ 0;
- * negatives sort below unset). It affects ONLY the `/skills` list order —
- * slash-command completion and the `/help` view stay alphabetical.
- *
- * We assign descending priorities to MSD's main-loop commands so the most-used
- * workflow skills surface first; utility skills are deliberately left unset
- * (default 0) and sort below.
- *
- * NOTE: the #778 issue body proposed the INVERSE numbering (plan-phase: 10,
- * utilities: 90+). The verified spec shows that would BURY the core loop below
- * utilities, so we implement the spec-correct direction (core = high) instead.
- * Keyed by command stem (skill dir is `msd-<stem>`).
- */
-const QWEN_SKILL_PRIORITY = Object.freeze({
-  'new-project': 100,
-  'discuss-phase': 95,
-  'plan-phase': 90,
-  'execute-phase': 85,
-  progress: 80,
-  'verify-work': 75,
-  phase: 70,
-  review: 65,
-  ship: 60,
-  config: 55,
-  surface: 50,
-  'resume-work': 45,
-  'pause-work': 40,
-  help: 35,
-  update: 30,
-});
-
-/**
  * Convert a Claude command (.md) to a Claude skill (SKILL.md).
  * Claude Code is the native format, so minimal conversion needed —
  * preserve allowed-tools as YAML multiline list, preserve argument-hint.
  * Emits `name: msd-<cmd>` (hyphen) so Skill(skill="msd-<cmd>") calls and
  * tab autocomplete use the canonical command namespace.
  */
-function convertClaudeCommandToClaudeSkill(content, skillName, runtime = null, cmdNames = null) {
+function convertClaudeCommandToClaudeSkill(content, skillName, _runtime = null, cmdNames = null) {
   const { frontmatter, body } = extractFrontmatterAndBody(content);
   if (!frontmatter) return content;
 
   // #3583: rewrite any /msd:<cmd> or msd:<cmd> in the body to the canonical
   // hyphen form (msd-<cmd>) so installed SKILL.md bodies match the hyphen
-  // `name:` Claude Code (and Qwen/Hermes) register under (#2808). `cmdNames`
+  // `name:` Claude Code registers under (#2808). `cmdNames`
   // is optional and pre-computed by the caller for performance; direct test
   // calls fall back to reading the list.
   const names = cmdNames || readMsdCommandNames();
@@ -509,27 +228,6 @@ function convertClaudeCommandToClaudeSkill(content, skillName, runtime = null, c
   // Reconstruct frontmatter in Claude skill format
   const frontmatterName = skillFrontmatterName(skillName);
   let fm = `---\nname: ${frontmatterName}\ndescription: ${yamlQuote(description)}\n`;
-  // Hermes' SKILL.md spec lists `version` as a required frontmatter field.
-  // Track MSD's package version so Hermes' skill_view() reports a stable
-  // identifier per install.
-  if (runtime === 'hermes') {
-    const version = msdVersion();
-    if (version) fm += `version: ${yamlQuote(version)}\n`;
-  }
-  // #778 (b) — numeric priority for /skills ordering, declared on the runtime
-  // descriptor (runtime.hostBehaviors.skillPriorityFrontmatter). Scoped to
-  // runtimes that declare the flag so Claude/Hermes skill frontmatter is
-  // unchanged (they ignore the field, but we keep their output byte-stable).
-  // skillName is the `msd-<stem>` dir name. (ADR-1239 / #2092)
-  if (_hostBehaviors(runtime).skillPriorityFrontmatter) {
-    const stem = typeof skillName === 'string' && skillName.startsWith('msd-')
-      ? skillName.slice(4)
-      : skillName;
-    const priority = Object.prototype.hasOwnProperty.call(QWEN_SKILL_PRIORITY, stem)
-      ? QWEN_SKILL_PRIORITY[stem]
-      : undefined;
-    if (typeof priority === 'number') fm += `priority: ${priority}\n`;
-  }
   if (argumentHint) fm += `argument-hint: ${yamlQuote(argumentHint)}\n`;
   if (agent) fm += `agent: ${agent}\n`;
   // #769: emit context: when present so the runtime can honour it natively
@@ -628,76 +326,6 @@ function resolveSpecRootReference(body) {
     );
   });
 }
-
-function normalizeKimiSkillName(skillName) {
-  let text = String(skillName || '').trim().toLowerCase();
-  if (text.startsWith('/')) text = text.slice(1);
-  if (text.startsWith('$')) text = text.slice(1);
-  text = text.replace(/^msd:/, 'msd-');
-  if (!text.startsWith('msd-')) text = `msd-${text}`;
-  text = text.replace(/[^a-z0-9-]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
-  return text || 'msd-command';
-}
-
-function convertMsdCommandReferencesToKimiSkillInvocations(content, cmdNames) {
-  if (!Array.isArray(cmdNames) || cmdNames.length === 0) return content;
-  const commands = [...cmdNames].sort((a, b) => b.length - a.length).map(escapeRegExp);
-  const commandGroup = commands.join('|');
-  const colonPattern = new RegExp(`(?<![A-Za-z0-9_/:.-])/?msd:(${commandGroup})(?=[^A-Za-z0-9_-]|$)`, 'g');
-  const hyphenPattern = new RegExp(`(?:/|\\$)msd-(${commandGroup})(?=[^A-Za-z0-9_-]|$)`, 'g');
-
-  return content
-    .replace(colonPattern, (_, cmd) => `/skill:msd-${cmd}`)
-    .replace(hyphenPattern, (_, cmd) => `/skill:msd-${cmd}`);
-}
-
-// DEFECT.GENERATIVE-FIX: this body is mirrored in bin/install.js's
-// convertClaudeCommandToKimiSkill (kept for bin/install.js's own
-// module-level export/test surface; dead for the live skills-install path,
-// which routes here via install-engine.cts's SKILLS_CONVERTER_REGISTRY
-// through the kimi capability descriptor's artifactLayout
-// `converter: "convertClaudeCommandToKimiSkill"`). Neither copy re-exports
-// the other — mirror any behavior change into both. Guarded by the
-// output-parity test in tests/runtime-converters.test.cjs (#2095).
-function convertClaudeCommandToKimiSkill(content, skillName, _runtime = null, cmdNames = null) {
-  const { frontmatter, body } = extractFrontmatterAndBody(content);
-  const kimiSkillName = normalizeKimiSkillName(skillName);
-  const names = cmdNames || readMsdCommandNames();
-  const description = frontmatter
-    ? extractFrontmatterField(frontmatter, 'description') || `Run MSD workflow ${kimiSkillName}.`
-    : `Run MSD workflow ${kimiSkillName}.`;
-  const normalizedBody = convertMsdCommandReferencesToKimiSkillInvocations(
-    frontmatter ? body : content,
-    names
-  );
-
-  return `---\nname: ${kimiSkillName}\ndescription: ${yamlQuote(toSingleLine(description))}\n---\nInvoke this Kimi skill with \`/skill:${kimiSkillName}\`.\n\n${normalizedBody}`;
-}
-
-/**
- * Convert a Claude command-markdown source into a Kimi Code Agent Skill.
- *
- * Kimi Code (Moonshot's Node CLI) uses the standard Agent Skills format —
- * a directory containing SKILL.md with frontmatter (name/description) and
- * body — auto-discovered from `~/.kimi-code/skills/` (per Kimi Code docs:
- * "Agent Skills is an open format for adding specialized knowledge and
- * workflows to AI agents"). The invocation prefix is `/skill:<name>`,
- * identical to Python kimi-cli.
- *
- * Today the output is byte-identical to `convertClaudeCommandToKimiSkill`
- * (the Python kimi-cli converter) because both products consume the same
- * Agent Skills format + `/skill:` invocation. The distinct function name
- * lets a future divergence land cleanly if Kimi Code's skill format evolves
- * independently of Python kimi-cli.
- *
- * Registered as `convertClaudeCommandToKimiCodeSkill` in the capabilities/
- * kimi-code/capability.json `artifactLayout` `converter` field (#2454 PR 2).
- */
-function convertClaudeCommandToKimiCodeSkill(content, skillName, _runtime = null, cmdNames = null) {
-  return convertClaudeCommandToKimiSkill(content, skillName, _runtime, cmdNames);
-}
-
-const KIMI_CANONICAL_MSD_AGENT_RE = /^msd-[a-z0-9-]+$/;
 
 /** Split a `tools:` comma list without tearing a quoted scalar that contains a literal comma. */
 function splitToolScalars(text: string): string[] {
@@ -813,257 +441,6 @@ function appendAgentTools(content: string, grants: string[]): string {
     lines.splice(insertAt, 0, ...additions.map((grant) => `${indent}- ${JSON.stringify(grant)}`));
   }
   return lines.join(eol);
-}
-
-function parseKimiAgentSource(source) {
-  if (typeof source === 'string') {
-    return {
-      path: null,
-      content: source,
-    };
-  }
-  if (!source || typeof source !== 'object' || typeof source.content !== 'string') {
-    return null;
-  }
-  return {
-    path: typeof source.path === 'string' ? source.path : null,
-    content: source.content,
-  };
-}
-
-function parseFrontmatterTools(frontmatter) {
-  if (!frontmatter) return [];
-  const lines = frontmatter.split(/\r?\n/);
-  const tools = [];
-  let collecting = false;
-
-  for (const line of lines) {
-    const trimmed = line.trim();
-    if (!trimmed) continue;
-
-    if (collecting) {
-      if (trimmed.startsWith('- ')) {
-        const tool = decodeToolScalar(trimmed.slice(2));
-        if (tool !== null) tools.push(tool);
-        continue;
-      }
-      collecting = false;
-    }
-
-    if (trimmed === 'tools:' || trimmed === 'allowed-tools:') {
-      collecting = true;
-      continue;
-    }
-
-    if (trimmed.startsWith('tools:') || trimmed.startsWith('allowed-tools:')) {
-      const value = trimmed.slice(trimmed.indexOf(':') + 1).trim();
-      // A comment-only value (`tools: # note`) has no real inline content —
-      // fall through to the block-list scan below instead of decoding the
-      // comment text as a bogus tool name and silently dropping the list.
-      if (value && !value.startsWith('#')) {
-        for (const tool of splitToolScalars(value)) {
-          const name = decodeToolScalar(tool);
-          if (name !== null) tools.push(name);
-        }
-      } else {
-        collecting = true;
-      }
-    }
-  }
-
-  return tools;
-}
-
-function addKimiAgentDiagnostic(diagnostics, code, message, value, source = null) {
-  diagnostics.push({
-    level: 'warning',
-    code,
-    message,
-    value,
-    source,
-  });
-}
-
-function mapKimiAgentContractTools(toolNames, diagnostics, sourceName) {
-  const result = mapClaudeToolsToKimiTools(toolNames, { source: sourceName });
-  diagnostics.push(...result.diagnostics);
-  return result.tools;
-}
-
-function neutralizeKimiAgentPrompt(content) {
-  const { frontmatter, body } = extractFrontmatterAndBody(content);
-  let prompt = frontmatter ? body : content;
-  prompt = neutralizeAgentReferences(prompt, 'AGENTS.md');
-  prompt = prompt.replace(/~\/\.claude\/msd-core\b/g, 'MSD core');
-  prompt = prompt.replace(/\$HOME\/\.claude\/msd-core\b/g, 'MSD core');
-  return prompt.replace(/^\s*\r?\n/, '');
-}
-
-function pushKimiToolsYaml(lines, indent, tools) {
-  const prefix = ' '.repeat(indent);
-  if (!Array.isArray(tools) || tools.length === 0) {
-    lines.push(`${prefix}tools: []`);
-    return;
-  }
-  lines.push(`${prefix}tools:`);
-  for (const tool of tools) {
-    lines.push(`${prefix}  - ${yamlQuote(tool)}`);
-  }
-}
-
-function buildKimiRootAgentYaml({ description, tools, subagents }) {
-  const lines = [
-    'version: 1',
-    'agent:',
-    '  name: msd',
-    `  description: ${yamlQuote(toSingleLine(description || 'Run MSD workflows in Kimi CLI.'))}`,
-    '  extend: default',
-    '  system_prompt_path: ./msd.md',
-  ];
-  pushKimiToolsYaml(lines, 2, tools);
-
-  if (subagents.length > 0) {
-    lines.push('  subagents:');
-    for (const subagent of subagents) {
-      lines.push(`    ${subagent.name}:`);
-      lines.push(`      path: ./subagents/${subagent.name}.yaml`);
-      lines.push(`      description: ${yamlQuote(toSingleLine(subagent.description))}`);
-    }
-  }
-
-  return `${lines.join('\n')}\n`;
-}
-
-function buildKimiSubagentYaml({ name, description, tools }) {
-  const lines = [
-    'version: 1',
-    'agent:',
-    `  name: ${name}`,
-    `  description: ${yamlQuote(toSingleLine(description || `Run ${name}.`))}`,
-    `  system_prompt_path: ./${name}.md`,
-  ];
-  pushKimiToolsYaml(lines, 2, tools);
-  return `${lines.join('\n')}\n`;
-}
-
-// DEFECT.GENERATIVE-FIX: this body is mirrored in bin/install.js's
-// buildKimiAgentArtifacts (kept for bin/install.js's own module-level
-// export/test surface; dead for the live install path, which routes here via
-// runtime-artifact-layout.cts's kimiAgentsKind through a dynamic
-// `conversionExports['buildKimiAgentArtifacts']` lookup against this
-// compiled module). Neither copy re-exports the other — mirror any behavior
-// change into both, including the kimi_cli.tools.agent:Agent grant that
-// enables background dispatch (#2095 Upgrade 2). Guarded by the
-// output-parity test in tests/runtime-converters.test.cjs (#2095).
-function buildKimiAgentArtifacts({
-  rootAgent = '',
-  subagents = [],
-  requestedSubagents = null,
-} = {}) {
-  const diagnostics = [];
-  const rootSource = parseKimiAgentSource(rootAgent) || { path: null, content: '' };
-  const { frontmatter: rootFrontmatter } = extractFrontmatterAndBody(rootSource.content);
-  const rootDescription = rootFrontmatter
-    ? extractFrontmatterField(rootFrontmatter, 'description') || 'Run MSD workflows in Kimi CLI.'
-    : 'Run MSD workflows in Kimi CLI.';
-
-  const subagentSources = Array.isArray(subagents) ? subagents : [];
-  if (!Array.isArray(subagents)) {
-    addKimiAgentDiagnostic(
-      diagnostics,
-      'kimi_unsupported_subagents_input',
-      'Subagents input must be an array of Markdown strings or source objects.',
-      typeof subagents,
-      null
-    );
-  }
-
-  const subagentMap = new Map();
-  for (const source of subagentSources) {
-    const parsed = parseKimiAgentSource(source);
-    if (!parsed) {
-      addKimiAgentDiagnostic(
-        diagnostics,
-        'kimi_unsupported_subagent_input',
-        'Subagent source must be a Markdown string or an object with content.',
-        typeof source,
-        null
-      );
-      continue;
-    }
-
-    const { frontmatter } = extractFrontmatterAndBody(parsed.content);
-    const fallbackName = parsed.path ? path.basename(parsed.path, path.extname(parsed.path)) : null;
-    const name = frontmatter
-      ? extractFrontmatterField(frontmatter, 'name') || fallbackName
-      : fallbackName;
-    if (!name || !KIMI_CANONICAL_MSD_AGENT_RE.test(name)) {
-      addKimiAgentDiagnostic(
-        diagnostics,
-        'kimi_invalid_subagent_name',
-        'Subagent source does not use a canonical msd-* Kimi agent name.',
-        name || '(missing)',
-        parsed.path
-      );
-      continue;
-    }
-
-    const description = frontmatter
-      ? extractFrontmatterField(frontmatter, 'description') || `Run ${name}.`
-      : `Run ${name}.`;
-    const tools = mapKimiAgentContractTools(parseFrontmatterTools(frontmatter), diagnostics, name);
-    subagentMap.set(name, {
-      name,
-      description,
-      tools,
-      prompt: neutralizeKimiAgentPrompt(parsed.content),
-    });
-  }
-
-  const requested = Array.isArray(requestedSubagents) && requestedSubagents.length > 0
-    ? requestedSubagents
-    : [...subagentMap.keys()];
-  const selectedSubagents = [];
-  for (const requestedName of requested) {
-    if (subagentMap.has(requestedName)) {
-      selectedSubagents.push(subagentMap.get(requestedName));
-      continue;
-    }
-    addKimiAgentDiagnostic(
-      diagnostics,
-      'kimi_unknown_subagent',
-      'Requested subagent was not generated and will not be emitted in Kimi YAML.',
-      requestedName,
-      null
-    );
-  }
-
-  const rootTools = mapKimiAgentContractTools(parseFrontmatterTools(rootFrontmatter), diagnostics, 'msd');
-  if (selectedSubagents.length > 0 && !rootTools.includes('kimi_cli.tools.agent:Agent')) {
-    rootTools.push('kimi_cli.tools.agent:Agent');
-  }
-
-  return {
-    root: {
-      name: 'msd',
-      yamlPath: 'agents/msd.yaml',
-      promptPath: 'agents/msd.md',
-      yaml: buildKimiRootAgentYaml({
-        description: rootDescription,
-        tools: rootTools,
-        subagents: selectedSubagents,
-      }),
-      prompt: neutralizeKimiAgentPrompt(rootSource.content),
-    },
-    subagents: selectedSubagents.map((subagent) => ({
-      name: subagent.name,
-      yamlPath: `agents/subagents/${subagent.name}.yaml`,
-      promptPath: `agents/subagents/${subagent.name}.md`,
-      yaml: buildKimiSubagentYaml(subagent),
-      prompt: subagent.prompt,
-    })),
-    diagnostics,
-  };
 }
 
 /**
@@ -1248,17 +625,8 @@ function convertClaudeCommandToCursorSkill(content, skillName) {
   return `---\nname: ${yamlIdentifier(skillName)}\ndescription: ${yamlQuote(shortDescription)}\n---\n\n${adapter}\n\n${body.trimStart()}`;
 }
 
-// --- Windsurf converters ---
-// Windsurf uses a tool set similar to Cursor.
-// Config lives in .windsurf/ (local) and ~/.codeium/windsurf/ (global).
-
-// #2931: ported from bin/install.js's local Windsurf converter copy, which had
-// picked up the #2284(b) protected-region fix that this exported source never
-// received. Binding bin/install.js's Windsurf family to these exports (see
-// tests/install-runtime-artifacts.test.cjs reference-identity assertions)
-// without this would have silently regressed live installs: `Claude Code`
-// mentions inside a `<runtime_compatibility>` comparison table would start
-// getting brand-swapped again. Split `content` on the protected-block regex,
+// #2931 / #2284(b): brand-swap helper that skips `<runtime_compatibility>`
+// comparison-table content. Split `content` on the protected-block regex,
 // brand-swap only the gap text between (and around) matches, then rejoin
 // gap+block alternately — no placeholder/sentinel token involved.
 const RUNTIME_COMPATIBILITY_BLOCK_RE = /<runtime_compatibility>[\s\S]*?<\/runtime_compatibility>/g;
@@ -1277,519 +645,6 @@ function applyClaudeCodeBrandSwap(content, brandName) {
   result += content.slice(lastIndex).replace(/\bClaude Code\b/g, brandName);
   return result;
 }
-
-function convertSlashCommandsToWindsurfSkillMentions(content) {
-  // Keep leading "/" for slash commands; only normalize msd: -> msd-.
-  return content.replace(/msd:/gi, 'msd-');
-}
-
-function convertClaudeToWindsurfMarkdown(content) {
-  let converted = convertSlashCommandsToWindsurfSkillMentions(filterRuntimeNotesForTarget(content, 'windsurf'));
-  // Replace tool name references in body text
-  converted = converted.replace(/\bBash\(/g, 'Shell(');
-  converted = converted.replace(/\bEdit\(/g, 'StrReplace(');
-  converted = converted.replace(/\bAskUserQuestion\b/g, 'conversational prompting');
-  // Replace subagent_type from Claude to Windsurf format
-  converted = converted.replace(/subagent_type="general-purpose"/g, 'subagent_type="generalPurpose"');
-  converted = converted.replace(/\$ARGUMENTS\b/g, '{{MSD_ARGS}}');
-  // Replace project-level Claude conventions with Windsurf equivalents.
-  converted = converted.replace(/`\.\/CLAUDE\.md`/g, '`.windsurf/rules`');
-  converted = converted.replace(/\.\/CLAUDE\.md/g, '.windsurf/rules');
-  converted = converted.replace(/`CLAUDE\.md`/g, '`.windsurf/rules`');
-  converted = converted.replace(/\bCLAUDE\.md\b/g, '.windsurf/rules');
-  converted = converted.replace(/\.claude\/skills\//g, '.windsurf/skills/');
-  converted = converted.replace(/\.\/\.claude\//g, './.windsurf/');
-  converted = converted.replace(/\.claude\//g, '.windsurf/');
-  // Bare forms (no trailing slash) — after slash forms to avoid double-rewrite.
-  // Use negative lookahead (?![\w-]) to preserve .claude-plugin and .claudeignore.
-  converted = converted.replace(/~\/\.claude(?![\w-])/g, '~/.windsurf');
-  converted = converted.replace(/\$HOME\/\.claude(?![\w-])/g, '$HOME/.windsurf');
-  // Environment variable name rewrite
-  converted = converted.replace(/\bCLAUDE_CONFIG_DIR\b/g, 'WINDSURF_CONFIG_DIR');
-  // Remove Claude Code-specific bug workarounds before brand replacement
-  converted = converted.replace(/\*\*Known Claude Code bug \(classifyHandoffIfNeeded\):\*\*[^\n]*\n/g, '');
-  converted = converted.replace(/- \*\*classifyHandoffIfNeeded false failure:\*\*[^\n]*\n/g, '');
-  // Replace "Claude Code" brand references with "Windsurf" — #2284(b): skips
-  // <runtime_compatibility> comparison-table content (protected region).
-  converted = applyClaudeCodeBrandSwap(converted, 'Windsurf');
-  return converted;
-}
-
-function getWindsurfSkillAdapterHeader(skillName) {
-  return `<windsurf_skill_adapter>
-## A. Skill Invocation
-- This skill is invoked when the user mentions \`${skillName}\` or describes a task matching this skill.
-- Treat all user text after the skill mention as \`{{MSD_ARGS}}\`.
-- If no arguments are present, treat \`{{MSD_ARGS}}\` as empty.
-
-## B. User Prompting
-When the workflow needs user input, prompt the user conversationally:
-- Present options as a numbered list in your response text
-- Ask the user to reply with their choice
-- For multi-select, ask for comma-separated numbers
-
-## C. Tool Usage
-Use these Windsurf tools when executing MSD workflows:
-- \`Shell\` for running commands (terminal operations)
-- \`StrReplace\` for editing existing files
-- \`Read\`, \`Write\`, \`Glob\`, \`Grep\`, \`Task\`, \`WebSearch\`, \`WebFetch\`, \`TodoWrite\` as needed
-
-## D. Subagent Spawning
-When the workflow needs to spawn a subagent:
-- Use \`Task(subagent_type="generalPurpose", ...)\`
-- The \`model\` parameter maps to Windsurf's model options (e.g., "fast")
-</windsurf_skill_adapter>`;
-}
-
-function convertClaudeCommandToWindsurfSkill(content, skillName) {
-  const converted = convertClaudeToWindsurfMarkdown(content);
-  const { frontmatter, body } = extractFrontmatterAndBody(converted);
-  let description = `Run MSD workflow ${skillName}.`;
-  if (frontmatter) {
-    const maybeDescription = extractFrontmatterField(frontmatter, 'description');
-    if (maybeDescription) {
-      description = maybeDescription;
-    }
-  }
-  description = toSingleLine(description);
-  // #2931: code-point-safe truncation (see truncateWindsurfWorkflowDescription
-  // below) — a raw UTF-16 `slice(0, 177)` can bisect a surrogate pair and
-  // emit a lone surrogate on re-encode. Same exact bounds as before (>180
-  // chars -> first 177 code points + '...'), just harmonized with the
-  // sibling Windsurf workflow converter's helper instead of duplicating the
-  // surrogate-splitting idiom here.
-  const shortDescription = truncateWindsurfWorkflowDescription(description);
-  const adapter = getWindsurfSkillAdapterHeader(skillName);
-
-  return `---\nname: ${yamlIdentifier(skillName)}\ndescription: ${yamlQuote(shortDescription)}\n---\n\n${adapter}\n\n${body.trimStart()}`;
-}
-
-// #2931: cap on the Windsurf workflow's only unbounded input (the frontmatter
-// `description`). Shared (not just mirrored) by convertClaudeCommandToWindsurfSkill
-// above — both converters call truncateWindsurfWorkflowDescription below so
-// there is exactly one code-point-safe truncation idiom, not two.
-const WINDSURF_WORKFLOW_DESCRIPTION_MAX = 180;
-
-function truncateWindsurfWorkflowDescription(description) {
-  // Multi-byte safe: slice by Unicode code points (`Array.from`), never by
-  // raw UTF-16 index — an index-based slice can bisect a surrogate pair and
-  // emit a lone surrogate / U+FFFD on re-encode. See #2931.
-  const codePoints = Array.from(description);
-  if (codePoints.length <= WINDSURF_WORKFLOW_DESCRIPTION_MAX) return description;
-  return `${codePoints.slice(0, WINDSURF_WORKFLOW_DESCRIPTION_MAX - 3).join('')}...`;
-}
-
-// #2931: SEPARATE size control from the #1615 security regex below — do not
-// fold the two together or make either conditional on the other. The #1615
-// regex constrains commandName's CHARACTER CLASS but not its LENGTH, and
-// commandName is interpolated into the emitted template three times (the
-// `# <commandName>` heading, the `@.../<stem>.md` @-reference target, and the
-// trailing "after /<commandName>" mention) — so an unbounded commandName
-// reopens the byte-cap hole the removed 12000-byte throw used to close
-// (verified: commandName length 246 -> 900 bytes, 5000 -> 15,162 bytes,
-// 20000 -> 60,162 bytes — all silently over the old 12000 cap). THROW rather
-// than truncate: a truncated commandName would silently point the workflow's
-// `@~/.claude/msd-core/commands/msd/<stem>.md` reference at a file that does
-// not exist (see DEFECT.WORKFLOW-DELEGATION-TARGET-NOT-INSTALLED) — a name
-// too long to represent is a genuine error, not something to degrade. 128 is
-// deliberately generous: the longest real shipped command name is
-// `msd-plan-review-convergence` at 27 characters.
-const WINDSURF_COMMAND_NAME_MAX = 128;
-
-function convertClaudeCommandToWindsurfWorkflow(content, commandName) {
-  // #1615 security: commandName flows unsanitized into a markdown body that
-  // Windsurf loads as an LLM-readable workflow. Validate at entry to prevent
-  // (a) prompt injection via newlines / markdown structure in the filename,
-  // (b) path-component injection via .., /, \ in stem → @-reference target.
-  // Pattern: optional msd- prefix + lowercase alphanumeric + dashes; rejects
-  // everything else. See DEFECT.PROMPT-INJECTION-SCAN-COLLISION and the
-  // PR #1622 security review.
-  // #2931: this is a SECURITY control, not a size control — do not weaken,
-  // reorder, or make it conditional on the description-truncation logic
-  // added below. Keep the two concerns independent even though both happen
-  // to run in this function.
-  if (typeof commandName !== 'string' || !/^(?:msd-)?[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(commandName)) {
-    const preview = typeof commandName === 'string' ? JSON.stringify(commandName.slice(0, 60)) : String(commandName);
-    throw new Error(
-      `convertClaudeCommandToWindsurfWorkflow: rejected commandName ${preview}; ` +
-      'must match /^(?:msd-)?[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/ (no slashes, backslashes, spaces, dots, trailing dash, or control chars — prevents prompt injection and path-component injection into the workflow body)'
-    );
-  }
-  // #2931: SEPARATE size control — see WINDSURF_COMMAND_NAME_MAX above for
-  // why this exists and why it throws instead of truncating. Kept as an
-  // independent check from the #1615 regex above (not folded into it, not
-  // conditional on it).
-  if (commandName.length > WINDSURF_COMMAND_NAME_MAX) {
-    const preview = JSON.stringify(commandName.slice(0, 60));
-    throw new Error(
-      `convertClaudeCommandToWindsurfWorkflow: commandName too long (${commandName.length} chars, ` +
-      `preview ${preview}...); max ${WINDSURF_COMMAND_NAME_MAX} chars (see WINDSURF_COMMAND_NAME_MAX)`
-    );
-  }
-  const converted = convertClaudeToWindsurfMarkdown(content);
-  const { frontmatter } = extractFrontmatterAndBody(converted);
-  const rawDescription = frontmatter ? extractFrontmatterField(frontmatter, 'description') : '';
-  // #2931: a whitespace-only description is truthy (`description || fallback`
-  // would keep it) but toSingleLine() collapses it to ''. Treat it as absent
-  // so the fallback is used instead of emitting a blank line.
-  const singleLineDescription = rawDescription ? toSingleLine(rawDescription) : '';
-  const effectiveDescription = truncateWindsurfWorkflowDescription(singleLineDescription || `Run ${commandName}.`);
-  const stem = commandName.startsWith('msd-') ? commandName.slice(4) : commandName;
-  // #2931: total emission size is bounded by (fixed template text) +
-  // (3 x WINDSURF_COMMAND_NAME_MAX, one per commandName/stem interpolation
-  // above) + (WINDSURF_WORKFLOW_DESCRIPTION_MAX Unicode code points, up to 4
-  // UTF-8 bytes each). Both inputs are validated/truncated above — commandName
-  // is length-capped-and-thrown by WINDSURF_COMMAND_NAME_MAX, description is
-  // truncated by truncateWindsurfWorkflowDescription — so this bound holds by
-  // construction, not by measurement. The 12000-byte figure itself lives in
-  // exactly one place — the cap table in tests/helpers/emitted-caps.cjs —
-  // this comment only justifies why the actual emitted size stays under it.
-  return `# ${commandName}\n\n${effectiveDescription}\n\nRead and execute the MSD command at @~/.claude/msd-core/commands/msd/${stem}.md end-to-end. Treat the user's message after /${commandName} as the command arguments.`;
-}
-
-// --- Augment converters ---
-// Augment uses a tool set similar to Cursor/Windsurf.
-// Config lives in .augment/ (local) and ~/.augment/ (global).
-
-function convertSlashCommandsToAugmentSkillMentions(content) {
-  return content.replace(/msd:/gi, 'msd-');
-}
-
-function convertClaudeToAugmentMarkdown(content) {
-  let converted = convertSlashCommandsToAugmentSkillMentions(filterRuntimeNotesForTarget(content, 'augment'));
-  converted = converted.replace(/\bBash\(/g, 'launch-process(');
-  converted = converted.replace(/\bEdit\(/g, 'str-replace-editor(');
-  converted = converted.replace(/\bRead\(/g, 'view(');
-  converted = converted.replace(/\bWrite\(/g, 'save-file(');
-  converted = converted.replace(/\bTodoWrite\(/g, 'add_tasks(');
-  converted = converted.replace(/\bAskUserQuestion\b/g, 'conversational prompting');
-  // Replace subagent_type from Claude to Augment format
-  converted = converted.replace(/subagent_type="general-purpose"/g, 'subagent_type="generalPurpose"');
-  converted = converted.replace(/\$ARGUMENTS\b/g, '{{MSD_ARGS}}');
-  // Replace project-level Claude conventions with Augment equivalents
-  converted = converted.replace(/`\.\/CLAUDE\.md`/g, '`.augment/rules/`');
-  converted = converted.replace(/\.\/CLAUDE\.md/g, '.augment/rules/');
-  converted = converted.replace(/`CLAUDE\.md`/g, '`.augment/rules/`');
-  converted = converted.replace(/\bCLAUDE\.md\b/g, '.augment/rules/');
-  converted = converted.replace(/\.claude\/skills\//g, '.augment/skills/');
-  // Remove Claude Code-specific bug workarounds before brand replacement
-  converted = converted.replace(/\*\*Known Claude Code bug \(classifyHandoffIfNeeded\):\*\*[^\n]*\n/g, '');
-  converted = converted.replace(/- \*\*classifyHandoffIfNeeded false failure:\*\*[^\n]*\n/g, '');
-  // Replace "Claude Code" brand references with "Augment" — #2284(b): skips
-  // <runtime_compatibility> comparison-table content (protected region).
-  converted = applyClaudeCodeBrandSwap(converted, 'Augment');
-  return converted;
-}
-
-// #2097 (ADR-1239): command-body converters selected by descriptor
-// (runtime.hostBehaviors.commandBodyConverter) instead of a runtime-name
-// branch. Degrade-closed: unknown/absent name → no conversion.
-const COMMAND_BODY_CONVERTERS = { convertClaudeToAugmentMarkdown };
-
-function getAugmentSkillAdapterHeader(skillName) {
-  return `<augment_skill_adapter>
-## A. Skill Invocation
-- This skill is invoked when the user mentions \`${skillName}\` or describes a task matching this skill.
-- Treat all user text after the skill mention as \`{{MSD_ARGS}}\`.
-- If no arguments are present, treat \`{{MSD_ARGS}}\` as empty.
-
-## B. User Prompting
-When the workflow needs user input, prompt the user conversationally:
-- Present options as a numbered list in your response text
-- Ask the user to reply with their choice
-- For multi-select, ask for comma-separated numbers
-
-## C. Tool Usage
-Use these Augment tools when executing MSD workflows:
-- \`launch-process\` for running commands (terminal operations)
-- \`str-replace-editor\` for editing existing files
-- \`view\` for reading files and listing directories
-- \`save-file\` for creating new files
-- \`grep\` for searching code (or use MCP servers for advanced search)
-- \`web-search\`, \`web-fetch\` for web queries
-- \`add_tasks\`, \`view_tasklist\`, \`update_tasks\` for task management
-
-## D. Subagent Spawning
-When the workflow needs to spawn a subagent:
-- Use the built-in subagent spawning capability
-- Define agent prompts in \`.augment/agents/\` directory
-</augment_skill_adapter>`;
-}
-
-function convertClaudeCommandToAugmentSkill(content, skillName) {
-  const converted = convertClaudeToAugmentMarkdown(content);
-  const { frontmatter, body } = extractFrontmatterAndBody(converted);
-  let description = `Run MSD workflow ${skillName}.`;
-  if (frontmatter) {
-    const maybeDescription = extractFrontmatterField(frontmatter, 'description');
-    if (maybeDescription) {
-      description = maybeDescription;
-    }
-  }
-  description = toSingleLine(description);
-  const shortDescription = description.length > 180 ? `${description.slice(0, 177)}...` : description;
-  const adapter = getAugmentSkillAdapterHeader(skillName);
-
-  return `---\nname: ${yamlIdentifier(skillName)}\ndescription: ${yamlQuote(shortDescription)}\n---\n\n${adapter}\n\n${body.trimStart()}`;
-}
-
-function convertSlashCommandsToTraeSkillMentions(content) {
-  return content.replace(/\/msd:([a-z0-9-]+)/g, (_, commandName) => {
-    return `/msd-${commandName}`;
-  });
-}
-
-function convertClaudeToTraeMarkdown(content) {
-  let converted = convertSlashCommandsToTraeSkillMentions(filterRuntimeNotesForTarget(content, 'trae'));
-  converted = converted.replace(/\bBash\(/g, 'Shell(');
-  converted = converted.replace(/\bEdit\(/g, 'StrReplace(');
-  // Replace general-purpose subagent type with Trae's equivalent "general_purpose_task"
-  converted = converted.replace(/subagent_type="general-purpose"/g, 'subagent_type="general_purpose_task"');
-  converted = converted.replace(/\$ARGUMENTS\b/g, '{{MSD_ARGS}}');
-  // #2658: full-path forms (with a leading dot-claude-slash prefix) MUST be
-  // replaced before the bare Claude-instruction-file pattern and before the
-  // generic dot-claude-slash rewrite below — otherwise the bare pattern
-  // consumes only the instruction-filename tail, leaving that prefix stale
-  // in place, and the generic rewrite then mutates the stale leftover too,
-  // producing a doubled trae-prefix segment ahead of the rules path instead
-  // of a single clean one. (Deliberately never spelling the instruction
-  // filename as one contiguous "CLAUDE" + dot + "md" token, and never
-  // spelling either malformed shape out as a literal contiguous string, in
-  // ANY comment in this function: this file ships verbatim into local
-  // `--trae` installs, where it is itself run through this same class of
-  // find/replace — a literal instruction-filename token sitting in a
-  // comment gets "fixed" right along with real code, and the emitted-content
-  // regression test added alongside this fix asserts neither malformed
-  // shape appears anywhere in the installed tree, comments included; this
-  // bit the fix itself twice during development.) All forms converge on the
-  // same concrete file (never a bare directory) so this stays in parity
-  // with the `trae.js` RUNTIME_CONTENT_DISPATCH entry.
-  converted = converted.replace(/`\.\/\.claude\/CLAUDE\.md`/g, '`.trae/rules/rules.md`');
-  converted = converted.replace(/\.\/\.claude\/CLAUDE\.md/g, '.trae/rules/rules.md');
-  converted = converted.replace(/`\.claude\/CLAUDE\.md`/g, '`.trae/rules/rules.md`');
-  converted = converted.replace(/\.claude\/CLAUDE\.md/g, '.trae/rules/rules.md');
-  // #2658 (found via the end-to-end install regression test, not the static
-  // trace above): `copyWithPathReplacement` runs a GENERIC dot-claude-slash
-  // -> runtime-config-dir rewrite on every .md file before calling this
-  // converter — for `~/.claude/`, `$HOME/.claude/`, AND `./.claude/` alike —
-  // substituting a runtime-appropriate `pathPrefix` this function is never
-  // given and cannot itself compute (it differs per install invocation: a
-  // relative `./.trae/` for a project-local install, an arbitrary absolute
-  // path for a local install rooted elsewhere, `~/.trae/` for a global one).
-  // So for source using any of those prefixed forms, the patterns above
-  // never fire here — this converter only ever sees the ALREADY-rewritten
-  // "<runtime-config-dir>/" + instruction-filename shape, with whatever
-  // prefix the install actually used. The generic pattern below preserves
-  // that prefix verbatim (via the capture group) and only fixes the
-  // filename suffix, rather than assuming a fixed `./.trae/` shape — a
-  // narrower fixed-prefix version of this pattern shipped first and still
-  // left the doubled-prefix defect live for the `$HOME/.claude/` and
-  // `~/.claude/` forms specifically (found the same way, one regression-test
-  // run later). Scoped to a `.trae/` tail so it cannot also swallow the
-  // unprefixed `./CLAUDE.md` form the very next pattern handles differently
-  // (discarding the prefix entirely, not preserving it). Must run before
-  // the bare pattern for the same consume-the-full-match-first reason.
-  converted = converted.replace(/`([^\s`]*\.trae\/)CLAUDE\.md`/g, '`$1rules/rules.md`');
-  converted = converted.replace(/([^\s`]*\.trae\/)CLAUDE\.md/g, '$1rules/rules.md');
-  converted = converted.replace(/`\.\/CLAUDE\.md`/g, '`.trae/rules/rules.md`');
-  converted = converted.replace(/\.\/CLAUDE\.md/g, '.trae/rules/rules.md');
-  converted = converted.replace(/`CLAUDE\.md`/g, '`.trae/rules/rules.md`');
-  converted = converted.replace(/\bCLAUDE\.md\b/g, '.trae/rules/rules.md');
-  converted = converted.replace(/\.claude\/skills\//g, '.trae/skills/');
-  converted = converted.replace(/\.\/\.claude\//g, './.trae/');
-  converted = converted.replace(/\.claude\//g, '.trae/');
-  // Bare forms (no trailing slash) — after slash forms to avoid double-rewrite.
-  // Use negative lookahead (?![\w-]) to preserve .claude-plugin and .claudeignore.
-  converted = converted.replace(/~\/\.claude(?![\w-])/g, '~/.trae');
-  converted = converted.replace(/\$HOME\/\.claude(?![\w-])/g, '$HOME/.trae');
-  // Environment variable name rewrite
-  converted = converted.replace(/\bCLAUDE_CONFIG_DIR\b/g, 'TRAE_CONFIG_DIR');
-  converted = converted.replace(/\*\*Known Claude Code bug \(classifyHandoffIfNeeded\):\*\*[^\n]*\n/g, '');
-  converted = converted.replace(/- \*\*classifyHandoffIfNeeded false failure:\*\*[^\n]*\n/g, '');
-  // #2284(b): skips <runtime_compatibility> comparison-table content (protected region).
-  converted = applyClaudeCodeBrandSwap(converted, 'Trae');
-  return converted;
-}
-
-// DEFECT.GENERATIVE-FIX: this body is mirrored in bin/install.js's
-// convertClaudeCommandToTraeSkill (dead for the live skills-install path,
-// which routes here via install-engine.cts's SKILLS_CONVERTER_REGISTRY; kept
-// for bin/install.js's own module-level export/test surface). Neither copy
-// re-exports the other — mirror any behavior change into both. Guarded by
-// the output-parity test in tests/runtime-converters.test.cjs (#2094).
-function convertClaudeCommandToTraeSkill(content, skillName) {
-  const converted = convertClaudeToTraeMarkdown(content);
-  const { frontmatter, body } = extractFrontmatterAndBody(converted);
-  let description = `Run MSD workflow ${skillName}.`;
-  if (frontmatter) {
-    const maybeDescription = extractFrontmatterField(frontmatter, 'description');
-    if (maybeDescription) {
-      description = maybeDescription;
-    }
-  }
-  description = toSingleLine(description);
-  const shortDescription = description.length > 180 ? `${description.slice(0, 177)}...` : description;
-  // #2876: quote so YAML flow indicators (`[BETA] …`) don't break Trae's
-  // frontmatter parser.
-  let fm = `---\nname: ${yamlIdentifier(skillName)}\ndescription: ${yamlQuote(shortDescription)}\n`;
-  // #2094: emit `stage:` so Trae's SOLO agent can auto-invoke MSD skills at
-  // the corresponding stage (docs.trae.ai/ide/agent). The field name/schema
-  // is not formally documented (thin SPA docs) — descriptor-driven, single
-  // fixed MSD-side value (runtime.hostBehaviors.soloStageMetadata), inferred/
-  // best-effort.
-  const soloStage = _hostBehaviors('trae').soloStageMetadata as string | undefined;
-  if (soloStage) fm += `stage: ${soloStage}\n`;
-  fm += '---';
-  return `${fm}\n${body}`;
-}
-
-function convertSlashCommandsToCodebuddySkillMentions(content) {
-  return content.replace(/\/msd:([a-z0-9-]+)/g, (_, commandName) => {
-    return `/msd-${commandName}`;
-  });
-}
-
-function convertClaudeToCodebuddyMarkdown(content) {
-  let converted = convertSlashCommandsToCodebuddySkillMentions(filterRuntimeNotesForTarget(content, 'codebuddy'));
-  // CodeBuddy uses the same tool names as Claude Code (Bash, Edit, Read, Write, etc.)
-  // No tool name conversion needed
-  converted = converted.replace(/\$ARGUMENTS\b/g, '{{MSD_ARGS}}');
-  converted = converted.replace(/`\.\/CLAUDE\.md`/g, '`CODEBUDDY.md`');
-  converted = converted.replace(/\.\/CLAUDE\.md/g, 'CODEBUDDY.md');
-  converted = converted.replace(/`CLAUDE\.md`/g, '`CODEBUDDY.md`');
-  converted = converted.replace(/\bCLAUDE\.md\b/g, 'CODEBUDDY.md');
-  converted = converted.replace(/\.claude\/skills\//g, '.codebuddy/skills/');
-  converted = converted.replace(/\.\/\.claude\//g, './.codebuddy/');
-  converted = converted.replace(/\.claude\//g, '.codebuddy/');
-  converted = converted.replace(/\*\*Known Claude Code bug \(classifyHandoffIfNeeded\):\*\*[^\n]*\n/g, '');
-  converted = converted.replace(/- \*\*classifyHandoffIfNeeded false failure:\*\*[^\n]*\n/g, '');
-  // #2284(b): skips <runtime_compatibility> comparison-table content (protected region).
-  converted = applyClaudeCodeBrandSwap(converted, 'CodeBuddy');
-  return converted;
-}
-
-function convertClaudeCommandToCodebuddySkill(content, skillName) {
-  const converted = convertClaudeToCodebuddyMarkdown(content);
-  const { frontmatter, body } = extractFrontmatterAndBody(converted);
-  let description = `Run MSD workflow ${skillName}.`;
-  if (frontmatter) {
-    const maybeDescription = extractFrontmatterField(frontmatter, 'description');
-    if (maybeDescription) {
-      description = maybeDescription;
-    }
-  }
-  description = toSingleLine(description);
-  const shortDescription = description.length > 180 ? `${description.slice(0, 177)}...` : description;
-  // #2876: quote so YAML flow indicators (`[BETA] …`) don't break
-  // CodeBuddy's frontmatter parser.
-  //
-  // #789: mark user-invocable:false so the skill is NOT shown in CodeBuddy's
-  // '/' menu (it defaults to true). The commands/ surface (#789) is the sole
-  // '/' entry point; skills remain model-invocable background knowledge,
-  // avoiding a duplicated /msd-* entry per workflow.
-  return `---\nname: ${yamlIdentifier(skillName)}\ndescription: ${yamlQuote(shortDescription)}\nuser-invocable: false\n---\n${body}`;
-}
-
-/**
- * Convert a Claude Code slash-command (.md) to a CodeBuddy slash-command (.md).
- *
- * CodeBuddy reads user-level slash commands from ~/.codebuddy/commands/<name>.md
- * (https://www.codebuddy.ai/docs/cli/slash-commands). The filename determines the
- * command name (msd-help.md → /msd-help), so the Claude-specific `name: msd:<x>`
- * frontmatter field is dropped. CodeBuddy command frontmatter supports
- * `description` and `argument-hint`; both are preserved when present. The body is
- * brand/path-converted via convertClaudeToCodebuddyMarkdown.
- *
- * @param {string} content      raw Claude command markdown
- * @param {string} commandName  installed command name (e.g. 'msd-help')
- * @returns {string}
- */
-function convertClaudeCommandToCodebuddyCommand(content, commandName) {
-  const converted = convertClaudeToCodebuddyMarkdown(content);
-  const { frontmatter, body } = extractFrontmatterAndBody(converted);
-  let description = `Run MSD workflow ${commandName}.`;
-  let argumentHint = '';
-  if (frontmatter) {
-    const maybeDescription = extractFrontmatterField(frontmatter, 'description');
-    if (maybeDescription) description = maybeDescription;
-    const maybeArgHint = extractFrontmatterField(frontmatter, 'argument-hint');
-    if (maybeArgHint) argumentHint = maybeArgHint;
-  }
-  description = toSingleLine(description);
-  const shortDescription = description.length > 180 ? `${description.slice(0, 177)}...` : description;
-  // #2876: quote values so YAML flow indicators (`[BETA] …`, `[name]`) don't
-  // break CodeBuddy's frontmatter parser.
-  const lines = ['---', `description: ${yamlQuote(shortDescription)}`];
-  if (argumentHint) lines.push(`argument-hint: ${yamlQuote(toSingleLine(argumentHint))}`);
-  lines.push('---', body.trimStart());
-  return lines.join('\n');
-}
-
-// ── Cline converters ────────────────────────────────────────────────────────
-
-function convertClaudeToCliineMarkdown(content) {
-  let converted = filterRuntimeNotesForTarget(content, 'cline');
-  // Cline uses the same tool names as Claude Code — no tool name conversion needed
-  converted = converted.replace(/`\.\/CLAUDE\.md`/g, '`.clinerules`');
-  converted = converted.replace(/\.\/CLAUDE\.md/g, '.clinerules');
-  converted = converted.replace(/`CLAUDE\.md`/g, '`.clinerules`');
-  converted = converted.replace(/\bCLAUDE\.md\b/g, '.clinerules');
-  // Slash forms first (most specific — superset of bare forms)
-  converted = converted.replace(/\.claude\/skills\//g, '.cline/skills/');
-  converted = converted.replace(/\.\/\.claude\//g, './.cline/');
-  converted = converted.replace(/\.claude\//g, '.cline/');
-  // Bare forms (no trailing slash) — after slash forms to avoid double-rewrite
-  converted = converted.replace(/~\/\.claude\b/g, '~/.cline');
-  converted = converted.replace(/\$HOME\/\.claude\b/g, '$HOME/.cline');
-  // Environment variable name rewrite
-  converted = converted.replace(/\bCLAUDE_CONFIG_DIR\b/g, 'CLINE_CONFIG_DIR');
-  converted = converted.replace(/\*\*Known Claude Code bug \(classifyHandoffIfNeeded\):\*\*[^\n]*\n/g, '');
-  converted = converted.replace(/- \*\*classifyHandoffIfNeeded false failure:\*\*[^\n]*\n/g, '');
-  // #2284(b): skips <runtime_compatibility> comparison-table content (protected region).
-  converted = applyClaudeCodeBrandSwap(converted, 'Cline');
-  return converted;
-}
-
-/**
- * Convert a Claude command (.md) to a Cline skill (SKILL.md).
- * Emits ONLY name + description frontmatter per the Cline skills spec
- * (https://docs.cline.bot/customization/skills) — no allowed-tools,
- * argument-hint, agent, or other Claude-specific fields.
- * Body is hyphen-normalised then converted via convertClaudeToCliineMarkdown
- * (.claude/→.cline/, "Claude Code"→"Cline", etc.).
- * Cline uses Claude-Code-compatible tool names, so no adapter header is needed.
- * Targets ~/.cline/skills/<name>/SKILL.md for Cline >= v3.48.0.
- */
-function convertClaudeCommandToClineSkill(content, skillName, _runtime = null, cmdNames = null) {
-  const { frontmatter, body } = extractFrontmatterAndBody(content);
-  if (!frontmatter) return content;
-
-  // Hyphen-normalise /msd:<cmd> → msd-<cmd> references in the body, then
-  // apply Cline-specific markdown rewrites (.claude/→.cline/, etc.).
-  const names = cmdNames || readMsdCommandNames();
-  const normalizedBody = transformContentToHyphen(body, names);
-  const clineBody = convertClaudeToCliineMarkdown(normalizedBody);
-
-  // Extract description; fall back to a generic string if absent.
-  let description = extractFrontmatterField(frontmatter, 'description');
-  if (!description) description = `Run MSD workflow ${skillName}.`;
-  description = toSingleLine(description);
-  // #4324: same reason as the Claude skill converter above.
-  description = transformContentToHyphen(description, names);
-  // Cline documented max is 1024 code points (not UTF-16 code units).
-  // Use Array.from to iterate by code point so that multibyte characters
-  // (e.g. emoji, astral-plane chars) are never split, which would produce
-  // lone surrogates and corrupt the YAML output.
-  const cp = Array.from(description);
-  const shortDescription = cp.length > 1024
-    ? cp.slice(0, 1021).join('') + '...'
-    : description;
-
-  const fm = `---\nname: ${yamlIdentifier(skillName)}\ndescription: ${yamlQuote(shortDescription)}\n---`;
-  return `${fm}\n${clineBody}`;
-}
-
-// ── End Cline converters ─────────────────────────────────────────────────────
 
 function convertSlashCommandsToCodexSkillMentions(content) {
   // Colon-style /msd: never appears as a filesystem path segment, so no boundary guard is needed (unlike the hyphen-style below).
@@ -2019,9 +874,11 @@ function frontmatterScalar(key: string, value: string): string {
     : `${key} ${value}`;
 }
 
-const RUNTIME_NOTE_AUDIENCE_BY_HEADING = new Map<string, string>([
-  ['copilot (vs code)', 'copilot'],
-]);
+// Bold `**<Runtime>:**` section headings inside a `<runtime_note>` that are
+// scoped to one runtime. Empty today — every runtime that declared one has
+// been retired — but the filter below still honours the map so a future
+// runtime-scoped heading can be added without touching the parser.
+const RUNTIME_NOTE_AUDIENCE_BY_HEADING = new Map<string, string>([]);
 
 function filterRuntimeNotesForTarget(content: string, targetRuntime: string): string {
   return content.replace(/<runtime_note(?:\s+runtime=["']([^"']+)["'])?>([\s\S]*?)<\/runtime_note>/g,
@@ -2185,211 +1042,11 @@ function convertClaudeToOpencodeFrontmatter(content, { isAgent = false, modelOve
     // every subagent ran at whatever opencode.jsonc defaults the model to — for
     // a custom provider commonly the most expensive setting.
     //
-    // OpenCode ONLY: `EFFORT_ARGV` declares surfaces for claude/opencode/codex
-    // and NO kilo entry, so the Kilo converter below deliberately does not emit
-    // this. Unlike the model side — where #2794 J8 requires kilo and opencode to
-    // resolve identically — there is no kilo effort surface to render into, and
-    // inventing one would emit a key that runtime never documented.
-    //
     // Omitted entirely when absent, per #1156's rule for `model: inherit`:
     // never an empty or sentinel value, let the runtime use its own default.
     if (variant) {
       newLines.push(frontmatterScalar('variant:', variant));
     }
-  }
-
-  // For commands: add tools object if we had allowed-tools or tools
-  if (!isAgent && allowedTools.length > 0) {
-    newLines.push('tools:');
-    for (const tool of allowedTools) {
-      newLines.push(`  ${convertToolName(tool)}: true`);
-    }
-  }
-
-  // Rebuild frontmatter (body already has tool names converted)
-  const newFrontmatter = newLines.join('\n').trim();
-  return `---\n${newFrontmatter}\n---${body}`;
-}
-
-// Kilo CLI — same conversion logic as OpenCode, different config paths.
-// DEFECT.GENERATIVE-FIX: this body is mirrored in bin/install.js's
-// convertClaudeToKiloFrontmatter (used by bin/install.js's own legacy install
-// path). Neither copy re-exports the other — mirror any behavior change into
-// both. Guarded by the output-parity test in tests/runtime-converters.test.cjs
-// (#2093).
-function convertClaudeToKiloFrontmatter(content, { isAgent = false, modelOverride = null } = {}) {
-  // Replace tool name references in content (applies to all files)
-  let convertedContent = filterRuntimeNotesForTarget(content, 'kilo');
-  convertedContent = convertedContent.replace(/\bAskUserQuestion\b/g, 'question');
-  convertedContent = convertedContent.replace(/\bSlashCommand\b/g, 'skill');
-  convertedContent = convertedContent.replace(/\bTodoWrite\b/g, 'todowrite');
-  // Replace /msd-command colon variant with /msd-command for Kilo (flat command structure)
-  convertedContent = convertedContent.replace(/\/msd:/g, '/msd-');
-  // Replace ~/.claude and $HOME/.claude with Kilo's config location
-  convertedContent = convertedContent.replace(/~\/\.claude\b/g, '~/.config/kilo');
-  convertedContent = convertedContent.replace(/\$HOME\/\.claude\b/g, '$HOME/.config/kilo');
-  convertedContent = convertedContent.replace(/\.\/\.claude\//g, './.kilo/');
-  // Normalize both Claude skill directory variants to Kilo's canonical skills dir.
-  convertedContent = replaceRelativePathReference(convertedContent, '.claude/skills/', '.kilo/skills/');
-  convertedContent = replaceRelativePathReference(convertedContent, '.agents/skills/', '.kilo/skills/');
-  convertedContent = replaceRelativePathReference(convertedContent, '.claude/agents/', '.kilo/agents/');
-  // Replace general-purpose subagent type with Kilo's equivalent "general"
-  convertedContent = convertedContent.replace(/subagent_type="general-purpose"/g, 'subagent_type="general"');
-  // Runtime-neutral agent name replacement (#766)
-  convertedContent = neutralizeAgentReferences(convertedContent, 'AGENTS.md');
-
-  // Check if content has frontmatter
-  if (!convertedContent.startsWith('---')) {
-    return convertedContent;
-  }
-
-  // Find the end of frontmatter
-  const endIndex = convertedContent.indexOf('---', 3);
-  if (endIndex === -1) {
-    return convertedContent;
-  }
-
-  const frontmatter = convertedContent.substring(3, endIndex).trim();
-  const body = convertedContent.substring(endIndex + 3);
-
-  // Parse frontmatter line by line (simple YAML parsing)
-  const lines = frontmatter.split('\n');
-  const newLines = [];
-  let inAllowedTools = false;
-  let inAgentTools = false;
-  let inSkippedArray = false;
-  const allowedTools = [];
-  const agentTools = [];
-
-  for (const line of lines) {
-    const trimmed = line.trim();
-
-    // For agents: skip commented-out lines (e.g. hooks blocks)
-    if (isAgent && trimmed.startsWith('#')) {
-      continue;
-    }
-
-    // Detect start of allowed-tools array
-    if (trimmed.startsWith('allowed-tools:')) {
-      inAllowedTools = true;
-      continue;
-    }
-
-    if (isAgent && inAgentTools) {
-      if (trimmed.startsWith('- ')) {
-        const tool = decodeToolScalar(trimmed.substring(2));
-        if (tool !== null) agentTools.push(tool);
-        continue;
-      }
-      if (trimmed && !trimmed.startsWith('-')) {
-        inAgentTools = false;
-      }
-    }
-
-    // Detect inline tools: field (comma-separated string)
-    if (trimmed.startsWith('tools:')) {
-      if (isAgent) {
-        const toolsValue = trimmed.substring(6).trim();
-        // A comment-only value (`tools: # note`) is not real inline content —
-        // fall through to the block-list scan (`inAgentTools`) instead of
-        // decoding the comment as a bogus tool name and dropping the list.
-        if (toolsValue && !toolsValue.startsWith('#')) {
-          const tools = splitToolScalars(toolsValue).map(decodeToolScalar).filter((tool): tool is string => tool !== null);
-          agentTools.push(...tools);
-        } else {
-          inAgentTools = true;
-        }
-        continue;
-      }
-      const toolsValue = trimmed.substring(6).trim();
-      if (toolsValue) {
-        // Parse comma-separated tools
-        const tools = toolsValue.split(',').map(t => t.trim()).filter(t => t);
-        allowedTools.push(...tools);
-      }
-      continue;
-    }
-
-    // For agents: strip skills:, color:, memory:, maxTurns:, permissionMode:, disallowedTools:
-    if (isAgent && /^(skills|color|memory|maxTurns|permissionMode|disallowedTools):/.test(trimmed)) {
-      inSkippedArray = true;
-      continue;
-    }
-
-    // Skip continuation lines of a stripped array/object field
-    if (inSkippedArray) {
-      if (trimmed.startsWith('- ') || trimmed.startsWith('#') || /^\s/.test(line)) {
-        continue;
-      }
-      inSkippedArray = false;
-    }
-
-    // For commands: remove name: field (Kilo uses filename for command name)
-    // For agents: keep name: (required by Kilo agents)
-    if (!isAgent && trimmed.startsWith('name:')) {
-      continue;
-    }
-
-    // Strip model: field — Kilo doesn't support Claude Code model aliases
-    // like 'haiku', 'sonnet', 'opus', or 'inherit'. Omitting lets Kilo use
-    // its configured default model.
-    if (trimmed.startsWith('model:')) {
-      continue;
-    }
-
-    // Convert color names to hex for Kilo (commands only; agents strip color above)
-    if (trimmed.startsWith('color:')) {
-      const colorValue = trimmed.substring(6).trim().toLowerCase();
-      const hexColor = colorNameToHex[colorValue];
-      if (hexColor) {
-        newLines.push(`color: "${hexColor}"`);
-      } else if (colorValue.startsWith('#')) {
-        // Validate hex color format (#RGB or #RRGGBB)
-        if (/^#[0-9a-f]{3}$|^#[0-9a-f]{6}$/i.test(colorValue)) {
-          // Already hex and valid, keep as is
-          newLines.push(line);
-        }
-        // Skip invalid hex colors
-      }
-      // Skip unknown color names
-      continue;
-    }
-
-    // Collect allowed-tools items
-    if (inAllowedTools) {
-      if (trimmed.startsWith('- ')) {
-        const tool = trimmed.substring(2).trim();
-        if (isAgent) {
-          const decoded = decodeToolScalar(tool);
-          if (decoded !== null) agentTools.push(decoded);
-        } else {
-          allowedTools.push(tool);
-        }
-        continue;
-      } else if (trimmed && !trimmed.startsWith('-')) {
-        // End of array, new field started
-        inAllowedTools = false;
-      }
-    }
-
-    // Keep other fields
-    if (!inAllowedTools) {
-      newLines.push(line);
-    }
-  }
-
-  // For agents: add required Kilo agent fields
-  if (isAgent) {
-    newLines.push('mode: subagent');
-    // Embed model override from ~/.msd/defaults.json so model_overrides is
-    // respected on Kilo (which uses static agent frontmatter, not inline
-    // Task() model parameters) — mirrors convertClaudeToOpencodeFrontmatter's
-    // model emission exactly (#2093 UPGRADE 2 / ADR-1239; Kilo is an OpenCode
-    // fork with the same static-frontmatter model constraint). See #2256.
-    if (modelOverride) {
-      newLines.push(frontmatterScalar('model:', modelOverride));
-    }
-    newLines.push(...buildKiloAgentPermissionBlock(agentTools));
   }
 
   // For commands: add tools object if we had allowed-tools or tools
@@ -2411,23 +1068,6 @@ function convertClaudeToKiloFrontmatter(content, { isAgent = false, modelOverrid
 // reaching through the Installer Module.
 // NOTE: Do NOT remove the inline copies from bin/install.js in this PR —
 // that is #1175. This PR only adds them to the module's export surface.
-
-// Copilot tool name mapping — Claude Code tools to GitHub Copilot tools
-// Tool mapping applies ONLY to agents, NOT to skills (per CONTEXT.md decision)
-const claudeToCopilotTools = {
-  Read: 'read',
-  Write: 'edit',
-  Edit: 'edit',
-  Bash: 'execute',
-  Grep: 'search',
-  Glob: 'search',
-  Task: 'agent',
-  WebSearch: 'web',
-  WebFetch: 'web',
-  TodoWrite: 'todo',
-  AskUserQuestion: 'ask_user',
-  SlashCommand: 'skill',
-};
 
 // Tool name mapping from Claude Code to Antigravity
 // Antigravity uses Gemini's snake_case built-in tool names
@@ -2488,59 +1128,6 @@ function convertAntigravityToolName(claudeTool) {
 }
 
 /**
- * Convert a Claude Code tool name to GitHub Copilot format.
- * - Applies explicit mapping from claudeToCopilotTools
- * - Handles mcp__context7__* prefix → io.github.upstash/context7/*
- * - Falls back to lowercase for unknown tools
- */
-function convertCopilotToolName(claudeTool) {
-  // mcp__context7__* wildcard → io.github.upstash/context7/*
-  if (claudeTool.startsWith('mcp__context7__')) {
-    return 'io.github.upstash/context7/' + claudeTool.slice('mcp__context7__'.length);
-  }
-  // Check explicit mapping
-  if (claudeToCopilotTools[claudeTool]) {
-    return claudeToCopilotTools[claudeTool];
-  }
-  // mcp__{tavily,ref,jina,exa,firecrawl}__* use the generic MCP passthrough like exa/firecrawl;
-  // add explicit Copilot registry mappings when the io.github ids are confirmed (#657 follow-up)
-  // Default: lowercase
-  return claudeTool.toLowerCase();
-}
-
-/**
- * Convert a Claude agent (.md) to a GitHub Copilot agent.
- * CONV-04: JSON array format. CONV-05: Tool name mapping.
- */
-function convertClaudeAgentToCopilotAgent(content, isGlobal = false) {
-  const converted = convertClaudeToCopilotContent(content, isGlobal);
-  const { frontmatter, body } = extractFrontmatterAndBody(converted);
-  if (!frontmatter) return converted;
-
-  const name = extractFrontmatterField(frontmatter, 'name') || 'unknown';
-  const description = extractFrontmatterField(frontmatter, 'description') || '';
-  const color = extractFrontmatterField(frontmatter, 'color');
-  const toolsRaw = extractFrontmatterField(frontmatter, 'tools') || '';
-
-  // CONV-04 + CONV-05: Map tools, deduplicate, format as JSON array
-  const claudeTools = toolsRaw.split(',').map(t => t.trim()).filter(Boolean);
-  const mappedTools = claudeTools.map(t => convertCopilotToolName(t));
-  const uniqueTools = [...new Set(mappedTools)];
-  const toolsArray = uniqueTools.length > 0
-    ? "['" + uniqueTools.join("', '") + "']"
-    : '[]';
-
-  // Reconstruct frontmatter in Copilot format. Quote description (#2876)
-  // so a leading YAML flow indicator (`[BETA] …`, `{ … }`, etc.) doesn't
-  // crash the Copilot frontmatter loader.
-  let fm = `---\nname: ${name}\ndescription: ${yamlQuote(description)}\ntools: ${toolsArray}\n`;
-  if (color) fm += `color: ${color}\n`;
-  fm += '---';
-
-  return `${fm}\n${body}`;
-}
-
-/**
  * Convert a Claude agent (.md) to an Antigravity agent.
  * Uses Antigravity's Gemini tool dialect since Antigravity runs on Gemini 3 backend.
  */
@@ -2592,130 +1179,6 @@ function convertClaudeAgentToCursorAgent(content) {
 }
 
 /**
- * Convert Claude Code agent markdown to Windsurf agent format.
- * Strips frontmatter fields Windsurf doesn't support (color, skills),
- * converts tool references, and adds a role context header.
- */
-function convertClaudeAgentToWindsurfAgent(content) {
-  const converted = convertClaudeToWindsurfMarkdown(content);
-
-  const { frontmatter, body } = extractFrontmatterAndBody(converted);
-  if (!frontmatter) return converted;
-
-  const name = extractFrontmatterField(frontmatter, 'name') || 'unknown';
-  const description = extractFrontmatterField(frontmatter, 'description') || '';
-
-  const cleanFrontmatter = `---\nname: ${yamlIdentifier(name)}\ndescription: ${yamlQuote(toSingleLine(description))}\n---`;
-
-  return `${cleanFrontmatter}\n${body}`;
-}
-
-/**
- * Convert Claude Code agent markdown to Augment agent format.
- * Strips frontmatter fields Augment doesn't support (color, skills),
- * converts tool references, and cleans up for Augment agents.
- */
-function convertClaudeAgentToAugmentAgent(content) {
-  const converted = convertClaudeToAugmentMarkdown(content);
-
-  const { frontmatter, body } = extractFrontmatterAndBody(converted);
-  if (!frontmatter) return converted;
-
-  const name = extractFrontmatterField(frontmatter, 'name') || 'unknown';
-  const description = extractFrontmatterField(frontmatter, 'description') || '';
-
-  const cleanFrontmatter = `---\nname: ${yamlIdentifier(name)}\ndescription: ${yamlQuote(toSingleLine(description))}\n---`;
-
-  return `${cleanFrontmatter}\n${body}`;
-}
-
-function convertClaudeAgentToTraeAgent(content) {
-  const converted = convertClaudeToTraeMarkdown(content);
-
-  const { frontmatter, body } = extractFrontmatterAndBody(converted);
-  if (!frontmatter) return converted;
-
-  const name = extractFrontmatterField(frontmatter, 'name') || 'unknown';
-  const description = extractFrontmatterField(frontmatter, 'description') || '';
-
-  const cleanFrontmatter = `---\nname: ${yamlIdentifier(name)}\ndescription: ${yamlQuote(toSingleLine(description))}\n---`;
-
-  return `${cleanFrontmatter}\n${body}`;
-}
-
-/**
- * Convert a Claude agent (.md) to a native Qwen Code subagent file
- * (`.qwen/agents/msd-*.md` / `<qwenhome>/agents/msd-*.md`, ADR-1239 / #2092
- * Phase B Upgrade 1). Qwen Code is a Claude-dialect host: its docs' "Claude
- * Code Compatibility Fields" section confirms CC agent files parse under
- * `.qwen/agents/` (https://qwenlm.github.io/qwen-code-docs/en/users/features/sub-agents),
- * so — unlike Cursor/Trae/Copilot/Antigravity — tool names pass through
- * UNCHANGED (no remapping table).
- *
- * Emits DETERMINISTIC frontmatter: `name:` + `description:` (mirrors
- * convertClaudeAgentToCursorAgent), plus `tools:` as a YAML block list when the
- * source declares one. Qwen's documented `tools:` schema is a YAML array
- * (`tools:\n- tool1\n- tool2`), not Claude's single-line comma-separated string
- * — passing the raw single-line string through unchanged would parse as one
- * malformed tool name and be silently dropped ("Optional fields with invalid
- * values are silently dropped at parse time" — same docs page). Reuses
- * `parseFrontmatterTools` (already relied on by the Kimi agent path), which
- * tolerates BOTH source formats Claude's own agents/*.md files use — the
- * single-line comma list (most agents) and the YAML block list (e.g.
- * agents/msd-nyquist-auditor.md, agents/msd-security-auditor.md) — so no tools
- * are lost regardless of which the source agent uses.
- *
- * `color` IS preserved: Qwen's docs list `color` under "Claude Code
- * Compatibility Fields" as a supported optional field, so it is passed
- * through as a plain scalar (unlike the cursor/trae/augment/windsurf
- * reduced-frontmatter converters, which drop it — those hosts have no such
- * compatibility field). `model:` and `approvalMode:` are intentionally NOT
- * emitted: both are optional per the docs and out of scope for #2092 (model:
- * would couple to the model catalog and introduce nondeterminism;
- * approvalMode is a deliberate follow-on).
- *
- * Body: preserved verbatim after the qwen branding rewrite (CLAUDE.md /
- * Claude Code / .claude/ literal-substring values — descriptor-driven via
- * runtime.hostBehaviors.brandingRewrites, mirrors the qwen case in
- * _applyRuntimeRewrites). The anchored `~/.claude/` / `$HOME/.claude/` forms
- * are already rewritten upstream by applyAgentPathRewrites (agentCtx Step 1 in
- * stageAgentsForRuntimeWithConverter) before this converter runs, so only the
- * bare/non-anchored forms are handled here — mirrors how
- * convertClaudeToTraeMarkdown orders its bare-form rewrites after the slash
- * forms to avoid double-rewriting the same substring.
- */
-function convertClaudeAgentToQwenAgent(content) {
-  const _b = _hostBehaviors('qwen').brandingRewrites || {};
-  let converted = content;
-  if (_b['CLAUDE.md']) converted = converted.replace(/CLAUDE\.md/g, _b['CLAUDE.md']);
-  // #2284(b): skips <runtime_compatibility> comparison-table content (protected region).
-  if (_b['Claude Code']) converted = applyClaudeCodeBrandSwap(converted, _b['Claude Code']);
-  if (_b['.claude/']) converted = converted.replace(/\.claude\//g, _b['.claude/']);
-
-  const { frontmatter, body } = extractFrontmatterAndBody(converted);
-  if (!frontmatter) return converted;
-
-  const name = extractFrontmatterField(frontmatter, 'name') || 'unknown';
-  const description = extractFrontmatterField(frontmatter, 'description') || '';
-  const tools = parseFrontmatterTools(frontmatter);
-  const color = extractFrontmatterField(frontmatter, 'color');
-
-  let fm = `---\nname: ${yamlIdentifier(name)}\ndescription: ${yamlQuote(toSingleLine(description))}\n`;
-  if (tools.length > 0) {
-    fm += 'tools:\n';
-    for (const tool of tools) {
-      fm += `  - ${yamlIdentifier(tool)}\n`;
-    }
-  }
-  if (color) {
-    fm += `color: ${yamlIdentifier(color)}\n`;
-  }
-  fm += '---';
-
-  return `${fm}\n${body}`;
-}
-
-/**
  * Convert a Claude Code agent .md for ZCode (#3384).
  *
  * ZCode is Claude-shaped (same frontmatter, same named-dispatch subagents), so
@@ -2724,8 +1187,7 @@ function convertClaudeAgentToQwenAgent(content) {
  * hard-fails the subagent spawn (CONFIGURATION_ERROR: "Required MCP server is
  * not connected") whenever it is not connected, whereas Claude Code treats the
  * same entries as an optional allowlist. The `mcp__*` entries are stripped at
- * install time — the same exclusion Kimi's converter applies via
- * convertKimiToolName — so subagent spawns succeed with zero MCP servers
+ * install time so subagent spawns succeed with zero MCP servers
  * configured; connected servers' tools remain reachable (auto-discovered by the
  * host, not granted by frontmatter).
  *
@@ -2822,70 +1284,6 @@ function convertClaudeAgentToZcodeAgent(content) {
   return out.join('\n');
 }
 
-function convertClaudeAgentToCodebuddyAgent(content) {
-  const converted = convertClaudeToCodebuddyMarkdown(content);
-
-  const { frontmatter, body } = extractFrontmatterAndBody(converted);
-  if (!frontmatter) return converted;
-
-  const name = extractFrontmatterField(frontmatter, 'name') || 'unknown';
-  const description = extractFrontmatterField(frontmatter, 'description') || '';
-
-  const cleanFrontmatter = `---\nname: ${yamlIdentifier(name)}\ndescription: ${yamlQuote(toSingleLine(description))}\n---`;
-
-  return `${cleanFrontmatter}\n${body}`;
-}
-
-function convertClaudeAgentToClineAgent(content) {
-  const converted = convertClaudeToCliineMarkdown(content);
-  const { frontmatter, body } = extractFrontmatterAndBody(converted);
-  if (!frontmatter) return converted;
-  const name = extractFrontmatterField(frontmatter, 'name') || 'unknown';
-  const description = extractFrontmatterField(frontmatter, 'description') || '';
-  const cleanFrontmatter = `---\nname: ${yamlIdentifier(name)}\ndescription: ${yamlQuote(toSingleLine(description))}\n---`;
-  return `${cleanFrontmatter}\n${body}`;
-}
-
-/**
- * Apply a runtime's descriptor-declared `hostBehaviors.brandingRewrites` to an
- * agent body — the three literal-substring replaces the inline agent loop
- * (bin/install.js) previously hardcoded per-branding-runtime (qwen/hermes):
- *   CLAUDE.md    -> brandingRewrites['CLAUDE.md']
- *   Claude Code  -> brandingRewrites['Claude Code']  (word-boundary, \bClaude Code\b)
- *   .claude/     -> brandingRewrites['.claude/']
- *
- * Data-driven (#2875 Part 2 / J10): reads the rewrite table from the
- * runtime's OWN descriptor rather than hardcoding any runtime's strings, so a
- * runtime declaring a different `brandingRewrites` table gets its own
- * rewrites applied automatically. A runtime with no `brandingRewrites`
- * declared returns `content` unchanged (no rewrite table to apply).
- *
- * Byte-identical to the inline loop's `else if (_hostBehaviors(runtime).brandingRewrites)`
- * branch, including plain (non-word-boundary) `.replace(/\bClaude Code\b/g, ...)`
- * semantics — J9.
- */
-function applyAgentBrandingRewrites(content, runtime) {
-  const _b = _hostBehaviors(runtime).brandingRewrites;
-  if (!_b) return content;
-  let converted = content;
-  if (_b['CLAUDE.md']) converted = converted.replace(/CLAUDE\.md/g, _b['CLAUDE.md']);
-  if (_b['Claude Code']) converted = converted.replace(/\bClaude Code\b/g, _b['Claude Code']);
-  if (_b['.claude/']) converted = converted.replace(/\.claude\//g, _b['.claude/']);
-  return converted;
-}
-
-/**
- * Named branding converter for Hermes agents (#2875 Part 2 / J9-J10).
- * `convertedAgentsKind` dispatches converters by exported name, so a named
- * export is required even though the transform itself is fully generic
- * (`applyAgentBrandingRewrites`) — resolved from
- * `capabilities/hermes/capability.json`'s `hostBehaviors.brandingRewrites`,
- * never hardcoded here.
- */
-function convertClaudeAgentToHermesAgent(content) {
-  return applyAgentBrandingRewrites(content, 'hermes');
-}
-
 /**
  * Convert Claude Code agent markdown to Codex agent format.
  * Applies base markdown conversions, then adds a <codex_agent_role> header
@@ -2915,10 +1313,8 @@ purpose: ${toSingleLine(description)}
 // ── End agent converters #1182 ───────────────────────────────────────────────
 
 /**
- * Shared SKILL.md writer for the OpenCode-family runtimes (OpenCode + Kilo),
- * which share a config schema (Kilo derives from OpenCode). OpenCode discovers
- * skills as `skills/<name>/SKILL.md` and Kilo follows the same layout
- * (https://opencode.ai/docs/skills, https://kilo.ai/docs/customize/skills).
+ * Shared SKILL.md writer for the OpenCode-family runtimes. OpenCode discovers
+ * skills as `skills/<name>/SKILL.md` (https://opencode.ai/docs/skills).
  *
  * The skill body reuses the runtime's command-frontmatter converter for tool,
  * path, and `/msd:`→`/msd-` body rewrites, then rebuilds a minimal skill
@@ -2966,19 +1362,6 @@ function convertClaudeCommandToOpencodeSkill(content, skillName) {
   );
 }
 
-/**
- * Convert a Claude command (.md) to a Kilo skill (SKILL.md).
- * Thin wrapper over the shared OpenCode-family writer (Kilo shares the schema).
- */
-function convertClaudeCommandToKiloSkill(content, skillName) {
-  return convertClaudeCommandToOpencodeFamilySkill(
-    content,
-    skillName,
-    (c) => convertClaudeToKiloFrontmatter(c),
-  );
-}
-
-
 // ── Rewrite engine — ADR-1508 Phase 2 ───────────────────────────────────────
 // Relocated from bin/install.js (#1511). Behavior is byte-for-behavior identical
 // to the originals; the only change is the injected `attribution` 5th param in
@@ -3020,9 +1403,9 @@ function relativeIncludesEnabled(env = process.env): boolean {
  * (via `getDirName`), never a hardcoded literal — the same value the rewrite
  * engine already uses for its `./.claude/` -> `./<dir>/` substitutions, and
  * exactly what `resolveScope` joins onto the cwd to produce `resolvedTarget`
- * for a local install. Copilot and Antigravity have shipped this shape for
- * local installs since they were added, with hardcoded `.github/` and
- * `.agents/`; this is the same behavior, derived instead of written down.
+ * for a local install. Antigravity has shipped this shape for local installs
+ * since it was added, with a hardcoded `.agents/`; this is the same behavior,
+ * derived instead of written down.
  *
  * Fails safe to the absolute prefix: no opt-in, a global install, a missing
  * dir name, or the `configHome.kind === 'none'` sentinel all fall through. A
@@ -3043,7 +1426,7 @@ function computePathPrefix({
   projectRelativePath,
 }) {
   // #1615: normalize Windows backslashes to forward slashes. This prefix is
-  // substituted into markdown @-references (e.g. Windsurf workflow files),
+  // substituted into markdown @-references,
   // which use POSIX paths universally. Idempotent on POSIX (no backslashes).
   // Without this, path.join on Windows produces a backslash prefix that
   // leaks into markdown content and breaks cross-platform substring checks.
@@ -3170,8 +1553,8 @@ function _negotiatedDispatchIsolation(runtime: string): string {
  * non-Claude runtime, because MSD's worktree isolation was Claude Code's
  * `isolation="worktree"` spawn parameter and no other runtime honored it.
  * #2584 removed that premise: isolation is now a negotiated capability
- * (`dispatch.isolation`), and Cursor declares `harness-worktree` while Codex,
- * OpenCode, Kimi and Kimi Code declare `orchestrator-worktree`. Stamping the
+ * (`dispatch.isolation`), and Cursor declares `harness-worktree` while Codex
+ * and OpenCode declare `orchestrator-worktree`. Stamping the
  * false default for those hosts resolved `USE_WORKTREES=false` before
  * `dispatch.isolation` was ever consulted, so a runtime that declares worktree
  * support still got `ISOLATION=none` — judged by its name after all, which is
@@ -3393,7 +1776,7 @@ function _applyRuntimeRewrites(content, runtime, pathPrefix, isGlobal = false, a
   return _applyRuntimeRewritesInner(content, runtime, pathPrefix, isGlobal, attribution);
 }
 
-function _applyRuntimeRewritesInner(content, runtime, pathPrefix, isGlobal = false, attribution = undefined) {
+function _applyRuntimeRewritesInner(content, runtime, pathPrefix, _isGlobal = false, attribution = undefined) {
   const dirName = getDirName(runtime);
   const normalizedPathPrefix = pathPrefix.replace(/\/$/, '');
 
@@ -3416,19 +1799,6 @@ function _applyRuntimeRewritesInner(content, runtime, pathPrefix, isGlobal = fal
       content = processAttribution(content, attribution);
       break;
 
-    case 'cline':
-      content = content.replace(/~\/\.claude\//g, pathPrefix);
-      content = content.replace(/\$HOME\/\.claude\//g, pathPrefix);
-      content = content.replace(/\.\/\.claude\//g, `./${dirName}/`);
-      content = content.replace(/~\/\.cline\//g, pathPrefix);
-      content = content.replace(/\$HOME\/\.cline\//g, pathPrefix);
-      content = content.replace(/~\/\.claude\b/g, normalizedPathPrefix);
-      content = content.replace(/\$HOME\/\.claude\b/g, normalizedPathPrefix);
-      content = content.replace(/~\/\.cline\b/g, normalizedPathPrefix);
-      content = content.replace(/\$HOME\/\.cline\b/g, normalizedPathPrefix);
-      content = processAttribution(content, attribution);
-      break;
-
     case 'cursor':
       content = content.replace(/~\/\.claude\//g, pathPrefix);
       content = content.replace(/\$HOME\/\.claude\//g, pathPrefix);
@@ -3437,74 +1807,6 @@ function _applyRuntimeRewritesInner(content, runtime, pathPrefix, isGlobal = fal
       content = content.replace(/\$HOME\/\.claude(?![\w-])/g, normalizedPathPrefix);
       content = content.replace(/\.\/\.claude(?![\w-])/g, `./${dirName}`);
       content = content.replace(/~\/\.cursor\//g, pathPrefix);
-      content = processAttribution(content, attribution);
-      break;
-
-    case 'windsurf': {
-      content = content.replace(/~\/\.claude\//g, pathPrefix);
-      content = content.replace(/\$HOME\/\.claude\//g, pathPrefix);
-      content = content.replace(/\.\/\.claude\//g, `./${dirName}/`);
-      content = content.replace(/~\/\.claude(?![\w-])/g, normalizedPathPrefix);
-      content = content.replace(/\$HOME\/\.claude(?![\w-])/g, normalizedPathPrefix);
-      content = content.replace(/~\/\.codeium\/windsurf\//g, pathPrefix);
-      if (isGlobal) {
-        content = content.replace(/\.devin\/skills\//g, `${pathPrefix}skills/`);
-        content = content.replace(/\.\/\.devin\//g, pathPrefix);
-        content = content.replace(/~\/\.devin(?![\w-])/g, normalizedPathPrefix);
-        content = content.replace(/\$HOME\/\.devin(?![\w-])/g, normalizedPathPrefix);
-      }
-      content = processAttribution(content, attribution);
-      break;
-    }
-
-    case 'augment': {
-      content = content.replace(/~\/\.claude\//g, pathPrefix);
-      content = content.replace(/\$HOME\/\.claude\//g, pathPrefix);
-      content = content.replace(/\.\/\.claude\//g, `./${dirName}/`);
-      content = content.replace(/~\/\.claude(?![\w-])/g, normalizedPathPrefix);
-      content = content.replace(/\$HOME\/\.claude(?![\w-])/g, normalizedPathPrefix);
-      content = content.replace(/\.\/\.claude(?![\w-])/g, `./${dirName}`);
-      // #2097: dot-dir self-references (~/.augment/…) → resolved prefix,
-      // dirName-derived (no runtime literal). getDirName('augment') resolves
-      // to '.augment', so this is byte-identical to the prior hardcoded regexes.
-      const _dd = escapeRegExp(dirName);
-      content = content.replace(new RegExp('~/' + _dd + '/', 'g'), pathPrefix);
-      content = content.replace(new RegExp('\\$HOME/' + _dd + '/', 'g'), pathPrefix);
-      content = content.replace(new RegExp('~/' + _dd + '(?![\\w-])', 'g'), normalizedPathPrefix);
-      content = content.replace(new RegExp('\\$HOME/' + _dd + '(?![\\w-])', 'g'), normalizedPathPrefix);
-      content = processAttribution(content, attribution);
-      break;
-    }
-
-    case 'trae':
-      content = content.replace(/~\/\.claude\//g, pathPrefix);
-      content = content.replace(/\$HOME\/\.claude\//g, pathPrefix);
-      content = content.replace(/\.\/\.claude\//g, `./${dirName}/`);
-      content = content.replace(/~\/\.claude\b/g, normalizedPathPrefix);
-      content = content.replace(/\$HOME\/\.claude\b/g, normalizedPathPrefix);
-      content = content.replace(/\.\/\.claude\b/g, `./${dirName}`);
-      // #2094: descriptor-driven — dirName resolves to '.trae' via
-      // getDirName()/localConfigDir, so this regex is built rather than
-      // hardcoded as `/~\/\.trae\//g` (byte-identical output for trae).
-      content = content.replace(new RegExp('~/' + escapeRegExp(dirName) + '/', 'g'), pathPrefix);
-      content = processAttribution(content, attribution);
-      break;
-
-    case 'codebuddy':
-      content = content.replace(/~\/\.claude\//g, pathPrefix);
-      content = content.replace(/\$HOME\/\.claude\//g, pathPrefix);
-      content = content.replace(/\.\/\.claude\//g, `./${dirName}/`);
-      content = content.replace(/~\/\.claude\b/g, normalizedPathPrefix);
-      content = content.replace(/\$HOME\/\.claude\b/g, normalizedPathPrefix);
-      content = content.replace(/\.\/\.claude\b/g, `./${dirName}`);
-      content = content.replace(/~\/\.codebuddy\//g, pathPrefix);
-      content = content.replace(/\$HOME\/\.codebuddy\//g, pathPrefix);
-      content = content.replace(/~\/\.codebuddy\b/g, normalizedPathPrefix);
-      content = content.replace(/\$HOME\/\.codebuddy\b/g, normalizedPathPrefix);
-      content = processAttribution(content, attribution);
-      break;
-
-    case 'copilot':
       content = processAttribution(content, attribution);
       break;
 
@@ -3520,74 +1822,6 @@ function _applyRuntimeRewritesInner(content, runtime, pathPrefix, isGlobal = fal
       // Claude actually expands — see restoreClaudeGlobalAtRefTilde's doc
       // comment above for why this must be a separate, @-anchored pass.
       content = restoreClaudeGlobalAtRefTilde(content, pathPrefix);
-      content = processAttribution(content, attribution);
-      break;
-
-    // Descriptor-driven brand literals (ADR-1239 / #2092): the qwen/hermes
-    // brand VALUES (CLAUDE.md/Claude Code/.claude/ replacements) now read from
-    // runtime.hostBehaviors.brandingRewrites instead of hardcoded literals.
-    // EXACT regexes/order preserved — only the replacement values changed.
-    case 'qwen': {
-      // Guarded (post-review #2092): brandingRewrites is undefined if the
-      // capability registry fails to load — degrade closed (skip the
-      // brand-literal replacements, still apply the non-branding path
-      // rewrites below) instead of throwing on `_b['CLAUDE.md']`.
-      const _b = _hostBehaviors(runtime).brandingRewrites;
-      if (_b) {
-        content = content.replace(/CLAUDE\.md/g, _b['CLAUDE.md']);
-        // #2284(b): skips <runtime_compatibility> comparison-table content (protected region).
-        content = applyClaudeCodeBrandSwap(content, _b['Claude Code']);
-      }
-      content = content.replace(/~\/\.claude\//g, pathPrefix);
-      content = content.replace(/\$HOME\/\.claude\//g, pathPrefix);
-      content = content.replace(/~\/\.qwen\//g, pathPrefix);
-      content = content.replace(/\$HOME\/\.qwen\//g, pathPrefix);
-      content = content.replace(/~\/\.claude(?![\w-])/g, normalizedPathPrefix);
-      content = content.replace(/\$HOME\/\.claude(?![\w-])/g, normalizedPathPrefix);
-      content = content.replace(/~\/\.qwen(?![\w-])/g, normalizedPathPrefix);
-      content = content.replace(/\$HOME\/\.qwen(?![\w-])/g, normalizedPathPrefix);
-      if (_b) {
-        content = content.replace(/\.claude\//g, _b['.claude/']);
-      }
-      content = content.replace(/\.\/\.claude\//g, `./${dirName}/`);
-      content = content.replace(/\.\/\.qwen\//g, `./${dirName}/`);
-      content = processAttribution(content, attribution);
-      break;
-    }
-
-    case 'hermes': {
-      // Guarded (post-review #2092): see qwen case above — same degrade-closed
-      // rationale.
-      const _b = _hostBehaviors(runtime).brandingRewrites;
-      if (_b) {
-        content = content.replace(/CLAUDE\.md/g, _b['CLAUDE.md']);
-        // #2284(b): skips <runtime_compatibility> comparison-table content (protected region).
-        content = applyClaudeCodeBrandSwap(content, _b['Claude Code']);
-      }
-      content = content.replace(/~\/\.claude\//g, pathPrefix);
-      content = content.replace(/\$HOME\/\.claude\//g, pathPrefix);
-      content = content.replace(/~\/\.hermes\//g, pathPrefix);
-      content = content.replace(/\$HOME\/\.hermes\//g, pathPrefix);
-      content = content.replace(/~\/\.claude(?![\w-])/g, normalizedPathPrefix);
-      content = content.replace(/\$HOME\/\.claude(?![\w-])/g, normalizedPathPrefix);
-      content = content.replace(/~\/\.hermes(?![\w-])/g, normalizedPathPrefix);
-      content = content.replace(/\$HOME\/\.hermes(?![\w-])/g, normalizedPathPrefix);
-      if (_b) {
-        content = content.replace(/\.claude\//g, _b['.claude/']);
-      }
-      content = content.replace(/\.\/\.claude\//g, `./${dirName}/`);
-      content = content.replace(/\.\/\.hermes\//g, `./${dirName}/`);
-      content = processAttribution(content, attribution);
-      break;
-    }
-
-    case 'kimi':
-      content = content.replace(/~\/\.claude\//g, pathPrefix);
-      content = content.replace(/\$HOME\/\.claude\//g, pathPrefix);
-      content = content.replace(/\.\/\.claude\//g, `./${dirName}/`);
-      content = content.replace(/~\/\.claude\b/g, normalizedPathPrefix);
-      content = content.replace(/\$HOME\/\.claude\b/g, normalizedPathPrefix);
-      content = content.replace(/\.\/\.claude\b/g, `./${dirName}`);
       content = processAttribution(content, attribution);
       break;
 
@@ -3607,7 +1841,7 @@ function _applyRuntimeRewritesInner(content, runtime, pathPrefix, isGlobal = fal
       break;
 
     default:
-      // Unknown runtime — no rewrites (OpenCode/Kilo handled by their own install path).
+      // Unknown runtime — no rewrites (OpenCode handled by its own install path).
       break;
   }
 
@@ -3672,12 +1906,6 @@ function applyRuntimeContentRewritesForCommandsInPlace(stagedDir, runtime, pathP
       if (!entry.isFile() || !entry.name.endsWith('.md')) continue;
       let content = installFs().readFileSync(path.join(stagedDir, entry.name), 'utf8');
       content = _applyRuntimeRewrites(content, runtime, pathPrefix, isGlobal, attribution);
-      // #2097 (ADR-1239): descriptor-driven — commandBodyConverter name comes
-      // from runtime.hostBehaviors instead of a hardcoded runtime-name branch.
-      const _cmdConv = _hostBehaviors(runtime).commandBodyConverter;
-      if (_cmdConv && COMMAND_BODY_CONVERTERS[_cmdConv]) {
-        content = COMMAND_BODY_CONVERTERS[_cmdConv](content);
-      }
       installFs().writeFileSync(path.join(tempDir, entry.name), content);
     }
   } catch (err) {
@@ -3817,8 +2045,8 @@ function rewriteStagedCommandBodies(stagedDir, opts) {
 /**
  * Normalize `/msd:<cmd>` colon refs in the agent body to `/msd-<cmd>` for
  * runtimes that declare `runtime.hostBehaviors.hyphenNameAgentBody` on their
- * descriptor (claude / qwen / hermes use hyphen-`name:` frontmatter;
- * cursor/windsurf/etc self-convert and don't declare the flag). Descriptor-
+ * descriptor (claude uses hyphen-`name:` frontmatter; cursor etc. self-convert
+ * and don't declare the flag). Descriptor-
  * driven (ADR-1239 / #2092) — folded from the hardcoded
  * `HYPHEN_NAME_AGENT_RUNTIMES` allow-list set. Mirrors the per-file call in
  * bin/install.js line 9370 / `shouldNormalizeHyphenNamespaceInAgentBody`.
@@ -3843,9 +2071,7 @@ function normalizeAgentBodyForRuntime(content: string, runtime: string, cmdNames
  * Skipped for any runtime that declares `hostBehaviors.noPathRewrite`
  * (descriptor-driven, ADR-1239 / #2096 — folds the prior hardcoded
  * `runtime === 'antigravity'` literal; Antigravity does NOT do path rewrites
- * in the inline loop / #2103 — folds the prior hardcoded
- * `runtime === 'copilot'` literal onto the same descriptor field, since
- * copilot also skips these rewrites). NO stamp
+ * in the inline loop). NO stamp
  * (_stampNonClaudeRuntimeDefaults) — agents are NOT stamped in the inline loop.
  *
  * ADR-1235 §1: pre-converter cross-cutting for descriptor-driven agent pipeline.
@@ -3855,7 +2081,7 @@ function normalizeAgentBodyForRuntime(content: string, runtime: string, cmdNames
  * @param content     raw agent file content
  * @param runtime     canonical runtime ID
  * @param pathPrefix  trailing-slash path prefix (e.g. '$HOME/.cursor/')
- * @returns content with path-prefix rewrites applied (or unchanged for noPathRewrite runtimes, e.g. copilot)
+ * @returns content with path-prefix rewrites applied (or unchanged for noPathRewrite runtimes, e.g. antigravity)
  */
 function applyAgentPathRewrites(content: string, runtime: string, pathPrefix: string): string {
   if (_hostBehaviors(runtime).noPathRewrite === true) return content;
@@ -4002,7 +2228,7 @@ const READONLY_AGENT_DISALLOWED_TOOLS: Record<string, string> = {
  * `hostBehaviors.agentFrontmatterExtensions` allow-list — Claude is its only
  * declared consumer today (`agentFrontmatterExtensions: ["effort"]`).
  * A runtime that does NOT declare the extension gets nothing injected (J3):
- * OpenCode/Qwen/Hermes reject unknown frontmatter keys.
+ * OpenCode rejects unknown frontmatter keys.
  *
  * Byte-identical to the inline agent loop's
  * `if ((_hostBehaviors(runtime).agentFrontmatterExtensions || []).includes('effort'))`
@@ -4080,9 +2306,8 @@ export = {
   processAttribution,
   appendAgentTools,
   // #2103: public accessor for hostBehaviors.agentFileExtension, exported so
-  // surface.cts's _syncMsdDir can derive the .agent.md rename from the SAME
-  // descriptor read as install-engine.cts (folds a duplicated hardcoded
-  // `runtime === 'copilot'` literal).
+  // surface.cts's _syncMsdDir can derive any agent-file rename from the SAME
+  // descriptor read as install-engine.cts.
   agentFileExtensionFor,
   yamlIdentifier,
   yamlQuote,
@@ -4090,8 +2315,6 @@ export = {
   extractFrontmatterAndBody,
   extractFrontmatterField,
   skillFrontmatterName,
-  convertClaudeToCopilotContent,
-  convertClaudeCommandToCopilotSkill,
   convertClaudeToAntigravityContent,
   convertClaudeCommandToAntigravitySkill,
   convertClaudeCommandToClaudeSkill,
@@ -4100,42 +2323,24 @@ export = {
   // runtime-artifact-layout.cts), never inside convertClaudeCommandToClaudeSkill
   // itself.
   resolveSpecRootReference,
-  convertClaudeCommandToKimiSkill,
-  convertClaudeCommandToKimiCodeSkill,
-  buildKimiAgentArtifacts,
   convertClaudeToCursorMarkdown,
   convertClaudeCommandToCursorSkill,
-  convertClaudeToWindsurfMarkdown,
-  convertClaudeCommandToWindsurfSkill,
-  convertClaudeCommandToWindsurfWorkflow,
   // #2931: single-sourced brand-swap helper (was duplicated verbatim in
   // bin/install.js — the exact drift class this PR exists to reduce). Used
-  // internally by convertClaudeToWindsurfMarkdown/convertClaudeToAugmentMarkdown
-  // above and bound from here by the remaining bin/install.js converters
-  // (Cursor/Trae/CodeBuddy/Cline) that still brand-swap inline.
+  // internally by convertClaudeToCursorMarkdown above and bound from here by
+  // the remaining bin/install.js converters that still brand-swap inline.
   applyClaudeCodeBrandSwap,
-  convertClaudeToAugmentMarkdown,
-  convertClaudeCommandToAugmentSkill,
-  convertClaudeToTraeMarkdown,
-  convertClaudeCommandToTraeSkill,
-  convertClaudeToCodebuddyMarkdown,
-  convertClaudeCommandToCodebuddySkill,
-  convertClaudeCommandToCodebuddyCommand,
-  convertClaudeToCliineMarkdown,
-  convertClaudeCommandToClineSkill,
   convertSlashCommandsToCodexSkillMentions,
   getCodexSkillAdapterHeader,
   convertClaudeToCodexMarkdown,
   convertClaudeCommandToCodexSkill,
   neutralizeAgentReferences,
   convertClaudeCommandToOpencodeSkill,
-  convertClaudeCommandToKiloSkill,
   filterRuntimeNotesForTarget,
-  // #2087 — opencode/kilo command-frontmatter converters, exported so the
-  // layout-driven `convertedCommandsKind` can resolve them by name (routes the
-  // opencode/kilo command install through the engine instead of the bespoke path).
+  // #2087 — opencode command-frontmatter converter, exported so the
+  // layout-driven `convertedCommandsKind` can resolve it by name (routes the
+  // opencode command install through the engine instead of the bespoke path).
   convertClaudeToOpencodeFrontmatter,
-  convertClaudeToKiloFrontmatter,
   _decodeToolScalar: decodeToolScalar,
   _splitToolScalars: splitToolScalars,
   readMsdCommandNames,
@@ -4144,28 +2349,11 @@ export = {
   // missing-package.json crash + the VERSION-file source of truth).
   resolveVersionFrom,
   // #1182: agent converters + tool-name table dependency closure
-  claudeToCopilotTools,
-  convertCopilotToolName,
   claudeToAntigravityTools,
   convertAntigravityToolName,
-  convertClaudeAgentToCopilotAgent,
   convertClaudeAgentToAntigravityAgent,
   convertClaudeAgentToCursorAgent,
-  convertClaudeAgentToWindsurfAgent,
-  convertClaudeAgentToAugmentAgent,
-  convertClaudeAgentToTraeAgent,
-  convertClaudeAgentToCodebuddyAgent,
-  convertClaudeAgentToClineAgent,
   convertClaudeAgentToCodexAgent,
-  // #2875 Part 2 (J10): Hermes named branding converter, generic underlying
-  // transform exported alongside it for direct reuse/testing.
-  convertClaudeAgentToHermesAgent,
-  applyAgentBrandingRewrites,
-  // ADR-1239 / #2092 Phase B Upgrade 1: native .qwen/agents/*.md subagent
-  // projection — registered by name so convertedAgentsKind's
-  // conversionExports[converterName] dispatch (runtime-artifact-layout.cts)
-  // can resolve it from capabilities/qwen/capability.json's agents kind.
-  convertClaudeAgentToQwenAgent,
   // #3384: ZCode agents are Claude-shaped but its dispatcher treats mcp__*
   // tools grants as required MCP servers — registered by name for the same
   // conversionExports[converterName] dispatch, resolved from

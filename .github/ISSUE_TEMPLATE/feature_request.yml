@@ -172,10 +172,8 @@ body:
         - label: Claude Code
         - label: OpenCode
         - label: Codex
-        - label: Copilot
         - label: Antigravity
         - label: Cursor
-        - label: Windsurf
         - label: All runtimes
 
   - type: textarea

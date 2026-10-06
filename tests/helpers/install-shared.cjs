@@ -64,21 +64,9 @@ const EXPECTED_ALL_HOOKS = [
 const RUNTIME_META = {
   claude:       { localDir: '.claude',           globalSuffix: '.claude' },
   antigravity:  { localDir: '.agents',           globalSuffix: path.join('.gemini', 'antigravity') },
-  augment:      { localDir: '.augment',          globalSuffix: '.augment' },
-  cline:        { localDir: '.cline',            globalSuffix: '.cline' },
-  codebuddy:    { localDir: '.codebuddy',        globalSuffix: '.codebuddy' },
   codex:        { localDir: '.codex',            globalSuffix: '.codex' },
-  copilot:      { localDir: '.github',           globalSuffix: '.copilot' },
   cursor:       { localDir: '.cursor',           globalSuffix: '.cursor' },
-  hermes:       { localDir: '.hermes',           globalSuffix: '.hermes' },
-  kimi:         { localDir: '.kimi-code',        globalSuffix: path.join('.config', 'agents') },
-  'kimi-code':  { localDir: '.kimi-code',        globalSuffix: '.kimi-code' },
-  kilo:         { localDir: '.kilo',             globalSuffix: path.join('.config', 'kilo') },
   opencode:     { localDir: '.opencode',         globalSuffix: path.join('.config', 'opencode') },
-  pi:           { localDir: '.pi',               globalSuffix: path.join('.pi', 'agent') },
-  qwen:         { localDir: '.qwen',             globalSuffix: '.qwen' },
-  trae:         { localDir: '.trae',             globalSuffix: '.trae' },
-  windsurf:     { localDir: '.windsurf',          globalSuffix: path.join('.codeium', 'windsurf') },
   zcode:        { localDir: '.zcode',             globalSuffix: '.zcode' },
 };
 
@@ -116,12 +104,11 @@ const MANIFEST_FAMILIES = [
  * derived — it ratchets, and lowering it is a deliberate, reviewable act. It never
  * blocks ADDING a runtime, which is the asymmetry the old shared literal lacked.
  */
-const MINIMUM_MANIFEST_FAMILIES = 19;
+const MINIMUM_MANIFEST_FAMILIES = 7;
 
 // Runtimes that emit per-skill files under skills/ (not rules-based or commands-based)
 const SKILL_RUNTIMES = [
-  'claude', 'opencode', 'kilo', 'codex', 'copilot', 'antigravity',
-  'cursor', 'augment', 'trae', 'qwen', 'codebuddy',
+  'claude', 'opencode', 'codex', 'antigravity', 'cursor',
 ];
 
 // ─── Golden install-parity manifest (canonical — issue #2266) ────────────────

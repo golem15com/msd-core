@@ -15,7 +15,7 @@
  * which shape to emit.
  *
  *   - codex:                                   $msd-<cmd>   (shell-var syntax)
- *   - claude, cursor, opencode, kilo, etc.:    /msd-<cmd>
+ *   - claude, cursor, opencode, etc.:    /msd-<cmd>
  *
  * The colon form is never emitted.
  *

@@ -44,9 +44,6 @@ const HOOKS_TO_COPY = [
   'msd-cursor-stop.js',
   'msd-cursor-subagent-start.js',
   'msd-cursor-subagent-stop.js',
-  // Windsurf/Cascade lifecycle hooks (ADR-1239/#2100 Stage 2): 2 blocking events
-  'msd-windsurf-pre-write.js',
-  'msd-windsurf-pre-command.js',
   // Claude Code FileChanged hook (#770) — hot-reloads msd config when
   // .planning/config.json changes mid-session. Must ship to dist so the
   // installer can copy it to the target hooks/ dir and register FileChanged.

@@ -10,35 +10,35 @@ const {
 describe('review default reviewers resolution (#3079)', () => {
   test('no flags + config defaults selects configured subset', () => {
     const result = resolveReviewerSelection({
-      detected: ['qwen', 'codex', 'claude'],
+      detected: ['opencode', 'codex', 'claude'],
       explicitFlags: [],
       allFlag: false,
-      configuredDefaultReviewers: ['qwen', 'codex'],
+      configuredDefaultReviewers: ['opencode', 'codex'],
     });
 
     assert.strictEqual(result.source, 'config_default');
-    assert.deepStrictEqual(result.selected, ['codex', 'qwen']);
+    assert.deepStrictEqual(result.selected, ['codex', 'opencode']);
     assert.deepStrictEqual(result.errors, []);
   });
 
   test('--all ignores configured defaults', () => {
     const result = resolveReviewerSelection({
-      detected: ['qwen', 'codex', 'claude'],
+      detected: ['opencode', 'codex', 'claude'],
       explicitFlags: [],
       allFlag: true,
-      configuredDefaultReviewers: ['qwen'],
+      configuredDefaultReviewers: ['opencode'],
     });
 
     assert.strictEqual(result.source, 'all_flag');
-    assert.deepStrictEqual(result.selected, ['claude', 'codex', 'qwen']);
+    assert.deepStrictEqual(result.selected, ['claude', 'codex', 'opencode']);
   });
 
   test('explicit flags win over config defaults', () => {
     const result = resolveReviewerSelection({
-      detected: ['qwen', 'codex', 'claude', 'cursor'],
+      detected: ['opencode', 'codex', 'claude', 'cursor'],
       explicitFlags: ['cursor'],
       allFlag: false,
-      configuredDefaultReviewers: ['qwen', 'codex'],
+      configuredDefaultReviewers: ['opencode', 'codex'],
     });
 
     assert.strictEqual(result.source, 'explicit_flags');
@@ -47,7 +47,7 @@ describe('review default reviewers resolution (#3079)', () => {
 
   test('unknown configured slugs warn and all-undetected known slugs error', () => {
     const result = resolveReviewerSelection({
-      detected: ['qwen'],
+      detected: ['opencode'],
       explicitFlags: [],
       allFlag: false,
       configuredDefaultReviewers: ['unknown_slug', 'codex'],

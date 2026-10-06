@@ -14,7 +14,7 @@ Detect the installed MSD version, scope, runtime, and config dir.
 
 First, derive `PREFERRED_CONFIG_DIR` and `PREFERRED_RUNTIME` from the invoking prompt's `execution_context` path — this is the one input only the workflow knows:
 - If the path contains `/msd-core/workflows/update.md`, strip that suffix and store the remainder as `PREFERRED_CONFIG_DIR`.
-- Infer `PREFERRED_RUNTIME` from the path: `/.claude/` -> `claude`; `/.codex/` -> `codex`; `/.gemini/antigravity-ide/`, `/.gemini/antigravity-cli/`, `/.gemini/antigravity/`, `/.agents/` or `/.agent/` -> `antigravity` (`.agents` is the canonical local Antigravity install dir (#791); `.agent` is the legacy form (#503); see bin/install.js `getDirName('antigravity')`); `/.windsurf/`, `/.devin/` -> `windsurf`; `/.config/kilo/` or `/.kilo/` -> `kilo`; `/.config/opencode/` or `/.opencode/` -> `opencode`; otherwise leave it empty.
+- Infer `PREFERRED_RUNTIME` from the path: `/.claude/` -> `claude`; `/.codex/` -> `codex`; `/.gemini/antigravity-ide/`, `/.gemini/antigravity-cli/`, `/.gemini/antigravity/`, `/.agents/` or `/.agent/` -> `antigravity` (`.agents` is the canonical local Antigravity install dir (#791); `.agent` is the legacy form (#503); see bin/install.js `getDirName('antigravity')`); `/.config/opencode/` or `/.opencode/` -> `opencode`; otherwise leave it empty.
 
 Then resolve the install context via the deterministic projection (#498). **Do NOT re-derive scope, runtime, or version by hand** — `update-context` owns that cascade in tested code (`msd-core/bin/lib/update-context.cjs`), the same way `check-latest-version` owns the package name (#2992):
 
@@ -73,10 +73,10 @@ echo "$MSD_DIR"
 Parse output:
 - Line 1 = installed version (`0.0.0` means unknown version)
 - Line 2 = install scope (`LOCAL`, `GLOBAL`, or `UNKNOWN`)
-- Line 3 = target runtime (`claude`, `opencode`, `kilo`, `codex`, `antigravity`, `windsurf`); empty when no installed target is resolved
+- Line 3 = target runtime (`claude`, `opencode`, `codex`, `antigravity`); empty when no installed target is resolved
 - Line 4 = resolved MSD config dir (e.g. `/Users/me/.claude`, `/Users/me/.gemini/antigravity`); empty when no installed target is resolved. Capture this as `MSD_DIR` and pass it to subsequent steps so they don't re-derive the runtime path.
 
-`update-context` reproduces the previous detection cascade — preferred-config-dir fast path, local-over-global with same-path dedup (so `CWD=$HOME` does not misdetect as LOCAL), env-var overrides (`CLAUDE_CONFIG_DIR`, `OPENCODE_CONFIG_DIR`, `KILO_CONFIG`, `XDG_CONFIG_HOME`, `CODEX_HOME`, …), and semver validation — but as a tested projection rather than ~280 lines of inline bash. Branch coverage lives in `tests/update-context.test.cjs`.
+`update-context` reproduces the previous detection cascade — preferred-config-dir fast path, local-over-global with same-path dedup (so `CWD=$HOME` does not misdetect as LOCAL), env-var overrides (`CLAUDE_CONFIG_DIR`, `OPENCODE_CONFIG_DIR`, `XDG_CONFIG_HOME`, `CODEX_HOME`, …), and semver validation — but as a tested projection rather than ~280 lines of inline bash. Branch coverage lives in `tests/update-context.test.cjs`.
 
 If multiple runtime installs are detected and the invoking runtime cannot be determined from execution_context, ask the user which runtime to update before running install.
 
@@ -273,8 +273,8 @@ rm -f "$CHANGELOG_TMP"
 - `agents/msd-*` files will be replaced
 
 (Paths are relative to detected runtime install location:
-global: `~/.claude/`, `~/.config/opencode/`, `~/.opencode/`, `~/.gemini/antigravity/`, `~/.config/kilo/`, or `~/.codex/`
-local: `./.claude/`, `./.config/opencode/`, `./.opencode/`, `./.agents/`, `./.kilo/`, or `./.codex/`)
+global: `~/.claude/`, `~/.config/opencode/`, `~/.opencode/`, `~/.gemini/antigravity/`, or `~/.codex/`
+local: `./.claude/`, `./.config/opencode/`, `./.opencode/`, `./.agents/`, or `./.codex/`)
 
 Your custom files in other locations are preserved:
 - Custom commands not in `commands/msd/` ✓
@@ -415,13 +415,6 @@ fi
 if [ -n "$CLAUDE_CONFIG_DIR" ]; then
   CACHE_DIRS+=( "$(expand_home "$CLAUDE_CONFIG_DIR")" )
 fi
-if [ -n "$KILO_CONFIG_DIR" ]; then
-  CACHE_DIRS+=( "$(expand_home "$KILO_CONFIG_DIR")" )
-elif [ -n "$KILO_CONFIG" ]; then
-  CACHE_DIRS+=( "$(dirname "$(expand_home "$KILO_CONFIG")")" )
-elif [ -n "$XDG_CONFIG_HOME" ]; then
-  CACHE_DIRS+=( "$(expand_home "$XDG_CONFIG_HOME")/kilo" )
-fi
 if [ -n "$OPENCODE_CONFIG_DIR" ]; then
   CACHE_DIRS+=( "$(expand_home "$OPENCODE_CONFIG_DIR")" )
 elif [ -n "$OPENCODE_CONFIG" ]; then
@@ -435,27 +428,6 @@ fi
 if [ -n "$CURSOR_CONFIG_DIR" ]; then
   CACHE_DIRS+=( "$(expand_home "$CURSOR_CONFIG_DIR")" )
 fi
-if [ -n "$WINDSURF_CONFIG_DIR" ]; then
-  CACHE_DIRS+=( "$(expand_home "$WINDSURF_CONFIG_DIR")" )
-fi
-if [ -n "$AUGMENT_CONFIG_DIR" ]; then
-  CACHE_DIRS+=( "$(expand_home "$AUGMENT_CONFIG_DIR")" )
-fi
-if [ -n "$TRAE_CONFIG_DIR" ]; then
-  CACHE_DIRS+=( "$(expand_home "$TRAE_CONFIG_DIR")" )
-fi
-if [ -n "$QWEN_CONFIG_DIR" ]; then
-  CACHE_DIRS+=( "$(expand_home "$QWEN_CONFIG_DIR")" )
-fi
-if [ -n "$HERMES_HOME" ]; then
-  CACHE_DIRS+=( "$(expand_home "$HERMES_HOME")" )
-fi
-if [ -n "$CODEBUDDY_CONFIG_DIR" ]; then
-  CACHE_DIRS+=( "$(expand_home "$CODEBUDDY_CONFIG_DIR")" )
-fi
-if [ -n "$CLINE_CONFIG_DIR" ]; then
-  CACHE_DIRS+=( "$(expand_home "$CLINE_CONFIG_DIR")" )
-fi
 
 for dir in "${CACHE_DIRS[@]}"; do
   if [ -n "$dir" ]; then
@@ -463,7 +435,7 @@ for dir in "${CACHE_DIRS[@]}"; do
   fi
 done
 
-for dir in .claude .config/opencode .opencode .gemini/antigravity-ide .gemini/antigravity-cli .gemini/antigravity .agents .agent .config/kilo .kilo .codex .cursor .codeium/windsurf .augment .trae .qwen .hermes .codebuddy .cline; do
+for dir in .claude .config/opencode .opencode .gemini/antigravity-ide .gemini/antigravity-cli .gemini/antigravity .agents .agent .codex .cursor; do
   rm -f "./$dir/cache/msd-update-check"*.json
   rm -f "$HOME/$dir/cache/msd-update-check"*.json
 done

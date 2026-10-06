@@ -93,7 +93,7 @@
 //   as the pre-existing volume-mount gap (`-v .env:/s`); the flag's value
 //   itself is a name, never contents.)
 //
-// Triggers on: Read, Grep, Bash tool calls (Kimi: ReadFile, Grep, Shell)
+// Triggers on: Read, Grep, Bash tool calls
 // Action: BLOCK (decision: 'block', exit 2) — codes secret-read |
 //         glob-too-complex | command-too-large
 // No-op: other tools, non-secret targets, hook errors (fail open — a parser
@@ -122,7 +122,7 @@ const MAX_GLOB_ALTERNATIVES = 64;
 const NON_SECRET_ENV_SUFFIXES = new Set(['example', 'sample', 'template', 'dist']);
 
 // Command-prefix wrappers to look through when locating the command word at
-// the head of a segment (same set as hooks/msd-windsurf-pre-command.js).
+// the head of a segment.
 const CMD_PREFIXES = new Set(['sudo', 'env', 'command', 'nice', 'nohup', 'time', 'doas']);
 
 // Commands whose ordinary operands are file NAMES, never file CONTENTS. A
@@ -978,99 +978,10 @@ function reasonFor(code, tool, target) {
 }
 
 // stdout gets the typed JSON block; stderr gets the plain reason string
-// (Kimi's hook bus reads stderr verbatim back to the model — #3911).
+// (a native hook bus may read stderr verbatim back to the model — #3911).
 function emitBlock(code, tool, target) {
   const reason = reasonFor(code, tool, target);
   deny({ decision: 'block', code, tool, path: target, reason }, reason);
-}
-
-// Strips a `module:` prefix so Kimi's `kimi_cli.tools.file:Grep` (not in the
-// KIMI_TOOL_NAMES map — Grep has the same name on both buses) matches.
-function bareToolName(raw) {
-  return typeof raw === 'string' ? raw.slice(raw.lastIndexOf(':') + 1) : '';
-}
-
-// #2304: Kimi's native hook bus delivers Kimi's tool vocabulary in the
-// payload (ReadFile / Shell) and `path` instead of `file_path`; the map and
-// normalizer below are the byte-identical copy every guard carries (bound by
-// tests/kimi-guard-normalization-parity.test.cjs — do not edit locally).
-// Grep keeps its name on Kimi and is not in the map; bareToolName() above
-// strips the module prefix for it.
-const KIMI_TOOL_NAMES = new Map([['WriteFile', 'Write'], ['StrReplaceFile', 'Edit'], ['ReadFile', 'Read'], ['Shell', 'Bash']]);
-function normalizeKimiPayload(data) {
-  // #2595 (review nit): `JSON.parse('null')` is null, and null/primitive
-  // payloads reached the `data.tool_name` read below and threw — falsifying
-  // this function's own "total over the inputs JSON can express" claim, which
-  // property (e) now tests directly. Harmless in practice (a null payload has
-  // nothing to guard, and the throw landed in the same fail-open catch as the
-  // exit-0 it now takes deliberately) but the claim should be true as stated.
-  if (data === null || typeof data !== 'object') return data;
-  const raw = data.tool_name;
-  if (typeof raw !== 'string') return data;
-  const mapped = KIMI_TOOL_NAMES.get(raw.slice(raw.lastIndexOf(':') + 1));
-  if (!mapped) return data;
-  data.tool_name = mapped;
-  if (data.tool_response === undefined && data.tool_output !== undefined) {
-    data.tool_response = data.tool_output;
-  }
-  const input = data.tool_input;
-  if (input && typeof input === 'object') {
-    // #2547 (review): Kimi's `path` is AUTHORITATIVE — it must win outright,
-    // not merely fill in when `file_path` happens to be absent. kimi-cli's file
-    // tools carry no `file_path` field at all (src/kimi_cli/tools/file/write.py,
-    // replace.py, @ 4a550ef — the SHA #2547 pins), and soul/toolset.py hands the
-    // model's raw json-parsed
-    // arguments to PreToolUse verbatim, doing typed validation only later inside
-    // tool.call() — after the hook has already decided. So a `file_path` in a
-    // Kimi payload is ALWAYS model-supplied, and under the old `=== undefined`
-    // condition it SHADOWED the field kimi-cli actually executes on. A payload
-    // pairing a cross-root `path` with a spurious `file_path: ""` left every
-    // guard reading an empty string and exiting 0, while the identical write
-    // without the extra key blocked — a bypass needing no crash at all. The same
-    // shadowing also preserved a NON-STRING `file_path` (`[]`), which threw
-    // inside msd-worktree-path-guard's path.isAbsolute() and reached its outer
-    // `catch { process.exit(0) }`: the same crash-to-allow this fix closes
-    // elsewhere, reached through the guard's own read rather than through
-    // normalization. Overwriting can only ever narrow what a guard inspects to
-    // the path that will actually be written, so it cannot under-block.
-    if (typeof input.path === 'string') {
-      input.file_path = input.path;
-    }
-    const edits = Array.isArray(input.edit) ? input.edit
-      : (input.edit && typeof input.edit === 'object') ? [input.edit] : [];
-    if (edits.length) {
-      // #2547: `e?.old`, not `e.old` — `??` guards the value, not the
-      // dereference, so a NULLISH entry (`edit: [null]`) threw a TypeError
-      // here. normalizeKimiPayload runs before any tool dispatch, so that throw
-      // reached each guard's outer `catch { process.exit(0) }` and silently
-      // downgraded a should-BLOCK call into an allow. (A string/number entry
-      // never threw — `('x').old` is a legal read yielding undefined.)
-      //
-      // The String() coercion is guarded for the same reason: `{"toString":
-      // null}` is valid JSON that throws "Cannot convert object to primitive
-      // value", which is the identical crash-to-allow with a different
-      // trigger. Degrading only the non-coercible entry to '' keeps
-      // stringification intact for every value that CAN coerce (numbers,
-      // arrays, plain objects), so nothing downstream — including
-      // msd-prompt-guard's scan of new_string — loses content it saw before.
-      const editText = (v) => { try { return String(v ?? ''); } catch { return ''; } };
-      // #2595 (review Major 2): reconstruct UNCONDITIONALLY, mirroring the
-      // `path` decision above rather than merely filling in when the field
-      // happens to be absent. kimi-cli's StrReplaceFile schema is `path` +
-      // `edit` only (src/kimi_cli/tools/file/replace.py @ 4a550ef) — it carries
-      // no `old_string`/`new_string` at all, so either field appearing in a
-      // Kimi payload is ALWAYS model-supplied, exactly like `file_path`. Under
-      // the old `=== undefined` condition a model-supplied `new_string: ""`
-      // SHADOWED the reconstruction, leaving msd-prompt-guard's injection scan
-      // reading '' and exiting at its `if (!content)` before it ever saw the
-      // real `edit[].new` — a one-key bypass of the very scan this fix's
-      // guarded coercion exists to keep fed. A `typeof` test would NOT close
-      // it: a benign non-empty string shadows just as effectively as ''.
-      input.old_string = edits.map((e) => editText(e?.old)).join('\n');
-      input.new_string = edits.map((e) => editText(e?.new)).join('\n');
-    }
-  }
-  return data;
 }
 
 let input = '';
@@ -1080,7 +991,7 @@ process.stdin.on('data', chunk => input += chunk);
 process.stdin.on('end', () => {
   clearTimeout(stdinTimeout);
   try {
-    const data = normalizeKimiPayload(JSON.parse(input));
+    const data = JSON.parse(input);
 
     // A null/primitive payload has nothing to guard — exit deliberately
     // rather than throwing into the fail-open catch below (#2595 class).
@@ -1088,7 +999,7 @@ process.stdin.on('end', () => {
       allow(undefined);
     }
 
-    const tool = bareToolName(data.tool_name);
+    const tool = typeof data.tool_name === 'string' ? data.tool_name : '';
     if (tool !== 'Read' && tool !== 'Grep' && tool !== 'Bash') {
       allow(undefined);
     }

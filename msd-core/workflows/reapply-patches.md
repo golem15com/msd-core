@@ -25,23 +25,6 @@ expand_home() {
 PATCHES_DIR=""
 
 # Env overrides first — covers custom config directories used with --config-dir
-if [ -n "$KILO_CONFIG_DIR" ]; then
-  candidate="$(expand_home "$KILO_CONFIG_DIR")/msd-local-patches"
-  if [ -d "$candidate" ]; then
-    PATCHES_DIR="$candidate"
-  fi
-elif [ -n "$KILO_CONFIG" ]; then
-  candidate="$(dirname "$(expand_home "$KILO_CONFIG")")/msd-local-patches"
-  if [ -d "$candidate" ]; then
-    PATCHES_DIR="$candidate"
-  fi
-elif [ -n "$XDG_CONFIG_HOME" ]; then
-  candidate="$(expand_home "$XDG_CONFIG_HOME")/kilo/msd-local-patches"
-  if [ -d "$candidate" ]; then
-    PATCHES_DIR="$candidate"
-  fi
-fi
-
 if [ -z "$PATCHES_DIR" ] && [ -n "$OPENCODE_CONFIG_DIR" ]; then
   candidate="$(expand_home "$OPENCODE_CONFIG_DIR")/msd-local-patches"
   if [ -d "$candidate" ]; then
@@ -82,9 +65,7 @@ fi
 
 # Global install — detect runtime config directory defaults
 if [ -z "$PATCHES_DIR" ]; then
-  if [ -d "$HOME/.config/kilo/msd-local-patches" ]; then
-    PATCHES_DIR="$HOME/.config/kilo/msd-local-patches"
-  elif [ -d "$HOME/.config/opencode/msd-local-patches" ]; then
+  if [ -d "$HOME/.config/opencode/msd-local-patches" ]; then
     PATCHES_DIR="$HOME/.config/opencode/msd-local-patches"
   elif [ -d "$HOME/.opencode/msd-local-patches" ]; then
     PATCHES_DIR="$HOME/.opencode/msd-local-patches"
@@ -104,7 +85,7 @@ if [ -z "$PATCHES_DIR" ]; then
 fi
 # Local install fallback — check all runtime directories
 if [ ! -d "$PATCHES_DIR" ]; then
-  for dir in .config/kilo .kilo .config/opencode .opencode .agents .codex .claude; do
+  for dir in .config/opencode .opencode .agents .codex .claude; do
     if [ -d "./$dir/msd-local-patches" ]; then
       PATCHES_DIR="./$dir/msd-local-patches"
       break

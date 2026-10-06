@@ -38,9 +38,6 @@ export const BUNDLED_MSD_HOOK_FILES: ReadonlySet<string> = Object.freeze(new Set
   'hooks/msd-cursor-stop.js',
   'hooks/msd-cursor-subagent-start.js',
   'hooks/msd-cursor-subagent-stop.js',
-  // Windsurf/Cascade blocking hooks — registered by writeWindsurfHooksJson (#2100).
-  'hooks/msd-windsurf-pre-write.js',
-  'hooks/msd-windsurf-pre-command.js',
   'hooks/msd-ensure-canonical-path.js',
   'hooks/msd-graphify-update.sh',
   // #3662: portable node resolver staged into hooks/ (not itself a lifecycle

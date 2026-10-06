@@ -400,7 +400,6 @@
   "msd-core/templates/config.json",
   "msd-core/templates/context.md",
   "msd-core/templates/continue-here.md",
-  "msd-core/templates/copilot-instructions.md",
   "msd-core/templates/dev-preferences.md",
   "msd-core/templates/discussion-log.md",
   "msd-core/templates/milestone-archive.md",

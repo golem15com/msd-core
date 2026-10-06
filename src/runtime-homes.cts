@@ -7,27 +7,6 @@
  * ADR-457 build-at-publish: the hand-written bin/lib/runtime-homes.cjs
  * collapsed to a TypeScript source of truth. Behaviour is preserved
  * byte-for-behaviour from the prior hand-written .cjs; only types are added.
- *
- * Runtime-specific notes:
- *   hermes  — MSD skills nest under skills/msd/<skillName>/ (not the flat
- *             skills/<skillName>/ layout used by all other runtimes).
- *   cline   — Skills-capable since v3.48.0 (#782). SKILL.md files live at
- *             ~/.cline/skills/<skillName>/SKILL.md (same flat layout as cursor/codex).
- *             .clinerules is also emitted (rules-based compatibility layer).
- *   kimi    — Agent Skills are discovered from Kimi's generic user roots:
- *             ~/.config/agents/skills (recommended) then ~/.agents/skills,
- *             with Kimi selecting the first existing generic skills directory.
- *             ~/.kimi-code/skills is brand-specific and can be selected as a
- *             MSD write target with --config-dir or KIMI_CONFIG_DIR.
- *   trae    — Targets Trae IDE (trae.ai), the Electron-based IDE — NOT
- *             trae-agent (github.com/bytedance/trae-agent), a Python CLI that
- *             uses trae_config.yaml, has no ~/.trae directory, and has no
- *             skills system. Both are ByteDance "Trae" products; they are
- *             entirely distinct. The global ~/.trae/skills/ path is
- *             community-soft-confirmed: docs.trae.ai/ide/skills documents the
- *             SKILL.md format and project-level .trae/skills/, but does NOT
- *             publish the global on-disk path; ~/.trae/skills/ rests on
- *             community evidence incl. Trae-AI/TRAE#2253. Best-effort only.
  */
 
 import os from 'node:os';
@@ -73,22 +52,6 @@ export interface ResolveAntigravityOpts {
   existsSync?: (p: string) => boolean;
 }
 
-export interface ResolveKimiOpts {
-  env?: Record<string, string | undefined>;
-  home?: string;
-  existsSync?: (p: string) => boolean;
-}
-
-/**
- * Options for `resolveKimiHooksTomlDir`. Separate from `ResolveKimiOpts` so the
- * `runtime` selector is not implied to affect `resolveKimiGlobalDir`, which
- * resolves the generic Agent-Skills root and is runtime-independent.
- */
-export interface ResolveKimiHooksTomlOpts extends ResolveKimiOpts {
-  /** Runtime id — `kimi` (default) or `kimi-code`. See #2755. */
-  runtime?: string;
-}
-
 export interface ResolveConfigHomeOpts {
   env?: Record<string, string | undefined>;
   home?: string;
@@ -120,8 +83,7 @@ interface DotHomeNestedDescriptor {
    * in two passes: first the candidate whose `<candidate>/<probeExists>` exists
    * wins (the dir MSD installed into), then a bare-existence pass, then
    * `probe[0]`. Without it, behaviour is the legacy first-bare-existing-wins
-   * probe, so other dot-home-nested runtimes (e.g. windsurf, which has no probe)
-   * are unaffected. See ADR-1016 and #213/#217 (antigravity split).
+   * probe, so other dot-home-nested runtimes without a probe are unaffected. See ADR-1016 and #213/#217 (antigravity split).
    */
   probeExists?: string;
   skillsHome?: ConfigHomeDescriptor;
@@ -309,7 +271,7 @@ export function resolveConfigHomeFromDescriptor(
         // fallback: first probe candidate
         return path.join(base, configHome.probe[0]);
       }
-      // no probe (e.g. windsurf): always name under parent
+      // no probe: always name under parent
       return path.join(base, configHome.name);
     }
 
@@ -449,75 +411,6 @@ export function detectAntigravityDirAmbiguity(
 }
 
 /**
- * Resolve Kimi's generic user root using Kimi CLI's documented first-existing
- * generic skills directory policy:
- *
- *   1. ~/.config/agents/skills  (recommended)
- *   2. ~/.agents/skills
- *
- * If neither generic skills directory exists yet, install to the recommended
- * ~/.config/agents root so the generated skills become the first generic
- * candidate Kimi discovers.
- *
- * KIMI_CONFIG_DIR is a MSD installer write-location override. It is not Kimi's
- * upstream data-root variable, and arbitrary roots are discoverable by Kimi only
- * when the user also configures Kimi --skills-dir or extra_skill_dirs.
- *
- * Thin wrapper delegating to resolveConfigHomeFromDescriptor with the
- * kimi descriptor shape. Preserved for external callers and tests.
- */
-export function resolveKimiGlobalDir(opts: ResolveKimiOpts = {}): string {
-  const env: Record<string, string | undefined> = opts.env ?? process.env;
-  const home = opts.home ?? os.homedir();
-  const existsSyncFn = opts.existsSync ?? fs.existsSync;
-  return resolveConfigHomeFromDescriptor(
-    {
-      kind: 'generic-agents-root',
-      name: 'agents',
-      env: ['KIMI_CONFIG_DIR'],
-      probe: ['~/.config/agents', '~/.agents'],
-      probeExists: 'skills',
-    },
-    { env, home, existsSync: existsSyncFn },
-  );
-}
-
-/**
- * Kimi CLI's own native config.toml home. Hoisted out of resolveKimiHooksTomlDir
- * so it is ENUMERABLE, not merely resolvable.
- *
- * #2665 round 3: a config-location var that lives only inside a function body is
- * invisible to every consumer that needs the SET rather than the path — the test
- * scrub list and the hermeticity guard both derive from descriptors, and this one
- * reached neither. `kimi` is the sharp case precisely because it owns TWO config
- * homes: KIMI_CONFIG_DIR (registry-visible, already covered) and KIMI_SHARE_DIR
- * (this one), so a derivation keyed only on the registry looks complete and is not.
- */
-export const KIMI_HOOKS_TOML_DESCRIPTOR: DotHomeDescriptor = {
-  kind: 'dot-home',
-  name: '.kimi',
-  env: ['KIMI_SHARE_DIR'],
-};
-
-/**
- * Kimi Code's native config.toml home — the `kimi-code` counterpart of the
- * descriptor above, hoisted for exactly the same reason.
- *
- * #2755 landed kimi-code hooks support on `next` while this PR was open, and
- * declared this descriptor as an inline object literal inside
- * resolveKimiHooksTomlDir's body — the same resolvable-but-not-enumerable shape
- * round 3 hoisted KIMI_SHARE_DIR out of. Hoisting it puts `KIMI_CODE_HOME` into
- * the derived scrub set and the hermeticity guard's watch roots in the SAME
- * commit, which is the property NON_REGISTRY_CONFIG_HOME_DESCRIPTORS exists to
- * guarantee. Each product's env var stays scoped to that product (#2755).
- */
-export const KIMI_CODE_HOOKS_TOML_DESCRIPTOR: DotHomeDescriptor = {
-  kind: 'dot-home',
-  name: '.kimi-code',
-  env: ['KIMI_CODE_HOME'],
-};
-
-/**
  * Config-home descriptors resolved OUTSIDE the capability registry.
  *
  * Anything added here is picked up by every derived consumer in the same commit —
@@ -525,10 +418,7 @@ export const KIMI_CODE_HOOKS_TOML_DESCRIPTOR: DotHomeDescriptor = {
  * narrower than the surface it guards. Adding a hardcoded resolver WITHOUT adding
  * its descriptor here is the defect this array exists to make hard.
  */
-export const NON_REGISTRY_CONFIG_HOME_DESCRIPTORS: ConfigHomeDescriptor[] = [
-  KIMI_HOOKS_TOML_DESCRIPTOR,
-  KIMI_CODE_HOOKS_TOML_DESCRIPTOR,
-];
+export const NON_REGISTRY_CONFIG_HOME_DESCRIPTORS: ConfigHomeDescriptor[] = [];
 
 /**
  * MSD's OWN location vars — a second family, not runtime configHomes.
@@ -551,48 +441,6 @@ export const NON_REGISTRY_CONFIG_HOME_DESCRIPTORS: ConfigHomeDescriptor[] = [
  * through resolveConfigHomeFromDescriptor and have no `kind`/`name` shape.
  */
 export const MSD_LOCATION_ENV_KEYS: readonly string[] = ['MSD_HOME', 'MSD_AGENTS_DIR'];
-
-/**
- * Resolve the directory holding the Kimi product's OWN native config.toml —
- * the file that product itself reads for providers/models/hooks/etc, and the
- * one MSD writes its `[[hooks]]` block, hooks bundle and CommonJS marker into.
- *
- * The two Kimi runtimes share `hooksSurface: "kimi-hooks-toml"` but are
- * different products with different roots, and this must be selected by
- * `runtime` (#2755). Before that fix this function was unparameterized and a
- * `--kimi-code` install wrote its hooks into Kimi CLI's `~/.kimi`, leaving Kimi
- * Code with none:
- *
- *   kimi       → `~/.kimi`,      overridden by `KIMI_SHARE_DIR`
- *                (moonshotai.github.io/kimi-cli/en/configuration/data-locations.html)
- *   kimi-code  → `~/.kimi-code`, overridden by `KIMI_CODE_HOME`
- *                (moonshotai/kimi-code docs/en/configuration/data-locations.md;
- *                 its hooks doc places `[[hooks]]` in `~/.kimi-code/config.toml`)
- *
- * Each product's env var is scoped to that product: `KIMI_SHARE_DIR` is Kimi
- * CLI's own upstream variable and must NOT redirect kimi-code, nor vice versa.
- *
- * An unrecognised `runtime` (and an omitted one) falls back to `~/.kimi`, which
- * preserves the pre-#2755 behaviour for every existing caller that passes no
- * runtime — this function is exported, so that default is a contract.
- *
- * For BOTH runtimes this is deliberately a SEPARATE directory from the generic
- * Agent-Skills root resolved by `resolveKimiGlobalDir` (`~/.config/agents`):
- * both vendors' docs confirm the Agent-Skills search path is independent of the
- * data-root env var. MSD's native `[[hooks]]` entries go in
- * `<this dir>/config.toml`, never into the skills configDir.
- */
-export function resolveKimiHooksTomlDir(opts: ResolveKimiHooksTomlOpts = {}): string {
-  const env: Record<string, string | undefined> = opts.env ?? process.env;
-  const home = opts.home ?? os.homedir();
-  // Explicit comparison rather than an object lookup keyed on `runtime`: the
-  // value originates from argv, and an index would resolve inherited keys
-  // (`constructor`, `__proto__`) to something that is not a descriptor.
-  const descriptor: DotHomeDescriptor = opts.runtime === 'kimi-code'
-    ? KIMI_CODE_HOOKS_TOML_DESCRIPTOR
-    : KIMI_HOOKS_TOML_DESCRIPTOR;
-  return resolveConfigHomeFromDescriptor(descriptor, { env, home });
-}
 
 /**
  * Return the global config base directory for the given runtime.

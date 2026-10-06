@@ -327,8 +327,8 @@ Every `run-tests.cjs` invocation snapshots MSD's own install footprint in each
 live runtime config directory before the suite and re-checks it afterwards. It
 exists because the failure it catches is silent by construction: a test that
 resolves a config directory from the ambient environment instead of a sandbox
-writes into *your real* `~/.claude` (or `$MSD_HOME/.msd`, or a Kimi
-`config.toml`), and nothing reports it. CI cannot catch this class at all —
+writes into *your real* `~/.claude` (or `$MSD_HOME/.msd`, or a runtime's
+config file), and nothing reports it. CI cannot catch this class at all —
 CI never has `CLAUDE_CONFIG_DIR` and friends set.
 
 The guard watches only what MSD unambiguously owns — its top-level install

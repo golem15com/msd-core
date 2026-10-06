@@ -8,7 +8,7 @@
 
 ## 使用するレビュアーを決める
 
-MSD Core は Claude（別セッション）、Codex CLI、CodeRabbit、OpenCode、Qwen Code、Cursor、Antigravity CLI、Ollama、LM Studio、llama.cpp の任意の組み合わせにレビューリクエストをルーティングできます。
+MSD Core は Claude（別セッション）、Codex CLI、CodeRabbit、OpenCode、Cursor、Antigravity CLI、Ollama、LM Studio、llama.cpp の任意の組み合わせにレビューリクエストをルーティングできます。
 
 各レビュアーは `PLAN.md` ファイルに対して同じ構造化プロンプトを独立して実行します。モデルによって盲点が異なるため、複数レビュアーのコンセンサスは単一レビュアーよりも多くの問題を検出できます。
 
@@ -141,7 +141,6 @@ HIGH 重大度の懸念事項がすべて解決されるまで反復したい場
 | Antigravity がすでにインストール済み | `--agy` は常に良い出発点のレビュアー |
 | 無料のマルチレビュアーカバレッジが欲しい | `--agy`（Google 認証情報） + `--claude` |
 | プロジェクトが OpenAI 中心 | OpenAI モデルの観点のために `--codex` を追加 |
-| GitHub Copilot のモデルが欲しい | `--opencode` を追加 |
 | API コストを完全に避けたい | Ollama にローカルモデルを設定して `--ollama` を使用 |
 | リリース前に最大限のカバレッジが必要 | `/msd-plan-review-convergence N --all` |
 | 素早く反復して高速なフィードバックが欲しい | 1 つの CLI を選ぶ: `/msd-review --phase N --agy` |

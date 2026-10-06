@@ -76,7 +76,6 @@ test('getRuntimeLabel fallback: unknown / empty / alias inputs return "Claude Co
 const NEW_PROJECT_OVERRIDES = {
   codex: '$msd-new-project',
   cursor: 'msd-new-project (mention the skill name)',
-  kimi: '/skill:msd-new-project',
 };
 const DEFAULT_CMD = '/msd-new-project';
 

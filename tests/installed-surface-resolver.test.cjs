@@ -176,40 +176,6 @@ describe('resolveInstalledSurfaces — shadowing (S4-S7, acceptance criterion S4
     assert.strictEqual(winner.shadowedBy, null);
     assert.deepStrictEqual(loser.shadowedBy, { kind: 'skills', scope: 'global' });
   });
-
-  test('windsurf does not report a shadow it does not have', () => {
-    const home = '/fixture/home';
-    const cwd = '/fixture/project';
-    const homes = scopeHomes('windsurf', home, cwd);
-    const byConfigHome = new Map([
-      [homes.global, manifest({ manifestVersion: 2, runtime: 'windsurf', scope: 'global', files: { 'agents/msd-planner.md': 'a' } })],
-      [homes.local, manifest({ manifestVersion: 2, runtime: 'windsurf', scope: 'local', files: { 'workflows/msd-plan-phase.md': 'a' } })],
-    ]);
-    const result = resolveInstalledSurfaces('windsurf', baseOpts(home, cwd, { readManifest: mkReadManifest(byConfigHome) }));
-    assert.strictEqual(scopeOf(result, 'global').installed, true);
-    assert.strictEqual(scopeOf(result, 'local').installed, true);
-    // Global emits agents only — not trigger-bearing — so its stems are empty.
-    assert.deepStrictEqual(scopeOf(result, 'global').stems, []);
-    assert.ok(result[0].triggers.length > 0, 'expected at least the local trigger');
-    assert.ok(result[0].triggers.every((t) => t.shadowedBy === null), 'windsurf must report no shadow at all');
-  });
-
-  test('a runtime with no local emission reports no shadow', () => {
-    const home = '/fixture/home';
-    const cwd = '/fixture/project';
-    const homes = scopeHomes('cline', home, cwd);
-    const byConfigHome = new Map([
-      [homes.global, manifest({ manifestVersion: 2, runtime: 'cline', scope: 'global', files: { 'skills/msd-plan-phase/SKILL.md': 'a' } })],
-      // cline's local layout declares no kinds at all — a manifest present
-      // there still counts as "installed", but contributes no stems.
-      [homes.local, manifest({ manifestVersion: 2, runtime: 'cline', scope: 'local', files: { 'commands/msd-plan-phase.md': 'a' } })],
-    ]);
-    const result = resolveInstalledSurfaces('cline', baseOpts(home, cwd, { readManifest: mkReadManifest(byConfigHome) }));
-    assert.deepStrictEqual(scopeOf(result, 'local').stems, []);
-    assert.ok(result[0].triggers.length > 0);
-    assert.ok(result[0].triggers.every((t) => t.shadowedBy === null));
-    assert.ok(result[0].triggers.every((t) => t.scope === 'global'));
-  });
 });
 
 describe('resolveInstalledSurfaces — the all-runtimes sweep (S8-S11)', () => {

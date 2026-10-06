@@ -62,22 +62,6 @@ OPENCODE_CONFIG_DIR=~/.config/opencode-alt npx @golem15/msd-core@latest --openco
 
 ---
 
-### Kilo
-
-```bash
-npx @golem15/msd-core@latest --kilo --global
-```
-
-技能文件存放于 `~/.config/kilo/`（XDG）或 `~/.kilo/`。使用与 OpenCode 相同的平铺 Markdown 命令格式。
-
-**覆盖安装目录：**
-
-```bash
-KILO_CONFIG_DIR=~/.config/kilo-alt npx @golem15/msd-core@latest --kilo --global
-```
-
----
-
 ### Codex
 
 ```bash
@@ -87,22 +71,6 @@ npx @golem15/msd-core@latest --codex --global
 技能文件存放于 `~/.codex/skills/msd-*/SKILL.md`。代理以每个代理独立的 TOML 条目写入 `config.toml`。安装后重启 Codex（或运行 `codex --reload`）。
 
 **最低支持版本：** Codex CLI 0.130.0。更早版本额外扫描技能根目录，可能导致重复列出条目。
-
----
-
-### GitHub Copilot
-
-```bash
-npx @golem15/msd-core@latest --copilot --global
-```
-
-技能文件存放于 `~/.copilot/`。MSD 以代理 `.md` 文件和仓库指令文件的形式安装。
-
-**覆盖安装目录：**
-
-```bash
-COPILOT_CONFIG_DIR=~/.copilot-alt npx @golem15/msd-core@latest --copilot --global
-```
 
 ---
 
@@ -122,76 +90,6 @@ CURSOR_CONFIG_DIR=~/.cursor-alt npx @golem15/msd-core@latest --cursor --global
 
 ---
 
-### Windsurf
-
-```bash
-npx @golem15/msd-core@latest --windsurf --global
-```
-
-技能文件存放于 `~/.codeium/windsurf/`。MSD 安装技能、代理和工作区规则。
-
-**覆盖安装目录：**
-
-```bash
-WINDSURF_CONFIG_DIR=~/.codeium/windsurf-alt npx @golem15/msd-core@latest --windsurf --global
-```
-
----
-
-### Cline
-
-Cline 使用基于规则的集成方式——MSD 以 `.clinerules` 形式安装，而非斜杠命令。
-
-```bash
-# 全局安装（所有项目）
-npx @golem15/msd-core@latest --cline --global
-
-# 本地安装（仅此项目）
-npx @golem15/msd-core@latest --cline --local
-```
-
-全局安装写入 `~/.cline/`。本地安装写入 `./.cline/`。规则由 Cline 自动加载——不注册自定义斜杠命令。
-
----
-
-### CodeBuddy
-
-```bash
-npx @golem15/msd-core@latest --codebuddy --global
-```
-
-技能文件存放于 `~/.codebuddy/skills/msd-*/SKILL.md`。
-
----
-
-### Qwen Code
-
-Qwen Code 使用与 Claude Code 2.1.88+ 相同的开放技能标准。
-
-```bash
-npx @golem15/msd-core@latest --qwen --global
-```
-
-技能文件存放于 `~/.qwen/skills/msd-*/SKILL.md`。
-
-**覆盖安装目录：**
-
-```bash
-QWEN_CONFIG_DIR=~/.qwen-alt npx @golem15/msd-core@latest --qwen --global
-```
-
----
-
-### Augment Code
-
-```bash
-npx @golem15/msd-core@latest --augment --global
-```
-
-技能文件存放于 `~/.augment/`。MSD 安装技能和代理，不拥有 hook 或状态栏所有权。
-
----
-
 ### Antigravity
 
 ```bash
@@ -205,16 +103,6 @@ npx @golem15/msd-core@latest --antigravity --global
 ```bash
 ANTIGRAVITY_CONFIG_DIR=~/.gemini/antigravity-alt npx @golem15/msd-core@latest --antigravity --global
 ```
-
----
-
-### Trae
-
-```bash
-npx @golem15/msd-core@latest --trae --global
-```
-
-技能文件存放于 `~/.trae/`。MSD 安装技能、代理和规则引用。
 
 ---
 
@@ -232,10 +120,10 @@ npx @golem15/msd-core@latest --claude --local
 
 ## 安装预发布版（Next / Nightly / Insiders / Preview）
 
-运行时的预发布版（Windsurf Next、Cursor Nightly、VS Code Insiders、Codex 预览通道等）从同级配置目录读取配置。在运行安装程序前设置对应的 `*_CONFIG_DIR` 环境变量：
+运行时的预发布版（Cursor Nightly、VS Code Insiders、Codex 预览通道等）从同级配置目录读取配置。在运行安装程序前设置对应的 `*_CONFIG_DIR` 环境变量：
 
 ```bash
-WINDSURF_CONFIG_DIR=~/.codeium/windsurf-next npx @golem15/msd-core@latest --windsurf --global
+CURSOR_CONFIG_DIR=~/.cursor-nightly npx @golem15/msd-core@latest --cursor --global
 ```
 
 在安装程序提示中选择对应的稳定版运行时。MSD 不将预发布版作为独立命名运行时枚举——它们通过此环境变量机制提供尽力支持，不在发布 CI 中单独测试。

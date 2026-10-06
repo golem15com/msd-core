@@ -8,7 +8,7 @@
 
 ## Decide which reviewers to use
 
-MSD Core can route review requests to any combination of: Claude (separate session), Codex CLI, CodeRabbit, OpenCode, Qwen Code, Cursor, Antigravity CLI, Ollama, LM Studio, llama.cpp, and Kimi Code.
+MSD Core can route review requests to any combination of: Claude (separate session), Codex CLI, CodeRabbit, OpenCode, Cursor, Antigravity CLI, Ollama, LM Studio, and llama.cpp.
 
 That list is not fixed. Each of those is a declared reviewer lane, and a capability can ship its own — see [Ship a reviewer lane in your capability](ship-a-reviewer-lane.md). To see exactly which lanes your installation has, run `msd-tools review-lane sections`.
 
@@ -104,7 +104,7 @@ Compare two reviewers' verdicts only after checking what actually produced each 
 
 If a reviewer's entry reads `unknown`, pin it: set `review.models.<slug>` for that lane (the key suffix is not always the lane's slug — Antigravity's is `review.models.agy`) so the next run records `pinned`. See [Code-review CLI routing](../CONFIGURATION.md#code-review-cli-routing) for the full key table.
 
-Some `unknown` values are expected, not a bug to chase: lanes that accept no model at all (`cursor`, `qwen`, `coderabbit`), and any lane whose CLI didn't disclose one on this run. `pinned` is a certain value; `banner` and `transcript` are recovered from third-party CLI output and can degrade to `unknown` after an upstream release changes that output.
+Some `unknown` values are expected, not a bug to chase: lanes that accept no model at all (`cursor`, `coderabbit`), and any lane whose CLI didn't disclose one on this run. `pinned` is a certain value; `banner` and `transcript` are recovered from third-party CLI output and can degrade to `unknown` after an upstream release changes that output.
 
 A `models:` entry like `gpt-5.6-sol (reasoning=high)` is not a formatting quirk: the `(reasoning=<level>)` suffix reflects a reasoning effort MSD itself applied to that lane, driven by your `effort.*` config — not the CLI's own default.
 
@@ -156,7 +156,6 @@ This runs `plan-phase → review → replan → re-review` up to three cycles (d
 | You have Antigravity already installed | `--agy` is always a good starting reviewer |
 | You want free multi-reviewer coverage | `--agy` (Google credentials) + `--claude` |
 | Your project is OpenAI-heavy | add `--codex` for an OpenAI-model perspective |
-| You want GitHub Copilot's model | add `--opencode` |
 | You want to avoid API costs entirely | configure Ollama with a local model and use `--ollama` |
 | You need maximum coverage before a release | `/msd-plan-review-convergence N --all` |
 | You're iterating quickly and want fast feedback | pick one CLI: `/msd-review --phase N --agy` |

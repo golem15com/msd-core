@@ -1013,7 +1013,7 @@ export function resolveMsdToolsPath(): string {
  * single-family hub for its own narrow purpose. The ONLY dispatch path that
  * covers the FULL family/subcommand surface is the msd-tools.cjs CLI itself.
  * This mirrors the SUBPROCESS-REUSE precedent already established for the
- * OpenCode/Kilo hook bridge (see .opencode/plugins/msd-core.js header:
+ * OpenCode hook bridge (see .opencode/plugins/msd-core.js header:
  * "Architecture: SUBPROCESS REUSE ... spawns existing hook scripts as child
  * processes") — the same pattern, applied to command dispatch instead of
  * hook dispatch.

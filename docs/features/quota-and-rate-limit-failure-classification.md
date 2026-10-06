@@ -12,7 +12,7 @@ group: v1.42.1 Features
 
 **Requirements:**
 - REQ-QUOTA-01: Quota failures MUST NOT offer immediate retry as the primary recovery.
-- REQ-QUOTA-02: Classification MUST cover Claude, Copilot, Codex, and generic provider sentinels.
+- REQ-QUOTA-02: Classification MUST cover Claude, Codex, and generic provider sentinels.
 - REQ-QUOTA-03: Non-quota failures MUST continue through the normal execution failure path.
 
 **Reference:** [Provider Rate Limit Signals](research/provider-rate-limit-signals.md)

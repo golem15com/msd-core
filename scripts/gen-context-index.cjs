@@ -24,7 +24,7 @@
  * `--check`-guarded JSON manifest that is NOT runtime code. It previously
  * lived at msd-core/bin/lib/context-index.cjs — a shipped runtime module is
  * the wrong place for ~120 KB of arbitrary CONTEXT.md prose: it tripped both
- * tests/cline-install.test.cjs's leaked-`.claude`-path guard and
+ * the leaked-`.claude`-path guard and
  * tests/package-name-single-source.test.cjs's hardcoded-package-name guard,
  * both true positives against runtime-code content scanning. Moving the
  * artifact to docs/ (never scanned as runtime code) fixes both without

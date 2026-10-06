@@ -50,7 +50,7 @@ const SDK = Object.freeze({
   createHookBus: hookBus.createHookBus,
   createStateIO: stateIo.createStateIO,
 
-  // ── Serialized handshake (out-of-process SDK hosts: pi / VS Code) ─────────
+  // ── Serialized handshake (out-of-process SDK hosts: VS Code) ──────────────
   HANDSHAKE_METHOD: handshake.HANDSHAKE_METHOD,
   buildHandshakeRequest: handshake.buildHandshakeRequest,
   handleHandshakeRequest: handshake.handleHandshakeRequest,

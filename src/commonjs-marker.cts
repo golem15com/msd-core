@@ -15,7 +15,7 @@
  * 1. **Write only where MSD owns the contents.** The marker belongs in the
  *    directories MSD fills with its own `.js` files (`hooks/`, and the
  *    `nativePlugin.dir` for the runtimes that declare one) — never at the
- *    runtime's shared config root, which on OpenCode and Kilo is documented,
+ *    runtime's shared config root, which on OpenCode is documented,
  *    user-writable territory for declaring local-plugin npm dependencies.
  *
  * 2. **Never overwrite a file MSD did not write.** Before #2544 the install

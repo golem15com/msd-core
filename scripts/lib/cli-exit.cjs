@@ -407,7 +407,7 @@ function runMain(main) {
  *   like `payload`. This exists because `hooks/msd-write-guard.js`'s
  *   emitBlock does NOT write the same bytes to both streams today — it
  *   writes the full JSON `output` to stdout but only the plain-text
- *   `output.reason` STRING to stderr, because Kimi's native hook bus reads
+ *   `output.reason` STRING to stderr, because a native hook bus may read
  *   stderr verbatim back to the model on exit 2. Migrating that call site
  *   onto terminateNow requires a way to say "fd 2 gets this different,
  *   plain-text value" — `stderrPayload` is that seam. Ignored entirely for

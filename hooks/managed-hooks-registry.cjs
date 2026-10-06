@@ -41,8 +41,6 @@ const MANAGED_HOOKS = [
   'msd-statusline.js',
   'msd-update-banner.js',
   'msd-validate-commit.sh',
-  'msd-windsurf-pre-command.js',
-  'msd-windsurf-pre-write.js',
   'msd-workflow-guard.js',
   'msd-worktree-path-guard.js',
   'msd-write-guard.js',

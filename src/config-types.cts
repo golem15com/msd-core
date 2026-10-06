@@ -46,7 +46,7 @@ export interface RuntimeTiers {
  *                      to select a preset from the model catalog.
  * - `runtime_tiers`  — explicit per-runtime, per-tier model overrides
  *                      (Sub-path A). Keys are runtime slugs (e.g. `"opencode"`,
- *                      `"copilot"`); values are `RuntimeTiers` maps.
+ *                      `"codex"`); values are `RuntimeTiers` maps.
  */
 export interface ModelPolicyConfig {
   provider: string;

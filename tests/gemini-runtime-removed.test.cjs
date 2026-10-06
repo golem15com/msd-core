@@ -558,14 +558,14 @@ describe('#4709 the Gemini CLI reviewer lane is retired', () => {
     );
   });
 
-  test('exactly 11 reviewer lanes remain', () => {
-    // Counted from the registry, not hardcoded per-name, so adding a 12th lane later cannot
+  test('exactly 9 reviewer lanes remain', () => {
+    // Counted from the registry, not hardcoded per-name, so adding a 10th lane later cannot
     // silently re-admit gemini under cover of the count still "looking right".
     const ids = reviewerIds().sort();
     assert.strictEqual(
       ids.length,
-      11,
-      `expected 11 reviewer lanes after retiring gemini, got ${ids.length}: ${ids.join(', ')}`,
+      9,
+      `expected 9 reviewer lanes after retiring gemini, got ${ids.length}: ${ids.join(', ')}`,
     );
     assert.ok(!ids.includes('gemini'), 'gemini must not be among them');
   });
@@ -593,10 +593,10 @@ describe('#4709 the Gemini CLI reviewer lane is retired', () => {
     }
   });
 
-  test('the other ten lanes are untouched (negative space)', () => {
+  test('the other eight lanes are untouched (negative space)', () => {
     const expected = [
       'antigravity', 'claude', 'coderabbit', 'codex', 'cursor',
-      'kimi-code', 'llama-cpp', 'lm-studio', 'ollama', 'opencode', 'qwen',
+      'llama-cpp', 'lm-studio', 'ollama', 'opencode',
     ];
     assert.deepStrictEqual(
       reviewerIds().sort(),

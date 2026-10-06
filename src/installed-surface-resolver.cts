@@ -252,7 +252,7 @@ function deriveStemsFromManifest(
 
   const stems = new Set<string>();
   for (const kindEntry of layout.kinds) {
-    if (kindEntry.kind !== 'commands' && kindEntry.kind !== 'skills') continue; // excludes agents/kimi-agents (D4)
+    if (kindEntry.kind !== 'commands' && kindEntry.kind !== 'skills') continue; // excludes agents (D4)
     for (const stem of deriveStemsForKindEntry(kindEntry.kind, kindEntry.destSubpath, kindEntry.prefix, fileKeys)) {
       stems.add(stem);
     }

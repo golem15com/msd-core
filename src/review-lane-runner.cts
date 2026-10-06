@@ -346,8 +346,8 @@ export async function probeLane(
           };
 
     case 'command-capability': {
-      // Existence alone is structurally insufficient here: `kimi` is claimed by BOTH the Kimi Code
-      // CLI and the legacy Python kimi-cli, and an existence-only probe registers the wrong tool.
+      // Existence alone is structurally insufficient here: a binary name may be claimed by more
+      // than one tool, and an existence-only probe registers the wrong one.
       if (!deps.hasBinary(probe.binary)) {
         return {
           available: false,

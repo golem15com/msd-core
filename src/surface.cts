@@ -451,24 +451,19 @@ function applySurface(runtimeConfigDir: string, layout: Layout, manifest: Map<st
   try {
     for (const kind of layout.kinds) {
       let staged: string;
-      // #4211: kimi-agents is an AGENT kind — kimiAgentsKind.stage() forwards
-      // agentCtx into stageAgentsForRuntimeWithConverter exactly as agentsKind
-      // does, and createRuntimeArtifactInstallPlan hands every kind the
-      // context. Staging it bare here dropped the path-prefix rewrites and the
-      // attribution trailer from Kimi's generated subagents, and (under an
-      // unmodified `full` profile) staged only the skill-referenced subset the
+      // #4211: agent kinds forward agentCtx into
+      // stageAgentsForRuntimeWithConverter, and createRuntimeArtifactInstallPlan
+      // hands every kind the context. Staging bare here would drop the
+      // path-prefix rewrites and the attribution trailer, and (under an
+      // unmodified `full` profile) stage only the skill-referenced subset the
       // install path stages with `skills: '*'`.
-      if (kind.kind === 'agents' || kind.kind === 'kimi-agents') {
+      if (kind.kind === 'agents') {
         const agentProfile = _isUnmodifiedFull ? { ...resolved, skills: '*' as const } : resolved;
         staged = kind.stage(agentProfile, agentCtx);
       } else {
         staged = kind.stage(resolved);
       }
-      // #4211: kimi-agents takes the skill-body rewrite too —
-      // createRuntimeArtifactInstallPlan routes `skills` and `kimi-agents`
-      // through rewriteStagedSkillBodies together, so omitting it here left
-      // Kimi's surface-materialized prompts with unrewritten paths.
-      if (kind.kind === 'skills' || kind.kind === 'kimi-agents') {
+      if (kind.kind === 'skills') {
         runtimeArtifactConversion.rewriteStagedSkillBodies(staged, {
           runtime: layout.runtime,
           configDir: layout.configDir,
@@ -535,10 +530,9 @@ function applySurface(runtimeConfigDir: string, layout: Layout, manifest: Map<st
  *     that match the prefix but satisfy NEITHER are treated as user-owned and
  *     preserved — this prevents data loss for user-created msd-* directories.
  *     A warning is written to stderr when such a dir is encountered.
- *   - Empty prefix (Hermes): dir name appears as a canonical skill stem in the
- *     manifest. User dirs not in the manifest are preserved. (Hermes does not
- *     yet stage third-party capability skills, so the marker check does not
- *     apply on this path.)
+ *   - Empty prefix (nested skills/msd layout): dir name appears as a canonical
+ *     skill stem in the manifest. User dirs not in the manifest are preserved.
+ *     (No current runtime uses this path; the marker check does not apply.)
  *   - Empty prefix without manifest, or manifest not a Map: conservative; no
  *     dirs are removed.
  *
@@ -547,8 +541,8 @@ function applySurface(runtimeConfigDir: string, layout: Layout, manifest: Map<st
  *
  * @param skillsDir        directory that contains the msd-STEM sub-dirs
  * @param retainedNames    set of directory names to keep (e.g. 'msd-help')
- * @param prefix           MSD dir prefix, e.g. 'msd-' (or '' for Hermes)
- * @param manifest         optional; required for Hermes empty-prefix case
+ * @param prefix           MSD dir prefix, e.g. 'msd-' (or '' for the nested layout)
+ * @param manifest         optional; required for the empty-prefix case
  *                         and for manifest-membership gate in prefixed case.
  *                         Must be a Map; any other type is treated as missing.
  */
@@ -559,7 +553,7 @@ function pruneSkillDirs(skillsDir: string, retainedNames: Set<string>, prefix: s
   // A non-Map manifest would throw on .keys(); treat it as absent and be conservative.
   const safeManifest = (manifest instanceof Map) ? manifest : null;
 
-  // Build the canonical stem set from the manifest (used for both prefixed and Hermes paths).
+  // Build the canonical stem set from the manifest (used for both prefixed and empty-prefix paths).
   // Deletion requires manifest membership — without a valid manifest, be conservative.
   const canonicalStems = safeManifest
     ? new Set([...safeManifest.keys()].filter(k => !k.startsWith('_calls_agents_')))
@@ -618,14 +612,14 @@ function pruneSkillDirs(skillsDir: string, retainedNames: Set<string>, prefix: s
         continue;
       }
     } else if (canonicalStems) {
-      // Hermes: MSD-owned iff the directory name appears in the canonical manifest.
+      // Empty prefix: MSD-owned iff the directory name appears in the canonical manifest.
       isMsdOwned = canonicalStems.has(entry);
     } else {
       // No manifest available: be conservative, don't remove anything.
       continue;
     }
 
-    if (!isMsdOwned) continue;         // Hermes path only: preserve user-owned dirs not in manifest
+    if (!isMsdOwned) continue;         // empty-prefix path only: preserve user-owned dirs not in manifest
     if (retainedNames.has(entry)) continue; // MSD-owned and in retain set
     try {
       fs.rmSync(entryPath, { recursive: true, force: true });
@@ -644,7 +638,7 @@ function pruneSkillDirs(skillsDir: string, retainedNames: Set<string>, prefix: s
  *   by copying recursively; remove dirs not in staged set. Preserves dirs not matching
  *   the prefix (user-owned skills). Pruning is delegated to pruneSkillDirs().
  *
- * For Hermes (empty prefix): uses manifest membership to discriminate MSD-owned vs
+ * For an empty prefix: uses manifest membership to discriminate MSD-owned vs
  * user-owned dirs. MSD-owned = stem in manifest; removal targets = in manifest AND
  * not in staged set. User-owned (not in manifest) are always preserved.
  */
@@ -658,51 +652,12 @@ function _syncMsdDir(stagedDir: string, destDir: string, kind: ArtifactKind | st
 
   // #1575 / #2103: agent files are renamed .md -> <agentFileExtension> at copy
   // time when the runtime's descriptor declares hostBehaviors.agentFileExtension
-  // (e.g. copilot's '.agent.md'), mirroring install-engine.cts's staged-copy
-  // loop (`_copyStaged`) — ONE descriptor read shared by both surfaces instead
-  // of a duplicated hardcoded `runtime === 'copilot'` literal. Other runtimes
-  // (no agentFileExtension declared) keep the staged filename verbatim.
+  // mirroring install-engine.cts's staged-copy loop (`_copyStaged`) — ONE
+  // descriptor read shared by both surfaces. Runtimes with no
+  // agentFileExtension declared (all of them today) keep the staged filename
+  // verbatim.
   const _agentExt = runtime ? runtimeArtifactConversion.agentFileExtensionFor(runtime) : undefined;
   const isRenamedAgents = !!_agentExt && kindName === 'agents';
-
-  if (kindName === 'kimi-agents') {
-    // #4211: Kimi's managed tree is `msd.yaml` + `msd.md` + `subagents/msd-*.{yaml,md}`
-    // (runtime-artifact-layout.cts kimiAgentsKind), and install copies it
-    // RECURSIVELY (_copyStaged in src/install-engine.cts). Surface apply fell
-    // through to the flat command/agent branch below, which reads only `*.md`
-    // at the top level: the YAML half and the whole subagents/ subtree were
-    // dropped, and `msd.md` was written as `msdmsd.md` (the flat branch
-    // re-applies kind.prefix to a name that already carries it). A surface
-    // change could therefore corrupt Kimi's installed artifacts while still
-    // reporting success.
-    fs.cpSync(stagedDir, destDir, { recursive: true });
-
-    // Prune MSD-owned files the new surface no longer stages, with exactly the
-    // ownership rule install's _removeMsdEntries applies to this kind: the two
-    // root files, and `msd-`-prefixed .yaml/.md under subagents/. Everything
-    // else in the directory is user-owned and is preserved.
-    const _rootStaged = new Set(fs.readdirSync(stagedDir));
-    for (const fileName of ['msd.yaml', 'msd.md']) {
-      if (!_rootStaged.has(fileName)) {
-        try { fs.rmSync(path.join(destDir, fileName), { force: true }); } catch { /* ignore */ }
-      }
-    }
-    const _stagedSubagentsDir = path.join(stagedDir, 'subagents');
-    const _destSubagentsDir = path.join(destDir, 'subagents');
-    const _stagedSubagents = fs.existsSync(_stagedSubagentsDir)
-      ? new Set(fs.readdirSync(_stagedSubagentsDir))
-      : new Set<string>();
-    if (fs.existsSync(_destSubagentsDir)) {
-      for (const entry of fs.readdirSync(_destSubagentsDir, { withFileTypes: true })) {
-        if (!entry.isFile()) continue;
-        if (!entry.name.startsWith('msd-')) continue;
-        if (!entry.name.endsWith('.yaml') && !entry.name.endsWith('.md')) continue;
-        if (_stagedSubagents.has(entry.name)) continue;
-        try { fs.rmSync(path.join(_destSubagentsDir, entry.name), { force: true }); } catch { /* ignore */ }
-      }
-    }
-    return;
-  }
 
   if (kindName === 'skills') {
     // Skills kind: work with directories, not files.
@@ -725,7 +680,7 @@ function _syncMsdDir(stagedDir: string, destDir: string, kind: ArtifactKind | st
   } else {
     // commands / agents kind: mirror installRuntimeArtifacts (_copyStaged /
     // _removeMsdEntries in bin/install.js) so surface produces the SAME files as a
-    // fresh install (#816). Flat command dirs (opencode/cursor/augment/kilo) take
+    // fresh install (#816). Flat command dirs (opencode/cursor) take
     // the msd- prefix on copy; namespaced command dirs (commands/msd) and agents
     // keep their staged names. Copying staged names verbatim previously diverged
     // from install and orphaned the installed msd-*.md files, and the unscoped
@@ -751,7 +706,7 @@ function _syncMsdDir(stagedDir: string, destDir: string, kind: ArtifactKind | st
 
     // Prune stale MSD-owned files not in the staged set, preserving user-owned files
     // (mirrors install's prefix-scoped _removeMsdEntries):
-    //   - agents: only msd-* are MSD-owned (copilot: msd-*.agent.md)
+    //   - agents: only msd-* are MSD-owned
     //   - flat command dirs: only `${kindPrefix}`-prefixed are MSD-owned
     //   - namespaced command dirs: the whole dir is MSD-owned
     const shouldPruneAgents = !(kindName === 'agents' && (!manifest || manifest.size === 0));

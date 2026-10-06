@@ -240,7 +240,6 @@ export default tseslint.config(
       'msd-core/bin/lib/installer-migrations/007-retire-config-root-commonjs-marker.cjs',
       // 009 also imports node builtins (fs, path) like 007, so tsc emits the
       // same `__importDefault` helper. ADR-457: the linted source is the .cts.
-      'msd-core/bin/lib/installer-migrations/009-pi-retire-reserved-hooks-dir.cjs',
       // 010 also imports node builtins (fs, path) like 007/009, so tsc emits
       // the same `__importDefault` helper. ADR-457: the linted source is the .cts.
       'msd-core/bin/lib/installer-migrations/010-antigravity-retire-confighome-artifacts.cjs',
@@ -525,10 +524,8 @@ export default tseslint.config(
       'scripts/**/*.cjs',
       'eslint-rules/**/*.cjs',
       'bin/lib/**/*.cjs',
-      'pi/**/*.cjs',
       'examples/**/*.cjs',
       'vscode/*.js',
-      '.kilo/plugins/*.js',
       '.opencode/plugins/*.js',
     ],
     plugins: {
@@ -688,7 +685,6 @@ export default tseslint.config(
     ignores: [
       'src/installer-migrations/003-rename-get-shit-done-to-msd-core.cts',
       'src/installer-migrations/004-prune-stale-pristine-snapshots.cts',
-      'src/installer-migrations/009-pi-retire-reserved-hooks-dir.cts',
       'src/installer-migrations/010-antigravity-retire-confighome-artifacts.cts',
     ],
     plugins: {

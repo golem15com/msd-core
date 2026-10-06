@@ -21,7 +21,7 @@
 
 ## Visão Geral do Sistema
 
-O MSD Core é um **framework de meta-prompting** que fica entre o usuário e os agentes de codificação com IA (Claude Code, Kimi CLI, OpenCode, Kilo, Codex, Copilot, Antigravity, Trae, Cline, Augment Code). Ele fornece:
+O MSD Core é um **framework de meta-prompting** que fica entre o usuário e os agentes de codificação com IA (Claude Code, OpenCode, Codex, Antigravity, Cursor). Ele fornece:
 
 1. **Engenharia de contexto** — Artefatos estruturados que fornecem à IA tudo o que ela precisa por tarefa (consulte [Engenharia de contexto](explanation/context-engineering.md))
 2. **Orquestração multi-agente** — Orquestradores leves que criam agentes especializados com janelas de contexto novas (consulte [Orquestração multi-agente](explanation/multi-agent-orchestration.md))
@@ -114,9 +114,8 @@ Múltiplas camadas previnem modos comuns de falha:
 Pontos de entrada voltados ao usuário. Cada arquivo contém frontmatter YAML (name, description, allowed-tools) e um corpo de prompt que inicializa o workflow. Os comandos são instalados como:
 
 - **Claude Code:** Comandos slash customizados (forma com hífen, `/msd-command-name`)
-- **OpenCode / Kilo:** Comandos slash (forma com hífen, `/msd-command-name`)
+- **OpenCode:** Comandos slash (forma com hífen, `/msd-command-name`)
 - **Codex:** Skills (`$msd-command-name`)
-- **Copilot:** Comandos slash (forma com hífen, `/msd-command-name`)
 - **Antigravity:** Skills
 
 **Total de comandos:** consulte [`docs/INVENTORY.md`](INVENTORY.md#commands) para a contagem oficial e o roster completo.
@@ -497,18 +496,9 @@ UI-SPEC.md (por fase) ───────────────────�
 Caminhos equivalentes para outros runtimes:
 
 - **OpenCode:** `~/.config/opencode/` global ou `./.opencode/` local
-- **Kilo:** `~/.config/kilo/` global ou `./.kilo/` local
 - **Codex:** `~/.codex/` global ou `./.codex/` local
-- **Copilot:** `~/.copilot/` global ou `./.github/` local
 - **Antigravity:** raiz global detectada automaticamente (`~/.gemini/antigravity/`, `~/.gemini/antigravity-ide/`, ou `~/.gemini/antigravity-cli/`) ou `./.agent/` local
 - **Cursor:** `~/.cursor/` global ou `./.cursor/` local
-- **Windsurf:** `~/.codeium/windsurf/` global ou `./.windsurf/` local
-- **Augment Code:** `~/.augment/` global ou `./.augment/` local
-- **Trae:** `~/.trae/` global ou `./.trae/` local
-- **Qwen Code:** `~/.qwen/` global ou `./.qwen/` local
-- **Hermes Agent:** `~/.hermes/` global ou `./.hermes/` local
-- **CodeBuddy:** `~/.codebuddy/` global ou `./.codebuddy/` local
-- **Cline:** `~/.cline/` global ou `.clinerules` local na raiz do projeto
 
 ### Arquivos do Projeto (`.planning/`)
 
@@ -593,24 +583,15 @@ os helpers de ida e volta `readMappedCommit` e `writeMappedCommit`.
 
 O instalador (`bin/install.js`, ~10.700 linhas) trata de:
 
-1. **Detecção de runtime** — Prompt interativo ou flags CLI (`--claude`, `--opencode`, `--kimi`, `--kilo`, `--codex`, `--copilot`, `--antigravity`, `--cursor`, `--windsurf`, `--augment`, `--trae`, `--qwen`, `--hermes`, `--codebuddy`, `--cline`, `--all`)
+1. **Detecção de runtime** — Prompt interativo ou flags CLI (`--claude`, `--opencode`, `--codex`, `--antigravity`, `--cursor`, `--all`)
 2. **Seleção de local** — Global (`--global`) ou local (`--local`)
 3. **Implantação de arquivos** — Copia comandos, skills, workflows, referências, templates, agentes e hooks
 4. **Adaptação de runtime** — Transforma o conteúdo de arquivos por runtime:
   - Claude Code: Usa como está
   - OpenCode: Converte comandos/agentes para o formato de comando plano + subagente compatível com OpenCode
-  - Kilo: Reutiliza o pipeline de conversão do OpenCode com os caminhos de configuração do Kilo
   - Codex: Gera config TOML + skills a partir de comandos
-  - Copilot: Mapeia nomes de ferramentas (Read→read, Bash→execute, etc.)
   - Antigravity: Skills em primeiro lugar com equivalentes de modelo do Google; ajusta nomes de eventos de hook (`AfterTool` em vez de `PostToolUse`)
   - Cursor: Skills em primeiro lugar com referências de regras do Cursor
-  - Windsurf: Skills em primeiro lugar com referências de regras do Windsurf
-  - Trae: Instalação skills-first em `~/.trae` / `./.trae` sem `settings.json` ou integração de hooks
-  - Qwen Code: Skills em primeiro lugar com reescritas de caminho e prompt com marca Qwen
-  - Hermes Agent: Skills por categoria em `skills/msd/`
-  - CodeBuddy: Skills em primeiro lugar com reescritas de caminho e prompt do CodeBuddy
-  - Cline: Escreve `.clinerules` para integração baseada em regras
-  - Augment Code: Skills em primeiro lugar com conversão completa de skills e gerenciamento de configuração
 5. **Normalização de caminhos** — Substitui caminhos `~/.claude/` por caminhos específicos do runtime
 6. **Integração de configurações** — Registra hooks no `settings.json` do runtime
 7. **Backup de patches** — Desde a v1.17, faz backup de arquivos modificados localmente em `msd-local-patches/` para `/msd-update --reapply`
@@ -733,18 +714,9 @@ A propriedade específica de migração e os snapshots de fonte vivem em
 | --- | --- | --- | --- | --- | --- |
 | Claude Code | `~/.claude` | `./.claude` | `skills/msd-*/SKILL.md` global; `commands/msd/*.md` local | `agents/msd-*.md` | Entradas de hook e statusLine em `settings.json` |
 | OpenCode | `~/.config/opencode` | `./.opencode` | `command/msd-*.md` | `agents/msd-*.md` | `opencode.json` ou `opencode.jsonc`; sem hooks do MSD |
-| Kilo | `~/.config/kilo` | `./.kilo` | `command/msd-*.md` | `agents/msd-*.md` | `kilo.json` ou `kilo.jsonc`; sem hooks do MSD |
 | Codex | `~/.codex` | `./.codex` | `skills/msd-*/SKILL.md` | markdown de origem de agentes mais TOML por agente | `config.toml` `[agents.msd-*]`, `[features].hooks` (canônico; alias legado `codex_hooks` é reconhecido e migrado no reinstall, #3566) e tabelas de hooks |
-| GitHub Copilot | `~/.copilot` | `./.github` | `skills/msd-*/SKILL.md` e `copilot-instructions.md` | arquivos `.agent.md` | Sem hooks ou statusline do MSD |
 | Antigravity | detectado automaticamente: `~/.gemini/antigravity`, `~/.gemini/antigravity-ide`, ou `~/.gemini/antigravity-cli` | `./.agent` | `skills/msd-*/SKILL.md` | `agents/msd-*.md` | Entradas de hook `settings.json` no estilo Gemini quando instalado pelo MSD |
 | Cursor | `~/.cursor` | `./.cursor` | `skills/msd-*/SKILL.md` | `agents/msd-*.md` | Referências de regras em `rules/`; sem hooks do MSD |
-| Windsurf | `~/.codeium/windsurf` | `./.windsurf` | `skills/msd-*/SKILL.md` | `agents/msd-*.md` | Referências de regras em `rules/`; sem hooks do MSD |
-| Augment Code | `~/.augment` | `./.augment` | `skills/msd-*/SKILL.md` | `agents/msd-*.md` | Sem hooks ou statusline do MSD |
-| Trae | `~/.trae` | `./.trae` | `skills/msd-*/SKILL.md` | `agents/msd-*.md` | Referências de regras em `rules/`; sem hooks do MSD |
-| Qwen Code | `~/.qwen` | `./.qwen` | `skills/msd-*/SKILL.md` | `agents/msd-*.md` | Configurações comuns do MSD e entradas de hook onde suportado |
-| Hermes Agent | `~/.hermes` | `./.hermes` | `skills/msd/DESCRIPTION.md` mais `skills/msd/msd-*/SKILL.md` | `agents/msd-*.md` | Configurações comuns do MSD e entradas de hook onde suportado |
-| CodeBuddy | `~/.codebuddy` | `./.codebuddy` | `skills/msd-*/SKILL.md` | `agents/msd-*.md` | Configurações comuns do MSD e entradas de hook onde suportado |
-| Cline | `~/.cline` | raiz do projeto | `.clinerules` | Somente regras | Sem hooks ou statusline do MSD |
 
 ### Fontes do Contrato Upstream
 
@@ -752,15 +724,14 @@ As expectativas de instalação por runtime são verificadas contra documentaç�
 disponível. O snapshot de fonte atual é 2026-05-11:
 
 - Claude Code: Documentação de comandos slash, configurações, hooks e subagentes da Anthropic.
-- OpenCode e Kilo: Documentação de configuração do OpenCode e documentação de subagente customizado do Kilo.
-- Qwen Code: Documentação de comandos/configuração; a documentação de comandos do Qwen foi atualizada pela última vez em 2026-05-06.
+- OpenCode: Documentação de configuração do OpenCode.
 - Codex: Documentação do OpenAI Codex e `config-schema.json`; o instalador também carrega compatibilidade com o Codex 0.124.0 para o formato de tabela de agentes.
-- Copilot, Cursor, Cline, Augment, Hermes e CodeBuddy: Documentação do fornecedor para instruções customizadas, regras, skills ou configuração.
-- Antigravity, Windsurf e Trae: Linhas com fontes limitadas. O instalador documenta os shims de compatibilidade atuais, e as migrações devem atualizar essas fontes antes de reescrever sua configuração.
+- Cursor: Documentação do fornecedor para instruções customizadas, regras, skills ou configuração.
+- Antigravity: Linha com fontes limitadas. O instalador documenta os shims de compatibilidade atuais, e as migrações devem atualizar essas fontes antes de reescrever sua configuração.
 
 ### Pontos de Abstração
 
-1. **Mapeamento de nomes de ferramentas** — Cada runtime tem seus próprios nomes de ferramentas (ex.: `Bash` do Claude → `execute` do Copilot)
+1. **Mapeamento de nomes de ferramentas** — Cada runtime tem seus próprios nomes de ferramentas
 2. **Nomes de eventos de hook** — Claude usa `PostToolUse`, Antigravity usa `AfterTool`
 3. **Frontmatter de agente** — Cada runtime tem seu próprio formato de definição de agente
 4. **Convenções de caminho** — Cada runtime armazena a configuração em diretórios diferentes

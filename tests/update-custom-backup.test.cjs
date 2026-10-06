@@ -541,9 +541,10 @@ describe('detect-custom-files — skills/ directory missing from MSD_MANAGED_DIR
 
 // #3023 adversarial-review finding — detect-custom-files was blind to a
 // runtime-renamed shared-hook bundle (MSD_PREFIX_MANAGED_DIRS hardcoded
-// 'hooks'; a pi install's bundle lives at 'msd-hooks/', so the whole
-// directory — and any user file inside it — was invisible to the scan and
-// therefore never backed up before the next clean-install wipe).
+// 'hooks'; a runtime whose bundle lives elsewhere was invisible to the scan
+// and therefore never backed up before the next clean-install wipe). The
+// only runtime that ever renamed the bundle (pi) has been removed; the
+// remaining tests pin the default hooks/ behaviour.
 describe('detect-custom-files — renamed shared-hooks bundle (#3023 finding 1)', () => {
   let tmpDir;
 
@@ -560,47 +561,6 @@ describe('detect-custom-files — renamed shared-hooks bundle (#3023 finding 1)'
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, '.msd-runtime'), runtimeId);
   }
-
-  // Regression test — fails before the fix: with 'hooks' hardcoded, absDir
-  // resolves to <configDir>/hooks, which does not exist for a pi install, so
-  // the scan never even looks inside msd-hooks/.
-  test('pi-shaped install: a user-added msd-prefixed file under msd-hooks/ is reported as custom', () => {
-    writeManifest(tmpDir, {
-      'msd-hooks/msd-context-monitor.js': '// real MSD hook\n',
-    });
-    writeRuntimeMarker(tmpDir, 'pi');
-
-    fs.writeFileSync(
-      path.join(tmpDir, 'msd-hooks', 'msd-my-own-hook.js'),
-      '// user-added hook, not shipped by MSD\n',
-    );
-
-    const result = runMsdTools(['detect-custom-files', '--config-dir', tmpDir], tmpDir);
-    assert.ok(result.success, `Command failed: ${result.error}`);
-
-    const json = JSON.parse(result.output);
-    assert.ok(
-      json.custom_files.includes('msd-hooks/msd-my-own-hook.js'),
-      `expected msd-hooks/msd-my-own-hook.js to be reported as custom; got: ${JSON.stringify(json.custom_files)}`
-    );
-  });
-
-  test('pi-shaped install: the same file is NOT reported as custom once it is tracked in the manifest', () => {
-    writeManifest(tmpDir, {
-      'msd-hooks/msd-context-monitor.js': '// real MSD hook\n',
-      'msd-hooks/msd-my-own-hook.js': '// now shipped/tracked\n',
-    });
-    writeRuntimeMarker(tmpDir, 'pi');
-
-    const result = runMsdTools(['detect-custom-files', '--config-dir', tmpDir], tmpDir);
-    assert.ok(result.success, `Command failed: ${result.error}`);
-
-    const json = JSON.parse(result.output);
-    assert.ok(
-      !json.custom_files.includes('msd-hooks/msd-my-own-hook.js'),
-      `manifest-tracked file must not be reported as custom; got: ${JSON.stringify(json.custom_files)}`
-    );
-  });
 
   test('claude-shaped install: behavior at hooks/ is byte-identical to before the fix', () => {
     writeManifest(tmpDir, {
@@ -620,29 +580,6 @@ describe('detect-custom-files — renamed shared-hooks bundle (#3023 finding 1)'
     assert.ok(
       json.custom_files.includes('hooks/msd-my-own-hook.js'),
       `expected hooks/msd-my-own-hook.js to still be reported as custom; got: ${JSON.stringify(json.custom_files)}`
-    );
-  });
-
-  test('runtime undeterminable (no .msd-runtime marker): the fallback still finds a user file under msd-hooks/', () => {
-    writeManifest(tmpDir, {
-      'agents/msd-executor.md': '# MSD Executor\n',
-    });
-    // Deliberately no .msd-runtime marker written — simulates an install
-    // predating #2297, or an unreadable/corrupt registry lookup.
-
-    fs.mkdirSync(path.join(tmpDir, 'msd-hooks'), { recursive: true });
-    fs.writeFileSync(
-      path.join(tmpDir, 'msd-hooks', 'msd-my-own-hook.js'),
-      '// user-added hook, not shipped by MSD\n',
-    );
-
-    const result = runMsdTools(['detect-custom-files', '--config-dir', tmpDir], tmpDir);
-    assert.ok(result.success, `Command failed: ${result.error}`);
-
-    const json = JSON.parse(result.output);
-    assert.ok(
-      json.custom_files.includes('msd-hooks/msd-my-own-hook.js'),
-      `expected the fallback scan to find msd-hooks/msd-my-own-hook.js; got: ${JSON.stringify(json.custom_files)}`
     );
   });
 

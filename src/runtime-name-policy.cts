@@ -124,20 +124,9 @@ export function assertNotRetiredRuntime(runtime: unknown): void {
 const FALLBACK_ALIASES: Readonly<Record<string, string[]>> = {
   claude: ['claude', 'claude-code', 'claude-cli'],
   opencode: ['opencode', 'open-code', 'opencode-cli'],
-  kilo: ['kilo', 'kilo-cli'],
   codex: ['codex', 'codex-app', 'codex-cli', 'codex_desktop', 'codex-desktop'],
-  copilot: ['copilot', 'copilot-cli', 'github-copilot'],
   antigravity: ['antigravity', 'antigravity-cli', 'antigravity-agent'],
   cursor: ['cursor', 'cursor-cli', 'cursor-nightly'],
-  windsurf: ['windsurf', 'windsurf-cli', 'windsurf-next', 'devin-desktop'],
-  augment: ['augment', 'augment-code', 'augment-cli'],
-  trae: ['trae', 'trae-cli'],
-  qwen: ['qwen', 'qwen-code', 'qwen-cli'],
-  hermes: ['hermes', 'hermes-agent', 'hermes-cli'],
-  kimi: ['kimi'],
-  'kimi-code': ['kimi-code', 'kimicode', 'kimi_code'],
-  codebuddy: ['codebuddy', 'codebuddy-cli'],
-  cline: ['cline', 'cline-cli'],
 };
 
 function normalizeRuntimeToken(value: string): string {
@@ -207,19 +196,12 @@ export function resolveRuntimeNameFromCandidates(...candidates: unknown[]): stri
  * Mapping table (per the #1529 issue contract):
  *
  *   claude                      → .claude/CLAUDE.md
- *   codex, opencode, kilo, kimi → AGENTS.md
- *   copilot                     → .github/copilot-instructions.md
+ *   codex, opencode             → AGENTS.md
  *   antigravity                 → GEMINI.md
  *   unknown / future runtimes   → AGENTS.md (safe cross-agent default)
  *
  * Source-of-truth references for each runtime's read path:
- *   - copilot: GitHub Docs — repository-wide custom instructions are read ONLY
- *     from `.github/copilot-instructions.md`; a root `copilot-instructions.md`
- *     is not a read path. `AGENTS.md` is also read (agent instructions).
- *     https://docs.github.com/en/copilot/how-tos/configure-custom-instructions/add-repository-instructions
- *     (Installer parity: runtime-config-adapter-registry.cts installSurface
- *     'copilot-instructions' writes the same `.github/copilot-instructions.md`.)
- *   - codex/opencode/kilo/kimi: AGENTS.md is the documented cross-agent
+ *   - codex/opencode: AGENTS.md is the documented cross-agent
  *     instruction file (agentsmd/agents.md convention).
  *   - antigravity: GEMINI.md is Antigravity CLI's contextFileName (the Gemini
  *     CLI runtime that historically shared this file was removed — #1928;
@@ -228,12 +210,12 @@ export function resolveRuntimeNameFromCandidates(...candidates: unknown[]): stri
  * Aliases are normalized via `canonicalizeRuntimeName` first, so inputs like
  * `codex-cli` resolve to `codex` → `AGENTS.md`. Replaces the prior codex-only
  * override in profile-output.cjs (#3163) which left AGENTS-native runtimes
- * (opencode/kilo/kimi) incorrectly emitting `.claude/CLAUDE.md`. Pure: no I/O
+ * (opencode) incorrectly emitting `.claude/CLAUDE.md`. Pure: no I/O
  * (the lazy `require` below reads a static generated module, not the disk).
  *
  * Descriptor-driven (ADR-1239 / #2096): antigravity's `GEMINI.md` is folded
  * from a hardcoded `canonical === 'antigravity'` literal into a read of
- * `runtime.hostBehaviors.projectInstructionFile`. claude/copilot stay
+ * `runtime.hostBehaviors.projectInstructionFile`. claude stays
  * hardcoded (out of scope here) mirroring `getDirName` below, which already
  * lazy-`require`s `capability-registry.cjs` inside the function body to
  * avoid a circular dependency at module load.
@@ -242,14 +224,13 @@ export function getProjectInstructionFile(runtime: unknown): string {
   assertNotRetiredRuntime(runtime);
   const canonical = canonicalizeRuntimeName(runtime);
   if (canonical === 'claude') return '.claude/CLAUDE.md';
-  if (canonical === 'copilot') return '.github/copilot-instructions.md';
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { runtimes } = require('./capability-registry.cjs') as {
     runtimes: Record<string, { runtime?: { hostBehaviors?: { projectInstructionFile?: string } } } | undefined>;
   };
   const declared = canonical ? runtimes[canonical]?.runtime?.hostBehaviors?.projectInstructionFile : undefined;
   if (typeof declared === 'string' && declared.length > 0) return declared;
-  // codex, opencode, kilo, kimi, AND unknown/future runtimes all default to
+  // codex, opencode, AND unknown/future runtimes all default to
   // root AGENTS.md (the safe cross-agent instruction file).
   return 'AGENTS.md';
 }
@@ -277,7 +258,7 @@ export const NO_LOCAL_CONFIG_DIR_SENTINEL = '(no-local-config-dir)';
 
 /**
  * Map a canonical runtime id to its on-disk local config directory name
- * (e.g. `cursor` -> `.cursor`, `windsurf` -> `.windsurf`). Unknown/empty inputs
+ * (e.g. `cursor` -> `.cursor`, `codex` -> `.codex`). Unknown/empty inputs
  * fall back to `.claude`.
  *
  * #2103: a runtime whose descriptor declares `configHome.kind === 'none'`
@@ -317,14 +298,11 @@ export function getDirName(runtime: string): string {
  * Collapses the two duplicated `runtimeLabel` assignment chains that previously
  * lived inline in bin/install.js (ADR-1239 Phase B, #1679) — the add-a-host tax:
  * a new runtime meant remembering to add a label line in BOTH chains, and they
- * had drifted out of sync (uninstall omitted `cline` and used a different
- * `kimi` value than install). This table is the curated canonical resolution:
- *   - kimi:  install 'Kimi' / uninstall 'Kimi CLI'  → 'Kimi CLI' (majority + descriptor title)
- *   - cline: install 'Cline' / uninstall (omitted)  → 'Cline'    (majority + descriptor title)
+ * had drifted out of sync. This table is the curated canonical resolution.
  *
  * Voice: these are the SHORT UI labels, intentionally distinct from the
- * descriptor `title` (the long product name — e.g. "OpenAI Codex CLI",
- * "GitHub Copilot") which serves documentation/registry display,
+ * descriptor `title` (the long product name — e.g. "OpenAI Codex CLI")
+ * which serves documentation/registry display,
  * not the install console. A future slice may relocate this to a
  * `runtime.label` descriptor field; until then this table is the source.
  *
@@ -339,22 +317,10 @@ export function getDirName(runtime: string): string {
 const RUNTIME_LABELS: Readonly<Record<string, string>> = {
   claude: 'Claude Code',
   opencode: 'OpenCode',
-  kilo: 'Kilo',
   codex: 'Codex',
-  copilot: 'Copilot',
   antigravity: 'Antigravity',
   cursor: 'Cursor',
-  windsurf: 'Windsurf',
-  augment: 'Augment',
-  trae: 'Trae',
-  qwen: 'Qwen Code',
-  hermes: 'Hermes Agent',
-  kimi: 'Kimi CLI',
-  'kimi-code': 'Kimi Code',
-  codebuddy: 'CodeBuddy',
-  cline: 'Cline',
   zcode: 'ZCode',
-  pi: 'pi',
   // #2103: vscode is a registered (role:runtime) capability for validator +
   // host-integration coverage, even though it is never CLI-installed (no
   // --vscode flag — see NON_INSTALLABLE_RUNTIMES in tests/runtime-flags.test.cjs).
@@ -395,27 +361,10 @@ export function getRuntimeLabel(runtime: string): string {
  */
 const DEFAULT_CONFIG_HOME_FRAGMENT = "'.claude'";
 const GLOBAL_CONFIG_HOME_FRAGMENTS: Readonly<Record<string, string>> = {
-  copilot:   "'.copilot'",
   opencode:  "'.config', 'opencode'",
-  kilo:      "'.config', 'kilo'",
   codex:     "'.codex'",
   cursor:    "'.cursor'",
-  windsurf:  "'.windsurf'",
-  augment:   "'.augment'",
-  trae:      "'.trae'",
-  qwen:      "'.qwen'",
-  hermes:    "'.hermes'",
-  codebuddy: "'.codebuddy'",
-  cline:     "'.cline'",
-  kimi:      "'.config', 'agents'",
-  'kimi-code': "'.kimi-code'",
   zcode:     "'.zcode'",
-  // pi's global config home is ~/.pi/agent (configHome: dot-home-nested,
-  // parent '.pi', name 'agent' — capabilities/pi/capability.json), matching
-  // resolveConfigHomeFromDescriptor's `path.join(home, parent, name)` for the
-  // no-probe dot-home-nested case (src/runtime-homes.cts). Two-segment
-  // path.join args, same shape as opencode/kilo/kimi above.
-  pi:        "'.pi', 'agent'",
 };
 
 /**
@@ -438,22 +387,15 @@ export function getGlobalConfigHomeFragment(runtime: string): string {
  * function declaration block (the add-a-host tax ADR-1239 Phase B / #1679 AC2
  * removes).
  */
-// #2094: 'trae' stays here — bin/install.js's agents-converter dispatch
-// (convertClaudeAgentToTraeAgent selection) still reads isTrae directly.
-// Removing it is gated on migrating that runtime-keyed `else if` chain to a
-// cross-runtime agents-dispatch table (out of scope for #2094, which only
-// folds the shared-hooks-install skip).
 const RUNTIME_FLAG_IDS = Object.freeze([
-  'opencode', 'kilo', 'codex', 'copilot', 'antigravity', 'cursor',
-  'windsurf', 'augment', 'trae', 'qwen', 'hermes', 'codebuddy', 'cline', 'kimi', 'kimi-code', 'zcode', 'pi',
+  'opencode', 'codex', 'antigravity', 'cursor', 'zcode',
 ] as const);
 
 /**
- * Convert a runtime id (kebab-case, e.g. 'kimi-code') to its `is<Foo>` flag
- * name in PascalCase (e.g. 'isKimiCode'). The first letter is capitalised and
- * every `-[a-z]` boundary is folded to its uppercase twin. Single-word ids
- * (the prior 16: opencode, kilo, codex, …) are unaffected — only hyphenated
- * ids like 'kimi-code' (#2454) hit the folding branch.
+ * Convert a runtime id (kebab-case) to its `is<Foo>` flag name in PascalCase.
+ * The first letter is capitalised and every `-[a-z]` boundary is folded to
+ * its uppercase twin. Single-word ids (opencode, codex, …) are unaffected —
+ * only hyphenated ids hit the folding branch (#2454).
  */
 function runtimeIdToFlagName(id: string): string {
   return 'is' + id.charAt(0).toUpperCase() + id.slice(1).replace(/-([a-z])/g, (_m, c: string) => c.toUpperCase());
@@ -485,7 +427,6 @@ const DEFAULT_NEW_PROJECT_COMMAND = '/msd-new-project';
 const RUNTIME_NEW_PROJECT_COMMANDS: Readonly<Record<string, string>> = {
   codex: '$msd-new-project',
   cursor: 'msd-new-project (mention the skill name)',
-  kimi: '/skill:msd-new-project',
 };
 
 export function getRuntimeNewProjectCommand(runtime: string): string {

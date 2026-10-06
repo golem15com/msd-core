@@ -179,13 +179,6 @@ describe('plan-review-convergence command source (#2306)', () => {
     );
   });
 
-  test('command has Copilot runtime_note for AskUserQuestion fallback', () => {
-    assert.ok(
-      command.includes('vscode_askquestions'),
-      'must document vscode_askquestions fallback for Copilot compatibility'
-    );
-  });
-
   test('--codex is the default reviewer when no flag is given AND review.default_reviewers is unset (#2315)', () => {
     // #2315: a bare invocation now respects review.default_reviewers per
     // ADR-0011. The command must document that --codex is the default ONLY

@@ -62,22 +62,6 @@ OPENCODE_CONFIG_DIR=~/.config/opencode-alt npx @golem15/msd-core@latest --openco
 
 ---
 
-### Kilo
-
-```bash
-npx @golem15/msd-core@latest --kilo --global
-```
-
-스킬은 `~/.config/kilo/`(XDG) 또는 `~/.kilo/`에 저장됩니다. OpenCode 스타일의 플랫 마크다운 명령 형식을 사용합니다.
-
-**설치 디렉터리 재정의:**
-
-```bash
-KILO_CONFIG_DIR=~/.config/kilo-alt npx @golem15/msd-core@latest --kilo --global
-```
-
----
-
 ### Codex
 
 ```bash
@@ -87,22 +71,6 @@ npx @golem15/msd-core@latest --codex --global
 스킬은 `~/.codex/skills/msd-*/SKILL.md`에 저장됩니다. 에이전트는 `config.toml`에 에이전트별 TOML 항목으로 작성됩니다. 설치 후 Codex를 재시작하거나 `codex --reload`를 실행하세요.
 
 **최소 지원 버전:** Codex CLI 0.130.0. 이전 버전은 추가 스킬 루트 스캔으로 중복 목록이 발생할 수 있습니다.
-
----
-
-### GitHub Copilot
-
-```bash
-npx @golem15/msd-core@latest --copilot --global
-```
-
-스킬은 `~/.copilot/`에 저장됩니다. MSD는 에이전트 `.md` 파일 및 저장소 지시 파일로 설치됩니다.
-
-**설치 디렉터리 재정의:**
-
-```bash
-COPILOT_CONFIG_DIR=~/.copilot-alt npx @golem15/msd-core@latest --copilot --global
-```
 
 ---
 
@@ -122,76 +90,6 @@ CURSOR_CONFIG_DIR=~/.cursor-alt npx @golem15/msd-core@latest --cursor --global
 
 ---
 
-### Windsurf
-
-```bash
-npx @golem15/msd-core@latest --windsurf --global
-```
-
-스킬은 `~/.codeium/windsurf/`에 저장됩니다. MSD는 스킬, 에이전트, 워크스페이스 규칙을 설치합니다.
-
-**설치 디렉터리 재정의:**
-
-```bash
-WINDSURF_CONFIG_DIR=~/.codeium/windsurf-alt npx @golem15/msd-core@latest --windsurf --global
-```
-
----
-
-### Cline
-
-Cline은 규칙 기반 통합을 사용합니다. MSD는 슬래시 명령이 아닌 `.clinerules`로 설치됩니다.
-
-```bash
-# 전역 설치 (모든 프로젝트)
-npx @golem15/msd-core@latest --cline --global
-
-# 로컬 설치 (이 프로젝트만)
-npx @golem15/msd-core@latest --cline --local
-```
-
-전역 설치는 `~/.cline/`에 저장됩니다. 로컬 설치는 `./.cline/`에 저장됩니다. 규칙은 Cline에 의해 자동으로 로드되며 커스텀 슬래시 명령은 등록되지 않습니다.
-
----
-
-### CodeBuddy
-
-```bash
-npx @golem15/msd-core@latest --codebuddy --global
-```
-
-스킬은 `~/.codebuddy/skills/msd-*/SKILL.md`에 저장됩니다.
-
----
-
-### Qwen Code
-
-Qwen Code는 Claude Code 2.1.88+와 동일한 오픈 스킬 표준을 사용합니다.
-
-```bash
-npx @golem15/msd-core@latest --qwen --global
-```
-
-스킬은 `~/.qwen/skills/msd-*/SKILL.md`에 저장됩니다.
-
-**설치 디렉터리 재정의:**
-
-```bash
-QWEN_CONFIG_DIR=~/.qwen-alt npx @golem15/msd-core@latest --qwen --global
-```
-
----
-
-### Augment Code
-
-```bash
-npx @golem15/msd-core@latest --augment --global
-```
-
-스킬은 `~/.augment/`에 저장됩니다. MSD는 스킬과 에이전트를 설치합니다. 훅 또는 상태 표시줄 소유권은 없습니다.
-
----
-
 ### Antigravity
 
 ```bash
@@ -205,16 +103,6 @@ npx @golem15/msd-core@latest --antigravity --global
 ```bash
 ANTIGRAVITY_CONFIG_DIR=~/.gemini/antigravity-alt npx @golem15/msd-core@latest --antigravity --global
 ```
-
----
-
-### Trae
-
-```bash
-npx @golem15/msd-core@latest --trae --global
-```
-
-스킬은 `~/.trae/`에 저장됩니다. MSD는 스킬, 에이전트, 규칙 참조를 설치합니다.
 
 ---
 
@@ -232,10 +120,10 @@ npx @golem15/msd-core@latest --claude --local
 
 ## 프리릴리스 에디션 설치 (Next / Nightly / Insiders / Preview)
 
-런타임의 프리릴리스 에디션(Windsurf Next, Cursor Nightly, VS Code Insiders, Codex 프리뷰 채널 등)은 인접한 설정 디렉터리에서 읽습니다. 인스톨러 실행 전에 해당하는 `*_CONFIG_DIR` 환경 변수를 설정하세요:
+런타임의 프리릴리스 에디션(Cursor Nightly, VS Code Insiders, Codex 프리뷰 채널 등)은 인접한 설정 디렉터리에서 읽습니다. 인스톨러 실행 전에 해당하는 `*_CONFIG_DIR` 환경 변수를 설정하세요:
 
 ```bash
-WINDSURF_CONFIG_DIR=~/.codeium/windsurf-next npx @golem15/msd-core@latest --windsurf --global
+CURSOR_CONFIG_DIR=~/.cursor-nightly npx @golem15/msd-core@latest --cursor --global
 ```
 
 인스톨러 프롬프트에서 해당하는 안정적인 런타임을 선택하세요. MSD는 프리릴리스 에디션을 별도의 명명된 런타임으로 열거하지 않습니다. 이 환경 변수 메커니즘을 통한 지원은 최선의 방식이며 릴리스 CI에서 별도로 테스트되지 않습니다.

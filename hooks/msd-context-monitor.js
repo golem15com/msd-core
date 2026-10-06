@@ -462,7 +462,7 @@ const handleStdinEnd = () => {
         // Runtime-agnostic path: this hook lives at <runtime-config>/hooks/
         // and msd-tools.cjs lives at <runtime-config>/msd-core/bin/.
         // Using __dirname makes this work on Claude Code, OpenCode, Gemini,
-        // Kilo, etc. without hardcoding ~/.claude/.
+        // etc. without hardcoding ~/.claude/.
         const msdTools = path.join(__dirname, '..', 'msd-core', 'bin', 'msd-tools.cjs');
         // Coerce usedPct to a safe number in case bridge file is malformed
         const safeUsedPct = Number(usedPct) || 0;

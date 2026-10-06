@@ -8,7 +8,7 @@
 
 ## Decidir quais revisores usar
 
-O MSD Core pode encaminhar solicitações de revisão para qualquer combinação de: Claude (sessão separada), Codex CLI, CodeRabbit, OpenCode, Qwen Code, Cursor, Antigravity CLI, Ollama, LM Studio e llama.cpp.
+O MSD Core pode encaminhar solicitações de revisão para qualquer combinação de: Claude (sessão separada), Codex CLI, CodeRabbit, OpenCode, Cursor, Antigravity CLI, Ollama, LM Studio e llama.cpp.
 
 Cada revisor executa o mesmo prompt estruturado contra seus arquivos `PLAN.md` de forma independente. Como diferentes modelos têm diferentes pontos cegos, o consenso de múltiplos revisores detecta mais problemas do que qualquer revisor individual.
 
@@ -141,7 +141,6 @@ Isso executa `plan-phase → review → replan → re-review` por até três cic
 | Você já tem o Antigravity instalado | `--agy` é sempre um bom revisor inicial |
 | Você quer cobertura gratuita com múltiplos revisores | `--agy` (credenciais Google) + `--claude` |
 | Seu projeto é fortemente baseado em OpenAI | adicione `--codex` para uma perspectiva de modelo OpenAI |
-| Você quer o modelo do GitHub Copilot | adicione `--opencode` |
 | Você quer evitar custos de API completamente | configure o Ollama com um modelo local e use `--ollama` |
 | Você precisa de cobertura máxima antes de um lançamento | `/msd-plan-review-convergence N --all` |
 | Você está iterando rapidamente e quer feedback rápido | escolha um CLI: `/msd-review --phase N --agy` |

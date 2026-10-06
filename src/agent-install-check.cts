@@ -541,22 +541,14 @@ function checkCodexSandboxPosture(runtime?: string, projectRoot?: string): Codex
 
 /**
  * Probe a single agents dir for `<name>` across runtime filename variants.
- * Mirrors {@link checkAgentsInstalled}'s probe (`.md`, `.agent.md`, `.toml`,
- * and the kimi `subagents/<name>.{yaml,md}` pair) so the two can never disagree
- * about which on-disk shapes count as "installed". Not exported — internal to
- * {@link resolveAgentHint}.
+ * Mirrors {@link checkAgentsInstalled}'s probe (`.md` and the Codex `.toml`)
+ * so the two can never disagree about which on-disk shapes count as
+ * "installed". Not exported — internal to {@link resolveAgentHint}.
  */
-function agentFileExists(agentsDir: string, name: string, runtime: string): boolean {
+function agentFileExists(agentsDir: string, name: string, _runtime: string): boolean {
   const base = path.join(agentsDir, `${name}.md`);
-  const copilot = path.join(agentsDir, `${name}.agent.md`);
   const codex = path.join(agentsDir, `${name}.toml`);
-  if (fs.existsSync(base) || fs.existsSync(copilot) || fs.existsSync(codex)) {
-    return true;
-  }
-  // kimi requires BOTH the persona yaml and the prompt md (same as checkAgentsInstalled).
-  const kimiYaml = path.join(agentsDir, 'subagents', `${name}.yaml`);
-  const kimiPrompt = path.join(agentsDir, 'subagents', `${name}.md`);
-  return runtime === 'kimi' && fs.existsSync(kimiYaml) && fs.existsSync(kimiPrompt);
+  return fs.existsSync(base) || fs.existsSync(codex);
 }
 
 /**

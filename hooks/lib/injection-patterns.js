@@ -12,7 +12,7 @@
  *
  * Why a shared lib require is safe here (the old inlining rationale, retired):
  * the installer stages hooks/lib/ from the MSD_HOOK_LIB_FILES allowlist for the
- * shared-bundle surfaces (Claude-family settings.json runtimes and Kimi), the
+ * shared-bundle surfaces (Claude-family settings.json runtimes), the
  * Cursor stager auto-discovers require('./lib/...') in staged scripts and fails
  * the install loudly when a helper is missing (#2587), and the plugin path
  * ships this directory wholesale.

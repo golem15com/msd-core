@@ -101,7 +101,7 @@ describe('reviewer lane parity — the shipped repo', () => {
   test('parity is evaluated over a non-empty lane set', () => {
     // Guards the vacuous-truth failure mode: an empty descriptor trivially
     // satisfies every forward check.
-    assert.ok(REVIEWER_LANES.length >= 11, 'expected at least the 11 shipped lanes');
+    assert.ok(REVIEWER_LANES.length >= 9, 'expected at least the 9 shipped lanes');
   });
 });
 

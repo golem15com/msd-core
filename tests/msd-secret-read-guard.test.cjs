@@ -13,7 +13,7 @@
  *
  * Acceptance criteria covered:
  *   1. Blocking polarity — decision: 'block' + exit 2 with a typed `code`
- *      and `path`; stderr carries the plain reason (Kimi reads it back).
+ *      and `path`; stderr carries the plain reason.
  *   2. Name predicate — .env / .env.<suffix> / .secrets block; the template
  *      names (.env.example, .sample, .template, .dist) and look-alikes
  *      (.envrc, env, foo.env) pass.
@@ -21,8 +21,7 @@
  *   4. Bash — operands, input redirects, substitutions, nested shells and
  *      git <ref>:<path> shapes block; existence checks, write redirects,
  *      here-strings, commit messages and heredoc bodies pass.
- *   5. Kimi vocabulary (ReadFile / Grep / Shell, `path`) is normalized.
- *   6. Fail-open crash policy: malformed / non-object payloads exit 0.
+ *   5. Fail-open crash policy: malformed / non-object payloads exit 0.
  *
  * Every assertion reads typed fields off the stdout JSON (code, path, tool)
  * — never a regex over the reason prose (CONTRIBUTING.md).
@@ -335,25 +334,6 @@ describe('msd-secret-read-guard: Bash allows', () => {
   test('allows a non-string or missing command', () => {
     assertAllowed(runHook({ tool_name: 'Bash', tool_input: { command: ['cat .env'] } }), 'array');
     assertAllowed(runHook({ tool_name: 'Bash', tool_input: {} }), 'missing');
-  });
-});
-
-describe('msd-secret-read-guard: Kimi vocabulary', () => {
-  test('blocks kimi_cli.tools.file:ReadFile with `path`', () => {
-    const r = runHook({ tool_name: 'kimi_cli.tools.file:ReadFile', tool_input: { path: '/p/.env' } });
-    assertBlocked(r, 'ReadFile', { tool: 'Read', path: '/p/.env' });
-  });
-  test('Kimi `path` wins over a spurious `file_path`', () => {
-    const r = runHook({ tool_name: 'kimi_cli.tools.file:ReadFile', tool_input: { path: '/p/.env', file_path: 'README.md' } });
-    assertBlocked(r, 'path authoritative', { tool: 'Read', path: '/p/.env' });
-  });
-  test('blocks kimi_cli.tools.shell:Shell with `command`', () => {
-    const r = runHook({ tool_name: 'kimi_cli.tools.shell:Shell', tool_input: { command: 'cat .env' } });
-    assertBlocked(r, 'Shell', { tool: 'Bash', path: '.env' });
-  });
-  test('blocks kimi_cli.tools.file:Grep with `path` (module prefix stripped)', () => {
-    const r = runHook({ tool_name: 'kimi_cli.tools.file:Grep', tool_input: { path: '/p/.env' } });
-    assertBlocked(r, 'Grep', { tool: 'Grep', path: '/p/.env' });
   });
 });
 

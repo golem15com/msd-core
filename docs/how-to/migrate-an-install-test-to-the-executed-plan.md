@@ -8,7 +8,7 @@
 
 ## What `installRuntimeArtifacts` now returns
 
-`installRuntimeArtifacts` (`src/install-engine.cts:770`) no longer returns `void`. Every call — including the opencode/kilo combined-family path, which used to early-return `undefined` — now returns:
+`installRuntimeArtifacts` (`src/install-engine.cts:770`) no longer returns `void`. Every call — including the opencode family path, which used to early-return `undefined` — now returns:
 
 ```
 {
@@ -26,9 +26,9 @@
 
 ## Migrating a probing test group
 
-The worked example is the qwen group in `tests/install.test.cjs` (`describe('install/uninstall — qwen …')`, test `'installs MSD into ./.qwen and removes it cleanly'`). The pattern:
+The worked example is a per-runtime probing group in `tests/install.test.cjs` (an `install/uninstall — <runtime> …` group whose test installs MSD into the local runtime dir and removes it cleanly). The pattern:
 
-1. Run the real install as before (`install(false, 'qwen')`), unchanged.
+1. Run the real install as before (`install(false, '<runtime>')`), unchanged.
 2. Immediately after, call `installRuntimeArtifacts` again directly with the same `runtime`/`targetDir`/`scope`/resolved profile. Because the tree the first call wrote is already installed, this second call is an idempotent re-run (prune + rewrite converges to the same on-disk result) — it does no new writes, but it surfaces the same executed-plan value the first call's caller (`bin/install.js`) discarded.
 3. Replace each `fs.existsSync(destPath)` probe that was checking a *destination directory's existence* with one `assert.deepStrictEqual` against the relevant `plan.kinds` entries — keyed by `kind`, read off `destDir`.
 4. Leave every other probe exactly where it was (see the next section).
@@ -39,7 +39,7 @@ The worked example is the qwen group in `tests/install.test.cjs` (`describe('ins
 
 Before converting a probing group, list every fact its existing `fs.existsSync`/`fs.readFileSync` calls establish. Convert only the facts the plan's per-kind contract actually covers. A migration that asserts *less* than the probes it replaces looks like a simplification and is a regression — a shrinking assertion surface with no visible signal that coverage was dropped.
 
-In the qwen migration, nine facts were enumerated. Only **two** moved to the value assertion — that `skills` and `agents` kinds wrote to the expected `destDir`. The other **seven** were deliberately retained as `fs` probes, because they sit outside the plan's per-kind contract (one `destDir` per kind, not a file list, and not everything the surrounding `install()`/`uninstall()` functions do):
+In that migration, nine facts were enumerated. Only **two** moved to the value assertion — that `skills` and `agents` kinds wrote to the expected `destDir`. The other **seven** were deliberately retained as `fs` probes, because they sit outside the plan's per-kind contract (one `destDir` per kind, not a file list, and not everything the surrounding `install()`/`uninstall()` functions do):
 
 - the specific nested `SKILL.md` file existing at its stem-level path (finer-grained than a per-kind `destDir`)
 - the `msd-core/VERSION` file, written by `install()`'s own copy step, not by `installRuntimeArtifacts`

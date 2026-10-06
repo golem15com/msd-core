@@ -11,7 +11,7 @@
  * primitives (command/dispatch/model/hooks/state/artifact) to the registry's
  * declared capability set.
  *
- * Concrete host binding (OpenCode/VS Code/pi) is deferred to Phase 5 (#1682,
+ * Concrete host binding (OpenCode/VS Code) is deferred to Phase 5 (#1682,
  * D15/D18). This slice ships the adapter + the composed-registry seam.
  *
  * Minimal interface (per ADR-1239 open wire-shape question): satisfies the

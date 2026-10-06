@@ -2,11 +2,10 @@
 
 MSD workflows dispatch specialized subagents by role (planner, executor,
 verifier, …). On **named-dispatch runtimes** (Claude Code, OpenCode, Cursor,
-Cline, … — every runtime whose descriptor declares `hostIntegration.dispatch.namedDispatch: true`), the role name dispatches the named subagent directly.
+Codex, … — every runtime whose descriptor declares `hostIntegration.dispatch.namedDispatch: true`), the role name dispatches the named subagent directly.
 
-On **built-in-only runtimes** (kimi-code — three built-in subagents only:
-`coder`, `explore`, `plan`; no custom registration per
-`moonshotai.github.io/kimi-code/en/customization/agents`), a MSD role name is
+On **built-in-only runtimes** (hosts exposing three built-in subagents only:
+`coder`, `explore`, `plan`; no custom registration), a MSD role name is
 unknown and the dispatch must use the closest built-in.
 
 ## Resolution
@@ -14,13 +13,13 @@ unknown and the dispatch must use the closest built-in.
 Before dispatching a subagent by role, resolve the type for the current runtime
 via the `resolve-dispatch-type` query. Pass the requested role name; the query
 returns the name unchanged on named-dispatch runtimes and maps to the closest
-built-in (`coder`/`explore`/`plan`) on kimi-code. The `|| echo` fallback
+built-in (`coder`/`explore`/`plan`) on built-in-only runtimes. The `|| echo` fallback
 preserves named-dispatch behavior on older MSD installs that lack the query.
 
 The persona rides `${AGENT_SKILLS_<ROLE>}` (Phase 3 / #2510) regardless of the
 resolved type — on non-Claude runtimes with no `agent_skills` config,
 `msd_run query agent-skills <role>` returns the installed agent prompt as
-the block. So a coder dispatch with the planner persona injected gives kimi-code
+the block. So a coder dispatch with the planner persona injected gives the host
 the planner's behavior in the coder built-in's process.
 
 ## Suffix → built-in map
@@ -34,8 +33,7 @@ the planner's behavior in the coder built-in's process.
 
 ## Why not a hook?
 
-Kimi Code's documented PreToolUse hook API
-(`moonshotai.github.io/kimi-code/en/customization/hooks`) supports only
+A built-in-only host's PreToolUse hook API typically supports only
 `permissionDecision: allow|deny` on blockable events — it cannot rewrite the
 dispatch payload's role field in flight. A PreToolUse-remap hook (the epic's
 original "Option B") is therefore infeasible; this per-dispatch resolution

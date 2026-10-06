@@ -10,7 +10,7 @@
  *     locally for a Phase-5 host binding to dispatch to; `emit` delegates to a
  *     host-supplied emitter (fail-closed until bound — MSD does not drive a
  *     host-owned bus).
- *   - `none`   — no bus (Cline-rules). Degrades to rule-text instructions;
+ *   - `none`   — no bus (rules-file hosts). Degrades to rule-text instructions;
  *     subscribe/emit are no-ops.
  *
  * Portable event floor — the "claude dialect" all hook-capable hosts share

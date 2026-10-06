@@ -4,12 +4,9 @@
  * Runtime Hooks Surface Module — hook-surface writer functions extracted from
  * bin/install.js (ADR-857 phase 5f-1).
  *
- * Owns the lifecycle writer functions for hook surfaces managed by MSD on four
- * runtimes:
- *   Cline:   writeClineArtifacts + supporting helpers/constants
+ * Owns the lifecycle writer functions for hook surfaces managed by MSD:
  *   Cursor:  buildCursorHookEntry, isManagedCursorHookEntry,
  *            reconcileCursorHooksJson, writeCursorHooksJson, removeCursorHooksJson
- *   Copilot: buildCopilotHookConfig, writeCopilotHookConfig
  *   Codex hooks.json: ensureCodexHooksJsonSessionStart, ensureCodexHooksJsonEvent,
  *            reconcileCodexHooksJsonEvent, reconcileCodexHooksJsonSessionStart,
  *            removeCodexHooksJsonEvent, removeCodexHooksJsonSessionStart,
@@ -54,7 +51,6 @@ const {
   projectPortableHookBaseDir,
   projectCodexHookTomlCommand,
   shellHookOmitsBashRunner,
-  escapeTomlDoubleQuotedString,
   escapePosixDoubleQuoted,
   resolveExecutableBinary,
 } = shellCmdProjection as {
@@ -65,7 +61,6 @@ const {
   projectPortableHookBaseDir: (opts: { configDir: string; homeDir: string }) => string;
   projectCodexHookTomlCommand: (opts: { absoluteRunner: string; scriptPath: string; platform: string }) => string;
   shellHookOmitsBashRunner: (opts: { platform: string; runtime: string; isShellHook: boolean }) => boolean;
-  escapeTomlDoubleQuotedString: (value: unknown) => string;
   escapePosixDoubleQuoted: (value: unknown) => string;
   resolveExecutableBinary: (name: string, opts?: { platform?: string; requireExecutable?: boolean }) => string | null;
 };
@@ -80,56 +75,6 @@ const reset = '\x1b[0m';
 // ---------------------------------------------------------------------------
 // Codex config.toml constants (subset needed by this module)
 // ---------------------------------------------------------------------------
-
-// ---------------------------------------------------------------------------
-// Copilot hook constants
-// ---------------------------------------------------------------------------
-const MSD_COPILOT_HOOK_FILE = 'msd-session.json';
-const MSD_COPILOT_SESSION_MSG_PRESENT =
-  'MSD: .planning/STATE.md present - review the current phase and any blockers before acting.';
-const MSD_COPILOT_SESSION_MSG_ABSENT =
-  'MSD: no .planning/ workflow found - run /msd-new-project to start a tracked workflow.';
-const MSD_COPILOT_SESSION_HOOK_BASH =
-  'if [ -f .planning/STATE.md ]; then ' +
-  `printf '%s' '{"additionalContext":"${MSD_COPILOT_SESSION_MSG_PRESENT}"}'; else ` +
-  `printf '%s' '{"additionalContext":"${MSD_COPILOT_SESSION_MSG_ABSENT}"}'; fi`;
-const MSD_COPILOT_SESSION_HOOK_PWSH =
-  'if (Test-Path .planning/STATE.md) ' +
-  `{ '{"additionalContext":"${MSD_COPILOT_SESSION_MSG_PRESENT}"}' } ` +
-  `else { '{"additionalContext":"${MSD_COPILOT_SESSION_MSG_ABSENT}"}' }`;
-
-// #2099 UPGRADE 1: multi-event hook bus. Each additional event is a static,
-// deterministic advisory (no branching/no-op-style, matching sessionStart's
-// tone) so the emitted hooks/msd-session.json stays golden-trackable — no
-// node-runner invocation, no filesystem probing beyond what sessionStart
-// already does.
-const MSD_COPILOT_PRE_TOOL_MSG =
-  'MSD: confirm this tool use is in scope for the active phase before proceeding.';
-const MSD_COPILOT_PRE_TOOL_HOOK_BASH =
-  `printf '%s' '{"additionalContext":"${MSD_COPILOT_PRE_TOOL_MSG}"}'`;
-const MSD_COPILOT_PRE_TOOL_HOOK_PWSH =
-  `'{"additionalContext":"${MSD_COPILOT_PRE_TOOL_MSG}"}'`;
-
-const MSD_COPILOT_POST_TOOL_MSG =
-  'MSD: review the tool result against the active phase before continuing.';
-const MSD_COPILOT_POST_TOOL_HOOK_BASH =
-  `printf '%s' '{"additionalContext":"${MSD_COPILOT_POST_TOOL_MSG}"}'`;
-const MSD_COPILOT_POST_TOOL_HOOK_PWSH =
-  `'{"additionalContext":"${MSD_COPILOT_POST_TOOL_MSG}"}'`;
-
-const MSD_COPILOT_PROMPT_SUBMIT_MSG =
-  'MSD: check this request against .planning/STATE.md scope before acting.';
-const MSD_COPILOT_PROMPT_SUBMIT_HOOK_BASH =
-  `printf '%s' '{"additionalContext":"${MSD_COPILOT_PROMPT_SUBMIT_MSG}"}'`;
-const MSD_COPILOT_PROMPT_SUBMIT_HOOK_PWSH =
-  `'{"additionalContext":"${MSD_COPILOT_PROMPT_SUBMIT_MSG}"}'`;
-
-const MSD_COPILOT_SESSION_END_MSG =
-  'MSD: update .planning/STATE.md with the session outcome before ending.';
-const MSD_COPILOT_SESSION_END_HOOK_BASH =
-  `printf '%s' '{"additionalContext":"${MSD_COPILOT_SESSION_END_MSG}"}'`;
-const MSD_COPILOT_SESSION_END_HOOK_PWSH =
-  `'{"additionalContext":"${MSD_COPILOT_SESSION_END_MSG}"}'`;
 
 // ---------------------------------------------------------------------------
 // Cursor hook constants
@@ -151,21 +96,13 @@ const MSD_CURSOR_HOOK_MARKER = 'msd-managed';
 const CURSOR_MANAGED_EVENTS = CURSOR_HOOK_EVENTS;
 
 // ---------------------------------------------------------------------------
-// Cline / AGENTS.md constants
-// ---------------------------------------------------------------------------
-const MSD_AGENTS_MD_MARKER = '<!-- MSD Configuration — managed by msd-core installer -->';
-const MSD_AGENTS_MD_CLOSE_MARKER = '<!-- End MSD Configuration -->';
-
-// ---------------------------------------------------------------------------
 // Descriptor-driven runtime title lookup (ADR-1239 / #2092)
 // ---------------------------------------------------------------------------
 
 /**
  * Console-log label for a runtime, sourced from the capability registry's
  * `title` field (capabilities/<runtime>/capability.json). Folded from a
- * hardcoded `runtime === 'qwen' ? 'Qwen Code' : runtime === 'claude' ?
- * 'Claude Code' : runtime` ternary — cosmetic (log text) only, but resolves
- * to the same 'Qwen Code' / 'Claude Code' values for those two runtimes.
+ * hardcoded per-runtime ternary — cosmetic (log text) only.
  * Falls back to the raw runtime id if the registry can't be loaded or the
  * runtime has no title.
  */
@@ -253,13 +190,13 @@ function atomicWriteFileSync(target: string, data: string, options: fs.WriteFile
 // CommonJS package.json marker for staged .js hook scripts (#2717)
 //
 // Node resolves the nearest package.json walking up from a .js file. When a
-// runtime's config root (e.g. ~/.cursor, ~/.codeium/windsurf, ~/.codex) — or any
+// runtime's config root (e.g. ~/.cursor, ~/.codex) — or any
 // parent — declares {"type":"module"}, Node loads MSD's staged CommonJS hook
 // scripts as ESM and every require() fails with "require is not defined",
 // silently disabling that runtime's lifecycle hooks.
 //
-// installSharedHooksBundle writes this marker for the 12 runtimes that go
-// through the shared hooks bundle, but cursor/windsurf (skipSharedHooksInstall)
+// installSharedHooksBundle writes this marker for the runtimes that go
+// through the shared hooks bundle, but cursor (skipSharedHooksInstall)
 // and codex (the !isCodex gate) stage their .js hooks via the dedicated paths
 // below and never reached it. These helpers decouple the marker write from the
 // shared bundle so any code path that stages .js hooks can ensure the marker
@@ -1605,166 +1542,6 @@ function buildHookCommand(configDir: string, hookName: string, opts?: BuildHookC
 }
 
 // ---------------------------------------------------------------------------
-// Cline helpers
-// ---------------------------------------------------------------------------
-
-function buildClineRulesBody(): string {
-  return [
-    '# MSD Core — Make Software Done.',
-    '',
-    '- MSD workflows live in `msd-core/workflows/`. Load the relevant workflow when',
-    '  the user runs a `/msd-*` command.',
-    '- MSD agents live in `agents/`. Use the matching agent when spawning subagents.',
-    '- MSD tools are at `msd-core/bin/msd-tools.cjs`. Run with `node`.',
-    '- Planning artifacts live in `.planning/`. Never edit them outside a MSD workflow.',
-    '- Do not apply MSD workflows unless the user explicitly asks for them.',
-    '- When a MSD command triggers a deliverable (feature, fix, docs), offer the next',
-    '  step to the user using Cline\'s ask_user tool after completing it.',
-  ].join('\n') + '\n';
-}
-
-function buildClineAgentsMdBody(): string {
-  return buildClineRulesBody();
-}
-
-function buildClinePreToolUseHook(): string {
-  return `#!/usr/bin/env node
-'use strict';
-/* MSD-managed Cline PreToolUse hook — msd-core issue #787.
- * Protocol: JSON on stdin -> JSON decision on stdout.
- * Honored fields: { cancel, errorMessage, contextModification }.
- * Fails open: any error allows the operation. */
-let raw = '';
-process.stdin.setEncoding('utf8');
-process.stdin.on('data', (c) => { raw += c; });
-process.stdin.on('end', () => {
-  const allow = () => process.stdout.write(JSON.stringify({ cancel: false }));
-  let input;
-  try { input = JSON.parse(raw || '{}'); } catch { return allow(); }
-  try {
-    const tool = String(
-      input.toolName || input.tool_name || input.tool ||
-      (input.toolInput && input.toolInput.name) || (input.tool_input && input.tool_input.name) || ''
-    ).toLowerCase();
-    const isWrite = /write|edit|replace|create|delete|remove|append|apply|patch|insert|mkdir/.test(tool);
-    // Collect only PATH-bearing field values (not free-form content), so a doc
-    // that merely mentions ".planning/" in its body is never falsely blocked.
-    const paths = [];
-    const PATH_KEY = /^(path|file|file_?path|filepath|target_?path|target|dir|directory|uri|filename)$/i;
-    const walk = (v, depth) => {
-      if (depth > 5 || paths.length > 64) return;
-      if (Array.isArray(v)) { for (const x of v) walk(x, depth + 1); return; }
-      if (v && typeof v === 'object') {
-        for (const k of Object.keys(v)) {
-          const val = v[k];
-          if (typeof val === 'string' && PATH_KEY.test(k)) paths.push(val);
-          else walk(val, depth + 1);
-        }
-      }
-    };
-    walk(input, 0);
-    const isPlanningPath = (s) => /(^|[\\\\/])\\.planning([\\\\/]|$)/.test(s);
-    if (isWrite && paths.some(isPlanningPath)) {
-      return process.stdout.write(JSON.stringify({
-        cancel: true,
-        errorMessage:
-          'MSD: .planning/ artifacts are managed by MSD workflows. Edit them only through a /msd-* command, not directly.',
-      }));
-    }
-  } catch { /* fall through to allow */ }
-  return allow();
-});
-`;
-}
-
-function mergeMsdAgentsMd(filePath: string, msdContent: string): void {
-  const msdBlock = MSD_AGENTS_MD_MARKER + '\n' + msdContent.trim() + '\n' + MSD_AGENTS_MD_CLOSE_MARKER;
-
-  if (!fs.existsSync(filePath)) {
-    fs.mkdirSync(path.dirname(filePath), { recursive: true });
-    fs.writeFileSync(filePath, msdBlock + '\n');
-    return;
-  }
-
-  const existing = fs.readFileSync(filePath, 'utf8');
-  const openIndex = existing.indexOf(MSD_AGENTS_MD_MARKER);
-  const closeIndex = existing.indexOf(MSD_AGENTS_MD_CLOSE_MARKER);
-
-  if (openIndex !== -1 && closeIndex !== -1) {
-    const before = existing.substring(0, openIndex).trimEnd();
-    const after = existing.substring(closeIndex + MSD_AGENTS_MD_CLOSE_MARKER.length).trimStart();
-    let newContent = '';
-    if (before) newContent += before + '\n\n';
-    newContent += msdBlock;
-    if (after) newContent += '\n\n' + after;
-    newContent += '\n';
-    fs.writeFileSync(filePath, newContent);
-    return;
-  }
-
-  fs.writeFileSync(filePath, existing.trimEnd() + '\n\n' + msdBlock + '\n');
-}
-
-// ---------------------------------------------------------------------------
-// writeClineArtifacts
-// ---------------------------------------------------------------------------
-
-function writeClineArtifacts(targetDir: string, isGlobalInstall: boolean): { written: string[]; configuredEntrypoints: ConfiguredEntrypoint[] } {
-  const written: string[] = [];
-  const configuredEntrypoints: ConfiguredEntrypoint[] = [];
-  const clinerulesDir = path.join(targetDir, '.clinerules');
-
-  try {
-    if (fs.existsSync(clinerulesDir)) {
-      const st = fs.lstatSync(clinerulesDir);
-      if (st.isFile() || st.isSymbolicLink()) {
-        fs.unlinkSync(clinerulesDir);
-        console.log(`  ${green}✓${reset} Migrated legacy .clinerules to directory form`);
-      }
-    }
-  } catch { /* best-effort migration */ }
-
-  fs.mkdirSync(clinerulesDir, { recursive: true });
-  fs.writeFileSync(path.join(clinerulesDir, 'msd.md'), buildClineRulesBody());
-  written.push('.clinerules/msd.md');
-  console.log(`  ${green}✓${reset} Wrote .clinerules/msd.md`);
-
-  const hooksDir = path.join(clinerulesDir, 'hooks');
-  fs.mkdirSync(hooksDir, { recursive: true });
-  const hookPath = path.join(hooksDir, 'PreToolUse');
-  fs.writeFileSync(hookPath, buildClinePreToolUseHook());
-  try { fs.chmodSync(hookPath, 0o755); } catch { /* Windows: hooks unsupported anyway */ }
-  written.push('.clinerules/hooks/PreToolUse');
-  console.log(`  ${green}✓${reset} Wrote .clinerules/hooks/PreToolUse`);
-  // #4249 (CodeRabbit): Cline invokes this file directly via its own
-  // `#!/usr/bin/env node` shebang — a hybrid case. The script itself still
-  // needs the execute bit (selfExecutable), but unlike MSD's other JS hooks
-  // (which bake an absolute, install-time-resolved node path specifically to
-  // avoid this) its interpreter is looked up on PATH by `env` at hook-fire
-  // time, so `node` must also resolve or the hook can never run.
-  configuredEntrypoints.push({
-    runtime: 'cline',
-    configPath: hookPath,
-    scriptPath: hookPath,
-    interpreterCandidates: ['node'],
-    selfExecutable: true,
-    platform: process.platform,
-  });
-
-  if (isGlobalInstall) {
-    try {
-      const agentsPath = path.join(os.homedir(), '.agents', 'AGENTS.md');
-      mergeMsdAgentsMd(agentsPath, buildClineAgentsMdBody());
-      console.log(`  ${green}✓${reset} Merged MSD instructions into ~/.agents/AGENTS.md`);
-    } catch (err) {
-      console.warn(`  ${yellow}⚠${reset} Could not write ~/.agents/AGENTS.md: ${(err as Error).message}`);
-    }
-  }
-
-  return { written, configuredEntrypoints };
-}
-
-// ---------------------------------------------------------------------------
 // Cursor hook functions
 // ---------------------------------------------------------------------------
 
@@ -2091,337 +1868,22 @@ function removeCursorHooksJson(targetDir: string): { changed: boolean } {
 }
 
 // ---------------------------------------------------------------------------
-// Windsurf/Cascade hook functions (ADR-1239 / #2100 Stage 2 — HOOK-BRIDGE)
-//
-// Cascade (Windsurf's agent) hooks.json format is DISTINCT from Cursor's:
-//   { "hooks": { "<event>": [ { "command": "<shell cmd>", ... } ] } }
-// Each entry carries a bare `command` STRING (a shell command line) — not
-// Cursor's `{ type: 'command', command: <cmd> }` wrapper — and there is no
-// top-level `version` field. Docs (reference): https://docs.windsurf.com/llms-full.txt ,
-// https://docs.devin.ai/desktop/cascade/hooks
-//
-// Cascade blocks via EXIT CODE 2 (+ a stderr reason), not Cursor's stdout-JSON
-// `{ block: true, reason }` form — so the two hook scripts installed here
-// (hooks/msd-windsurf-pre-write.js, hooks/msd-windsurf-pre-command.js) speak a
-// different protocol than the Cursor scripts, even though the surrounding
-// install/reconcile infra mirrors writeCursorHooksJson/removeCursorHooksJson.
-//
-// Only 2 of MSD's 6 Cursor-parity hook events have a Cascade counterpart with
-// BLOCKING semantics: pre_write_code and pre_run_command. Cascade has no
-// context-injection channel (no `additional_context`-style advisory
-// response), so the 4 advisory events MSD registers on Cursor (sessionStart,
-// postToolUse, stop, subagentStart/subagentStop) are deliberately NOT ported.
-// ---------------------------------------------------------------------------
-
-const MSD_WINDSURF_PRE_WRITE_HOOK_SCRIPT = 'msd-windsurf-pre-write.js';
-const MSD_WINDSURF_PRE_COMMAND_HOOK_SCRIPT = 'msd-windsurf-pre-command.js';
-const MSD_WINDSURF_HOOK_MARKER = 'msd-managed';
-
-/** The 2 Cascade hook events MSD wires with blocking (exit-code-2) guards. */
-const WINDSURF_HOOK_EVENTS = Object.freeze(['pre_write_code', 'pre_run_command'] as const);
-
-/** Event → hook-script mapping (mirrors CURSOR_EVENT_SCRIPT_MAP's convention). */
-const WINDSURF_EVENT_SCRIPT_MAP: Readonly<Record<string, string>> = Object.freeze({
-  pre_write_code: MSD_WINDSURF_PRE_WRITE_HOOK_SCRIPT,
-  pre_run_command: MSD_WINDSURF_PRE_COMMAND_HOOK_SCRIPT,
-});
-
-/** All MSD-managed Windsurf hook scripts (used by uninstall cleanup). */
-const MSD_WINDSURF_HOOK_SCRIPTS = [
-  MSD_WINDSURF_PRE_WRITE_HOOK_SCRIPT,
-  MSD_WINDSURF_PRE_COMMAND_HOOK_SCRIPT,
-];
-
-/**
- * Build a single Cascade hooks.json managed entry. Cascade's entry shape has
- * no `type` field (unlike Cursor's `{ type: 'command', command }`) — just a
- * bare `command` shell string plus the MSD marker.
- */
-function buildWindsurfHookEntry(command: string): Record<string, unknown> {
-  return {
-    command,
-    [MSD_WINDSURF_HOOK_MARKER]: true,
-  };
-}
-
-function isManagedWindsurfHookEntry(entry: unknown): boolean {
-  return Boolean(entry && typeof entry === 'object' && (entry as Record<string, unknown>)[MSD_WINDSURF_HOOK_MARKER]);
-}
-
-interface WindsurfManagedEntries {
-  pre_write_code?: Record<string, unknown> | null;
-  pre_run_command?: Record<string, unknown> | null;
-  [event: string]: Record<string, unknown> | null | undefined;
-}
-
-/**
- * Reconcile MSD's managed Cascade hook entries into `<targetDir>/hooks.json`,
- * preserving any user-owned entries. Mirrors reconcileCursorHooksJson's
- * merge/no-write-when-unchanged semantics, adapted to Cascade's flatter
- * `{ hooks: { <event>: [...] } }` shape (no `version` field, no legacy
- * top-level-array lift — Cascade's hooks.json is a brand-new surface with no
- * prior shape to migrate from).
- */
-function reconcileWindsurfHooksJson(hooksJsonPath: string, managedEntries: WindsurfManagedEntries | null): ReconcileResult {
-  let parsed: Record<string, unknown> = {};
-  let currentContent: string | null = null;
-
-  if (fs.existsSync(hooksJsonPath)) {
-    const raw = fs.readFileSync(hooksJsonPath, 'utf8');
-    currentContent = raw;
-    if (raw.trim()) {
-      try {
-        parsed = JSON.parse(raw) as Record<string, unknown>;
-      } catch (err) {
-        throw new Error(`Windsurf hooks.json parse failed: ${err && (err as Error).message ? (err as Error).message : String(err)}`);
-      }
-    }
-  }
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) parsed = {};
-
-  const hasNestedHooksObject =
-    parsed['hooks'] && typeof parsed['hooks'] === 'object' && !Array.isArray(parsed['hooks']);
-  if (!hasNestedHooksObject) parsed['hooks'] = {};
-  const hookTable = parsed['hooks'] as Record<string, unknown>;
-
-  const entries = managedEntries || {};
-
-  for (const event of WINDSURF_HOOK_EVENTS) {
-    const existing = Array.isArray(hookTable[event]) ? (hookTable[event] as unknown[]) : [];
-    const userOwned = existing.filter((e) => !isManagedWindsurfHookEntry(e));
-    const newEntry = entries[event] || null;
-    if (newEntry) {
-      hookTable[event] = [...userOwned, newEntry];
-    } else if (userOwned.length > 0) {
-      hookTable[event] = userOwned;
-    } else {
-      delete hookTable[event];
-    }
-  }
-
-  // Avoid writing an empty `{ "hooks": {} }` artifact.
-  if (Object.keys(hookTable).length === 0) delete parsed['hooks'];
-
-  const nextContent = `${JSON.stringify(parsed, null, 2)}\n`;
-  const changed = currentContent !== nextContent;
-  const shouldWrite = changed && (currentContent !== null || Object.keys(parsed).length > 0);
-  if (shouldWrite) {
-    atomicWriteFileSync(hooksJsonPath, nextContent, 'utf8');
-  }
-
-  return { changed: changed, wrote: shouldWrite, path: hooksJsonPath };
-}
-
-interface WriteWindsurfHooksJsonOpts {
-  platform?: string;
-}
-
-/**
- * Write MSD-managed Cascade lifecycle hooks into `<targetDir>/hooks.json`.
- * Both managed hook scripts (msd-windsurf-pre-write.js,
- * msd-windsurf-pre-command.js) are copied from the MSD hooks/ source to
- * `<targetDir>/hooks/` first, so the hooks.json entries never reference a
- * script that wasn't installed. Mirrors writeCursorHooksJson's structure;
- * `buildHookCommand` is runtime-agnostic (it already returns a plain shell
- * command string), so it is reused as-is with `runtime: 'windsurf'` — only
- * the hooks.json ENTRY shape (buildWindsurfHookEntry) and the reconcile
- * function differ from Cursor's.
- *
- * @param targetDir - The Windsurf config dir (global: ~/.codeium/windsurf; local: .windsurf)
- * @param src       - The MSD install source root (for copying hook scripts)
- * @param opts      - `{ platform? }`
- * @returns `{ hooksJsonPath, changed }`
- */
-function writeWindsurfHooksJson(targetDir: string, src: string, opts?: WriteWindsurfHooksJsonOpts): { hooksJsonPath: string; changed: boolean; configuredEntrypoints: ConfiguredEntrypoint[] } {
-  opts = opts || {};
-  const hooksDir = path.join(targetDir, 'hooks');
-  fs.mkdirSync(hooksDir, { recursive: true });
-
-  const srcHooksDir = path.join(src, 'hooks');
-  const installedScripts = new Set<string>();
-  for (const script of MSD_WINDSURF_HOOK_SCRIPTS) {
-    const srcPath = path.join(srcHooksDir, script);
-    const destPath = path.join(hooksDir, script);
-    if (fs.existsSync(srcPath)) {
-      let content = fs.readFileSync(srcPath, 'utf8');
-      content = content.replace(/msd:/gi, 'msd-');
-      fs.writeFileSync(destPath, content);
-      try { fs.chmodSync(destPath, 0o755); } catch { /* Windows: ignore chmod */ }
-      installedScripts.add(script);
-    }
-  }
-
-  // Stage the hooks/lib/ helpers these scripts require (#4087 review). Windsurf
-  // sets hostBehaviors.skipSharedHooksInstall, so like Cursor it never reaches
-  // installSharedHooksBundle — the only other stager of hooks/lib — and it was
-  // staging neither. Both Cascade guards require helpers at module load:
-  // msd-windsurf-pre-write.js requires ./lib/hook-exit.js and ./lib/git-probe.js,
-  // msd-windsurf-pre-command.js requires ./lib/hook-exit.js. Measured against a
-  // real `--windsurf --global` install before this call existed: the installer
-  // exited 0, hooks/ held only the two scripts, and running either one exited 1
-  // with "Cannot find module './lib/hook-exit.js'" — the same failure #4087
-  // reports for Codex, on every pre_write_code / pre_run_command event.
-  //
-  // The transform matches the one applied to the scripts above: a helper must be
-  // rewritten the same way as its caller or the two disagree on the spelling.
-  stageTransitiveHookLibs({
-    seedSources: [...installedScripts].map((script) => fs.readFileSync(path.join(hooksDir, script), 'utf8')),
-    srcLibDir: path.join(srcHooksDir, 'lib'),
-    destLibDir: path.join(hooksDir, 'lib'),
-    runtimeLabel: 'Windsurf',
-    transform: (content) => content.replace(/msd:/gi, 'msd-'),
-  });
-
-  // #2717: write the CommonJS marker into hooks/ alongside the staged .js
-  // scripts. Windsurf sets skipSharedHooksInstall, so it never reaches
-  // installSharedHooksBundle (the only other writer of this marker); without
-  // it, a config-root package.json declaring {"type":"module"} makes Node load
-  // these require()-using scripts as ESM and the Windsurf hooks fail silently.
-  //
-  // #2544: gated on having actually staged a script — see the identical gate in
-  // the Cursor writer above and `stagedHooks` in installSharedHooksBundle.
-  if (installedScripts.size > 0) {
-    ensureCommonJsMarker(hooksDir);
-  }
-
-  const configuredEntrypoints: ConfiguredEntrypoint[] = [];
-  const hookOpts: BuildHookCommandOpts = {
-    runtime: 'windsurf',
-    platform: opts.platform || process.platform,
-    configPath: path.join(targetDir, 'hooks.json'),
-    configuredEntrypoints,
-  };
-  const commands: Record<string, string | null> = {};
-  for (const ev of WINDSURF_HOOK_EVENTS) {
-    const script = WINDSURF_EVENT_SCRIPT_MAP[ev];
-    commands[ev] = (script && installedScripts.has(script)) ? buildHookCommand(targetDir, script, hookOpts) : null;
-  }
-
-  const managedEntries: WindsurfManagedEntries = {};
-  for (const ev of WINDSURF_HOOK_EVENTS) {
-    const cmd = commands[ev];
-    if (cmd) managedEntries[ev] = buildWindsurfHookEntry(cmd);
-  }
-
-  const hooksJsonPath = path.join(targetDir, 'hooks.json');
-  const result = reconcileWindsurfHooksJson(hooksJsonPath, managedEntries);
-  return { hooksJsonPath, changed: result.changed, configuredEntrypoints };
-}
-
-/**
- * Remove all MSD-managed Cascade hook entries from hooks.json. User-owned
- * entries are preserved. If the file becomes empty, it is removed.
- *
- * @param targetDir - The Windsurf config dir
- * @returns `{ changed }`
- */
-function removeWindsurfHooksJson(targetDir: string): { changed: boolean } {
-  const hooksJsonPath = path.join(targetDir, 'hooks.json');
-  if (!fs.existsSync(hooksJsonPath)) return { changed: false };
-  const result = reconcileWindsurfHooksJson(hooksJsonPath, null);
-  if (result.changed) {
-    try {
-      const contentRaw = fs.readFileSync(hooksJsonPath, 'utf8');
-      const parsed = JSON.parse(contentRaw) as Record<string, unknown>;
-      const hookTable = (parsed['hooks'] && typeof parsed['hooks'] === 'object' && !Array.isArray(parsed['hooks']))
-        ? (parsed['hooks'] as Record<string, unknown>)
-        : {};
-      const hasAnyEvents = Object.keys(hookTable).some(
-        (k) => Array.isArray(hookTable[k]) && (hookTable[k] as unknown[]).length > 0,
-      );
-      if (!hasAnyEvents) {
-        fs.unlinkSync(hooksJsonPath);
-        // #2717: also remove the CommonJS marker MSD wrote into hooks/ — but
-        // only if it still carries MSD's exact content (a user-authored
-        // package.json is never deleted). Best-effort.
-        try { removeCommonJsMarkerIfMsdOwned(path.join(targetDir, 'hooks')); } catch { /* leave it */ }
-        return { changed: true };
-      }
-    } catch { /* best-effort: leave the file */ }
-  }
-  return { changed: result.changed };
-}
-
-// ---------------------------------------------------------------------------
-// Copilot hook functions
-// ---------------------------------------------------------------------------
-
-function buildCopilotHookConfig(): Record<string, unknown> {
-  return {
-    version: 1,
-    hooks: {
-      sessionStart: [
-        {
-          type: 'command',
-          bash: MSD_COPILOT_SESSION_HOOK_BASH,
-          powershell: MSD_COPILOT_SESSION_HOOK_PWSH,
-          timeoutSec: 10,
-        },
-      ],
-      // #2099 UPGRADE 1: multi-event hook bus — preToolUse (worktree/read-safety
-      // advisory), postToolUse (context-monitor advisory), userPromptSubmitted
-      // (prompt-guard advisory), sessionEnd (session-finalize advisory).
-      preToolUse: [
-        {
-          type: 'command',
-          bash: MSD_COPILOT_PRE_TOOL_HOOK_BASH,
-          powershell: MSD_COPILOT_PRE_TOOL_HOOK_PWSH,
-          timeoutSec: 10,
-        },
-      ],
-      postToolUse: [
-        {
-          type: 'command',
-          bash: MSD_COPILOT_POST_TOOL_HOOK_BASH,
-          powershell: MSD_COPILOT_POST_TOOL_HOOK_PWSH,
-          timeoutSec: 10,
-        },
-      ],
-      userPromptSubmitted: [
-        {
-          type: 'command',
-          bash: MSD_COPILOT_PROMPT_SUBMIT_HOOK_BASH,
-          powershell: MSD_COPILOT_PROMPT_SUBMIT_HOOK_PWSH,
-          timeoutSec: 10,
-        },
-      ],
-      sessionEnd: [
-        {
-          type: 'command',
-          bash: MSD_COPILOT_SESSION_END_HOOK_BASH,
-          powershell: MSD_COPILOT_SESSION_END_HOOK_PWSH,
-          timeoutSec: 10,
-        },
-      ],
-    },
-  };
-}
-
-function writeCopilotHookConfig(targetDir: string): string {
-  const hooksDir = path.join(targetDir, 'hooks');
-  fs.mkdirSync(hooksDir, { recursive: true });
-  const hookPath = path.join(hooksDir, MSD_COPILOT_HOOK_FILE);
-  fs.writeFileSync(hookPath, JSON.stringify(buildCopilotHookConfig(), null, 2) + '\n');
-  return hookPath;
-}
-
-// ---------------------------------------------------------------------------
 // applySettingsJsonHooks
 //
 // MUTATES `settings` by reference — registers all MSD-managed hook entries
 // into settings.hooks.* for runtimes that use a settings.json hook surface
-// (Claude Code, Antigravity, Qwen Code, and others).
+// (Claude Code, Antigravity, and others).
 // Skipped entirely for runtimes whose hooksSurface descriptor field is 'none'
-// (opencode and kilo, which have their own hook surface).
+// (opencode, which has its own hook surface).
 //
-// Extracted from the `if (!isOpencode && !isKilo) { … }` block inside
+// Extracted from the `if (!isOpencode) { … }` block inside
 // install() (ADR-857 phase 5f-1b).  The hook-skip guard is now descriptor-driven
 // (ADR-857 phase 5g drive 3): pass opts.hooksSurface from the runtime descriptor
-// instead of deriving isOpencode/isKilo from the runtime name.
+// instead of deriving isOpencode from the runtime name.
 //
 // @param settings  - The settings object already read from disk. Mutated in place.
 // @param opts      - Closure values the block read from install()'s scope.
-//   runtime                   - runtime ID string (e.g. 'claude', 'antigravity', 'qwen')
+//   runtime                   - runtime ID string (e.g. 'claude', 'antigravity')
 //   hooksSurface              - descriptor hooksSurface field ('settings-json'|'none'|…); if !== 'none', hooks are written
 //   isGlobal                  - true for global installs
 //   targetDir                 - absolute path to the runtime config dir
@@ -2491,15 +1953,9 @@ function applySettingsJsonHooks(settings: any, opts: ApplySettingsJsonHooksOpts)
   // ADR-857 phase 5g drive 3: hook-skip guard is driven by the hooksSurface
   // descriptor field. Only runtimes with hooksSurface === 'settings-json'
   // register settings.json hooks; runtimes with hooksSurface === 'none'
-  // (opencode, kilo) are skipped. Equivalence: hooksSurface !== 'none' iff
-  // the old !isOpencode && !isKilo check.
-  // #2095: kimi's hooksSurface is 'kimi-hooks-toml' — it registers hooks into
-  // its own native config.toml via writeKimiHooksToml, not settings.json (kimi
-  // never writes settings.json at all: writesSharedSettings stays false). This
-  // guard must also skip kimi's surface so applySettingsJsonHooks doesn't log
-  // misleading "Configured ..." console messages for a settings object that
-  // finishInstall() will never persist for kimi.
-  if (hooksSurface !== 'none' && hooksSurface !== 'kimi-hooks-toml') {
+  // (opencode) are skipped. Equivalence: hooksSurface !== 'none' iff
+  // the old !isOpencode check.
+  if (hooksSurface !== 'none') {
     if (!settings.hooks) {
       settings.hooks = {};
     }
@@ -2968,16 +2424,15 @@ function applySettingsJsonHooks(settings: any, opts: ApplySettingsJsonHooksOpts)
 
     // ── Extended hook events: SubagentStop / Stop / PreCompact / SubagentStart
     //    (#788 + #770 + #2092) ────────────────────────────────────────────────
-    // Claude Code (since #770) and Qwen Code (since #788) both support the
-    // SubagentStop / Stop / PreCompact lifecycle events. Qwen Code additionally
-    // supports SubagentStart (#2092 Phase B, Upgrade 2). Wire msd-context-
+    // Claude Code (since #770) supports the SubagentStop / Stop / PreCompact
+    // lifecycle events; SubagentStart is wired for any runtime that declares
+    // it in extendedHookEvents (#2092 Phase B, Upgrade 2). Wire msd-context-
     // monitor so agents get context-headroom warnings at subagent start,
     // subagent completion, model stop, and pre-compaction (the most critical
     // moment to surface headroom info).
     //
     //   SubagentStart — subagent lifecycle start (context headroom tracking;
-    //                   qwen-only today — no other runtime declares it in
-    //                   extendedHookEvents)
+    //                   only for runtimes that declare it in extendedHookEvents)
     //   SubagentStop  — subagent lifecycle completion (context headroom tracking)
     //   Stop          — model stop / final-response moment (context headroom)
     //   PreCompact    — fires before conversation compaction (most critical
@@ -2991,9 +2446,8 @@ function applySettingsJsonHooks(settings: any, opts: ApplySettingsJsonHooksOpts)
     // Guard is descriptor-driven: only events present in extendedEvents are wired,
     // so this loop is a no-op for every runtime that doesn't list SubagentStart.
     {
-      // Descriptor-driven (ADR-1239 / #2092): folded from a hardcoded
-      // `runtime === 'qwen' ? ... : ...` ternary into a capability-title
-      // lookup (see _capabilityTitle above).
+      // Descriptor-driven (ADR-1239 / #2092): capability-title lookup (see
+      // _capabilityTitle above).
       const runtimeLabel = _capabilityTitle(runtime);
       for (const event of ['SubagentStop', 'Stop', 'PreCompact', 'SubagentStart']) {
         if (!extendedEvents.includes(event)) continue;
@@ -3083,8 +2537,8 @@ function applySettingsJsonHooks(settings: any, opts: ApplySettingsJsonHooksOpts)
     // (Claude Code matches by filename, not full path).  The hook exits silently
     // when the changed file is not the msd config.
     //
-    // Scoped to Claude Code only: Qwen Code's FileChanged support is not yet
-    // verified; extend in a follow-on if empirically confirmed.
+    // Scoped to runtimes that declare FileChanged in extendedHookEvents
+    // (Claude Code today).
     if (extendedEvents.includes('FileChanged')) {
       if (!settings.hooks.FileChanged) {
         settings.hooks.FileChanged = [];
@@ -3116,225 +2570,6 @@ function applySettingsJsonHooks(settings: any, opts: ApplySettingsJsonHooksOpts)
   /* eslint-enable @typescript-eslint/no-unsafe-member-access,
                    @typescript-eslint/no-unsafe-call,
                    @typescript-eslint/no-unsafe-assignment */
-}
-
-// ---------------------------------------------------------------------------
-// Kimi hooks.toml (#2095 EoS/kimi Upgrade 1 — native hook bus)
-//
-// Kimi CLI reads lifecycle hooks from a flat `[[hooks]]` array in its own
-// config.toml (moonshotai.github.io/kimi-cli/en/customization/hooks.html),
-// not from settings.json. Unlike every other hooksSurface writer above, this
-// file lives OUTSIDE the runtime's MSD configDir: kimi's configDir is the
-// generic Agent-Skills root (~/.config/agents by default), while config.toml
-// is a sibling at ~/.kimi (KIMI_SHARE_DIR override), resolved by
-// resolveKimiHooksTomlDir in runtime-homes.cts. Callers resolve that path and
-// pass it in explicitly — this module never reaches into runtime-homes.cjs
-// itself, keeping the same configDir/targetDir-passed-in shape every other
-// writer in this file uses.
-//
-// MSD-owned [[hooks]] entries are wrapped in marker comments so a reinstall
-// can find-and-replace only MSD's own block, leaving any user-authored
-// [[hooks]] entries elsewhere in the file untouched — mirrors the marker
-// approach stripStaleMsdHookBlocks uses for Codex's config.toml, simplified
-// to plain string slicing since this block is a flat, self-contained span
-// (no nested per-key structural TOML parsing is needed).
-// ---------------------------------------------------------------------------
-
-const KIMI_HOOKS_TOML_MARKER_BEGIN = '# MSD Hooks BEGIN — managed by MSD, do not edit between these markers';
-const KIMI_HOOKS_TOML_MARKER_END = '# MSD Hooks END';
-
-interface KimiHookEntrySpec {
-  event: string;
-  command: string | null;
-  matcher?: string;
-  timeout?: number;
-}
-
-function buildKimiHookEntryToml(spec: KimiHookEntrySpec): string | null {
-  if (!spec.command) return null;
-  const lines = ['[[hooks]]', `event = "${spec.event}"`];
-  if (spec.matcher) {
-    lines.push(`matcher = "${escapeTomlDoubleQuotedString(spec.matcher)}"`);
-  }
-  lines.push(`command = "${escapeTomlDoubleQuotedString(spec.command)}"`);
-  if (typeof spec.timeout === 'number') {
-    lines.push(`timeout = ${spec.timeout}`);
-  }
-  return lines.join('\n');
-}
-
-/**
- * Build the full marker-delimited MSD [[hooks]] block for kimi's config.toml,
- * or null when no MSD hook resolved to a usable command (hooks/ missing, or
- * the node/bash runner could not be resolved — mirrors the #1754/#3002
- * defensive guards applySettingsJsonHooks applies per-hook above).
- *
- * Event -> hook mapping mirrors applySettingsJsonHooks' settings.json wiring
- * 1:1 by MSD hook script (update check, session-state, phase-boundary,
- * graphify, context monitor, prompt/read/workflow/worktree guards, commit
- * validation). Kimi's 13 lifecycle events include exact-name equivalents for
- * every Claude-dialect event MSD currently wires (SessionStart, PreToolUse,
- * PostToolUse, Stop, PreCompact, SubagentStart, SubagentStop) — see
- * moonshotai.github.io/kimi-cli/en/customization/hooks.html.
- *
- * Matcher translation (best-effort — Kimi's tool-name vocabulary is
- * confirmed distinct from Claude's by the upstream hooks doc's own examples):
- *   Bash -> Shell, Write -> WriteFile, Edit/MultiEdit -> StrReplaceFile.
- * Read -> ReadFile follows the same WriteFile/StrReplaceFile naming
- * convention but is not independently doc-confirmed. Claude's Agent|Task
- * (subagent-dispatch) matcher segment has no confirmed Kimi tool name and is
- * dropped rather than guessed — msd-context-monitor's PostToolUse entry runs
- * unmatched (all tools) instead, which only widens when it fires, it never
- * narrows incorrectly.
- */
-function buildKimiHooksTomlBlock(targetDir: string, opts: { hookOpts: BuildHookCommandOpts }): string | null {
-  const { hookOpts } = opts;
-  const cmd = (hookName: string): string | null => {
-    if (!fs.existsSync(path.join(targetDir, 'hooks', hookName))) return null;
-    return buildHookCommand(targetDir, hookName, hookOpts);
-  };
-
-  const specs: KimiHookEntrySpec[] = [
-    // SessionStart — unmatched (session-level; no tool_name to filter on).
-    { event: 'SessionStart', command: cmd('msd-check-update.js') },
-    { event: 'SessionStart', command: cmd('msd-session-state.sh') },
-
-    // PreToolUse
-    { event: 'PreToolUse', command: cmd('msd-prompt-guard.js'), matcher: 'WriteFile|StrReplaceFile', timeout: 5 },
-    { event: 'PreToolUse', command: cmd('msd-read-guard.js'), matcher: 'WriteFile|StrReplaceFile', timeout: 5 },
-    { event: 'PreToolUse', command: cmd('msd-worktree-path-guard.js'), matcher: 'WriteFile|StrReplaceFile', timeout: 5 },
-    { event: 'PreToolUse', command: cmd('msd-write-guard.js'), matcher: 'WriteFile', timeout: 5 },
-    { event: 'PreToolUse', command: cmd('msd-secret-read-guard.js'), matcher: 'ReadFile|Grep|Shell', timeout: 5 },
-    { event: 'PreToolUse', command: cmd('msd-workflow-guard.js'), matcher: 'Shell|WriteFile|StrReplaceFile', timeout: 5 },
-    { event: 'PreToolUse', command: cmd('msd-validate-commit.sh'), matcher: 'Shell', timeout: 5 },
-
-    // PostToolUse
-    { event: 'PostToolUse', command: cmd('msd-context-monitor.js'), timeout: 10 },
-    { event: 'PostToolUse', command: cmd('msd-phase-boundary.sh'), matcher: 'WriteFile|StrReplaceFile', timeout: 5 },
-    { event: 'PostToolUse', command: cmd('msd-read-injection-scanner.js'), matcher: 'ReadFile', timeout: 5 },
-    { event: 'PostToolUse', command: cmd('msd-graphify-update.sh'), matcher: 'Shell', timeout: 5 },
-
-    // Extended lifecycle events — context-headroom tracking (unmatched).
-    { event: 'Stop', command: cmd('msd-context-monitor.js'), timeout: 10 },
-    { event: 'PreCompact', command: cmd('msd-context-monitor.js'), timeout: 10 },
-    { event: 'SubagentStart', command: cmd('msd-context-monitor.js'), timeout: 10 },
-    { event: 'SubagentStop', command: cmd('msd-context-monitor.js'), timeout: 10 },
-  ];
-
-  const entries = specs
-    .map(buildKimiHookEntryToml)
-    .filter((entry): entry is string => entry !== null);
-  if (entries.length === 0) return null;
-  return [KIMI_HOOKS_TOML_MARKER_BEGIN, '', entries.join('\n\n'), '', KIMI_HOOKS_TOML_MARKER_END].join('\n');
-}
-
-/**
- * Strip a previously-written MSD [[hooks]] block from kimi's config.toml
- * content. Pure string function (no fs access) so install, uninstall, and
- * tests share one strip implementation. Returns null when stripping leaves
- * nothing but whitespace (the file was MSD-only), so the caller can unlink
- * it instead of writing an empty file.
- */
-function stripKimiHooksTomlBlock(content: string): string | null {
-  const beginIdx = content.indexOf(KIMI_HOOKS_TOML_MARKER_BEGIN);
-  if (beginIdx === -1) {
-    return content.trim() === '' ? null : content;
-  }
-  const endMarkerIdx = content.indexOf(KIMI_HOOKS_TOML_MARKER_END, beginIdx);
-  if (endMarkerIdx === -1) {
-    // Malformed marker pair — BEGIN present but no END after it (missing END,
-    // or an END that only appears earlier in the file, before BEGIN). Never
-    // fall back to content.length here: that would slice to EOF and destroy
-    // every user section that follows. Leave the content untouched instead;
-    // a subsequent writeKimiHooksToml call will append a fresh, well-formed
-    // block rather than silently deleting user data.
-    return content;
-  }
-  const endIdx = endMarkerIdx + KIMI_HOOKS_TOML_MARKER_END.length;
-
-  // Swallow blank lines immediately surrounding the block so repeated
-  // strip+rewrite cycles never accumulate blank lines.
-  let sliceStart = beginIdx;
-  while (sliceStart > 0 && (content[sliceStart - 1] === '\n' || content[sliceStart - 1] === '\r')) sliceStart -= 1;
-  let sliceEnd = endIdx;
-  while (sliceEnd < content.length && (content[sliceEnd] === '\n' || content[sliceEnd] === '\r')) sliceEnd += 1;
-
-  const before = content.slice(0, sliceStart);
-  const after = content.slice(sliceEnd);
-  // Blank-line swallowing above consumes every newline flanking the block,
-  // including the one required to keep the surrounding user sections on
-  // separate lines. If the block sat BETWEEN two user sections (content
-  // survives on both sides), concatenating `before` + `after` directly would
-  // glue the last line of the earlier section onto the first line of the
-  // later one. Reinsert a blank-line separator in that case; when only one
-  // side has content (block at file start or EOF), no separator is needed —
-  // that matches the pre-existing idempotent behavior for those shapes.
-  const result = before.trim() !== '' && after.trim() !== ''
-    ? `${before}\n\n${after}`
-    : before + after;
-  return result.trim() === '' ? null : result;
-}
-
-/**
- * Idempotently (re)write kimi's MSD-owned [[hooks]] block into its native
- * config.toml at `configPath` (resolved by the caller via
- * resolveKimiHooksTomlDir). No-ops (`{changed:false}`) when the computed
- * block is byte-identical to what's already on disk, so reinstalls don't
- * touch the file's mtime for no reason.
- */
-function writeKimiHooksToml(
-  configPath: string,
-  targetDir: string,
-  opts: { hookOpts: BuildHookCommandOpts },
-): { changed: boolean; path: string; entryCount: number; configuredEntrypoints: ConfiguredEntrypoint[] } {
-  const configuredEntrypoints: ConfiguredEntrypoint[] = [];
-  const trackedOpts = {
-    hookOpts: {
-      ...opts.hookOpts,
-      configPath,
-      configuredEntrypoints,
-    },
-  };
-  const existing = fs.existsSync(configPath) ? fs.readFileSync(configPath, 'utf8') : '';
-  const stripped = stripKimiHooksTomlBlock(existing) ?? '';
-  const block = buildKimiHooksTomlBlock(targetDir, trackedOpts);
-  const entryCount = block ? (block.match(/\[\[hooks\]\]/g) || []).length : 0;
-
-  if (!block) {
-    if (stripped === existing) return { changed: false, path: configPath, entryCount: 0, configuredEntrypoints };
-    if (stripped.trim() === '') {
-      if (fs.existsSync(configPath)) fs.unlinkSync(configPath);
-    } else {
-      fs.mkdirSync(path.dirname(configPath), { recursive: true });
-      atomicWriteFileSync(configPath, stripped, 'utf8');
-    }
-    return { changed: true, path: configPath, entryCount: 0, configuredEntrypoints };
-  }
-
-  const separator = stripped.trim() === '' ? '' : (stripped.endsWith('\n') ? '\n' : '\n\n');
-  const next = stripped.trim() === '' ? `${block}\n` : `${stripped}${separator}${block}\n`;
-  if (next === existing) return { changed: false, path: configPath, entryCount, configuredEntrypoints };
-
-  fs.mkdirSync(path.dirname(configPath), { recursive: true });
-  atomicWriteFileSync(configPath, next, 'utf8');
-  return { changed: true, path: configPath, entryCount, configuredEntrypoints };
-}
-
-/**
- * Uninstall-time counterpart to writeKimiHooksToml: strips the MSD block and
- * deletes the file if nothing but MSD's own block was ever in it.
- */
-function removeKimiHooksToml(configPath: string): { changed: boolean } {
-  if (!fs.existsSync(configPath)) return { changed: false };
-  const existing = fs.readFileSync(configPath, 'utf8');
-  const stripped = stripKimiHooksTomlBlock(existing);
-  if (stripped === existing) return { changed: false };
-  if (stripped === null || stripped.trim() === '') {
-    fs.unlinkSync(configPath);
-  } else {
-    atomicWriteFileSync(configPath, stripped, 'utf8');
-  }
-  return { changed: true };
 }
 
 // ---------------------------------------------------------------------------
@@ -3376,8 +2611,8 @@ interface ConfiguredEntrypoint {
   // interpreterCandidates, which every producer that needs both sets
   // alongside this rather than relying on their absence. Most self-executable
   // entries have no candidates (a Windows-Claude .sh hook, Codex's .cmd shim);
-  // Cline's `#!/usr/bin/env node` is a hybrid needing both: the execute bit
-  // AND `node` resolving on PATH.
+  // a `#!/usr/bin/env node` shebang hook is a hybrid needing both: the execute
+  // bit AND `node` resolving on PATH.
   selfExecutable?: boolean;
   platform?: string;
   command?: string;
@@ -3436,13 +2671,13 @@ function validateConfiguredEntrypoints(
     // #4249: selfExecutable is the sole source of truth for whether the OS
     // execs scriptPath directly via its own shebang (set explicitly by every
     // producer that needs it — a Windows-Claude .sh hook, Codex's Windows
-    // .cmd shim, Cline's hybrid `env node` hook — rather than inferred from
-    // the absence of interpreterCandidates, which Cline's hybrid case also
+    // .cmd shim, a hybrid `env node` shebang hook — rather than inferred from
+    // the absence of interpreterCandidates, which the hybrid case also
     // carries). Skip on win32 like resolveExecutableBinary's own X_OK
     // carve-out does: POSIX mode bits don't mean executable on Windows, and a
     // real accessSync(X_OK) there would fail a .cmd shim under a test that
     // simulates win32 on a POSIX runner (Node's own no-op only protects an
-    // actual Windows machine). Cline is the only producer where this runs.
+    // actual Windows machine).
     if (scriptOk && entry.selfExecutable && (entry.platform ?? process.platform) !== 'win32') {
       try {
         accessSync(entry.scriptPath, fs.constants.X_OK);
@@ -3464,15 +2699,6 @@ function validateConfiguredEntrypoints(
 // ---------------------------------------------------------------------------
 
 export = {
-  // Cline
-  buildClineRulesBody,
-  buildClineAgentsMdBody,
-  buildClinePreToolUseHook,
-  mergeMsdAgentsMd,
-  writeClineArtifacts,
-  MSD_AGENTS_MD_MARKER,
-  MSD_AGENTS_MD_CLOSE_MARKER,
-
   // Cursor
   buildCursorHookEntry,
   isManagedCursorHookEntry,
@@ -3487,25 +2713,9 @@ export = {
   MSD_CURSOR_SUBAGENT_STOP_HOOK_SCRIPT,
   MSD_CURSOR_HOOK_MARKER,
 
-  // Windsurf/Cascade
-  buildWindsurfHookEntry,
-  isManagedWindsurfHookEntry,
-  reconcileWindsurfHooksJson,
-  writeWindsurfHooksJson,
-  removeWindsurfHooksJson,
-  WINDSURF_HOOK_EVENTS,
-  WINDSURF_EVENT_SCRIPT_MAP,
-  MSD_WINDSURF_PRE_WRITE_HOOK_SCRIPT,
-  MSD_WINDSURF_PRE_COMMAND_HOOK_SCRIPT,
-  MSD_WINDSURF_HOOK_SCRIPTS,
+  // CommonJS marker for staged .js hook scripts (#2717)
   ensureCommonJsMarker,
   removeCommonJsMarkerIfMsdOwned,
-  MSD_WINDSURF_HOOK_MARKER,
-
-  // Copilot
-  buildCopilotHookConfig,
-  writeCopilotHookConfig,
-  MSD_COPILOT_HOOK_FILE,
 
   // Codex hooks.json
   reconcileCodexHooksJsonEvent,
@@ -3522,14 +2732,6 @@ export = {
   // Codex TOML
   buildCodexHookBlock,
   rewriteLegacyCodexHookBlock,
-
-  // Kimi hooks.toml
-  buildKimiHooksTomlBlock,
-  stripKimiHooksTomlBlock,
-  writeKimiHooksToml,
-  removeKimiHooksToml,
-  KIMI_HOOKS_TOML_MARKER_BEGIN,
-  KIMI_HOOKS_TOML_MARKER_END,
 
   // Shared
   stageTransitiveHookLibs,

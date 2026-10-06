@@ -58,7 +58,7 @@
 **关于 Codex 和 OpenCode 的重要说明：** 这些运行时会在安装时将解析后的模型嵌入每个代理的静态配置中。编辑 `model_overrides` 后，需重新运行安装程序使更改生效：
 
 ```bash
-npx @golem15/msd-core@latest --codex --global   # or --opencode, --kilo, etc.
+npx @golem15/msd-core@latest --codex --global   # or --opencode, etc.
 ```
 
 ---
@@ -154,7 +154,7 @@ npx @golem15/msd-core@latest --codex --global   # or --opencode, --kilo, etc.
 
 ## 在非 Anthropic 运行时上使用 MSD Core
 
-如果您为 Codex、OpenCode、Antigravity CLI 或 Kilo 安装了 MSD Core，安装程序已在您的配置中设置了 `resolve_model_ids: "omit"`。这告知 MSD Core 跳过 Anthropic 模型 ID 解析，让运行时选择其自己的默认模型。基本情况下无需手动设置。
+如果您为 Codex、OpenCode 或 Antigravity CLI 安装了 MSD Core，安装程序已在您的配置中设置了 `resolve_model_ids: "omit"`。这告知 MSD Core 跳过 Anthropic 模型 ID 解析，让运行时选择其自己的默认模型。基本情况下无需手动设置。
 
 **如果您希望在 Codex 上使用分层模型：**
 

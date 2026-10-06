@@ -12,9 +12,7 @@ const { runtimeFlags } = require('../msd-core/bin/lib/runtime-name-policy.cjs');
 const registry = require('../msd-core/bin/lib/capability-registry.cjs');
 
 const EXPECTED_FLAGS = [
-  'isOpencode', 'isKilo', 'isCodex', 'isCopilot', 'isAntigravity',
-  'isCursor', 'isWindsurf', 'isAugment', 'isTrae', 'isQwen', 'isHermes',
-  'isCodebuddy', 'isCline', 'isKimi', 'isKimiCode', 'isZcode', 'isPi',
+  'isOpencode', 'isCodex', 'isAntigravity', 'isCursor', 'isZcode',
 ];
 
 // #2103: registry runtimes that are NEVER CLI-installed via bin/install.js
@@ -51,12 +49,12 @@ test('runtimeFlags: claude / unknown / empty → all flags false (fail-closed)',
   }
 });
 
-test('runtimeFlags: all 17 flags present + boolean + the object is frozen', () => {
+test('runtimeFlags: all 5 flags present + boolean + the object is frozen', () => {
   const flags = runtimeFlags('opencode');
   for (const f of EXPECTED_FLAGS) {
     assert.strictEqual(typeof flags[f], 'boolean', `${f} must be boolean`);
   }
-  assert.deepStrictEqual(Object.keys(flags).sort(), [...EXPECTED_FLAGS].sort(), 'exactly the 17 flags');
+  assert.deepStrictEqual(Object.keys(flags).sort(), [...EXPECTED_FLAGS].sort(), 'exactly the 5 flags');
   assert.ok(Object.isFrozen(flags), 'flags object must be frozen');
 });
 
@@ -87,5 +85,5 @@ test('#2103: vscode is registered but intentionally excluded from runtimeFlags (
     assert.strictEqual(flags[f], false, `runtime 'vscode': ${f} must be false (no isVscode flag exists)`);
   }
   assert.deepStrictEqual(Object.keys(flags).sort(), [...EXPECTED_FLAGS].sort(),
-    'runtimeFlags(\'vscode\') must NOT introduce a new isVscode key — still exactly the 17 flags');
+    'runtimeFlags(\'vscode\') must NOT introduce a new isVscode key — still exactly the 5 flags');
 });

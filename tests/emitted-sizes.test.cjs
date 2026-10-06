@@ -37,13 +37,13 @@ before(() => {
 });
 
 // ─── Shared real-install fixture (B1, B2, B7) ─────────────────────────────────
-// One windsurf global install, built once and shared read-only across the
+// One cursor global install, built once and shared read-only across the
 // assertions that need a REAL emitted tree — a shared FIXTURE, not shared
 // mutable state. Cleaned up in the top-level after().
 let fixture = null;
 
 before(() => {
-  const { configDir, root } = runMinimalInstall({ runtime: 'windsurf', scope: 'global' });
+  const { configDir, root } = runMinimalInstall({ runtime: 'cursor', scope: 'global' });
   fixture = { configDir, root };
 });
 

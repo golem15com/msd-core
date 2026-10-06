@@ -80,7 +80,6 @@
   - [UI Phase Auto-Detection](#54-ui-phase-auto-detection)
   - [Multi-Runtime Installer Selection](#55-multi-runtime-installer-selection)
 - [v1.29 Features](#v129-features)
-  - [Windsurf Runtime Support](#56-windsurf-runtime-support)
   - [Internationalized Documentation](#57-internationalized-documentation)
 - [v1.31 Features](#v131-features)
   - [Schema Drift Detection](#59-schema-drift-detection)
@@ -110,7 +109,6 @@
   - [Pause-Work Expansion](#82-pause-work-expansion)
   - [Response Language Config](#83-response-language-config)
   - [Manual Update Procedure](#84-manual-update-procedure)
-  - [New Runtime Support (Trae, Cline, Augment Code)](#85-new-runtime-support-trae-cline-augment-code)
   - [Autonomous `--interactive` Flag](#86-autonomous---interactive-flag)
   - [Commit-Docs Guard Hook](#87-commit-docs-guard-hook)
   - [Community Hooks Opt-In](#88-community-hooks-opt-in)
@@ -131,7 +129,6 @@
   - [Adaptive Model Preset](#102-adaptive-model-preset)
   - [Post-Merge Hunk Verification](#103-post-merge-hunk-verification)
 - [v1.35.0 Features](#v1350-features)
-  - [New Runtime Support (Cline, CodeBuddy, Qwen Code)](#104-new-runtime-support-cline-codebuddy-qwen-code)
   - [GSD-2 Reverse Migration](#105-gsd-2-reverse-migration)
   - [AI Integration Phase Wizard](#106-ai-integration-phase-wizard)
   - [AI Eval Review](#107-ai-eval-review)
@@ -1216,7 +1213,7 @@ fix(03-01): correct auth token expiry
 **Purpose:** Run MSD across multiple AI coding agent runtimes.
 
 **Requirements:**
-- REQ-RUNTIME-01: System MUST support Claude Code, OpenCode, Kilo, Codex, Copilot, Antigravity, Trae, Cline, Augment Code, CodeBuddy, Qwen Code
+- REQ-RUNTIME-01: System MUST support Claude Code, OpenCode, Codex, Antigravity, Cursor
 - REQ-RUNTIME-02: Installer MUST transform content per runtime (tool names, paths, frontmatter)
 - REQ-RUNTIME-03: Installer MUST support interactive and non-interactive (`--claude --global`) modes
 - REQ-RUNTIME-04: Installer MUST support both global and local installation
@@ -1227,35 +1224,28 @@ fix(03-01): correct auth token expiry
 
 **Runtime Transformations:**
 
-| Aspect | Claude Code | OpenCode | Kilo | Codex | Copilot | Antigravity | Cursor | Trae | Cline | Augment | CodeBuddy | Qwen Code |
-|--------|------------|----------|-------|-------|---------|-------------|--------|------|-------|---------|-----------|-----------|
-| Commands | Slash commands | Slash commands | Slash commands | Skills (TOML) | Slash commands | Skills | Skills + Slash commands | Skills | Rules | Skills + Slash commands | Slash commands | Skills |
-| Agent format | Claude native | `mode: subagent` | `mode: subagent` | Skills | Tool mapping | Skills | Skills | Skills | Rules | Skills | Skills | Skills |
-| Skills emission | N/A | On-demand SKILL.md (1.4.0) | On-demand SKILL.md (1.4.0) | `/skills` picker (1.4.0) | N/A | N/A | SKILL.md | N/A | On-demand SKILL.md (1.4.0) | N/A | N/A | N/A |
-| Hook events | `SessionStart`, `PreToolUse`, `PostToolUse`, `SubagentStop`, `Stop`, `PreCompact`, `FileChanged` | N/A | N/A | `SessionStart`, `SubagentStart`, `Stop`, `PostToolUse` | `sessionStart` | N/A | `sessionStart`, `postToolUse` | N/A | `PreToolUse` | N/A | N/A | `SessionStart`, `PreToolUse`, `PostToolUse`, `SubagentStop`, `Stop`, `PreCompact` |
-| Config | `settings.json` | `opencode.json(c)` | `kilo.json(c)` | TOML | Instructions | Config | Config | Config | `.clinerules` | Config | Config | Config |
+| Aspect | Claude Code | OpenCode | Codex | Antigravity | Cursor |
+|--------|------------|----------|-------|-------------|--------|
+| Commands | Slash commands | Slash commands | Skills (TOML) | Skills | Skills + Slash commands |
+| Agent format | Claude native | `mode: subagent` | Skills | Skills | Skills |
+| Skills emission | N/A | On-demand SKILL.md (1.4.0) | `/skills` picker (1.4.0) | N/A | SKILL.md |
+| Hook events | `SessionStart`, `PreToolUse`, `PostToolUse`, `SubagentStop`, `Stop`, `PreCompact`, `FileChanged` | N/A | `SessionStart`, `SubagentStart`, `Stop`, `PostToolUse` | N/A | `sessionStart`, `postToolUse` |
+| Config | `settings.json` | `opencode.json(c)` | TOML | Config | Config |
 
 **Cursor artifact surfaces:** `msd install --cursor` writes two artifact kinds:
 - `~/.cursor/skills/msd-<name>/SKILL.md` — rich skills with YAML frontmatter, Cursor tool-name mapping, and adapter context header (existing surface)
 - `~/.cursor/commands/msd-<name>.md` — plain markdown slash commands (no frontmatter) invocable via `/` in the Agent input (Cursor 1.6+)
 
-**Native skills emission (1.4.0):** Three runtimes now emit MSD as on-demand native skills (`skills/<name>/SKILL.md`) at install time, in addition to their existing command and agent surfaces. Skills respect the active install profile and are removed on uninstall.
-- **Cline** (global installs, Cline >= v3.48.0) — emits skills alongside the existing `.clinerules/` directory
-- **Kilo** — emits skills alongside `command/` and `agents/`
+**Native skills emission (1.4.0):** One runtime now emits MSD as on-demand native skills (`skills/<name>/SKILL.md`) at install time, in addition to their existing command and agent surfaces. Skills respect the active install profile and are removed on uninstall.
 - **OpenCode** — emits skills alongside its existing surfaces
 
 **New slash-command surfaces (1.4.0):**
-- **CodeBuddy** — `/msd-*` slash commands written to `~/.codebuddy/commands/`
-- **Augment** — `commands/msd-<name>.md` written to `~/.augment/commands/`
 - **Cursor** (Cursor >= 1.6) — `.cursor/commands/msd-<name>.md` so MSD appears in the `/` command menu
 
 **Cross-runtime lifecycle hooks (1.4.0):** Each supported runtime registers lifecycle hook events for per-turn context-headroom tracking and workflow state management. Notable registrations:
 - **Claude Code:** `SubagentStop`, `Stop`, `PreCompact` (context-headroom warnings), `FileChanged` (hot-reloads `.planning/config.json` mid-session)
-- **Qwen Code:** `SubagentStop`, `Stop`, `PreCompact`
 - **Codex:** `SubagentStart`, `Stop`, `PostToolUse` (new in 1.4.0); on Windows the `SessionStart` hook entry gains a `commandWindows` field so the `.cmd` shim is used for native execution
-- **Cline:** `PreToolUse`
 - **Cursor:** `sessionStart` (injects workflow state), `postToolUse` (nudges `.planning` updates)
-- **Copilot:** `sessionStart`
 
 **Runtime-specific enrichments (1.4.0):**
 - Codex emits `service_tier: flex` for light-tier agents; MSD skills appear in the Codex `/skills` picker via `SKILL.md` (no `agents/openai.yaml` sidecar is emitted — doing so caused duplicate autocomplete entries, #1326)
@@ -1415,9 +1405,9 @@ When verification returns `human_needed`, items are persisted as a trackable HUM
 
 ### 42. Cross-AI Peer Review
 
-**Command:** `/msd-review --phase N [--claude] [--codex] [--coderabbit] [--opencode] [--qwen] [--cursor] [--agy] [--antigravity] [--ollama] [--lm-studio] [--llama-cpp] [--kimi-code] [--all]`
+**Command:** `/msd-review --phase N [--claude] [--codex] [--coderabbit] [--opencode] [--cursor] [--agy] [--antigravity] [--ollama] [--lm-studio] [--llama-cpp] [--all]`
 
-**Purpose:** Invoke external AI CLIs (Claude, Codex, CodeRabbit, OpenCode, Qwen Code, Cursor, Antigravity, Kimi Code) and local OpenAI-compatible servers (Ollama, LM Studio, llama.cpp) to independently review phase plans. Produces structured REVIEWS.md with per-reviewer feedback.
+**Purpose:** Invoke external AI CLIs (Claude, Codex, CodeRabbit, OpenCode, Cursor, Antigravity) and local OpenAI-compatible servers (Ollama, LM Studio, llama.cpp) to independently review phase plans. Produces structured REVIEWS.md with per-reviewer feedback.
 
 Each reviewer is a **declared lane**: its binary, prompt and output channels, timeout, availability probe, and empty-output policy come from a capability manifest rather than hand-written per-CLI logic, so a reviewer can be shipped as an installable capability instead of a core change.
 
@@ -1719,22 +1709,6 @@ Test suite that scans all agent, workflow, and command files for embedded inject
 ---
 
 ## v1.29 Features
-
-### 56. Windsurf Runtime Support
-
-**Part of:** `npx @golem15/msd-core`
-
-**Purpose:** Add Windsurf as a supported AI CLI runtime for MSD installation and execution.
-
-**Requirements:**
-- REQ-WINDSURF-01: Installer MUST detect Windsurf runtime and offer it as a target
-- REQ-WINDSURF-02: MSD commands MUST function correctly within Windsurf sessions
-
-**Process:**
-1. **Detect** — Identify Windsurf runtime availability on the system
-2. **Install** — Configure MSD skills and hooks for the Windsurf environment
-
----
 
 ### 57. Internationalized Documentation
 
@@ -2207,19 +2181,6 @@ Test suite that scans all agent, workflow, and command files for embedded inject
 **Requirements:**
 - REQ-MANUAL-01: Documentation MUST describe step-by-step manual update procedure
 - REQ-MANUAL-02: Procedure MUST work without npm access
-
----
-
-### 85. New Runtime Support (Trae, Cline, Augment Code)
-
-**Part of:** `npx @golem15/msd-core`
-
-**Purpose:** Extend MSD installation to Trae IDE, Cline, and Augment Code runtimes.
-
-**Requirements:**
-- REQ-TRAE-01: Installer MUST support `--trae` flag for Trae IDE installation
-- REQ-CLINE-01: Installer MUST support Cline via `.clinerules` configuration
-- REQ-AUGMENT-01: Installer MUST support Augment Code with skill conversion and config management
 
 ---
 
@@ -2707,27 +2668,6 @@ completion.
 ---
 
 ## v1.35.0 Features
-
-### 104. New Runtime Support (Cline, CodeBuddy, Qwen Code)
-
-**Part of:** `npx @golem15/msd-core`
-
-**Purpose:** Extend MSD installation to Cline, CodeBuddy, and Qwen Code runtimes.
-
-**Requirements:**
-- REQ-CLINE-02: Cline install MUST write `.clinerules` to `~/.cline/` (global) or `./.cline/` (local). No custom slash commands — rules-based integration only. Flag: `--cline`.
-- REQ-CODEBUDDY-01: CodeBuddy install MUST deploy skills to `~/.codebuddy/skills/msd-*/SKILL.md` (emitted `user-invocable: false`), `/msd-*` slash commands to `~/.codebuddy/commands/msd-*.md`, and subagents to `~/.codebuddy/agents/msd-*.md`. The commands surface is the sole `/` menu entry point. No `mcp.json` is written (msd ships no MCP server). Flag: `--codebuddy`.
-- REQ-QWEN-01: Qwen Code install MUST deploy skills to `~/.qwen/skills/msd-*/SKILL.md`, following the open standard used by Claude Code 2.1.88+. `QWEN_CONFIG_DIR` env var overrides the default path. Flag: `--qwen`.
-
-**Runtime summary:**
-
-| Runtime | Install Format | Config Path | Flag |
-|---------|---------------|-------------|------|
-| Cline | `.clinerules` | `~/.cline/` or `./.cline/` | `--cline` |
-| CodeBuddy | Skills (`SKILL.md`) | `~/.codebuddy/skills/` | `--codebuddy` |
-| Qwen Code | Skills (`SKILL.md`) | `~/.qwen/skills/` | `--qwen` |
-
----
 
 ### 105. GSD-2 Reverse Migration
 
@@ -3394,7 +3334,7 @@ explicit reviewer flags -> --all -> review.default_reviewers -> all detected rev
 
 **Requirements:**
 - REQ-QUOTA-01: Quota failures MUST NOT offer immediate retry as the primary recovery.
-- REQ-QUOTA-02: Classification MUST cover Claude, Copilot, Codex, and generic provider sentinels.
+- REQ-QUOTA-02: Classification MUST cover Claude, Codex, and generic provider sentinels.
 - REQ-QUOTA-03: Non-quota failures MUST continue through the normal execution failure path.
 
 **Reference:** [Provider Rate Limit Signals](research/provider-rate-limit-signals.md)
@@ -3644,7 +3584,7 @@ The load-bearing wire is the `plan-phase` lift into `must_haves.prohibitions`, s
 
 **Behavior:** The interface exposes six interface points (`command`, `dispatch`, `model`, `hooks`, `state`, `artifact`), eight negotiated axes, and a `PROTOCOL_VERSION` handshake that negotiates down to `min(host, engine)`. In 1.7.0, 14 runtimes were migrated onto the interface via imperative adapters (OpenCode #2087, Cursor #2089, Cline #2090, Hermes #2091, Qwen #2092, Kilo #2093, Trae #2094, Kimi #2095, Antigravity #2096, Augment #2097), a declarative adapter (Codex #2088), plus full lifecycle-hook wiring for CodeBuddy (#2098), GitHub Copilot (#2099), and Windsurf (#2100). Descriptors gained an `extensionEvents` vocabulary (#1946), and `/msd-surface` now reproduces a runtime's agent output byte-for-byte from the installer's descriptors (#1575).
 
-**New runtimes:** ZCode (Z.ai — Agentic Development Environment for GLM-5.2, #1925), pi (`npx @golem15/msd-core --pi`, #2102), and a repo-local VS Code extension driven through the adapter (#2103). The retired Gemini CLI now redirects to Antigravity CLI, its official successor (#1928).
+**New runtimes:** ZCode (Z.ai — Agentic Development Environment for GLM-5.2, #1925) and a repo-local VS Code extension driven through the adapter (#2103). The retired Gemini CLI now redirects to Antigravity CLI, its official successor (#1928).
 
 **Reference:** [The Embeddable Orchestration System](explanation/embeddable-orchestration-system.md) · [Host-Integration Interface](reference/host-integration-interface.md) · [Interface versioning policy](explanation/interface-versioning-policy.md)
 
@@ -4312,8 +4252,8 @@ integer follows `process.exit(` in its outer `catch`.
   `npm run lint:generated-sync`.
 - `terminateNow` gained an optional third argument, `stderrPayload`, so a
   deny can send a full JSON body to stdout and a distinct plain-text reason
-  to stderr — needed because `msd-write-guard.js` (Kimi's native hook bus
-  reads stderr verbatim back to the model) always sent only the bare reason
+  to stderr — needed because `msd-write-guard.js` (a host's native hook bus
+  may read stderr verbatim back to the model) always sent only the bare reason
   string on fd 2. The two streams are now written in independent try/catch
   blocks: previously a payload that failed to serialize on fd 1 aborted
   before fd 2 ever wrote, producing a deny with an empty stderr reason.

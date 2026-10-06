@@ -1461,7 +1461,7 @@ function dispatchOverlayCapabilityCommand({ command, args, cwd, raw, error, load
       exists: (p) => fsx.existsSync(p),
       // PATH scan rather than spawning `command -v` / `where`. Two reasons: it spawns nothing at
       // all (a probe that costs a process is a probe you avoid running, which is how the original
-      // Kimi probe ended up unbounded), and `shell: true` with an args array is deprecated in
+      // original capability probe ended up unbounded), and `shell: true` with an args array is deprecated in
       // Node 26 (DEP0190) because the arguments are concatenated rather than escaped.
       //
       // #3275: the scan lives in `resolveSpawnBinary` now, SHARED with `deps.spawn`
@@ -1791,7 +1791,7 @@ function dispatchOverlayCapabilityCommand({ command, args, cwd, raw, error, load
     if (instanceModel) {
       const lane = laneBySlug.get(entry.slug);
       const key = lane && lane.modelConfigKey;
-      // A lane that declares NO model key accepts no model override at all (`cursor`, `qwen`,
+      // A lane that declares NO model key accepts no model override at all (`cursor`,
       // `coderabbit`). `review.reviewer_instances` validates that `cli` is a known slug but never
       // that the slug accepts a model, so a user can configure {"cli":"cursor","model":"gpt-5"},
       // get a clean config-set and a clean run, and never learn their model was ignored. Say so —
@@ -2276,7 +2276,7 @@ function dispatchOverlayCapabilityCommand({ command, args, cwd, raw, error, load
   // resolveOrchestratorExec, whose own `unsafe_leading_dash_model` guard
   // rejects them and fails the WHOLE resolution to `{ ok: false }` ->
   // exec:null -> a FATAL wave abort (executor-isolation-dispatch.md:299-303),
-  // even on hosts (e.g. kimi-code) that declare no modelFlag at all and
+  // even on hosts that declare no modelFlag at all and
   // previously ignored the pin entirely. This check MUST run BEFORE
   // MODEL_ID_CHARSET_RE below: the charset is anchored to `[A-Za-z0-9]` at
   // the first character, so every dash-leading value already fails the
@@ -2410,7 +2410,7 @@ function dispatchOverlayCapabilityCommand({ command, args, cwd, raw, error, load
           // This whole VALUE policy — including its warning — is gated on the
           // resolved runtime's descriptor actually declaring a non-empty
           // `modelFlag`. The policy runs at this host-NEUTRAL site, so a host
-          // with no modelFlag at all (kimi, kimi-code, opencode) was never
+          // with no modelFlag at all (opencode) was never
           // going to emit a --model regardless of the pin's value; running the
           // policy anyway produced a stderr warning claiming "dropping it so
           // the spawned executor falls back to the session model" on every
@@ -2581,11 +2581,10 @@ function dispatchOverlayCapabilityCommand({ command, args, cwd, raw, error, load
     // but that is exactly the shape of Cursor's real `harnessIsolationFlag`
     // — it declares the bare CLI flag `--worktree`
     // (msd-core/bin/lib/capability-registry.cjs), which could therefore
-    // never be persisted. (Windsurf declares NO `harnessIsolationFlag` at
-    // all — its `hostIntegration.dispatch.isolation` is `none`; per
-    // ADR-1239 it "genuinely cannot benefit" from worktree isolation
-    // because it lacks named/concurrent subagent dispatch, so this is not a
-    // gap to close for Windsurf.) The `--harness-flag=<value>` equals form
+    // never be persisted. (A host whose `hostIntegration.dispatch.isolation`
+    // is `none` declares NO `harnessIsolationFlag` at all; per ADR-1239 it
+    // "genuinely cannot benefit" from worktree isolation, so that is not a
+    // gap to close here.) The `--harness-flag=<value>` equals form
     // (mirrors the `--cwd=<path>` convention already used by this
     // dispatcher's top-level arg parsing above) carries the value
     // unambiguously and is never subject to that guard — any future runtime
@@ -2619,7 +2618,7 @@ function dispatchOverlayCapabilityCommand({ command, args, cwd, raw, error, load
     // #2508 Phase 4 Option A: resolve a requested MSD subagent name to the
            // type an Agent() call should use on the current runtime. On
            // named-dispatch runtimes (Claude, OpenCode, …) the name is returned
-           // unchanged; on built-in-only runtimes (kimi-code) it maps to the
+           // unchanged; on built-in-only runtimes (namedDispatch: false) it maps to the
            // closest built-in (coder/explore/plan) by role-suffix heuristic.
            // The persona rides ${AGENT_SKILLS_*} (Phase 3 / #2510) regardless.
            //
@@ -3123,10 +3122,10 @@ function dispatchOverlayCapabilityCommand({ command, args, cwd, raw, error, load
 
   // #3023 follow-up (adversarial review finding): the shared hook bundle's
   // directory name is runtime-descriptor-driven (bin/install.js
-  // `hostBehaviors.sharedHooksDirName`; default 'hooks', pi renames it to
-  // 'msd-hooks'). A hardcoded 'hooks' literal in MSD_PREFIX_MANAGED_DIRS left
+  // `hostBehaviors.sharedHooksDirName`; default 'hooks', a runtime may rename
+  // it). A hardcoded 'hooks' literal in MSD_PREFIX_MANAGED_DIRS left
   // this scan blind to a renamed bundle: `fs.existsSync(configDir/hooks)` is
-  // false for a pi install, so the ENTIRE msd-hooks/ tree — including any
+  // false for such an install, so the ENTIRE renamed tree — including any
   // user-added file inside it — was invisible to detect-custom-files and
   // therefore never backed up before the next clean-install wipe (silent
   // data loss).
@@ -4303,7 +4302,7 @@ function dispatchOverlayCapabilityCommand({ command, args, cwd, raw, error, load
  * #3275: resolve a DECLARED command name to the file a spawn can actually start.
  *
  * Lane descriptors (src/review-lane-descriptor.cts) declare BARE, platform-unaware
- * binary names ('codex', 'gemini', 'kimi', 'agy'), and `review-lane invoke`'s
+ * binary names ('codex', 'gemini', 'agy'), and `review-lane invoke`'s
  * `deps.spawn` + `deps.hasBinary` both need the on-disk form of that name. Before
  * this helper existed they disagreed: `hasBinary` scanned PATH WITH PATHEXT (so
  * probes reported lanes AVAILABLE on Windows) while `spawn` received the bare name

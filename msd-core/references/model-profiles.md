@@ -96,11 +96,11 @@ The three layers compose: `models` defaults a phase, `model_overrides` carves an
 
 **inherit** - Follow the current session model
 - All agents resolve to `inherit`
-- Best when you switch models interactively (for example OpenCode or Kilo `/model`)
+- Best when you switch models interactively (for example OpenCode `/model`)
 - **Required when using non-Anthropic providers** (OpenRouter, local models, etc.) — otherwise MSD may call Anthropic models directly, incurring unexpected costs
 - Use when: you want MSD to follow your currently selected runtime model
 
-## Using Non-Claude Runtimes (Codex, OpenCode, Antigravity CLI, Kilo)
+## Using Non-Claude Runtimes (Codex, OpenCode, Antigravity CLI)
 
 When installed for a non-Claude runtime, the MSD installer sets `resolve_model_ids: "omit"` in `~/.msd/defaults.json`. This returns an empty model parameter for all agents, so each agent uses the runtime's default model. No manual setup is needed.
 

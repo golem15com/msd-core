@@ -20,17 +20,8 @@ const RUNTIME_SURFACES: Record<string, string[]> = {
   codex: ['msd-core', 'skills', 'agents', 'hooks', 'config.toml', 'hooks.json'],
   gemini: ['msd-core', 'commands/msd', 'hooks'],
   opencode: ['msd-core', 'command', 'skills', 'agents'],
-  kilo: ['msd-core', 'command', 'skills', 'agents'],
-  copilot: ['msd-core', 'skills', 'agents'],
   antigravity: ['msd-core', 'skills', 'agents'],
   cursor: ['msd-core', 'skills', 'agents', 'hooks', 'hooks.json'],
-  windsurf: ['msd-core', 'skills', 'agents', 'rules'],
-  augment: ['msd-core', 'skills', 'agents'],
-  trae: ['msd-core', 'skills', 'agents', 'rules'],
-  qwen: ['msd-core', 'skills', 'agents'],
-  hermes: ['msd-core', 'skills/msd', 'agents'],
-  cline: ['msd-core', 'skills', 'agents'],
-  codebuddy: ['msd-core', 'skills', 'agents'],
 };
 
 const COMMON_SURFACES = ['msd-core', 'skills', 'agents', 'hooks'];

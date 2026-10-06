@@ -58,7 +58,7 @@
 **Codex と OpenCode に関する重要事項:** これらのランタイムはインストール時に解決済みのモデルを各エージェントの静的設定に埋め込みます。`model_overrides` を編集した後は、変更を反映させるためにインストーラーを再実行してください:
 
 ```bash
-npx @golem15/msd-core@latest --codex --global   # または --opencode、--kilo など
+npx @golem15/msd-core@latest --codex --global   # または --opencodeなど
 ```
 
 ---
@@ -154,7 +154,7 @@ npx @golem15/msd-core@latest --codex --global   # または --opencode、--kilo 
 
 ## Anthropic 以外のランタイムでの MSD 使用
 
-Codex、OpenCode、Antigravity CLI、または Kilo 向けに MSD をインストールした場合、インストーラーはすでに設定に `resolve_model_ids: "omit"` を設定しています。これにより MSD は Anthropic のモデル ID 解決をスキップし、ランタイムが独自のデフォルトモデルを選択できるようにします。基本的なケースでは手動設定は不要です。
+Codex、OpenCode、Antigravity CLI向けに MSD をインストールした場合、インストーラーはすでに設定に `resolve_model_ids: "omit"` を設定しています。これにより MSD は Anthropic のモデル ID 解決をスキップし、ランタイムが独自のデフォルトモデルを選択できるようにします。基本的なケースでは手動設定は不要です。
 
 **Codex でティアードモデルを使用したい場合:**
 

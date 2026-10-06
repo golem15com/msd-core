@@ -208,7 +208,7 @@ export const KNOWN_PROVIDERS: Set<string> = new Set(
 // Codex agent `.toml` `model`. Two forms: (a) a bare Claude Agent-tool tier alias
 // (opus/sonnet/haiku/fable — CLAUDE_AGENT_ALIASES below); (b) any Claude model id in
 // any provider namespacing — `claude-*`, `anthropic/claude-*`, `us.anthropic.claude-*`
-// (the forms the catalog assigns to opencode/hermes/kilo, reachable on a Codex .toml
+// (the forms the catalog assigns to opencode, reachable on a Codex .toml
 // via the runtime-resolver path). No OpenAI/Codex model id contains "claude", so a
 // case-insensitive substring test is a safe, exhaustive guard for (b). Codex/ChatGPT
 // rejects all of these.

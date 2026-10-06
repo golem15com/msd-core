@@ -32,7 +32,6 @@ const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const os = require('node:os');
 
 const ROOT = path.join(__dirname, '..');
 
@@ -137,15 +136,9 @@ const { runMinimalInstall } = require('./helpers/install-shared.cjs');
 
 const COMMANDS_MSD = path.join(ROOT, 'commands', 'msd');
 
-// The 7 descriptor-driven agent runtimes (cline deferred per code comment:
-// rules-only local branch + local/global complication).
+// The descriptor-driven agent runtimes.
 const DESCRIPTOR_RUNTIMES = [
   'cursor',
-  'windsurf',
-  'augment',
-  'trae',
-  'codebuddy',
-  'copilot',
   'antigravity',
 ];
 
@@ -246,45 +239,29 @@ describe('#1575 — golden-parity: surface path matches install path for descrip
         `cursor/${fileName}: content must be byte-identical with non-undefined attribution`);
     }
   });
-
-  test('copilot: agents installed as .agent.md (filename rename parity)', (t) => {
-    const configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-1575-copilot-rename-'));
-    t.after(() => { try { cleanup(configDir); } catch { /* best-effort */ } });
-
-    installRuntimeArtifacts('copilot', configDir, 'global', parity1575Profile, resolveAttribution1575);
-
-    const agentsDir = path.join(configDir, 'agents');
-    assert.ok(fs.existsSync(agentsDir), 'copilot agents dir must exist');
-    const agentFiles = fs.readdirSync(agentsDir).filter((f) => f.startsWith('msd-'));
-    assert.ok(agentFiles.length > 0, 'copilot must have installed agents');
-    assert.ok(
-      agentFiles.every((f) => f.endsWith('.agent.md')),
-      `copilot agents must be .agent.md, got: [${agentFiles.slice(0, 3).join(', ')}]`,
-    );
-  });
 });
 
 describe('#1575 — surface path: no prune data-loss over pre-existing legacy agents', () => {
   test('pre-existing msd-* agents not in staged set are pruned; user agents preserved', (t) => {
-    const installed = runMinimalInstall({ runtime: 'copilot', scope: 'global' });
+    const installed = runMinimalInstall({ runtime: 'cursor', scope: 'global' });
     const { configDir, root } = installed;
     t.after(() => { try { cleanup(root); } catch { /* best-effort */ } });
 
     // Seed a pre-existing legacy .agent.md (simulating a prior install)
     const agentsDir = path.join(configDir, 'agents');
     fs.mkdirSync(agentsDir, { recursive: true });
-    fs.writeFileSync(path.join(agentsDir, 'msd-old-defunct.agent.md'), '# Old\n');
+    fs.writeFileSync(path.join(agentsDir, 'msd-old-defunct.md'), '# Old\n');
     fs.writeFileSync(path.join(agentsDir, 'user-custom.md'), '# User\n');
 
     // Install (should prune stale msd-*, preserve user agents)
-    installRuntimeArtifacts('copilot', configDir, 'global', parity1575Profile, resolveAttribution1575);
+    installRuntimeArtifacts('cursor', configDir, 'global', parity1575Profile, resolveAttribution1575);
 
     const afterInstall = fs.readdirSync(agentsDir);
-    assert.ok(!afterInstall.includes('msd-old-defunct.agent.md'), 'stale msd-* agent must be pruned');
+    assert.ok(!afterInstall.includes('msd-old-defunct.md'), 'stale msd-* agent must be pruned');
     assert.ok(afterInstall.includes('user-custom.md'), 'user agent must be preserved');
 
     // Now surface over the install — must converge to the same state
-    const layout = resolveRuntimeArtifactLayout('copilot', configDir, 'global');
+    const layout = resolveRuntimeArtifactLayout('cursor', configDir, 'global');
     applySurface(configDir, layout, parity1575Manifest, undefined, undefined, { resolveAttribution: resolveAttribution1575 });
 
     const afterSurface = fs.readdirSync(agentsDir);

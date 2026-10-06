@@ -62,22 +62,6 @@ OPENCODE_CONFIG_DIR=~/.config/opencode-alt npx @golem15/msd-core@latest --openco
 
 ---
 
-### Kilo
-
-```bash
-npx @golem15/msd-core@latest --kilo --global
-```
-
-As habilidades são instaladas em `~/.config/kilo/` (XDG) ou `~/.kilo/`. Usa o mesmo formato de comando markdown plano no estilo OpenCode.
-
-**Substituir o diretório de instalação:**
-
-```bash
-KILO_CONFIG_DIR=~/.config/kilo-alt npx @golem15/msd-core@latest --kilo --global
-```
-
----
-
 ### Codex
 
 ```bash
@@ -87,22 +71,6 @@ npx @golem15/msd-core@latest --codex --global
 As habilidades são instaladas em `~/.codex/skills/msd-*/SKILL.md`. Os agentes são registrados com entradas TOML por agente em `config.toml`. Reinicie o Codex (ou execute `codex --reload`) após a instalação.
 
 **Versão mínima suportada:** Codex CLI 0.130.0. Versões anteriores tinham varredura adicional de raiz de habilidades que pode produzir listagens duplicadas.
-
----
-
-### GitHub Copilot
-
-```bash
-npx @golem15/msd-core@latest --copilot --global
-```
-
-As habilidades são instaladas em `~/.copilot/`. O MSD é instalado como arquivos de agente `.md` e arquivos de instrução de repositório.
-
-**Substituir o diretório de instalação:**
-
-```bash
-COPILOT_CONFIG_DIR=~/.copilot-alt npx @golem15/msd-core@latest --copilot --global
-```
 
 ---
 
@@ -122,76 +90,6 @@ CURSOR_CONFIG_DIR=~/.cursor-alt npx @golem15/msd-core@latest --cursor --global
 
 ---
 
-### Windsurf
-
-```bash
-npx @golem15/msd-core@latest --windsurf --global
-```
-
-As habilidades são instaladas em `~/.codeium/windsurf/`. O MSD instala habilidades, agentes e regras de workspace.
-
-**Substituir o diretório de instalação:**
-
-```bash
-WINDSURF_CONFIG_DIR=~/.codeium/windsurf-alt npx @golem15/msd-core@latest --windsurf --global
-```
-
----
-
-### Cline
-
-O Cline usa uma integração baseada em regras — o MSD é instalado como `.clinerules` em vez de slash commands.
-
-```bash
-# Instalação global (todos os projetos)
-npx @golem15/msd-core@latest --cline --global
-
-# Instalação local (apenas este projeto)
-npx @golem15/msd-core@latest --cline --local
-```
-
-Instalações globais escrevem em `~/.cline/`. Instalações locais escrevem em `./.cline/`. As regras são carregadas automaticamente pelo Cline — nenhum slash command personalizado é registrado.
-
----
-
-### CodeBuddy
-
-```bash
-npx @golem15/msd-core@latest --codebuddy --global
-```
-
-As habilidades são instaladas em `~/.codebuddy/skills/msd-*/SKILL.md`.
-
----
-
-### Qwen Code
-
-O Qwen Code usa o mesmo padrão de habilidades abertas do Claude Code 2.1.88+.
-
-```bash
-npx @golem15/msd-core@latest --qwen --global
-```
-
-As habilidades são instaladas em `~/.qwen/skills/msd-*/SKILL.md`.
-
-**Substituir o diretório de instalação:**
-
-```bash
-QWEN_CONFIG_DIR=~/.qwen-alt npx @golem15/msd-core@latest --qwen --global
-```
-
----
-
-### Augment Code
-
-```bash
-npx @golem15/msd-core@latest --augment --global
-```
-
-As habilidades são instaladas em `~/.augment/`. O MSD instala habilidades e agentes. Sem posse de hook ou statusline.
-
----
-
 ### Antigravity
 
 ```bash
@@ -205,16 +103,6 @@ O instalador detecta automaticamente o diretório de configuração do Antigravi
 ```bash
 ANTIGRAVITY_CONFIG_DIR=~/.gemini/antigravity-alt npx @golem15/msd-core@latest --antigravity --global
 ```
-
----
-
-### Trae
-
-```bash
-npx @golem15/msd-core@latest --trae --global
-```
-
-As habilidades são instaladas em `~/.trae/`. O MSD instala habilidades, agentes e referências de regras.
 
 ---
 
@@ -232,10 +120,10 @@ Uma instalação local escreve no diretório `.claude/` na raiz do seu projeto. 
 
 ## Instalando edições de pré-lançamento (Next / Nightly / Insiders / Preview)
 
-As edições de pré-lançamento dos ambientes (Windsurf Next, Cursor Nightly, VS Code Insiders, canais de preview do Codex, etc.) leem de um diretório de configuração irmão. Defina a variável de ambiente `*_CONFIG_DIR` correspondente antes de executar o instalador:
+As edições de pré-lançamento dos ambientes (Cursor Nightly, VS Code Insiders, canais de preview do Codex, etc.) leem de um diretório de configuração irmão. Defina a variável de ambiente `*_CONFIG_DIR` correspondente antes de executar o instalador:
 
 ```bash
-WINDSURF_CONFIG_DIR=~/.codeium/windsurf-next npx @golem15/msd-core@latest --windsurf --global
+CURSOR_CONFIG_DIR=~/.cursor-nightly npx @golem15/msd-core@latest --cursor --global
 ```
 
 Selecione o ambiente estável correspondente no prompt do instalador. O MSD não enumera as edições de pré-lançamento como ambientes nomeados separados — elas são suportadas com melhor esforço por meio desse mecanismo de variável de ambiente e não são testadas separadamente no CI de lançamento.

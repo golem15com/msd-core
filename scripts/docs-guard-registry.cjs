@@ -316,7 +316,6 @@ const DOCS_GUARD_TESTS = {
   'tests/intel.test.cjs': ['*'],
   'tests/inventory-headings-countfree.test.cjs': ['docs/INVENTORY.md'],
   'tests/inventory-manifest-sync.test.cjs': ['docs/INVENTORY.md', 'docs/INVENTORY-MANIFEST.json'],
-  'tests/kilo-upgrades.test.cjs': ['docs/how-to/connect-msd-mcp-server.md'],
   'tests/live-config-guard.test.cjs': ['docs/TESTING-SUITES.md'],
   // #3726: pins the `milestone complete` synopsis (English + four localized
   // mirrors), the `--confirm` flag row and the guard-override instructions —

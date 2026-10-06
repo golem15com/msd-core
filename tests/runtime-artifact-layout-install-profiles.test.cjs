@@ -1138,8 +1138,8 @@ describe('bug-3659: applySurface prunes ~/.claude/skills/msd-*/ on cluster disab
         process.env.MSD_HOME = msdHome;
 
         const manifest = loadSkillsManifest(REAL_COMMANDS_DIR);
-        // 'cline' is a nested (doNest) runtime layout (unlike Claude's flat layout).
-        const baselineLayout = __resolveRuntimeArtifactLayout('cline', configDir, 'global');
+        // 'zcode' is a nested (doNest) runtime layout (unlike Claude's flat layout).
+        const baselineLayout = __resolveRuntimeArtifactLayout('zcode', configDir, 'global');
 
         // Baseline: no capability registered — snapshot the resulting nested layout.
         __applySurface(configDir, baselineLayout, manifest, undefined, undefined);
@@ -1152,7 +1152,7 @@ describe('bug-3659: applySurface prunes ~/.claude/skills/msd-*/ on cluster disab
         // installed and present in the registry — rebuild the layout WITH the
         // registry so the fill-in pass actually runs.
         const registry = __registryFor('my-thing', ['my-thing']);
-        const registryLayout = __resolveRuntimeArtifactLayout('cline', configDir, 'global', registry);
+        const registryLayout = __resolveRuntimeArtifactLayout('zcode', configDir, 'global', registry);
         __applySurface(configDir, registryLayout, manifest, undefined, registry);
 
         assert.ok(
@@ -1500,7 +1500,7 @@ describe('bug-3659: applySurface prunes ~/.claude/skills/msd-*/ on cluster disab
  * The 6 ns-* routers are also top-level entries in the flat layout (they are
  * concrete skills themselves). No nested skills/ subdirs for Claude.
  *
- * Other 6 runtimes (cline, qwen, hermes, augment, trae, antigravity) stay nested.
+ * Nested-layout runtimes (e.g. zcode) stay nested.
  */
 
 'use strict';

@@ -14,16 +14,13 @@
  * - `installSurface` selects which config handler install() runs:
  *     'settings-json'        → fall through to the shared settings.json accumulation.
  *     'codex-toml'           → early-return after writing codex.toml.
- *     'copilot-instructions' → early-return after writing .github/copilot-instructions.md.
- *     'cline-rules'          → early-return after writing .clinerules.
  *     'cursor-hooks-json'    → early-return after writing .cursor/hooks.json (issue #777).
  *     'profile-marker-only'  → early-return after writing only the profile marker.
  * - `writesSharedSettings` is the finishInstall writeSettings gate:
- *     false for codex / copilot / kilo / cursor / windsurf / trae / cline / kimi (legacy exclusion list).
+ *     false for codex / cursor (legacy exclusion list).
  *     true for all other runtimes.
  * - `finishPermissionWriter` names the finishInstall-phase dedicated config writer:
  *     'opencode'    → writes BOTH shared settings AND its own permissions file.
- *     'kilo'        → writes only its own permissions file.
  *     'antigravity' → writes BOTH shared settings.json permissions.allow AND a
  *                      standalone mcp_config.json MCP companion profile (#2096
  *                      Phase B Upgrades 1+2).
@@ -43,8 +40,6 @@ const VALID_SANDBOX_TIERS = new Set(['none', 'codex-agent-sandbox']);
 type ConfigInstallSurface =
   | 'settings-json'
   | 'codex-toml'
-  | 'copilot-instructions'
-  | 'cline-rules'
   | 'cursor-hooks-json'
   | 'profile-marker-only'
   // #2103 — Marketplace/VSIX-distributed hosts (e.g. VS Code) with no CLI
@@ -52,16 +47,12 @@ type ConfigInstallSurface =
   // (see the ALLOWED_CONFIG_RUNTIMES filter below, which excludes it).
   | 'none';
 
-type FinishPermissionWriter = 'opencode' | 'kilo' | 'antigravity' | null;
+type FinishPermissionWriter = 'opencode' | 'antigravity' | null;
 
 type HooksSurface =
   | 'settings-json'
   | 'codex-hooks-json'
   | 'cursor-hooks-json'
-  | 'cline-rules'
-  | 'copilot-inline'
-  | 'kimi-hooks-toml'
-  | 'windsurf-hooks-json'
   | 'none';
 
 interface RuntimeConfigIntent {
@@ -94,7 +85,7 @@ interface InstallPlan extends RuntimeConfigIntent {
 type RuntimeDescriptorMap = Record<string, { runtime: Record<string, unknown> | undefined }>;
 
 /**
- * The complete set of 16 supported runtimes for config-adapter dispatch.
+ * The complete set of supported runtimes for config-adapter dispatch.
  *
  * Excludes runtimes whose installSurface is 'none' (#2103 — e.g. VS Code): a
  * 'none' installSurface means the runtime has NO CLI install surface at all
@@ -115,8 +106,6 @@ const ALLOWED_CONFIG_RUNTIMES: ReadonlySet<string> = new Set(
 const INSTALL_SURFACES: ReadonlyArray<ConfigInstallSurface> = Object.freeze([
   'settings-json',
   'codex-toml',
-  'copilot-instructions',
-  'cline-rules',
   'cursor-hooks-json',
   'profile-marker-only',
   'none',

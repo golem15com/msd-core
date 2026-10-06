@@ -11,7 +11,7 @@ requires: [config, fast, phase, update]
 
 **STOP -- DO NOT READ THIS FILE. You are already reading it. This prompt was injected into your context by Claude Code's command system. Using the Read tool on this file wastes tokens. Begin executing Step 0 immediately.**
 
-**CJS-only (graphify):** `graphify` subcommands are not registered on `msd-tools query`. Use the `msd_run` launcher shim (defined in each bash block below) or invoke the binary directly: `node <runtime-home>/msd-core/bin/msd-tools.cjs graphify …` where `<runtime-home>` is your runtime's config directory (e.g. `~/.claude`, `~/.hermes`, `~/.cursor`). See `docs/CLI-TOOLS.md` for details. Other tooling may still use `msd-tools query` where a handler exists.
+**CJS-only (graphify):** `graphify` subcommands are not registered on `msd-tools query`. Use the `msd_run` launcher shim (defined in each bash block below) or invoke the binary directly: `node <runtime-home>/msd-core/bin/msd-tools.cjs graphify …` where `<runtime-home>` is your runtime's config directory (e.g. `~/.claude`, `~/.codex`, `~/.cursor`). See `docs/CLI-TOOLS.md` for details. Other tooling may still use `msd-tools query` where a handler exists.
 
 ## Step 0 -- Banner
 

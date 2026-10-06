@@ -261,7 +261,7 @@ no `msd:section` markers at all. An unmarked file composes to itself exactly;
 a marked file composes to itself minus the marker line bytes.
 
 Composition runs **before** the per-runtime converters (the `.claude/` →
-`.windsurf/`-style path and reference rewrites), so a marker's `id`/`when`
+`.cursor/`-style path and reference rewrites), so a marker's `id`/`when`
 attribute text is never exposed to a rewrite regex.
 
 ### Emission covers `agents/` too — gating does not
@@ -273,7 +273,7 @@ that emits agent content:
 
 | Emission path | Runtimes |
 |---|---|
-| `stageAgentsForRuntimeWithConverter` (with the raw `agents` kind and the Kimi agent kind routed through it) | the descriptor-driven runtimes, plus `claude` local and `zcode` |
+| `stageAgentsForRuntimeWithConverter` (with the raw `agents` kind routed through it) | the descriptor-driven runtimes, plus `claude` local and `zcode` |
 | `bin/install.js`'s inline agent loop | every non-descriptor runtime |
 | `installCodexConfig`'s per-agent `.toml` writer | `codex` |
 

@@ -52,7 +52,7 @@ const {
 
 // #2995 (epic #1671 Phase 6.4): agent bodies join the fragment model. Markers are
 // stripped at emit BEFORE any path rewrite or converter runs, so a `.claude/` ->
-// `.windsurf/` regex can never reach inside a marker attribute and corrupt it —
+// `.<runtime-dir>/` regex can never reach inside a marker attribute and corrupt it —
 // the same ordering #2930 established for workflows.
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 import workflowFragmentsModule = require('./workflow-fragments.cjs');
@@ -952,7 +952,7 @@ interface AgentCtx {
  *
  * ADR-1235 §1: when `agentCtx` is provided, the per-file order matches the inline
  * agent loop in bin/install.js exactly:
- *   1. applyAgentPathRewrites   (4 base ~/.claude/ regexes; skipped for copilot/antigravity)
+ *   1. applyAgentPathRewrites   (4 base ~/.claude/ regexes; skipped for antigravity)
  *   2. processAttribution       (Co-Authored-By policy)
  *   3. appendAgentTools         (#4032: validated agent_tools grants, before host conversion)
  *   4. converter                (runtime-specific frontmatter/body transform)
@@ -966,11 +966,11 @@ interface AgentCtx {
  * @param srcAgentsDir    source agents directory (e.g. agents/)
  * @param resolvedProfile profile filter from resolveProfile()
  * @param converter       (content: string, isGlobal?: boolean, meta?: {agentName: string}) → string
- *                        per-file converter; scope-aware converters (copilot/antigravity)
+ *                        per-file converter; scope-aware converters (antigravity)
  *                        read isGlobal, single-arg converters ignore both extra args (#1173).
  *                        `meta.agentName` (#2875 Part 2) is passed ONLY when `agentCtx` is
  *                        present, letting a converter close over per-agent config
- *                        (e.g. kilo/opencode model-override resolution in
+ *                        (e.g. opencode model-override resolution in
  *                        runtime-artifact-layout.cts's convertedAgentsKind) without widening
  *                        every OTHER converter's contract — converters that don't declare a
  *                        3rd parameter simply never read it.
@@ -996,11 +996,10 @@ function stageAgentsForRuntimeWithConverter(
     // fail-closed wording every other agents-dir-unreadable path in this
     // codebase uses (bin/install.js's `_resolveAvailableMsdRoles` /
     // `_assertRoleResolvable`), instead of an unrelated raw fs error message
-    // escaping uncaught. Hermes's role-dispatch validation depends on the
-    // SAME shipped agents/ directory being readable; before this runtime also
-    // declared an `agents` kind, this function was never reached on a Hermes
-    // install, so an unreadable source here silently surfaced as a raw error
-    // rather than the deliberate fail-closed contract #2284 established.
+    // escaping uncaught. Role-dispatch validation depends on the SAME shipped
+    // agents/ directory being readable, so an unreadable source here must
+    // surface as the deliberate fail-closed contract #2284 established rather
+    // than a raw error.
     entries = installFs().readdirSync(srcAgentsDir, { withFileTypes: true });
   } catch (err) {
     try { installFs().rmSync(stageDir, { recursive: true, force: true }); } catch { /* best-effort */ }
@@ -1038,7 +1037,7 @@ function stageAgentsForRuntimeWithConverter(
         // #2875 Part 2 / row I3: derived exactly as the inline loop does —
         // single-sourced via deriveAgentName (runtime-artifact-conversion.cts).
         // ADR-1235 §1: pre-converter cross-cutting (matches inline loop order exactly)
-        // Step 1: path rewrites (4 base ~/.claude/ regexes; skipped for copilot/antigravity)
+        // Step 1: path rewrites (4 base ~/.claude/ regexes; skipped for antigravity)
         content = _applyAgentPathRewrites(content, agentCtx.runtime, agentCtx.pathPrefix);
         // Step 2: attribution
         content = _processAttribution(content, agentCtx.attribution);

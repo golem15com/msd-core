@@ -18,9 +18,7 @@ const catalogPath = path.join(ROOT, 'msd-core', 'bin', 'shared', 'model-catalog.
 const CATALOG_RAW = fs.readFileSync(catalogPath, 'utf8');
 
 describe('model catalog runtime defaults parity (#3229)', () => {
-  test('known runtimes include hermes and match catalog keys', () => {
-    assert.ok(KNOWN_RUNTIMES.has('hermes'));
-    assert.ok(KNOWN_RUNTIMES.has('kimi'));
+  test('known runtimes match catalog keys', () => {
     assert.deepStrictEqual([...KNOWN_RUNTIMES].sort(), Object.keys(catalog.runtimeTierDefaults).sort());
   });
 

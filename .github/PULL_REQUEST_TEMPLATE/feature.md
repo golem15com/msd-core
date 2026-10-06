@@ -72,7 +72,6 @@ Closes #
 - [ ] Antigravity
 - [ ] OpenCode
 - [ ] Codex
-- [ ] Copilot
 - [ ] Other: ___
 - [ ] N/A — specify which runtimes are supported and why others are excluded
 

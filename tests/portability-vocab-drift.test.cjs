@@ -43,7 +43,6 @@ const IGNORED_NON_PATH_EXPORTS = new Set([
 const INSTALL_JS_PATH_HELPERS = [
   'getConfigDirFromHome',
   'getGlobalDir',
-  'resolveKiloConfigPath',
   'resolveOpencodeConfigPath',
   'computePathPrefix',
   'normalizeInstallRelativePath',
@@ -376,8 +375,8 @@ describe('portability-vocab drift guard', () => {
     // SOUND shape: a top-level function whose body contains a ReturnStatement
     // whose argument is a CallExpression to path.join/resolve/dirname/normalize/
     // relative. This is tight (0 false positives on the current installer) and
-    // catches the canonical resolver shape (resolveOpencodeConfigPath,
-    // resolveKiloConfigPath). It does NOT catch a resolver that builds a path
+    // catches the canonical resolver shape (resolveOpencodeConfigPath).
+    // It does NOT catch a resolver that builds a path
     // into a temp variable then returns the temp — see the boundary note below.
     function returnsPathCall(funcBody) {
       let found = false;

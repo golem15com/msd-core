@@ -62,22 +62,6 @@ OPENCODE_CONFIG_DIR=~/.config/opencode-alt npx @golem15/msd-core@latest --openco
 
 ---
 
-### Kilo
-
-```bash
-npx @golem15/msd-core@latest --kilo --global
-```
-
-スキルは `~/.config/kilo/`（XDG）または `~/.kilo/` に配置されます。OpenCode と同じフラットな Markdown コマンド形式を使用します。
-
-**インストールディレクトリの上書き:**
-
-```bash
-KILO_CONFIG_DIR=~/.config/kilo-alt npx @golem15/msd-core@latest --kilo --global
-```
-
----
-
 ### Codex
 
 ```bash
@@ -87,22 +71,6 @@ npx @golem15/msd-core@latest --codex --global
 スキルは `~/.codex/skills/msd-*/SKILL.md` に配置されます。エージェントは `config.toml` にエージェントごとの TOML エントリとして書き込まれます。インストール後は Codex を再起動（または `codex --reload` を実行）してください。
 
 **最低サポートバージョン:** Codex CLI 0.130.0。それより古いバージョンにはスキルルートの追加スキャン処理があり、重複リストが生じることがあります。
-
----
-
-### GitHub Copilot
-
-```bash
-npx @golem15/msd-core@latest --copilot --global
-```
-
-スキルは `~/.copilot/` に配置されます。MSD はエージェント `.md` ファイルとリポジトリ instruction ファイルとしてインストールされます。
-
-**インストールディレクトリの上書き:**
-
-```bash
-COPILOT_CONFIG_DIR=~/.copilot-alt npx @golem15/msd-core@latest --copilot --global
-```
 
 ---
 
@@ -122,76 +90,6 @@ CURSOR_CONFIG_DIR=~/.cursor-alt npx @golem15/msd-core@latest --cursor --global
 
 ---
 
-### Windsurf
-
-```bash
-npx @golem15/msd-core@latest --windsurf --global
-```
-
-スキルは `~/.codeium/windsurf/` に配置されます。MSD はスキル、エージェント、ワークスペースルールをインストールします。
-
-**インストールディレクトリの上書き:**
-
-```bash
-WINDSURF_CONFIG_DIR=~/.codeium/windsurf-alt npx @golem15/msd-core@latest --windsurf --global
-```
-
----
-
-### Cline
-
-Cline はルールベースの統合方式を使用します。MSD はスラッシュコマンドではなく `.clinerules` としてインストールされます。
-
-```bash
-# グローバルインストール（全プロジェクト）
-npx @golem15/msd-core@latest --cline --global
-
-# ローカルインストール（このプロジェクトのみ）
-npx @golem15/msd-core@latest --cline --local
-```
-
-グローバルインストールは `~/.cline/` に書き込みます。ローカルインストールは `./.cline/` に書き込みます。ルールは Cline によって自動的に読み込まれます。カスタムのスラッシュコマンドは登録されません。
-
----
-
-### CodeBuddy
-
-```bash
-npx @golem15/msd-core@latest --codebuddy --global
-```
-
-スキルは `~/.codebuddy/skills/msd-*/SKILL.md` に配置されます。
-
----
-
-### Qwen Code
-
-Qwen Code は Claude Code 2.1.88 以降と同じオープンスキル標準を使用します。
-
-```bash
-npx @golem15/msd-core@latest --qwen --global
-```
-
-スキルは `~/.qwen/skills/msd-*/SKILL.md` に配置されます。
-
-**インストールディレクトリの上書き:**
-
-```bash
-QWEN_CONFIG_DIR=~/.qwen-alt npx @golem15/msd-core@latest --qwen --global
-```
-
----
-
-### Augment Code
-
-```bash
-npx @golem15/msd-core@latest --augment --global
-```
-
-スキルは `~/.augment/` に配置されます。MSD はスキルとエージェントをインストールします。フックや statusline の管理は行いません。
-
----
-
 ### Antigravity
 
 ```bash
@@ -205,16 +103,6 @@ npx @golem15/msd-core@latest --antigravity --global
 ```bash
 ANTIGRAVITY_CONFIG_DIR=~/.gemini/antigravity-alt npx @golem15/msd-core@latest --antigravity --global
 ```
-
----
-
-### Trae
-
-```bash
-npx @golem15/msd-core@latest --trae --global
-```
-
-スキルは `~/.trae/` に配置されます。MSD はスキル、エージェント、ルールの参照をインストールします。
 
 ---
 
@@ -232,10 +120,10 @@ npx @golem15/msd-core@latest --claude --local
 
 ## プレリリースエディション（Next / Nightly / Insiders / Preview）のインストール
 
-ランタイムのプレリリースエディション（Windsurf Next、Cursor Nightly、VS Code Insiders、Codex preview チャンネルなど）は、隣接する設定ディレクトリから読み込みます。インストーラーを実行する前に対応する `*_CONFIG_DIR` 環境変数を設定してください。
+ランタイムのプレリリースエディション（Cursor Nightly、VS Code Insiders、Codex preview チャンネルなど）は、隣接する設定ディレクトリから読み込みます。インストーラーを実行する前に対応する `*_CONFIG_DIR` 環境変数を設定してください。
 
 ```bash
-WINDSURF_CONFIG_DIR=~/.codeium/windsurf-next npx @golem15/msd-core@latest --windsurf --global
+CURSOR_CONFIG_DIR=~/.cursor-nightly npx @golem15/msd-core@latest --cursor --global
 ```
 
 インストーラーのプロンプトでは対応する安定版ランタイムを選択してください。MSD はプレリリースエディションを独立した名前付きランタイムとしては列挙していません。これらは環境変数によるベストエフォートの対応であり、リリース CI では個別にテストされていません。

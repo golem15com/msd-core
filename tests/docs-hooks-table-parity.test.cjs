@@ -13,15 +13,14 @@
  * SessionStart. Nine files carried the wrong rows (ARCHITECTURE.md +
  * INVENTORY.md × en, ja-JP, zh-CN, ko-KR, pt-BR).
  *
- * Truth source: the literal hook-spec array in `buildKimiHooksTomlBlock`
- * (src/runtime-hooks-surface.cts) — its own comment pins the invariant
- * "mirrors applySettingsJsonHooks' settings.json wiring 1:1" — unioned with
- * literal-event probe lines (`settings.hooks.<Event>.some(…
- * referencesHook(…, 'msd-…'))`). Registrations written through the
- * runtime-resolved variables (`preToolEvent`/`postToolEvent`) are NOT
- * statically parseable and are covered only via the mirror invariant; hooks
- * registered on other surfaces (statusline, plugin-surface) are out of
- * scope. Docs rows are exempt when their Event cell is not exactly one
+ * Truth source: the settings.json wiring probe lines in
+ * `applySettingsJsonHooks` (src/runtime-hooks-surface.cts) —
+ * `settings.hooks.<Event>.some|find(… referencesHook(…, 'msd-…'))` for
+ * literal events, and `settings.hooks[preToolEvent|postToolEvent]` for the
+ * runtime-resolved pre/post tool events (statically resolved to their
+ * canonical PreToolUse/PostToolUse names). Hooks registered on other
+ * surfaces (statusline, plugin-surface) are out of scope. Docs rows are
+ * exempt when their Event cell is not exactly one
  * registered event (multi-event `A` / `B` cells, `statusLine`, `(helper)`,
  * host-native names) — note docs/how-to/install-on-your-runtime.md also
  * documents these mappings in transposed event-first tables, which this
@@ -90,20 +89,16 @@ function registeredHookEvents() {
     map.get(key).add(event);
   };
   let m;
-  // Literal hook-spec array (the Kimi mirror of the settings.json wiring).
-  const specRe = /event:\s*'([A-Za-z]+)',\s*command:\s*cmd\('([^']+)'\)/g;
-  // allow-test-rule: source-text-is-the-product (#3839)
-  while ((m = specRe.exec(src)) !== null) add(path.basename(m[2]), m[1]);
   // Probe lines paired with a literal event:
-  // settings.hooks.<Event>.some(… referencesHook(…, '<name>'))
-  const probeRe = /settings\.hooks\.([A-Za-z]+)\.some\(\(entry: HookGroup\) =>\s*\n\s*entry\.hooks && entry\.hooks\.some\(\(h: HookEntry\) => referencesHook\(h as Record<string, unknown>, '([^']+)'\)/g;
+  // settings.hooks.<Event>.some|find(… referencesHook(…, '<name>'))
+  const probeRe = /settings\.hooks\.([A-Za-z]+)\.(?:some|find)\(\(entry: HookGroup\) =>\s*\n\s*entry\.hooks && entry\.hooks\.some\(\(h: HookEntry\) => referencesHook\(h as Record<string, unknown>, '([^']+)'\)/g;
   // allow-test-rule: source-text-is-the-product (#3839)
   while ((m = probeRe.exec(src)) !== null) add(m[2], m[1]);
   // Probe lines paired with the runtime-resolved variables — statically
   // resolved to their non-Gemini canonical events (docs document the
   // canonical Claude/GS wiring; BeforeTool/AfterTool are the Gemini twins):
   // const preToolEvent = hookEvents === 'gemini' ? 'BeforeTool' : 'PreToolUse'
-  const dynRe = /settings\.hooks\[(preToolEvent|postToolEvent)\]\.some\(\(entry: HookGroup\) =>\s*\n\s*entry\.hooks && entry\.hooks\.some\(\(h: HookEntry\) => referencesHook\(h as Record<string, unknown>, '([^']+)'\)/g;
+  const dynRe = /settings\.hooks\[(preToolEvent|postToolEvent)\]\.(?:some|find)\(\(entry: HookGroup\) =>\s*\n\s*entry\.hooks && entry\.hooks\.some\(\(h: HookEntry\) => referencesHook\(h as Record<string, unknown>, '([^']+)'\)/g;
   // allow-test-rule: source-text-is-the-product (#3839)
   while ((m = dynRe.exec(src)) !== null) add(m[2], m[1] === 'preToolEvent' ? 'PreToolUse' : 'PostToolUse');
   return map;

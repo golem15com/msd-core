@@ -432,17 +432,17 @@ describe('Fix 3: reserved-key guard on hostIntegration and hostIntegration.dispa
 });
 
 // ---------------------------------------------------------------------------
-// #3673 — ADR-1239 Phase 1: all 19 shipped descriptors carry
+// #3673 — ADR-1239 Phase 1: all 7 shipped descriptors carry
 // dispatch.maxConcurrency (a real sourced integer or the "undocumented"
 // sentinel — never silently absent), and every one validates clean.
 // ---------------------------------------------------------------------------
 
-describe('#3673 dispatch.maxConcurrency — all 19 shipped descriptors', () => {
+describe('#3673 dispatch.maxConcurrency — all 7 shipped descriptors', () => {
   const registry = require(path.join(__dirname, '../msd-core/bin/lib/capability-registry.cjs'));
 
-  test('registry carries exactly 19 runtime descriptors', () => {
-    assert.strictEqual(Object.keys(registry.runtimes).length, 19,
-      `expected exactly 19 shipped runtimes; got: ${Object.keys(registry.runtimes).sort().join(', ')}`);
+  test('registry carries exactly 7 runtime descriptors', () => {
+    assert.strictEqual(Object.keys(registry.runtimes).length, 7,
+      `expected exactly 7 shipped runtimes; got: ${Object.keys(registry.runtimes).sort().join(', ')}`);
   });
 
   test('every shipped descriptor declares dispatch.maxConcurrency as a number or "undocumented" — never absent', () => {
@@ -468,7 +468,7 @@ describe('#3673 dispatch.maxConcurrency — all 19 shipped descriptors', () => {
     }
   });
 
-  test('validateCapability accepts all 19 shipped descriptors\' dispatch.maxConcurrency with zero errors', () => {
+  test('validateCapability accepts all 7 shipped descriptors\' dispatch.maxConcurrency with zero errors', () => {
     for (const [id, cap] of Object.entries(registry.runtimes)) {
       const errors = validateCapability(cap, id);
       const mcErrors = errors.filter((e) => e.includes('maxConcurrency'));

@@ -32,8 +32,8 @@ integer follows `process.exit(` in its outer `catch`.
   `npm run lint:generated-sync`.
 - `terminateNow` gained an optional third argument, `stderrPayload`, so a
   deny can send a full JSON body to stdout and a distinct plain-text reason
-  to stderr — needed because `msd-write-guard.js` (Kimi's native hook bus
-  reads stderr verbatim back to the model) always sent only the bare reason
+  to stderr — needed because `msd-write-guard.js` (a host's native hook bus
+  may read stderr verbatim back to the model) always sent only the bare reason
   string on fd 2. The two streams are now written in independent try/catch
   blocks: previously a payload that failed to serialize on fd 1 aborted
   before fd 2 ever wrote, producing a deny with an empty stderr reason.

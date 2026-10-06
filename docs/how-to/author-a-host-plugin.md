@@ -21,7 +21,7 @@ from your axes):
 
 | Profile | Example hosts | Binding |
 |---|---|---|
-| `programmatic-cli` | OpenCode, pi | imperative adapter (`createImperativeAdapter`) |
+| `programmatic-cli` | OpenCode | imperative adapter (`createImperativeAdapter`) |
 | `declarative-cli` | Antigravity, Codex | declarative adapter (`createDeclarativeAdapter`) |
 | `ide` | VS Code | imperative adapter + engine-owned hook bus + active model + sandboxed state |
 
@@ -68,7 +68,7 @@ consistency is the contract.
 
 Map the six interface points (command, dispatch, model, hooks, state, artifact)
 to your host's primitives (palette/chat, plugin API, provider calls, etc.). The
-reference host-plugins (OpenCode, Antigravity, pi, VS Code — see Phase 5) are
+reference host-plugins (OpenCode, Antigravity, VS Code — see Phase 5) are
 canonical examples to mirror. Your host-plugin is now a self-contained artifact;
 no msd-core source change is required.
 

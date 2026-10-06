@@ -24,8 +24,7 @@
  * §4, epic #3212 Phase 3, #3414) — the built `msd-core/bin/lib/token-scanner.cjs`
  * artifact, not a sibling hooks/-tree file, because hook scripts are staged as
  * standalone files at install time and a sibling require is a staging
- * dependency that can fail silently (see msd-workflow-guard.js's own
- * KIMI_TOOL_NAMES comment for the precedent this follows). Re-exported here
+ * dependency that can fail silently. Re-exported here
  * unchanged — every existing caller's behavior is identical (parity-asserted
  * in tests/token-scanner.test.cjs row 5).
  */

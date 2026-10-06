@@ -35,7 +35,7 @@ GitHub / Linear / Jira 이슈에서 MSD를 직접 구동하는 방법은
 
 MSD는 지원되는 모든 런타임에 **동일한 스킬 세트**를 제공하며, 하이픈 형식의 슬래시 표기를 사용합니다:
 
-- **하이픈 형식** — `/msd-command-name` — Claude Code, Copilot, OpenCode, Kilo, Cursor, Windsurf, Augment, Antigravity, Trae에서 사용됩니다.
+- **하이픈 형식** — `/msd-command-name` — Claude Code, OpenCode, Cursor, Antigravity에서 사용됩니다.
 
 설치 프로그램은 사용자가 대상으로 하는 각 런타임의 명령어 디렉터리에 이 형식을 작성합니다.
 
@@ -675,7 +675,7 @@ MSD 서브에이전트는 별도의 컨텍스트 창에서 실행됩니다 — �
 
 전체 감사, 하네스 레퍼런스, `model_profile`과의 구성 노트는 번들된 `context-budget.md` 레퍼런스의 [MCP 도구 스키마 비용](../../msd-core/references/context-budget.md#mcp-tool-schema-cost-harness-concern)을 참조하세요.
 
-### 비 Claude 런타임 사용 (Codex, OpenCode, Antigravity CLI, Kilo)
+### 비 Claude 런타임 사용 (Codex, OpenCode, Antigravity CLI)
 
 > **Codex CLI 최소 지원 버전: `0.130.0`** (이슈 [#3562](https://github.com/open-gsd/gsd-core/issues/3562)).
 
@@ -720,31 +720,12 @@ MSD 설치 프로그램을 실행할 수 없다면, `agents/`의 소스 파일�
 npx @golem15/msd-core@latest --opencode --global
 ```
 
-### Cline용 설치
-
-```bash
-npx @golem15/msd-core --cline --global   # applies to all projects
-npx @golem15/msd-core --cline --local    # this project only
-```
-
-### CodeBuddy용 설치
-
-```bash
-npx @golem15/msd-core --codebuddy --global
-```
-
-### Qwen Code용 설치
-
-```bash
-npx @golem15/msd-core --qwen --global
-```
-
 ### 프리릴리스 에디션 설치
 
 설치 프로그램 실행 전에 런타임의 `*_CONFIG_DIR` 환경 변수를 프리릴리스 디렉터리로 설정하세요:
 
 ```bash
-WINDSURF_CONFIG_DIR=~/.codeium/windsurf-next npx @golem15/msd-core@latest --windsurf --global
+CURSOR_CONFIG_DIR=~/.cursor-next npx @golem15/msd-core@latest --cursor --global
 ```
 
 **지원 런타임의 환경 변수 레퍼런스:**
@@ -754,16 +735,8 @@ WINDSURF_CONFIG_DIR=~/.codeium/windsurf-next npx @golem15/msd-core@latest --wind
 | Claude Code | `~/.claude` | `CLAUDE_CONFIG_DIR` |
 | OpenCode | `XDG_CONFIG_HOME/opencode` | `OPENCODE_CONFIG_DIR` |
 | Codex | (Codex CLI에 따름) | `--config-dir` 플래그 |
-| Copilot | `~/.copilot` | `COPILOT_CONFIG_DIR` |
 | Cursor | `~/.cursor` | `CURSOR_CONFIG_DIR` |
-| Windsurf | `~/.codeium/windsurf` | `WINDSURF_CONFIG_DIR` |
 | Antigravity | 자동 감지 | `ANTIGRAVITY_CONFIG_DIR` |
-| Augment | `~/.augment` | `AUGMENT_CONFIG_DIR` |
-| Trae | `~/.trae` | `TRAE_CONFIG_DIR` |
-| Qwen Code | `~/.qwen` | `QWEN_CONFIG_DIR` |
-| Kilo | `~/.config/kilo` | `KILO_CONFIG_DIR` |
-| CodeBuddy | `~/.codebuddy` | `CODEBUDDY_CONFIG_DIR` |
-| Cline | `~/.cline` | `CLINE_CONFIG_DIR` |
 
 ### 비 Anthropic 프로바이더와 Claude Code 사용
 

@@ -89,7 +89,7 @@ Write the trade-off, not the translation.
 
 Most callers never pass `stderrPayload` — fd 2 gets the same bytes as fd 1,
 unchanged from before this migration. One shape needs it: `msd-write-guard.js`
-guards a curated `.planning/` artifact, but Kimi's native hook bus reads
+guards a curated `.planning/` artifact, but a host's native hook bus may read
 **stderr verbatim back to the model** on exit 2. A full JSON object on stderr
 would show the model a data structure instead of a sentence, so this call
 site sends the complete decision to stdout and only the plain-text reason to

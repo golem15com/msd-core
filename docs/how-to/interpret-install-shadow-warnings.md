@@ -62,7 +62,7 @@ Absence of a shadow warning is not always proof that nothing is shadowed. MSD Co
 
 - Only one scope is installed for that runtime.
 - Both scopes resolve to the *same* config directory (for example, `--config-dir` pointed both installs at the same place) — this is one physical install, not two.
-- The runtime's global scope installs no trigger-bearing artifact kind at all (windsurf's global install is `agents`, which is never invoked by a `/msd-<name>` trigger) — there is nothing for the local scope to collide with.
+- The runtime's global scope installs no trigger-bearing artifact kind at all (e.g. a runtime whose global install is `agents` only, which is never invoked by a `/msd-<name>` trigger) — there is nothing for the local scope to collide with.
 - The other scope's manifest exists but declares zero files (an empty or partial install at that scope).
 
 **Could not look (degraded, not verified)** — the check itself could not run, and its silence carries no claim either way:

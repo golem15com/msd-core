@@ -104,7 +104,6 @@ describe('ADR-15: /msd:progress --next --auto --converge (#1190)', () => {
     // They must now be DERIVED at runtime via `msd_run review-lane flags`, not listed.
     const formerlyHardcodedLaneFlags = [
       '--codex',
-      '--qwen',
       '--claude',
       '--opencode',
       '--ollama',

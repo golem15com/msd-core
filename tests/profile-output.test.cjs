@@ -407,28 +407,6 @@ describe('generate-dev-preferences command', () => {
     const out = JSON.parse(result.output);
     assert.strictEqual(out.command_path, path.join(codexHome, '.agents', 'skills', 'msd-dev-preferences', 'SKILL.md'));
   });
-
-  test('uses runtime-aware skills dir for cline by default (#782)', () => {
-    // Cline >= v3.48.0 is skills-capable: ~/.cline/skills/<name>/SKILL.md
-    const analysis = {
-      profile_version: '1.0',
-      dimensions: {
-        communication_style: { rating: 'terse-direct', confidence: 'HIGH' },
-      },
-    };
-    const analysisPath = path.join(tmpDir, 'analysis.json');
-    const clineHome = path.join(tmpDir, 'cline-home');
-    fs.writeFileSync(analysisPath, JSON.stringify(analysis));
-
-    const result = runMsdTools(
-      ['generate-dev-preferences', '--analysis', analysisPath, '--raw'],
-      tmpDir,
-      { CLINE_CONFIG_DIR: clineHome, MSD_RUNTIME: 'cline' }
-    );
-    assert.ok(result.success, `cline skills output should succeed: ${result.error}`);
-    const out = JSON.parse(result.output);
-    assert.strictEqual(out.command_path, path.join(clineHome, 'skills', 'msd-dev-preferences', 'SKILL.md'));
-  });
 });
 
 

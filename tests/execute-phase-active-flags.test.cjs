@@ -537,13 +537,9 @@ describe('#3177: execute-phase.md states Claude Code dispatch truthfully', () =>
     }
   });
 
-  test('the Copilot and multi-plan dispatch rules survive the correction', () => {
+  test('the multi-plan dispatch rules survive the correction', () => {
     // Row 6 — negative space. These were already true and are adjacent to the edit.
     const text = workflowText();
-    assert.ok(
-      text.includes('- **Copilot:** Subagent spawning does not reliably return completion signals.'),
-      'the Copilot bullet must survive verbatim',
-    );
     assert.ok(
       text.includes('one at a time with `run_in_background: true`'),
       'the multi-plan wave prescription must survive verbatim',

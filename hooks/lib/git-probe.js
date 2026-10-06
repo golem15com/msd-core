@@ -3,8 +3,8 @@
 // distinguishing a GENUINE negative answer (git ran and said "no") from
 // "could not determine" (timeout / spawn failure / signal kill) — #3911.
 //
-// Proven defect: hooks/msd-worktree-path-guard.js, hooks/msd-workflow-guard.js,
-// and hooks/msd-windsurf-pre-write.js each treat spawnSync(git, ..., {timeout})
+// Proven defect: hooks/msd-worktree-path-guard.js and hooks/msd-workflow-guard.js
+// each treat spawnSync(git, ..., {timeout})
 // returning a non-zero/empty result as "not applicable" and allow silently.
 // A macOS CI run showed three deny cases land at 2084ms/2112ms/2177ms — just
 // past the 2000ms budget — each returning exit 0 with EMPTY stdout AND EMPTY

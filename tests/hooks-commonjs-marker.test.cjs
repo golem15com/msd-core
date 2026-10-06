@@ -1,6 +1,6 @@
 'use strict';
 
-// Regression tests for #2717: cursor, windsurf, and codex stage `.js` hook
+// Regression tests for #2717: cursor and codex stage `.js` hook
 // scripts via dedicated paths that bypass installSharedHooksBundle (the only
 // writer of the {"type":"commonjs"} marker). Under a config root declaring
 // {"type":"module"}, Node loaded those scripts as ESM and every require() failed
@@ -23,11 +23,10 @@ const { STAGED_HOOK_SCRIPT_TIMEOUT_MS } = require('./helpers/timeouts.cjs');
 
 const COMMONJS_MARKER = '{"type":"commonjs"}\n';
 
-// Runtimes that stage `.js` hooks via the dedicated cursor/windsurf/codex paths
-// (skipSharedHooksInstall or the !isCodex gate) — the three #2717 covers.
+// Runtimes that stage `.js` hooks via the dedicated cursor/codex paths
+// (skipSharedHooksInstall or the !isCodex gate) — the two #2717 covers.
 const AFFECTED_RUNTIMES = [
   { runtime: 'cursor', sampleHook: 'msd-cursor-session-start.js' },
-  { runtime: 'windsurf', sampleHook: 'msd-windsurf-pre-write.js' },
   { runtime: 'codex', sampleHook: 'msd-check-update.js' },
 ];
 
