@@ -12,7 +12,7 @@
 ### Repos in scope
 
 All active, non-archived repositories under the `open-gsd` GitHub organization,
-beginning with the pilot repo `golem15com/msd-core`.
+beginning with the pilot repo `golem15/msd-core`.
 
 ### Out of scope
 
@@ -26,7 +26,7 @@ beginning with the pilot repo `golem15com/msd-core`.
 
 This section defines the mandatory security controls for every in-scope repo.
 Each control links to the PR that implements it in the pilot repo
-(`golem15com/msd-core`). Sibling repos adopt the same controls during
+(`golem15/msd-core`). Sibling repos adopt the same controls during
 Phase 2 rollout (§ 6).
 
 ### 2.1 Dependency integrity
@@ -299,7 +299,7 @@ If private advisory filing is unavailable, contact the open-gsd maintainers and 
 
 ```text
 Title:         [Short description, e.g., "Secret exposed in CI log for PR #NNN"]
-Affected repo: golem15com/msd-core (or sibling repo name)
+Affected repo: golem15/msd-core (or sibling repo name)
 Affected ver:  [npm version range, e.g., "<=1.42.3" or "all versions"]
 Reporter:      [Your name / handle, or "Anonymous"]
 Date found:    YYYY-MM-DD
@@ -388,7 +388,7 @@ Responsibilities:
 
 | Step | Detail |
 |---|---|
-| 1 | Requester opens a GitHub issue in `golem15com/msd-core` tagged `security-exception` |
+| 1 | Requester opens a GitHub issue in `golem15/msd-core` tagged `security-exception` |
 | 2 | Issue describes: which control, why the exception is needed, proposed compensating control |
 | 3 | One maintainer approves the exception in the issue thread |
 | 4 | Exception is time-limited: maximum 90 days. Requester must file a renewal or close the issue. |
@@ -398,7 +398,7 @@ Responsibilities:
 
 ## 6. Rollout plan
 
-### Phase 1 — Pilot: `golem15com/msd-core` (in progress)
+### Phase 1 — Pilot: `golem15/msd-core` (in progress)
 
 | Item | Status | Owner | Target date | Exit criteria |
 |---|---|---|---|---|

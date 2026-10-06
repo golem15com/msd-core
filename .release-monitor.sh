@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Release monitor for golem15com/msd-core
+# Release monitor for golem15/msd-core
 # Checks every 15 minutes, writes new release info to a signal file
 
-REPO="golem15com/msd-core"
+REPO="golem15/msd-core"
 SIGNAL_FILE="/tmp/msd-new-release.json"
 STATE_FILE="/tmp/msd-monitor-last-tag"
 LOG_FILE="/tmp/msd-monitor.log"

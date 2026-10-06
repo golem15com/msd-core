@@ -13,7 +13,7 @@
 #   DRY_RUN=1 bash scripts/setup-branch-protection.sh   # show payloads, don't apply
 #
 # Requirements:
-#   - gh CLI authenticated against golem15com/msd-core with admin scope
+#   - gh CLI authenticated against golem15/msd-core with admin scope
 #   - jq installed
 #
 # What it sets:
@@ -49,7 +49,7 @@
 
 set -euo pipefail
 
-REPO="${REPO:-golem15com/msd-core}"
+REPO="${REPO:-golem15/msd-core}"
 DRY_RUN="${DRY_RUN:-0}"
 
 # Required status checks. Adjust as your CI suite evolves.

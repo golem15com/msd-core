@@ -40,16 +40,20 @@ const GSD2_FILE_RE = /gsd-?2/i;
 
 // Split so the package-name single-source lint does not flag this script.
 const OURS_NPM = '@golem15/' + 'msd-core';
+const OURS_FORGE = 'https://git.golem15.com/golem15/msd-core';
 
 const SPECIFIC = [
   // Regex-escaped forms (`@opengsd\/gsd-core` inside test patterns) come first.
   [/@opengsd\\\/gsd-core/g, `${OURS_NPM.replace('/', '\\/')}`],
-  [/open-gsd\\\/gsd-core(?!\\\/(?:issues|pull|discussions|commit|releases|compare|security|actions)\b)/g, 'golem15com\\/msd-core'],
+  [/open-gsd\\\/gsd-core(?!\\\/(?:issues|pull|discussions|commit|releases|compare|security|actions)\b)/g, 'golem15\\/msd-core'],
   [/@opengsd\/gsd-core/g, OURS_NPM],
+  [/https:\/\/raw\.githubusercontent\.com\/open-gsd\/gsd-core\/main\//g, `${OURS_FORGE}/raw/branch/next/`],
+  [/https:\/\/github\.com\/open-gsd\/gsd-core(?!\/(?:issues|pull|discussions|commit|releases|compare|security|actions)\b)/g, OURS_FORGE],
+  [/https:\/\/github\.com\/open-gsd(?![\w./-])/g, 'https://git.golem15.com/golem15'],
   [/%40opengsd%2Fgsd-core/g, '%40golem15%2Fmsd-core'],
   [/opengsd-gsd-core/g, 'golem15-msd-core'],
   // Bare repo slug becomes ours; deep links into upstream history are protected below.
-  [/open-gsd\/gsd-core(?!\/(?:issues|pull|discussions|commit|releases|compare|security|actions)\b)/g, 'golem15com/msd-core'],
+  [/open-gsd\/gsd-core(?!\/(?:issues|pull|discussions|commit|releases|compare|security|actions)\b)/g, 'golem15/msd-core'],
   [/Git\. Ship\. Done\./g, 'Make Software Done.'],
 ];
 

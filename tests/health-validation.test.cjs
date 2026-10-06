@@ -473,7 +473,7 @@ describe('stateReplaceFieldWithFallback field-miss warning', () => {
 'use strict';
 
 /**
- * Regression tests for issue #6 (golem15com/msd-core):
+ * Regression tests for issue #6 (golem15/msd-core):
  *   Three validation behaviors present in validate.ts are missing from verify.cjs,
  *   producing silent false negatives on the CJS production path.
  *
@@ -494,7 +494,7 @@ describe('stateReplaceFieldWithFallback field-miss warning', () => {
  *
  * References:
  *   - ADR-3524 (docs/adr/3524-cjs-sdk-hard-seam.md)
- *   - Issue #6 (golem15com/msd-core)
+ *   - Issue #6 (golem15/msd-core)
  *   - PR #154 (issue #4) — precedent for the generator pattern
  */
 
@@ -787,7 +787,7 @@ describe('Drift item 3 — W006 false positive when disk has zero-padded letter 
 'use strict';
 
 /**
- * Regression tests for issue #416 (golem15com/msd-core).
+ * Regression tests for issue #416 (golem15/msd-core).
  *
  * Bug: getActiveMilestoneArchiveDir falls back to the newest archive directory
  * when STATE.md names a milestone that has no matching archive yet, producing
@@ -1015,7 +1015,7 @@ describe('bug #416 case 3: STATE.md v5.0 with matching v5.0-phases/ → returns 
 'use strict';
 
 /**
- * Regression tests for issue #26 (golem15com/msd-core).
+ * Regression tests for issue #26 (golem15/msd-core).
  * Three generator-pattern drift items: W005 phaseDirNameRe,
  * W006-archived regex constants (PHASE_TOKEN_FROM_DIR_RE, MILESTONE_ARCHIVE_DIR_RE),
  * I001 canonicalPlanStem.
@@ -1025,7 +1025,7 @@ describe('bug #416 case 3: STATE.md v5.0 with matching v5.0-phases/ → returns 
  * tests go RED.
  *
  * References:
- *   - Issue #26 (golem15com/msd-core) — three drift items + reproducer
+ *   - Issue #26 (golem15/msd-core) — three drift items + reproducer
  *   - ADR-3524 (docs/adr/3524-cjs-sdk-hard-seam.md)
  *   - PR #154 (issue #4) — generator pattern precedent
  *   - PR #156 (issue #6) — validate.ts generator scaffolding (#26 extends this)

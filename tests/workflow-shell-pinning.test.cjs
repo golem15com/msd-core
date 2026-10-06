@@ -7,7 +7,7 @@ process.env.MSD_TEST_MODE = '1';
  * .github/workflows/*.yml file has an effective `shell:` directive that is
  * H1-policy-compliant (native shell per OS).
  *
- * H1 policy (LOCKED — golem15com/msd-core):
+ * H1 policy (LOCKED — golem15/msd-core):
  *   ubuntu-* → bash (runner default, no pin needed)
  *   macos-*  → zsh  (must be pinned explicitly)
  *   windows-* → pwsh (runner default, no pin needed)

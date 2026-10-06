@@ -220,8 +220,8 @@ Exit.
 
 ```bash
 CHANGELOG_TMP="/tmp/msd-changelog-$$.md"
-curl -fsSL "https://raw.githubusercontent.com/golem15com/msd-core/main/CHANGELOG.md" -o "$CHANGELOG_TMP" 2>/dev/null \
-  || wget -qO "$CHANGELOG_TMP" "https://raw.githubusercontent.com/golem15com/msd-core/main/CHANGELOG.md" 2>/dev/null
+curl -fsSL "https://git.golem15.com/golem15/msd-core/raw/branch/next/CHANGELOG.md" -o "$CHANGELOG_TMP" 2>/dev/null \
+  || wget -qO "$CHANGELOG_TMP" "https://git.golem15.com/golem15/msd-core/raw/branch/next/CHANGELOG.md" 2>/dev/null
 
 MSD_CHANGESET_CLI="$MSD_DIR/scripts/changeset/cli.cjs"
 if [ ! -f "$MSD_CHANGESET_CLI" ]; then
@@ -486,7 +486,7 @@ Format completion message (changelog was already shown in confirmation step):
 
 ⚠️  Restart your runtime to pick up the new commands.
 
-[View full changelog](https://github.com/golem15com/msd-core/blob/main/CHANGELOG.md)
+[View full changelog](https://git.golem15.com/golem15/msd-core/blob/main/CHANGELOG.md)
 ```
 </step>
 

@@ -47,11 +47,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/golem15com/msd-core.git"
+    "url": "git+https://git.golem15.com/golem15/msd-core.git"
   },
-  "homepage": "https://github.com/golem15com/msd-core",
+  "homepage": "https://git.golem15.com/golem15/msd-core",
   "bugs": {
-    "url": "https://github.com/golem15com/msd-core/issues"
+    "url": "https://git.golem15.com/golem15/msd-core/issues"
   },
   "publishConfig": {
     "access": "public"

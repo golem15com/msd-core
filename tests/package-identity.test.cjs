@@ -173,6 +173,13 @@ describe('Issue #498: deriveIdentity (pure, package.json -> coordinates)', () =>
     assert.equal(deriveIdentity(FAKE_PKG).repoUrl, 'https://github.com/acme/example-pkg');
   });
 
+  test('a git.golem15.com repository yields in-place raw URLs on the next branch', () => {
+    const id = deriveIdentity({ ...FAKE_PKG, repository: 'git+https://git.golem15.com/golem15/msd-core.git' });
+    assert.equal(id.repoSlug, 'golem15/msd-core');
+    assert.equal(id.repoUrl, 'https://git.golem15.com/golem15/msd-core');
+    assert.equal(id.changelogRawUrl, 'https://git.golem15.com/golem15/msd-core/raw/branch/next/CHANGELOG.md');
+  });
+
   test('changelogRawUrl points at raw.githubusercontent main CHANGELOG', () => {
     assert.equal(
       deriveIdentity(FAKE_PKG).changelogRawUrl,
@@ -185,7 +192,7 @@ describe('Issue #498: deriveIdentity (pure, package.json -> coordinates)', () =>
     const id = deriveIdentity(real);
     assert.equal(id.packageName, '@golem15/msd-core');
     assert.equal(id.binName, 'msd-core');
-    assert.equal(id.repoSlug, 'golem15com/msd-core');
+    assert.equal(id.repoSlug, 'golem15/msd-core');
   });
 
   test('deriveIdentity returns cacheSlug for @golem15/msd-core', () => {
@@ -245,7 +252,7 @@ describe('Issue #498: generated runtime module (baked)', () => {
     const id = require(GENERATED);
     assert.equal(id.packageName, '@golem15/msd-core');
     assert.equal(id.binName, 'msd-core');
-    assert.equal(id.repoSlug, 'golem15com/msd-core');
+    assert.equal(id.repoSlug, 'golem15/msd-core');
   });
 
   test('generated module exports cacheSlug matching @golem15/msd-core', () => {

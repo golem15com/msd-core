@@ -5,7 +5,7 @@
 > `agent_skills.<agent-type>` mapping reaches the agent that actually does the work —
 > even when the orchestrator did not run bash init (e.g. a runtime whose `Skill()`
 > delegation does not reliably execute the delegated workflow's bash, such as Cursor;
-> see golem15com/msd-core#1600 / #1601). This is the durable counterpart to the
+> see golem15/msd-core#1600 / #1601). This is the durable counterpart to the
 > orchestrator-side injection documented under
 > [Agent Skills Injection](../../docs/CONFIGURATION.md#agent-skills-injection).
 

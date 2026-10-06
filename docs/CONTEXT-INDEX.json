@@ -989,7 +989,7 @@
     {
       "id": "RULESET.CODERABBIT.GUARD.OPEN_PRS",
       "klass": "RULESET",
-      "value": "gh pr list --repo golem15com/msd-core --author @me --state open; repeat near end because open PR set can change mid-run"
+      "value": "gh pr list --repo golem15/msd-core --author @me --state open; repeat near end because open PR set can change mid-run"
     },
     {
       "id": "RULESET.CODERABBIT.GUARD.RERUN",

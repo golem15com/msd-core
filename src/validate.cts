@@ -25,8 +25,8 @@
  *
  * References:
  *   - ADR-3524 (docs/adr/3524-cjs-sdk-hard-seam.md)
- *   - Issue #6 (golem15com/msd-core)
- *   - Issue #26 (golem15com/msd-core)
+ *   - Issue #6 (golem15/msd-core)
+ *   - Issue #26 (golem15/msd-core)
  *   - PR #154 (issue #4) — generator pattern precedent
  *   - PR #156 (issue #6) — validate.ts generator that #26 extends
  */

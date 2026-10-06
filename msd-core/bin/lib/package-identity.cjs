@@ -5,9 +5,9 @@
 
 const packageName = "@golem15/msd-core";
 const binName = "msd-core";
-const repoSlug = "golem15com/msd-core";
-const repoUrl = "https://github.com/golem15com/msd-core";
-const changelogRawUrl = "https://raw.githubusercontent.com/golem15com/msd-core/main/CHANGELOG.md";
+const repoSlug = "golem15/msd-core";
+const repoUrl = "https://git.golem15.com/golem15/msd-core";
+const changelogRawUrl = "https://git.golem15.com/golem15/msd-core/raw/branch/next/CHANGELOG.md";
 const cacheSlug = "golem15-msd-core";
 const updateCacheFileName = "msd-update-check-golem15-msd-core.json";
 

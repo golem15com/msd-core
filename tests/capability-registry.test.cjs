@@ -7398,7 +7398,7 @@ describe('enh-1055 descriptor-drive: finishPermissionWriter passthrough', () => 
  * so autonomous/CI runs can silence the plan-time advisory without disabling the execute-time gates.
  * The gate declaration conforms to ADR-857 (`plan:pre` is an enumerated, additive-only loop point).
  *
- * Issue: #1592 (golem15com/msd-core).
+ * Issue: #1592 (golem15/msd-core).
  */
 
 const { describe, test, after } = require('node:test');

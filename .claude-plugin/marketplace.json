@@ -2,8 +2,8 @@
   "name": "msd-core",
   "description": "Marketplace for MSD Core — meta-prompting, context engineering, and spec-driven development system for AI coding agents.",
   "owner": {
-    "name": "golem15com",
-    "url": "https://github.com/golem15com"
+    "name": "golem15",
+    "url": "https://git.golem15.com/golem15"
   },
   "plugins": [
     {
@@ -12,8 +12,8 @@
       "version": "1.14.0",
       "source": "./",
       "author": {
-        "name": "golem15com",
-        "url": "https://github.com/golem15com"
+        "name": "golem15",
+        "url": "https://git.golem15.com/golem15"
       }
     }
   ]

@@ -11,7 +11,7 @@
 ## Why this is still `Proposed` (audited 2026-07-17)
 
 The architectural shift is real and operating: the live default branch is
-`next` (`gh api repos/golem15com/msd-core --jq .default_branch`), `.github/workflows/auto-backmerge.yml`
+`next` (`gh api repos/golem15/msd-core --jq .default_branch`), `.github/workflows/auto-backmerge.yml`
 runs unconditionally (`if: true`, not the Phase-1 `if: false` stub) and has
 produced real, merged `main → next` back-merge PRs across multiple releases
 (#671, #1337, #1673, and others), `release.yml` cherry-picks from
@@ -23,7 +23,7 @@ produced real, merged `main → next` back-merge PRs across multiple releases
 protection: `main` — "strict: 2 reviewer approvals, all CI green, ...
 restrict push to maintainers via PR only"; `next` — "loose: ... 'require
 branches up to date' OFF." Live settings invert this. `main`'s classic
-branch protection (verified via `gh api repos/golem15com/msd-core/branches/main/protection`
+branch protection (verified via `gh api repos/golem15/msd-core/branches/main/protection`
 and its `required_pull_request_reviews` / `required_status_checks`
 sub-resources) shows `required_approving_review_count: 1` (spec: 2),
 `required_status_checks` returns 404 "not enabled" (spec: all CI green
@@ -65,9 +65,9 @@ corrected `ref_name` conditions or removed as redundant with classic
 protection. Verify with:
 
 ```
-gh api repos/golem15com/msd-core/branches/main/protection/required_pull_request_reviews --jq .required_approving_review_count   # expect 2
-gh api repos/golem15com/msd-core/branches/main/protection/required_status_checks                                                # expect 200, not 404
-gh api repos/golem15com/msd-core/branches/main/protection --jq .allow_force_pushes.enabled                                      # expect false
+gh api repos/golem15/msd-core/branches/main/protection/required_pull_request_reviews --jq .required_approving_review_count   # expect 2
+gh api repos/golem15/msd-core/branches/main/protection/required_status_checks                                                # expect 200, not 404
+gh api repos/golem15/msd-core/branches/main/protection --jq .allow_force_pushes.enabled                                      # expect false
 ```
 
 Until then, either bring `main`'s protection into line with the Decision

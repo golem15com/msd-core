@@ -5,7 +5,7 @@ Use this procedure when `npx @golem15/msd-core@latest` is unavailable — e.g. d
 ## Prerequisites
 
 - Node.js installed
-- This repo cloned locally (`git clone https://github.com/golem15com/msd-core`)
+- This repo cloned locally (`git clone https://git.golem15.com/golem15/msd-core`)
 
 ## Steps
 

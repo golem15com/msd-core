@@ -1,7 +1,7 @@
 // allow-test-rule: source-text-is-the-product (see #1073) — this guard asserts the
 // ABSENCE of phantom pre-migration issue references in repo text (docs, tests,
 // workflows). The file *content* is the product surface here (#1073): dangling
-// refs that don't exist in golem15com/msd-core mislead triage and manufacture
+// refs that don't exist in golem15/msd-core mislead triage and manufacture
 // phantom blockers. This test fails CI if such a ref is reintroduced.
 //
 // MAINTENANCE — this list ROTS and must be pruned (#2653).
@@ -27,7 +27,7 @@ const os = require('node:os');
 const ROOT = path.resolve(__dirname, '..');
 
 // Phantom pre-migration (get-shit-done-redux) issue numbers with NO equivalent
-// in golem15com/msd-core. Matched only with a leading '#' or in an issues/ URL so
+// in golem15/msd-core. Matched only with a leading '#' or in an issues/ URL so
 // digit-bearing strings like an `id_ed25519` SSH key fingerprint are NOT
 // false-positives.
 //

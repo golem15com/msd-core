@@ -2,7 +2,7 @@
 
 - **Status:** Accepted — ratified 2026-07-17 (originally Proposed 2026-05-29); see "Ratification" below
 - **Date:** 2026-05-29
-- **Issue:** golem15com/msd-core#22
+- **Issue:** golem15/msd-core#22
 
 ## Ratification (2026-07-17): Proposed → Accepted
 
@@ -16,7 +16,7 @@ Ratified by explicit maintainer directive; the Status field sat at Proposed for 
 - `msd-core/workflows/plan-phase.md` §7.9 ("Regenerate API-SURFACE.md (intel gate)") regenerates the surface only when the intel step hook is active and injects it into the planner prompt labeled "HINT ONLY... MAY BE INCOMPLETE... Never treat the surface as exhaustive" — matching Part 1 point 2 verbatim.
 - `msd-core/workflows/settings.md` and `msd-core/workflows/new-project.md` surface `plan_review.source_grounding` as a "Drift Guard" toggle/setup question; `docs/CONFIGURATION.md` documents both config keys, explicitly marking authority rungs 2-4 (treesitter/lsp/scip) as reserved with no effect in the current release.
 
-Governance: owning issue golem15com/msd-core#22 — CLOSED, stateReason COMPLETED, closed 2026-05-30T21:08:13Z, labeled `enhancement` + `approved-feature`.
+Governance: owning issue golem15/msd-core#22 — CLOSED, stateReason COMPLETED, closed 2026-05-30T21:08:13Z, labeled `enhancement` + `approved-feature`.
 
 ## Context
 
@@ -88,7 +88,7 @@ Locked sub-decisions:
 - **Hard-block on any MISSING (as originally proposed).** Rejected for rung 0–1: false positives from dynamic/re-exported/generated symbols would block valid plans and get the default-on guard switched off. Retained only for rung >=3.
 
 ## References
-- Issue: golem15com/msd-core#22 (migrated from golem15com/msd-core#3813)
+- Issue: golem15/msd-core#22 (migrated from golem15/msd-core#3813)
 - Relates to #3802 (GitNexus first-class code intelligence) — rung 4 backend
 - arXiv:2409.20550 — hallucination taxonomy + RAG mitigation (modest gains)
 - arXiv:2502.05111 — grammar-constrained decoding (soft vs hard constraints)

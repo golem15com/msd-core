@@ -6,7 +6,7 @@
 > `GEMINI.md`, inherited from the shared Gemini 3 backend).
 
 This context gives Antigravity the operating context for
-[MSD Core](https://github.com/golem15com/msd-core), a meta-prompting,
+[MSD Core](https://git.golem15.com/golem15/msd-core), a meta-prompting,
 context-engineering, and spec-driven development system for AI coding agents.
 
 ## What MSD is
@@ -52,4 +52,4 @@ namespace):
 - When unsure what to do next, and the msd commands are installed, `/msd-progress`
   is the situational entry point.
 
-Learn more: <https://github.com/golem15com/msd-core>
+Learn more: <https://git.golem15.com/golem15/msd-core>

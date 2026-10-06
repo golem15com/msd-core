@@ -10372,7 +10372,7 @@ describe('bug #2268: parallel discuss — all undiscussed phases marked is_next_
 'use strict';
 
 /**
- * Regression test for issue #4 (golem15com/msd-core):
+ * Regression test for issue #4 (golem15/msd-core):
  *   bin/lib/phase.cjs cmdPhaseComplete — non-idempotent and unclamped.
  *
  * Root cause (pre-fix):
@@ -10392,7 +10392,7 @@ describe('bug #2268: parallel discuss — all undiscussed phases marked is_next_
  * References:
  *   - ADR-3524 (docs/adr/3524-cjs-sdk-hard-seam.md) — architectural foundation
  *   - /tmp/adr-3524-review-findings.md — architectural justification
- *   - Issue #4 (golem15com/msd-core)
+ *   - Issue #4 (golem15/msd-core)
  */
 
 const { describe, test, beforeEach, afterEach } = require('node:test');

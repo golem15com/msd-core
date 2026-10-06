@@ -28,7 +28,7 @@ Currently, Grok Build is only supported via its Claude compatibility layer. This
 ## 2. Current Multi-Runtime Setup (as of May 2026)
 
 ### Development Source (Single Source of Truth)
-- **Path:** `/home/cristian/bum/msd-core` (this repo — your working fork of `golem15com/msd-core`)
+- **Path:** `/home/cristian/bum/msd-core` (this repo — your working fork of `golem15/msd-core`)
 
 ### Installed Locations
 - `~/.agents/msd-core/` — Core workflows, references, templates, `msd-tools.cjs`, `bin/`

@@ -400,7 +400,7 @@ function runCli(env, { outputPath } = {}) {
     timeoutMs: PROBE_TIMEOUT_MS,
     env: {
       ...process.env,
-      GITHUB_REPOSITORY: 'golem15com/msd-core',
+      GITHUB_REPOSITORY: 'golem15/msd-core',
       GITHUB_TOKEN: SENTINEL_TOKEN,
       GITHUB_BASE_REF: 'next',
       PR_NUMBER: String(PR.number),
@@ -428,7 +428,7 @@ function runCli(env, { outputPath } = {}) {
  */
 async function callMain(t, env, { outputPath } = {}) {
   const overrides = {
-    GITHUB_REPOSITORY: 'golem15com/msd-core',
+    GITHUB_REPOSITORY: 'golem15/msd-core',
     GITHUB_TOKEN: SENTINEL_TOKEN,
     GITHUB_BASE_REF: 'next',
     PR_NUMBER: String(PR.number),

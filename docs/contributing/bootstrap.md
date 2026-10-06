@@ -36,7 +36,7 @@ will read it.
 
 ```bash
 # 1. Clone
-git clone https://github.com/golem15com/msd-core.git
+git clone https://git.golem15.com/golem15/msd-core.git
 cd msd-core
 
 # 2. Activate the pinned Node version

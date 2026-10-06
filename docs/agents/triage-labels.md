@@ -1,6 +1,6 @@
 # Triage Labels
 
-Maps the five canonical triage roles to the actual label strings in `golem15com/msd-core`.
+Maps the five canonical triage roles to the actual label strings in `golem15/msd-core`.
 
 | Canonical role    | Label in this repo       | Notes                                                          |
 |-------------------|--------------------------|----------------------------------------------------------------|

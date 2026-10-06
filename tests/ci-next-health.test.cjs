@@ -310,7 +310,7 @@ function runCli(env, { outputPath } = {}) {
     timeoutMs: PROBE_TIMEOUT_MS,
     env: {
       ...process.env,
-      GITHUB_REPOSITORY: 'golem15com/msd-core',
+      GITHUB_REPOSITORY: 'golem15/msd-core',
       GITHUB_TOKEN: SENTINEL_TOKEN,
       GITHUB_BASE_REF: 'next',
       ...(outputPath ? { GITHUB_OUTPUT: outputPath } : {}),
@@ -327,7 +327,7 @@ function runCli(env, { outputPath } = {}) {
 // live so the stub can actually answer. Mirrors tests/ci-pr-mergeability.test.cjs.
 async function callMain(t, env, { outputPath } = {}) {
   const overrides = {
-    GITHUB_REPOSITORY: 'golem15com/msd-core',
+    GITHUB_REPOSITORY: 'golem15/msd-core',
     GITHUB_TOKEN: SENTINEL_TOKEN,
     GITHUB_BASE_REF: 'next',
     ...(outputPath ? { GITHUB_OUTPUT: outputPath } : {}),

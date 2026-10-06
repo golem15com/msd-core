@@ -2350,7 +2350,7 @@ function dispatchOverlayCapabilityCommand({ command, args, cwd, raw, error, load
       // MSD_RUNTIME > config.runtime > 'claude' and does not consult the
       // per-install `.msd-runtime` marker, so on a non-Claude install whose
       // project config carries no `runtime` key this resolves 'claude'. That is
-      // golem15com/msd-core#2395 — a pre-existing defect in the canonical
+      // golem15/msd-core#2395 — a pre-existing defect in the canonical
       // resolver, not introduced here, and deliberately NOT fixed in this PR
       // (its blast radius reaches every consumer of that resolver, so it is
       // being handled on its own).

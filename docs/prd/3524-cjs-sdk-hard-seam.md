@@ -11,7 +11,7 @@ The ADR defines the target architecture — one source of truth per Shared Modul
 
 ## Problem statement
 
-The CJS↔SDK boundary in `golem15com/msd-core` is structurally permeable. Multiple Shared Modules — STATE.md Document Module, Workstream Inventory Module, and several others — exist today as **hand-synced pairs** of `.cjs` and `.ts` files with character-identical implementations. Constants (`CONFIG_DEFAULTS`, `VALID_CONFIG_KEYS`) are likewise defined twice. The boundary is policed only by:
+The CJS↔SDK boundary in `golem15/msd-core` is structurally permeable. Multiple Shared Modules — STATE.md Document Module, Workstream Inventory Module, and several others — exist today as **hand-synced pairs** of `.cjs` and `.ts` files with character-identical implementations. Constants (`CONFIG_DEFAULTS`, `VALID_CONFIG_KEYS`) are likewise defined twice. The boundary is policed only by:
 
 - A naming-parity test (`tests/config-schema-sdk-parity.test.cjs`)
 - Output-parity golden tests for read-only handlers (`sdk/src/golden/read-only-parity.integration.test.ts`)

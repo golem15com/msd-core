@@ -4,11 +4,11 @@
   "version": "1.14.0",
   "description": "MSD Core is a meta-prompting, context engineering, and spec-driven development system for AI coding agents.",
   "author": {
-    "name": "golem15com",
-    "url": "https://github.com/golem15com"
+    "name": "golem15",
+    "url": "https://git.golem15.com/golem15"
   },
-  "homepage": "https://github.com/golem15com/msd-core",
-  "repository": "https://github.com/golem15com/msd-core",
+  "homepage": "https://git.golem15.com/golem15/msd-core",
+  "repository": "https://git.golem15.com/golem15/msd-core",
   "license": "MIT",
   "keywords": [
     "spec-driven-development",
