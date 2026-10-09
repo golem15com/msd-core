@@ -173,11 +173,11 @@ describe('Issue #498: deriveIdentity (pure, package.json -> coordinates)', () =>
     assert.equal(deriveIdentity(FAKE_PKG).repoUrl, 'https://github.com/acme/example-pkg');
   });
 
-  test('a git.golem15.com repository yields in-place raw URLs on the next branch', () => {
+  test('a git.golem15.com repository yields in-place raw URLs on the stable branch', () => {
     const id = deriveIdentity({ ...FAKE_PKG, repository: 'git+https://git.golem15.com/golem15/msd-core.git' });
     assert.equal(id.repoSlug, 'golem15/msd-core');
     assert.equal(id.repoUrl, 'https://git.golem15.com/golem15/msd-core');
-    assert.equal(id.changelogRawUrl, 'https://git.golem15.com/golem15/msd-core/raw/branch/next/CHANGELOG.md');
+    assert.equal(id.changelogRawUrl, 'https://git.golem15.com/golem15/msd-core/raw/branch/stable/CHANGELOG.md');
   });
 
   test('changelogRawUrl points at raw.githubusercontent main CHANGELOG', () => {
@@ -218,18 +218,18 @@ describe('Issue #498: slugifyPackageName (pure helper for cache filename)', () =
   });
 });
 
-describe('Issue #498: formatManualInstall (the npx fallback command)', () => {
-  test('global scope, no runtime -> npx with --global only', () => {
+describe('Issue #498: formatManualInstall (the bootstrap-installer fallback command)', () => {
+  test('global scope, no runtime -> bootstrap with --global only', () => {
     assert.equal(
       formatManualInstall({ packageName: '@scope/example-pkg', binName: 'example-pkg', scope: 'global' }),
-      'npx -y --package=@scope/example-pkg@latest -- example-pkg --global',
+      'curl -fsSL https://msd.golem15.com | bash -s -- --global',
     );
   });
 
   test('local scope with runtime -> --<runtime> before --<scope>', () => {
     assert.equal(
       formatManualInstall({ packageName: '@scope/example-pkg', binName: 'example-pkg', scope: 'local', runtime: 'claude' }),
-      'npx -y --package=@scope/example-pkg@latest -- example-pkg --claude --local',
+      'curl -fsSL https://msd.golem15.com | bash -s -- --claude --local',
     );
   });
 
@@ -237,7 +237,7 @@ describe('Issue #498: formatManualInstall (the npx fallback command)', () => {
     const id = deriveIdentity(require(path.join(ROOT, 'package.json')));
     assert.equal(
       formatManualInstall({ packageName: id.packageName, binName: id.binName, scope: 'global', runtime: 'claude' }),
-      'npx -y --package=@golem15/msd-core@latest -- msd-core --claude --global',
+      'curl -fsSL https://msd.golem15.com | bash -s -- --claude --global',
     );
   });
 });
@@ -269,7 +269,7 @@ describe('Issue #498: generated runtime module (baked)', () => {
     const id = require(GENERATED);
     assert.equal(
       id.manualInstallCommand({ scope: 'global', runtime: 'claude' }),
-      'npx -y --package=@golem15/msd-core@latest -- msd-core --claude --global',
+      'curl -fsSL https://msd.golem15.com | bash -s -- --claude --global',
     );
   });
 });

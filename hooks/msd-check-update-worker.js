@@ -51,8 +51,9 @@ try {
   ensureRuntimeBuild();
   ({ isSemverNewer } = require('../msd-core/bin/lib/semver-compare.cjs'));
   // Latest-version lookup is delegated to the single deterministic adapter
-  // (#498). checkLatestVersion() owns the npm-view call, the timeout/semver
-  // policy, and the package name — sourced from the baked Package Identity seam.
+  // (#498). checkLatestVersion() owns the release-tag lookup (git ls-remote),
+  // the timeout/semver policy, and the repository URL — sourced from the baked
+  // Package Identity seam.
   // The previous `require('../package.json').name` (#378) never yielded a name in
   // the installed tree — at the time it resolved to the synthetic
   // {"type":"commonjs"} marker MSD wrote at the config root, which has no `.name`,
@@ -136,9 +137,9 @@ if (configDir) {
   } catch (e) {}
 }
 
-// Single adapter for the registry lookup (#498). checkLatestVersion() routes
-// through the shell-projection seam, which already owns the Windows shell-flag
-// policy, the timeout, and semver validation. A non-ok result leaves latest
+// Single adapter for the release lookup (#498). checkLatestVersion() routes
+// through the shell-projection seam, which already owns the non-interactive git
+// env and the timeout; it also owns the semver validation. A non-ok result leaves latest
 // null, exactly as the previous inline try/catch did.
 let latest = null;
 try {

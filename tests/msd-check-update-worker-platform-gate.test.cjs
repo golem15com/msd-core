@@ -29,17 +29,17 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const { scanFencedBlocks } = require('../msd-core/bin/lib/markdown-sectionizer.cjs');
-const { NPM_VIEW_TIMEOUT_MS } = require('../msd-core/bin/check-latest-version.cjs');
+const { LOOKUP_TIMEOUT_MS } = require('../msd-core/bin/check-latest-version.cjs');
 
 /**
- * NOT a margin above NPM_VIEW_TIMEOUT_MS (imported above for disclosure,
+ * NOT a margin above LOOKUP_TIMEOUT_MS (imported above for disclosure,
  * per this batch's epic issue -- this file and check-latest-version.cjs
  * once independently guessed the same 15000ms value, causing a Windows
  * double-SIGKILL collision fixed in PR #4428). This specific scenario
  * (missing compiled runtime library) degrades BEFORE reaching the wrapped
- * `npm view` call at all -- see this test's own #3582 comment
+ * release-tag lookup at all -- see this test's own #3582 comment
  * ("checkLatestVersion -> not ok" on the degrade, never invoked) -- so its
- * bound has no margin relationship to NPM_VIEW_TIMEOUT_MS to preserve.
+ * bound has no margin relationship to LOOKUP_TIMEOUT_MS to preserve.
  * Kept as its own independent, pre-existing value.
  */
 const WORKER_DEGRADED_PATH_TIMEOUT_MS = 8000;
@@ -48,7 +48,7 @@ const WORKER_DEGRADED_PATH_TIMEOUT_MS = 8000;
  * msd-update-banner.js only reads a small cache file from disk and prints
  * JSON -- no subprocess/network work -- so this leaves generous headroom
  * over its sub-second worst case even on a contended CI runner. NOT
- * related to NPM_VIEW_TIMEOUT_MS or WORKER_DEGRADED_PATH_TIMEOUT_MS above
+ * related to LOOKUP_TIMEOUT_MS or WORKER_DEGRADED_PATH_TIMEOUT_MS above
  * (a different hook script entirely).
  */
 const UPDATE_BANNER_HOOK_TIMEOUT_MS = 10_000;
@@ -57,7 +57,7 @@ const UPDATE_BANNER_HOOK_TIMEOUT_MS = 10_000;
 // doc comment above): confirms this file references the collision-prone
 // constant from check-latest-version.cjs without deriving any of this
 // file's own timeout values from it.
-void NPM_VIEW_TIMEOUT_MS;
+void LOOKUP_TIMEOUT_MS;
 
 const WORKER_PATH = path.join(__dirname, '..', 'hooks', 'msd-check-update-worker.js');
 const PROJECTION_PATH = path.join(
@@ -319,96 +319,124 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
-const { checkLatestVersion, CHECK_REASON, PACKAGE_NAME } = require(
+const { checkLatestVersion, CHECK_REASON, PACKAGE_NAME, REPO_URL } = require(
   path.join(ROOT, 'msd-core', 'bin', 'check-latest-version.cjs'),
 );
 
-// checkLatestVersion is a pure-ish function: it spawns one fixed npm
-// command, validates the output, and returns { ok, version | reason }.
-// The package name is HARDCODED — not a free choice for the caller.
-// Tests use a pluggable spawn so no real npm process is invoked.
+// checkLatestVersion is a pure-ish function: it runs one fixed
+// `git ls-remote --tags` against the baked repository URL, picks the highest
+// release tag, and returns { ok, version | reason }. The repository is
+// HARDCODED — not a free choice for the caller. Tests use a pluggable spawn
+// so no real git process (or network) is involved.
+
+// `git ls-remote --tags --refs` output: one `<sha>\t<ref>` line per tag.
+const lsRemote = (...tags) => tags.map((t, i) => `${String(i).padStart(40, '0')}\trefs/tags/${t}`).join('\n') + '\n';
+const okSpawn = (...tags) => () => ({ status: 0, stdout: lsRemote(...tags), stderr: '' });
 
 describe('Bug #2992: deterministic latest-version check', () => {
   test('PACKAGE_NAME is the constant @golem15/msd-core (no callers can override)', () => {
     assert.equal(PACKAGE_NAME, '@golem15/msd-core');
   });
 
+  test('REPO_URL is the baked repository the release tags are read from', () => {
+    assert.equal(REPO_URL, 'https://git.golem15.com/golem15/msd-core');
+  });
+
   test('CHECK_REASON enum exposes the documented codes', () => {
     assert.deepEqual(
       Object.keys(CHECK_REASON).sort(),
-      ['FAIL_INVALID_OUTPUT', 'FAIL_NPM_FAILED', 'OK'].sort(),
+      ['FAIL_LOOKUP_FAILED', 'FAIL_NO_RELEASES', 'OK'].sort(),
     );
   });
 
-  test('returns { ok: true, version } when npm prints a valid semver', () => {
-    const fakeSpawn = () => ({ status: 0, stdout: '1.39.1\n', stderr: '' });
-    const r = checkLatestVersion({ spawn: fakeSpawn });
-    assert.deepEqual(r, { ok: true, version: '1.39.1', reason: CHECK_REASON.OK });
+  test('returns { ok: true, version } for the highest vX.Y.Z tag', () => {
+    const r = checkLatestVersion({ spawn: okSpawn('v1.39.1', 'v1.40.0', 'v1.9.9') });
+    assert.deepEqual(r, { ok: true, version: '1.40.0', reason: CHECK_REASON.OK });
   });
 });
 
 describe('Bug #2992: error paths', () => {
   const { checkLatestVersion, CHECK_REASON } = require(require('node:path').join(__dirname, '..', 'msd-core', 'bin', 'check-latest-version.cjs'));
 
-  test('FAIL_NPM_FAILED when npm exits non-zero (e.g. offline, 404)', () => {
+  test('FAIL_LOOKUP_FAILED when git exits non-zero (e.g. offline, repo moved)', () => {
     const r = checkLatestVersion({
-      spawn: () => ({ status: 1, stdout: '', stderr: 'npm ERR! 404\n' }),
+      spawn: () => ({ status: 128, stdout: '', stderr: 'fatal: unable to access\n' }),
     });
     assert.equal(r.ok, false);
-    assert.equal(r.reason, CHECK_REASON.FAIL_NPM_FAILED);
-    assert.equal(r.detail, 'npm ERR! 404',
-      'detail should be the trimmed stderr when npm reports a real error');
+    assert.equal(r.reason, CHECK_REASON.FAIL_LOOKUP_FAILED);
+    assert.equal(r.detail, 'fatal: unable to access',
+      'detail should be the trimmed stderr when git reports a real error');
   });
 
-  // #2993 CR: distinguish timeout from genuine npm failure in `detail`.
+  // #2993 CR: distinguish timeout from genuine failure in `detail`.
   // spawnSync sets status=null and signal='SIGTERM' on timeout; stderr is
   // typically empty. Without the signal-first branch, both shape as
-  // 'npm exited non-zero' and the operator cannot tell timeout from failure.
-  test('FAIL_NPM_FAILED detail names the signal when spawn times out', () => {
+  // 'git exited non-zero' and the operator cannot tell timeout from failure.
+  test('FAIL_LOOKUP_FAILED detail names the signal when spawn times out', () => {
     const r = checkLatestVersion({
       spawn: () => ({ status: null, signal: 'SIGTERM', stdout: '', stderr: '' }),
     });
     assert.equal(r.ok, false);
-    assert.equal(r.reason, CHECK_REASON.FAIL_NPM_FAILED);
-    assert.equal(r.detail, 'npm timed out (signal: SIGTERM)',
+    assert.equal(r.reason, CHECK_REASON.FAIL_LOOKUP_FAILED);
+    assert.equal(r.detail, 'git timed out (signal: SIGTERM)',
       'detail should explicitly name the signal when status is null and signal is set');
   });
 
-  test('FAIL_NPM_FAILED detail falls back to generic when neither stderr nor signal is present', () => {
+  test('FAIL_LOOKUP_FAILED detail falls back to generic when neither stderr nor signal is present', () => {
     const r = checkLatestVersion({
       spawn: () => ({ status: 1, stdout: '', stderr: '' }),
     });
-    assert.equal(r.detail, 'npm exited non-zero');
+    assert.equal(r.detail, 'git exited non-zero');
   });
 
-  test('FAIL_INVALID_OUTPUT when npm prints something that is not a semver', () => {
-    // E.g. if a future npm version changes the output format, or if the
-    // network returns an HTML error page captured as stdout.
-    const r = checkLatestVersion({
-      spawn: () => ({ status: 0, stdout: '<html>not a version</html>\n', stderr: '' }),
-    });
+  test('FAIL_NO_RELEASES when the remote has no release tags', () => {
+    const r = checkLatestVersion({ spawn: () => ({ status: 0, stdout: '', stderr: '' }) });
     assert.equal(r.ok, false);
-    assert.equal(r.reason, CHECK_REASON.FAIL_INVALID_OUTPUT);
+    assert.equal(r.reason, CHECK_REASON.FAIL_NO_RELEASES);
   });
 
-  test('FAIL_INVALID_OUTPUT when stdout is empty', () => {
-    const r = checkLatestVersion({
-      spawn: () => ({ status: 0, stdout: '', stderr: '' }),
-    });
+  test('FAIL_NO_RELEASES when only non-release refs exist (junk tags are data, not versions)', () => {
+    const r = checkLatestVersion({ spawn: okSpawn('nightly', 'v1.2', '1.2.3', 'v1.2.3<script>') });
     assert.equal(r.ok, false);
-    assert.equal(r.reason, CHECK_REASON.FAIL_INVALID_OUTPUT);
+    assert.equal(r.reason, CHECK_REASON.FAIL_NO_RELEASES);
   });
 
-  test('accepts pre-release semver (e.g. 1.40.0-rc.1)', () => {
-    const r = checkLatestVersion({
-      spawn: () => ({ status: 0, stdout: '1.40.0-rc.1\n', stderr: '' }),
-    });
-    assert.deepEqual(r, { ok: true, version: '1.40.0-rc.1', reason: CHECK_REASON.OK });
+  test('the latest channel skips prerelease tags', () => {
+    const r = checkLatestVersion({ spawn: okSpawn('v1.39.0', 'v1.40.0-rc.1') });
+    assert.deepEqual(r, { ok: true, version: '1.39.0', reason: CHECK_REASON.OK });
   });
 });
 
-describe('Issue #815: --next dist-tag support', () => {
-  const { buildViewArgs, resolveTag, ALLOWED_TAGS } = require(
+describe('pickLatestVersion / compareVersions: release tag ordering', () => {
+  const { pickLatestVersion, compareVersions } = require(
+    path.join(ROOT, 'msd-core', 'bin', 'check-latest-version.cjs'),
+  );
+
+  test('numeric, not lexical: 1.10.0 beats 1.9.0', () => {
+    assert.equal(pickLatestVersion(lsRemote('v1.9.0', 'v1.10.0')), '1.10.0');
+  });
+
+  test('only refs/tags/v* refs count (branches named like versions are ignored)', () => {
+    const out = `${'a'.repeat(40)}\trefs/heads/v9.9.9\n${'b'.repeat(40)}\trefs/tags/v1.0.0\n`;
+    assert.equal(pickLatestVersion(out), '1.0.0');
+  });
+
+  test('next channel: rc.10 beats rc.2 and the final release beats its prereleases', () => {
+    assert.equal(pickLatestVersion(lsRemote('v2.0.0-rc.2', 'v2.0.0-rc.10'), 'next'), '2.0.0-rc.10');
+    assert.equal(pickLatestVersion(lsRemote('v2.0.0-rc.10', 'v2.0.0'), 'next'), '2.0.0');
+    assert.equal(pickLatestVersion(lsRemote('v1.9.0', 'v2.0.0-rc.1'), 'next'), '2.0.0-rc.1');
+  });
+
+  test('compareVersions orders prereleases below their release', () => {
+    assert.equal(compareVersions('2.0.0', '2.0.0-rc.1'), 1);
+    assert.equal(compareVersions('2.0.0-rc.1', '2.0.0'), -1);
+    assert.equal(compareVersions('2.0.0-rc.1', '2.0.0-rc.1'), 0);
+    assert.equal(compareVersions('2.0.0-alpha', '2.0.0-beta'), -1);
+  });
+});
+
+describe('Issue #815: --next channel support', () => {
+  const { buildLsRemoteArgs, resolveTag, ALLOWED_TAGS } = require(
     path.join(ROOT, 'msd-core', 'bin', 'check-latest-version.cjs'),
   );
 
@@ -416,13 +444,8 @@ describe('Issue #815: --next dist-tag support', () => {
     assert.deepEqual([...ALLOWED_TAGS].sort(), ['latest', 'next']);
   });
 
-  test('buildViewArgs() defaults to the bare latest spec (byte-for-byte unchanged)', () => {
-    assert.deepEqual(buildViewArgs(), ['view', '@golem15/msd-core', 'version']);
-    assert.deepEqual(buildViewArgs('latest'), ['view', '@golem15/msd-core', 'version']);
-  });
-
-  test('buildViewArgs("next") targets the @next dist-tag', () => {
-    assert.deepEqual(buildViewArgs('next'), ['view', '@golem15/msd-core@next', 'version']);
+  test('buildLsRemoteArgs lists only tag refs of the baked repository', () => {
+    assert.deepEqual(buildLsRemoteArgs(), ['ls-remote', '--tags', '--refs', 'https://git.golem15.com/golem15/msd-core.git']);
   });
 
   test('resolveTag defaults to latest when no --tag flag', () => {
@@ -441,19 +464,15 @@ describe('Issue #815: --next dist-tag support', () => {
     assert.throws(() => resolveTag(['--tag']), /invalid --tag ''/);
   });
 
-  test('checkLatestVersion accepts an RC under the next tag', () => {
-    const r = checkLatestVersion({ tag: 'next', spawn: () => ({ status: 0, stdout: '1.4.0-rc.1\n', stderr: '' }) });
+  test('checkLatestVersion accepts an RC under the next channel', () => {
+    const r = checkLatestVersion({ tag: 'next', spawn: okSpawn('v1.3.1', 'v1.4.0-rc.1') });
     assert.deepEqual(r, { ok: true, version: '1.4.0-rc.1', reason: CHECK_REASON.OK });
   });
 
-  test('buildViewArgs rejects a tag outside the allowlist (exported-API guard)', () => {
-    assert.throws(() => buildViewArgs('nightly'), /invalid dist-tag 'nightly'/);
-  });
-
-  test('checkLatestVersion rejects an out-of-allowlist tag even with an injected spawn', () => {
+  test('checkLatestVersion rejects an out-of-allowlist channel even with an injected spawn', () => {
     assert.throws(
-      () => checkLatestVersion({ tag: 'nightly', spawn: () => ({ status: 0, stdout: '9.9.9\n', stderr: '' }) }),
-      /invalid dist-tag 'nightly'/,
+      () => checkLatestVersion({ tag: 'nightly', spawn: okSpawn('v9.9.9') }),
+      /invalid channel 'nightly'/,
     );
   });
 

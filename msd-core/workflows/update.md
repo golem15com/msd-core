@@ -1,5 +1,5 @@
 <purpose>
-Check for MSD updates via npm, display changelog for versions between installed and latest, obtain user confirmation, and execute clean installation with cache clearing.
+Check for MSD updates against the release tags (`vX.Y.Z`) of the MSD repository, display changelog for versions between installed and latest, obtain user confirmation, and execute clean installation with cache clearing.
 </purpose>
 
 <required_reading>
@@ -87,7 +87,7 @@ UPDATE_TARGET_UNRESOLVED
 
 MSD could not resolve an installed update target. No update was performed.
 
-Rerun from a valid installed runtime: `/msd:update`. For a fresh installation, run `npx -y --package=@golem15/msd-core@latest -- msd-core --global`.
+Rerun from a valid installed runtime: `/msd:update`. For a fresh installation, run `curl -fsSL https://msd.golem15.com | bash -s -- --global`.
 ```
 
 Exit.
@@ -96,7 +96,7 @@ Exit.
 </step>
 
 <step name="parse_update_channel">
-Determine the release channel from `$ARGUMENTS`. This selects which npm dist-tag the entire update flow targets — `latest` (stable) by default, or `next` (the RC channel established by ADR #660) when the user opts in with `--next`/`--rc`:
+Determine the release channel from `$ARGUMENTS`. This selects which release channel the entire update flow targets — `latest` (the highest stable `vX.Y.Z` tag) by default, or `next` (which also counts prerelease `vX.Y.Z-rc.N` tags, the RC channel established by ADR #660) when the user opts in with `--next`/`--rc`:
 
 ```bash
 case " $ARGUMENTS " in
@@ -111,7 +111,7 @@ case " $ARGUMENTS " in
 esac
 ```
 
-`TAG` is restricted to `latest`/`next` by `check-latest-version.cjs` (it rejects any other value with exit 2), so no arbitrary dist-tag can leak through. Omitting `--next`/`--rc` reproduces the prior behavior exactly: `TAG=latest`.
+`TAG` is restricted to `latest`/`next` by `check-latest-version.cjs` (it rejects any other value with exit 2), so no arbitrary channel can leak through. Omitting `--next`/`--rc` reproduces the prior behavior exactly: `TAG=latest`.
 
 **Section-manifest gate (#2994):** reuse the `$MSD_TOOLS` already resolved by `get_installed_version` above — do NOT copy the canonical launcher preamble here, it assigns the SAME `$MSD_TOOLS` variable via a different (fixed-candidate) resolution and would silently override the value `backup_custom_files`/`restore_custom_files` (later steps) still depend on. Forward `--next`/`--rc` from `$ARGUMENTS` so `init.update`'s `state:next-channel` fact matches this step's own case-statement:
 
@@ -130,7 +130,7 @@ Extract `section_manifest` from `INIT_UPDATE` — gates the `channel-banner` sec
 </step>
 
 <step name="check_latest_version">
-Check npm for latest version via the deterministic script. **Do NOT run `npm view` or `npm search` directly** — the package name must come from the script, not from a free choice at execution time. (#2992: LLM-driven prescriptions of npm package names produced wrong-package queries; moving the package name into a script constant closes that gap.)
+Check the latest release via the deterministic script, which reads the repository's release tags with `git ls-remote`. **Do NOT run `git ls-remote`, `npm view` or `npm search` directly** — the repository URL must come from the script, not from a free choice at execution time. MSD is not published to npm. (#2992: LLM-driven prescriptions of package names produced wrong-package queries; moving the coordinates into a script constant closes that gap.)
 
 The `MSD_DIR` value emitted by `get_installed_version` (line 4) resolves to the runtime-specific config dir (`~/.claude/`, `~/.gemini/antigravity/`, `~/.codex/`, etc.), so the script invocation works for every runtime — not just Claude. An unresolved target exits in `get_installed_version` before this step.
 
@@ -165,7 +165,7 @@ fi
 ```text
 Couldn't check for updates (reason: {LATEST_REASON}, exit: {LATEST_STATUS}).
 
-To update manually: `npx -y --package=@golem15/msd-core@{TAG} -- msd-core --global`
+To update manually: `curl -fsSL https://msd.golem15.com | bash -s -- --global`
 ```
 
 Exit.
@@ -205,7 +205,7 @@ by re-running the local installer from your dev branch:
 
     node bin/install.js --global --claude
 
-Running /msd:update would install the npm release (A.B.C) and downgrade
+Running /msd:update would install the release (A.B.C) and downgrade
 your dev version — do NOT use it to resolve this warning.
 ```
 
@@ -215,13 +215,13 @@ Exit.
 <step name="show_changes_and_confirm">
 **If update available**, fetch and show what's new BEFORE updating:
 
-1. Fetch changelog from GitHub raw URL and save to a temp file, e.g. `/tmp/msd-changelog-$$.md`.
+1. Fetch the changelog of the target release tag from the repository's raw URL and save it to a temp file, e.g. `/tmp/msd-changelog-$$.md`.
 2. Extract entries between installed and latest versions using the deterministic range helper (fix for #3496 — do NOT use ad-hoc grep/awk extraction which silently skips intermediate versions):
 
 ```bash
 CHANGELOG_TMP="/tmp/msd-changelog-$$.md"
-curl -fsSL "https://git.golem15.com/golem15/msd-core/raw/branch/next/CHANGELOG.md" -o "$CHANGELOG_TMP" 2>/dev/null \
-  || wget -qO "$CHANGELOG_TMP" "https://git.golem15.com/golem15/msd-core/raw/branch/next/CHANGELOG.md" 2>/dev/null
+curl -fsSL "https://git.golem15.com/golem15/msd-core/raw/tag/v${LATEST_VERSION}/CHANGELOG.md" -o "$CHANGELOG_TMP" 2>/dev/null \
+  || wget -qO "$CHANGELOG_TMP" "https://git.golem15.com/golem15/msd-core/raw/tag/v${LATEST_VERSION}/CHANGELOG.md" 2>/dev/null
 
 MSD_CHANGESET_CLI="$MSD_DIR/scripts/changeset/cli.cjs"
 if [ ! -f "$MSD_CHANGESET_CLI" ]; then
@@ -387,12 +387,12 @@ RUNTIME_FLAG="--$TARGET_RUNTIME"
 
 **If LOCAL install:**
 ```bash
-npx -y --package=@golem15/msd-core@"$TAG" -- msd-core "$RUNTIME_FLAG" --local
+curl -fsSL https://msd.golem15.com | bash -s -- --ref "v$LATEST_VERSION" "$RUNTIME_FLAG" --local
 ```
 
 **If GLOBAL install:**
 ```bash
-npx -y --package=@golem15/msd-core@"$TAG" -- msd-core "$RUNTIME_FLAG" --global
+curl -fsSL https://msd.golem15.com | bash -s -- --ref "v$LATEST_VERSION" "$RUNTIME_FLAG" --global
 ```
 
 Capture output. If install fails, show error and exit.
@@ -572,7 +572,7 @@ Run `/msd:update --reapply` to merge your modifications into the new version.
 
 <success_criteria>
 - [ ] Installed version read correctly
-- [ ] Latest version checked via npm
+- [ ] Latest version checked against the release tags
 - [ ] Update skipped if already current
 - [ ] Changelog fetched and displayed BEFORE update
 - [ ] Clean install warning shown

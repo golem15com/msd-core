@@ -7,17 +7,17 @@ const packageName = "@golem15/msd-core";
 const binName = "msd-core";
 const repoSlug = "golem15/msd-core";
 const repoUrl = "https://git.golem15.com/golem15/msd-core";
-const changelogRawUrl = "https://git.golem15.com/golem15/msd-core/raw/branch/next/CHANGELOG.md";
+const changelogRawUrl = "https://git.golem15.com/golem15/msd-core/raw/branch/stable/CHANGELOG.md";
 const cacheSlug = "golem15-msd-core";
 const updateCacheFileName = "msd-update-check-golem15-msd-core.json";
 
-function formatManualInstall({ packageName, binName, scope, runtime } = {}) {
+function formatManualInstall({ scope, runtime } = {}) {
   const runtimeFlag = runtime ? ` --${runtime}` : '';
-  return `npx -y --package=${packageName}@latest -- ${binName}${runtimeFlag} --${scope}`;
+  return `curl -fsSL https://msd.golem15.com | bash -s --${runtimeFlag} --${scope}`;
 }
 
 function manualInstallCommand(opts = {}) {
-  return formatManualInstall({ packageName, binName, scope: opts.scope, runtime: opts.runtime });
+  return formatManualInstall({ scope: opts.scope, runtime: opts.runtime });
 }
 
 module.exports = Object.freeze({
