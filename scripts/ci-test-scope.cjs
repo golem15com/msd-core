@@ -17,14 +17,9 @@ const INERT_WORKFLOWS = new Set([
   'stale.yml',
   'branch-cleanup.yml',
   'branch-naming.yml',
-  'auto-label-issues.yml',
-  'auto-branch.yml',
   'auto-backmerge.yml',
-  'close-draft-prs.yml',
   'dismiss-unauthorized-pr-approvals.yml',
   'pr-target-validator.yml',
-  'pr-template-format.yml',
-  'require-issue-link.yml',
   'changeset-required.yml',
   'docs-required.yml',
   'discord-changelog.yml',
@@ -65,7 +60,6 @@ function isInertCi(filePath) {
 // Tests shared by both the 'workflow automation' and 'inert CI' rules.
 const WORKFLOW_LINT_TESTS = [
   'tests/workflow-shell-pinning.test.cjs',
-  'tests/pr-template-policy.test.cjs',
   'tests/lint-pr-check-project-dir.test.cjs',
 ];
 

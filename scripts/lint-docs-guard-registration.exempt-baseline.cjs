@@ -75,7 +75,6 @@ const DOCS_GUARD_EXEMPT_BASELINE = [
   'precommit-alias-drift-hook.test.cjs',
   'removed-but-needed-lint.test.cjs',
   'repo-invariants.test.cjs',
-  'require-issue-link-policy.test.cjs',
   'reviewer-manifest-body.test.cjs',
   'reviewer-step-dispatch.test.cjs',
   'run-tests-harness.test.cjs',
@@ -211,7 +210,6 @@ const DOCS_GUARD_EXEMPT_DOCS_PATHS = {
     'docs/README.md', 'docs/getting-started.md', 'docs/msd-new-workspace.md', 'docs/setup.md', 'docs/some-doc.md',
   ],
   'repo-invariants.test.cjs': ['docs/FEATURES.md', 'docs/workflows/README'],
-  'require-issue-link-policy.test.cjs': ['docs/-prefixed', 'docs/CONFIGURATION.md', 'docs/a.md', 'docs/b.md', 'docs/guide.md'],
   'reviewer-manifest-body.test.cjs': ['docs/how-to/ship-a-reviewer-lane.md'],
   // #4209: 'docs/spec.md' is a synthetic, never-read fake path proving dispatchReviewerLanes
   // has no code-review-specific special-casing; 'docs/adr/456-test-rigor-architecture.md' is a

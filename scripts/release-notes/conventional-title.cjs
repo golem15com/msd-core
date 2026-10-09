@@ -3,15 +3,11 @@
 /**
  * Single source of truth for conventional-commit PR-title parsing.
  *
- * Consumed by BOTH:
- *   - the release-notes changelog classifier
- *     (scripts/release-notes/format-github-release-notes.cjs), and
- *   - the PR-title CI gate (.github/workflows/pr-title-validator.yml, via
- *     evaluatePrTitle).
- *
- * Keeping one matcher here is the point of #1549: a forked copy of the regex
- * would let the gate accept a title that the changelog then mis-buckets. Both
- * the bucket anchors and the gate must read the title the same way.
+ * Consumed by the release-notes changelog classifier
+ * (scripts/release-notes/format-github-release-notes.cjs). `evaluatePrTitle`
+ * backed the upstream PR-title CI gate (#1549), which MSD does not run; it is
+ * kept so a title can still be checked against the same matcher the
+ * changelog buckets on.
  */
 
 // Bucket anchors. The leading `^` is load-bearing: the changelog buckets on the

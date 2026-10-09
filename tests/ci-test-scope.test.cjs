@@ -392,10 +392,8 @@ describe('INERT_WORKFLOWS allowlist integrity guard', () => {
 
   // Canonical inert workflow list — reused by both tests below.
   const knownInert = [
-    'stale.yml', 'branch-cleanup.yml', 'branch-naming.yml', 'auto-label-issues.yml',
-    'auto-branch.yml', 'auto-backmerge.yml', 'close-draft-prs.yml',
-    'dismiss-unauthorized-pr-approvals.yml', 'pr-target-validator.yml',
-    'pr-template-format.yml', 'require-issue-link.yml', 'changeset-required.yml',
+    'stale.yml', 'branch-cleanup.yml', 'branch-naming.yml', 'auto-backmerge.yml',
+    'dismiss-unauthorized-pr-approvals.yml', 'pr-target-validator.yml', 'changeset-required.yml',
     'docs-required.yml', 'discord-changelog.yml',
   ];
 

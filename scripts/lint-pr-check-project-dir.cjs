@@ -10,13 +10,11 @@ const ROOT = path.join(__dirname, '..');
 
 const DEFAULT_RELATIVE_FILES = [
   '.github/workflows/test.yml',
-  '.github/workflows/pr-template-format.yml',
   '.github/workflows/changeset-required.yml',
   'scripts/lint-command-contract.cjs',
   'scripts/lint-skill-deps.cjs',
   'scripts/lint-descriptions.cjs',
   'scripts/lint-shell-command-projection-drift.cjs',
-  'scripts/pr-template-policy.cjs',
   'scripts/changeset/lint.cjs',
 ];
 

@@ -667,12 +667,7 @@ const GATED = Object.freeze({
 
 /** Lanes that must keep running on a conflicted PR — security and policy. */
 const NEVER_GATED = Object.freeze([
-  'auto-close-unsolicited-prs.yml',
-  'close-draft-prs.yml',
   'pr-target-validator.yml',
-  'pr-title-validator.yml',
-  'pr-template-format.yml',
-  'require-issue-link.yml',
   'dismiss-unauthorized-pr-approvals.yml',
 ]);
 
