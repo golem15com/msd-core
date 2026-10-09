@@ -4,4 +4,4 @@
 
 On the default stable channel (`TAG=latest`), do NOT add a channel line — the output must match the prior stable behavior exactly.
 
-When `TAG=next`, the "latest" value is the release candidate published under `@next` (e.g. `1.4.0-rc.1`). Apply standard semver precedence for prereleases (`1.4.0-rc.1` is newer than `1.3.1` but older than the final `1.4.0`). Do NOT treat an `-rc.N` suffix as a dev install or as "behind" — offer it as an available update.
+When `TAG=next`, the "latest" value is the highest release tag including prereleases (e.g. `v1.4.0-rc.1` → `1.4.0-rc.1`). Apply standard semver precedence for prereleases (`1.4.0-rc.1` is newer than `1.3.1` but older than the final `1.4.0`). Do NOT treat an `-rc.N` suffix as a dev install or as "behind" — offer it as an available update.

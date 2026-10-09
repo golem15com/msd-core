@@ -30,13 +30,13 @@ const fs = require('fs');
 const path = require('path');
 const { runHook: runHookSeam } = require('./helpers/process-seam.cjs');
 const { createTempDir, cleanup } = require('./helpers.cjs');
-const { NPM_VIEW_TIMEOUT_MS } = require('../msd-core/bin/check-latest-version.cjs');
+const { LOOKUP_TIMEOUT_MS } = require('../msd-core/bin/check-latest-version.cjs');
 
 const WORKER_PATH = path.join(__dirname, '..', 'hooks', 'msd-check-update-worker.js');
 
 // #4091/2026-09-06 Windows CI incident: the worker's real `npm view` call
 // (checkLatestVersion, msd-core/bin/check-latest-version.cjs) is bounded at
-// NPM_VIEW_TIMEOUT_MS. This outer test harness timeout used to be hardcoded
+// LOOKUP_TIMEOUT_MS. This outer test harness timeout used to be hardcoded
 // to the SAME 15000ms, so a slow registry response raced two SIGKILLs at the
 // exact same wall-clock instant: the worker's own inner npm-view timeout
 // fires and it needs real time to catch that failure, build a degraded
@@ -124,7 +124,7 @@ describe('msd-check-update-worker.js: atomic cache publish (#4091)', () => {
       MSD_PROJECT_VERSION_FILE: path.join(cacheDir, 'no-such-project', 'VERSION'),
       MSD_GLOBAL_VERSION_FILE: path.join(cacheDir, 'no-such-global', 'VERSION'),
     };
-    const r = runHookSeam(WORKER_PATH, [], { env, timeoutMs: NPM_VIEW_TIMEOUT_MS + WORKER_TEARDOWN_MARGIN_MS });
+    const r = runHookSeam(WORKER_PATH, [], { env, timeoutMs: LOOKUP_TIMEOUT_MS + WORKER_TEARDOWN_MARGIN_MS });
     assert.equal(r.exitCode, 0, `worker must exit 0; stderr: ${r.stderr}`);
     const cache = JSON.parse(fs.readFileSync(cacheFile, 'utf8'));
     assert.equal(cache.installed, '0.0.0', 'worker record replaced the pre-existing one');
@@ -132,16 +132,16 @@ describe('msd-check-update-worker.js: atomic cache publish (#4091)', () => {
     assert.deepEqual(residue, [], 'no temp stage files may remain after a successful publish');
   });
 
-  test('outer worker-run timeout keeps real margin beyond the inner npm-view timeout (#4091 exact-tie race)', () => {
+  test('outer worker-run timeout keeps real margin beyond the inner lookup timeout (#4091 exact-tie race)', () => {
     assert.ok(
       WORKER_TEARDOWN_MARGIN_MS >= 5000,
-      'the outer test timeout must give the worker real margin beyond the inner npm-view ' +
-        'timeout (NPM_VIEW_TIMEOUT_MS) it wraps, or a slow registry response races the two ' +
+      'the outer test timeout must give the worker real margin beyond the inner lookup ' +
+        'timeout (LOOKUP_TIMEOUT_MS) it wraps, or a slow remote response races the two ' +
         'SIGKILLs (see #4091/2026-09-06 Windows CI incident: exact-tie timeout killed the worker ' +
         'before it could degrade gracefully)',
     );
     assert.ok(
-      NPM_VIEW_TIMEOUT_MS + WORKER_TEARDOWN_MARGIN_MS > NPM_VIEW_TIMEOUT_MS,
+      LOOKUP_TIMEOUT_MS + WORKER_TEARDOWN_MARGIN_MS > LOOKUP_TIMEOUT_MS,
       'the combined outer timeout must strictly exceed the inner npm-view timeout it wraps',
     );
   });

@@ -4,8 +4,10 @@
 #   curl -fsSL https://msd.golem15.com | bash
 #   curl -fsSL https://msd.golem15.com | bash -s -- --codex --profile standard
 #
-# Clones (or updates) the MSD checkout into $MSD_HOME, builds it, and runs
-# bin/install.js globally for the chosen runtime(s). Installs Claude Code
+# Clones (or updates) the MSD checkout into $MSD_HOME at the `stable` branch
+# (the latest tagged release), builds it, and runs bin/install.js for the
+# chosen runtime(s) — globally by default, or into the current directory with
+# --local. Installs Claude Code
 # first when it is the target runtime and `claude` is not on PATH.
 #
 # Everything lives inside main() so a truncated download never runs half a script.
@@ -14,10 +16,12 @@ main() {
   set -euo pipefail
 
   local repo="${MSD_REPO:-https://git.golem15.com/golem15/msd-core.git}"
-  local ref="${MSD_REF:-next}"
+  local ref="${MSD_REF:-stable}"
   local home_dir="${MSD_HOME:-$HOME/.local/share/msd-core}"
   local profile="${MSD_PROFILE:-full}"
   local install_claude=true
+  local scope=--global
+  local start_dir="$PWD"
   local runtimes=()
 
   while (($#)); do
@@ -34,6 +38,7 @@ main() {
         (($#)) || { echo "ERROR: --ref requires a value." >&2; exit 2; }
         ref="$1"
         ;;
+      --global|--local) scope="$1" ;;
       --skip-claude-install) install_claude=false ;;
       -h|--help)
         cat <<'EOF'
@@ -45,7 +50,10 @@ Options:
   --claude, --codex, --opencode, --cursor, --zcode, --antigravity
                          Runtime(s) to install for (default: --claude)
   --profile NAME         Skill profile: core, standard or full (default: full)
-  --ref REF              Branch or tag to install (default: next)
+  --ref REF              Branch or tag to install (default: stable, the
+                         latest release; e.g. v2.0.0, or next for unreleased work)
+  --global | --local     Install into the runtime's home config (default) or
+                         into the current directory's project config
   --skip-claude-install  Do not install Claude Code when it is missing
 
 Environment: MSD_HOME (checkout dir, default ~/.local/share/msd-core),
@@ -111,14 +119,15 @@ EOF
   npm run --silent build:hooks
 
   local rt
+  cd "$start_dir"
   for rt in "${runtimes[@]}"; do
-    say "Installing MSD for ${rt#--} (profile: $profile)"
-    node bin/install.js "$rt" --global "--profile=$profile"
+    say "Installing MSD for ${rt#--} (${scope#--}, profile: $profile)"
+    node "$home_dir/bin/install.js" "$rt" "$scope" "--profile=$profile"
   done
 
   cat <<EOF
 
-MSD installed from $home_dir ($(git rev-parse --short HEAD)).
+MSD installed from $home_dir ($(git -C "$home_dir" describe --tags --always)).
 Update any time by rerunning:  curl -fsSL https://msd.golem15.com | bash
 EOF
   if [[ " ${runtimes[*]} " == *" --claude "* ]] && ! command -v claude >/dev/null 2>&1; then

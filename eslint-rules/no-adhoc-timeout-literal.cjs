@@ -25,7 +25,7 @@ const path = require('path');
  * fired, the outer one could SIGKILL the whole process tree at the exact
  * same instant before it could degrade gracefully: a zero-margin race that
  * failed specifically on Windows CI (fixed in PR #4428 by extracting a named
- * `NPM_VIEW_TIMEOUT_MS` constant and referencing it with an explicit
+ * `LOOKUP_TIMEOUT_MS` constant and referencing it with an explicit
  * margin). This rule closes the gap CONTRIBUTING.md already documents:
  * "A non-literal value (`timeout: GIT_TIMEOUT_MS`) is trusted — that is the
  * shape you should be writing" — by actually enforcing that shape.

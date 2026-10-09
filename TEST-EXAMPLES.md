@@ -106,14 +106,14 @@ test('msd-tools reports the resolved config', (t) => {
 **Compliant — a genuinely distinct class: name it, and size it relative to what it wraps:**
 
 ```javascript
-const { NPM_VIEW_TIMEOUT_MS } = require('../msd-core/bin/check-latest-version.cjs');
+const { LOOKUP_TIMEOUT_MS } = require('../msd-core/bin/check-latest-version.cjs');
 
 // Real headroom beyond the inner timeout the worker itself is bounded by — not a
 // second independent guess. See TESTING-STANDARDS.md's "No ad hoc timeout literals".
 const WORKER_TEARDOWN_MARGIN_MS = 10_000;
 
 test('worker run leaves a valid cache', (t) => {
-  const r = runHookSeam(WORKER_PATH, [], { timeoutMs: NPM_VIEW_TIMEOUT_MS + WORKER_TEARDOWN_MARGIN_MS });
+  const r = runHookSeam(WORKER_PATH, [], { timeoutMs: LOOKUP_TIMEOUT_MS + WORKER_TEARDOWN_MARGIN_MS });
   assert.equal(r.exitCode, 0);
 });
 ```

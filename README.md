@@ -34,12 +34,26 @@ Each milestone repeats the same five-step loop, one phase at a time:
 
 ## Quickstart
 
-MSD Core is a private fork and is not published to npm. Install from the checkout:
+MSD Core is not published to npm. Install the latest release (needs Node.js 24+, git and jq) with:
 
 ```bash
-git clone git@git.golem15.com:golem15/msd-core.git
-cd msd-core
-scripts/install-golem15.sh          # Node 24; installs for Claude Code and Codex
+curl -fsSL https://msd.golem15.com | bash
+```
+
+This installs Claude Code if it is missing, clones MSD into `~/.local/share/msd-core` at the `stable` branch (the latest tagged release), builds it and installs it globally for Claude Code. Rerun the same command, or `/msd-update` inside your runtime, to update. Options go after `bash -s --`:
+
+```bash
+curl -fsSL https://msd.golem15.com | bash -s -- --claude --codex   # several runtimes
+curl -fsSL https://msd.golem15.com | bash -s -- --local            # into the current project only
+curl -fsSL https://msd.golem15.com | bash -s -- --ref next         # unreleased work from next
+```
+
+From a checkout of this repository you can also run the installer directly:
+
+```bash
+git clone https://git.golem15.com/golem15/msd-core.git
+cd msd-core && npm ci && npm run build:hooks
+node bin/install.js --claude --global
 ```
 
 For any other runtime, run `node bin/install.js` directly. The installer prompts for your runtime (Claude Code, OpenCode, Antigravity CLI, Codex, Cursor, and more) and whether to install globally or locally. The installer is required for cross-runtime compatibility — do not copy files from `agents/` or `commands/` directly.
