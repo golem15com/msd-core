@@ -272,6 +272,12 @@ interface PhaseCompletionProjection {
    * complete) or ran to completion.
    */
   verification_stale_check_indeterminate: boolean;
+  /**
+   * WHY the report reads `stale` (`readVerificationStatus`'s `stale_reason`),
+   * '' for every other status. Lets progress tell a gap-closure plan the
+   * report never saw from a covered file drifting under a finished phase.
+   */
+  verification_stale_reason: string;
 }
 
 
@@ -330,6 +336,7 @@ function buildPhaseCompletionProjection(
     // internal staleness check could not run to completion.
     verification_stale_check_indeterminate: 'staleCheckIndeterminate' in verificationStatus
       && verificationStatus.staleCheckIndeterminate === true,
+    verification_stale_reason: verificationStatus.stale_reason ?? '',
   };
 }
 
@@ -3872,6 +3879,17 @@ function cmdInitProgress(cwd: string, raw: boolean, options: Record<string, unkn
     phases,
     phase_count: phases.length,
     completed_count: phases.filter((p) => p['status'] === 'complete').length,
+    // Every phase whose plans are all summarized and whose ONLY open item is a
+    // stale report — one verifier re-run each, no plan executes. Progress
+    // offers these as a single "re-verify" action instead of walking the user
+    // back through them one execute-phase route per session.
+    reverify_phases: phases
+      .filter((p) => p['implementation_complete'] === true && p['verification_status'] === 'stale')
+      .map((p) => ({
+        number: p['number'],
+        directory: p['directory'],
+        stale_reason: p['verification_stale_reason'],
+      })),
     in_progress_count: phases.filter((p) =>
       ['executed', 'in_progress'].includes(p['status'] as string),
     ).length,

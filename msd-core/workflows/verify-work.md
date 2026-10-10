@@ -652,44 +652,45 @@ If an active secure-phase step hook exists AND `SECURITY_FILE` exists: check fro
 
 If no active secure-phase step hook exists OR (`SECURITY_FILE` exists AND `threats_open` is `0`):
 
-If execution verification is waiting only on human UAT and this session recorded zero issues, canonicalize the report before the shared completion predicate. (#4663) Zero issues is NOT pass evidence on its own — blocked rows are not issues by this workflow's own rule, so a session that observed nothing (0 passed / 0 issues / N blocked) must NOT flip the report. The flip runs the SAME UAT-row predicate the phase-close uses, in its `--uat-only` form: it skips the verification-status blockers (the report still reads `human_needed` at this point — the full predicate could never pass here), and `passed` means at least one UAT check passed with no row pending/blocked/failed or skipped without a reason. The flagged transition-gate call below stays the final say on canonical verification:
+Read the canonical verification status first:
 
 ```bash
 PHASE_DIR=$(printf '%s' "$INIT" | jq -r '.phase_dir // empty')
-VERIFICATION_FILE=$(msd_run query verification.resolve-file "$PHASE_DIR" --raw 2>/dev/null)
 VERIFICATION_STATUS=$(msd_run query verification.status "$PHASE_DIR" 2>/dev/null)
-VERIFICATION_STATUS_VALUE=$(printf '%s' "$VERIFICATION_STATUS" | jq -r '.status // empty' 2>/dev/null || echo "")
-PHASE_VERIFICATION_STATUS="$VERIFICATION_STATUS_VALUE"
-if [ "$VERIFICATION_STATUS_VALUE" = "human_needed" ]; then
-  UAT_PRECHECK=$(msd_run phase uat-passed "{phase}" --uat-only 2>/dev/null)
-  UAT_PRECHECK_PASSED=$(printf '%s' "$UAT_PRECHECK" | jq -r '.passed // false' 2>/dev/null || echo "false")
-  if [ "$UAT_PRECHECK_PASSED" = "true" ]; then
-    msd_run query frontmatter.set "$VERIFICATION_FILE" --field status --value passed
-  else
-    UAT_BLOCKERS=$(printf '%s' "$UAT_PRECHECK" | jq -r '.blockers | length' 2>/dev/null)
-    [ -n "$UAT_BLOCKERS" ] || UAT_BLOCKERS="?"
-    echo "NOT canonicalizing: ${UAT_BLOCKERS} UAT row(s) blocked or not passing; verification stays human_needed. Resolve or pass them, then re-run /msd:verify-work {phase}." >&2
-  fi
-fi
+PHASE_VERIFICATION_STATUS=$(printf '%s' "$VERIFICATION_STATUS" | jq -r '.status // empty' 2>/dev/null || echo "")
 ```
 
-If `PHASE_VERIFICATION_STATUS` is `stale`, the covered source files changed after the verifier
-last ran — re-run the VERIFIER, not this workflow (`/msd:verify-work` never rewrites
-VERIFICATION.md; its only write is the human_needed canonicalization, #4663). Spawn the
-verifier for this phase exactly as execute-phase's `verify_phase_goal` step does (subagent
-`msd-verifier`; phase directory, goal, requirement IDs, and all SUMMARYs in
-`<required_reading>`), then re-read `verification.status` and continue at the fresh/passed
-case below. (#4682)
+If `PHASE_VERIFICATION_STATUS` is `stale`, the report no longer matches the phase — a gap-closure
+plan added a PLAN/SUMMARY it never declared, or a covered file changed (`stale_reason`). Re-run the
+VERIFIER here, in this session — do NOT send the user to `/msd:execute-phase` for a phase whose
+plans are all summarized. Read and follow `msd-core/references/stale-reverification.md`: dispatch
+`msd-verifier` exactly as execute-phase's `verify_phase_goal` step does, merge any human items
+into the UAT file with `verification.seed-uat` (recorded results are kept), then re-read
+`verification.status` into `PHASE_VERIFICATION_STATUS`. (#4682)
+
+- Fresh status `human_needed` with new `[pending]` rows → go to `resume_from_file`; only those
+  rows are tested.
+- Fresh status still `stale`, or `gaps_found` → stop and present it:
 
 ```
-Verification is stale: covered source files changed after the verifier last ran.
+Verification could not be refreshed: {fresh status}
 
 Blocking completion:
-verification is stale
+{verification.status next_action}
+```
 
-- Re-run the verifier for phase {phase} (dispatch `msd-verifier` as in execute-phase's
-  verify_phase_goal step) to regenerate VERIFICATION.md with a fresh digest, then re-run
-  `/msd:verify-work {phase}`
+- Otherwise continue below.
+
+If execution verification is waiting only on human UAT, canonicalize the report before the shared completion predicate. (#4663) Zero issues is NOT pass evidence on its own — blocked rows are not issues by this workflow's own rule, so a session that observed nothing (0 passed / 0 issues / N blocked) must NOT flip the report. `verification.canonicalize-uat` is the single seam for the flip: it acts only on a `human_needed` report (never a `stale` one) and runs the SAME UAT-row predicate the phase-close uses, in its uat-only form — at least one UAT check passed with no row pending/blocked/failed or skipped without a reason. The flagged transition-gate call below stays the final say on canonical verification:
+
+```bash
+CANON=$(msd_run query verification.canonicalize-uat "$PHASE_DIR" 2>/dev/null)
+CANON_REASON=$(printf '%s' "$CANON" | jq -r '.reason // empty' 2>/dev/null || echo "")
+if [ "$CANON_REASON" = "uat_not_passed" ]; then
+  UAT_BLOCKERS=$(printf '%s' "$CANON" | jq -r '.blockers | length' 2>/dev/null)
+  [ -n "$UAT_BLOCKERS" ] || UAT_BLOCKERS="?"
+  echo "NOT canonicalizing: ${UAT_BLOCKERS} UAT row(s) blocked or not passing; verification stays human_needed. Resolve or pass them, then re-run /msd:verify-work {phase}." >&2
+fi
 ```
 
 Otherwise, check the shared UAT-plus-verification completion predicate before transition:
@@ -708,8 +709,8 @@ All UAT tests passed, but phase advancement is blocked until canonical verificat
 Blocking completion:
 {PHASE_COMPLETE_BLOCKERS}
 
-- `/msd:execute-phase {phase}` — regenerate execution verification
 - `/msd:verify-work {phase}` — resume UAT if blockers remain
+- `/msd:plan-phase {phase} --gaps` — if verification reports gaps
 ```
 
 **Auto-transition: mark phase complete in ROADMAP.md and STATE.md**

@@ -21,8 +21,16 @@ interface VerificationModule {
   cmdVerificationFingerprint(cwd: string, phaseDirArg: string | undefined, files: string[], raw: boolean): void;
 }
 
+/** UAT-evidence verbs live in their own module (it imports `verification`, not the reverse). */
+interface UatEvidenceModule {
+  cmdVerificationUatEvidence(cwd: string, phaseDirArg: string | undefined, files: string[], raw: boolean): void;
+  cmdVerificationSeedUat(cwd: string, phaseDirArg: string | undefined, raw: boolean): void;
+  cmdVerificationCanonicalizeUat(cwd: string, phaseDirArg: string | undefined, raw: boolean): void;
+}
+
 interface RouteVerificationCommandOptions {
   verification: VerificationModule;
+  uatEvidence: UatEvidenceModule;
   args: string[];
   cwd: string;
   raw: boolean;
@@ -31,10 +39,11 @@ interface RouteVerificationCommandOptions {
 
 // ─── Implementation ───────────────────────────────────────────────────────────
 
-const VERIFICATION_SUBCOMMANDS = ['status', 'resolve-file', 'fingerprint'];
+const VERIFICATION_SUBCOMMANDS = ['status', 'resolve-file', 'fingerprint', 'uat-evidence', 'seed-uat', 'canonicalize-uat'];
 
 function routeVerificationCommand({
   verification,
+  uatEvidence,
   args,
   cwd,
   raw,
@@ -51,6 +60,9 @@ function routeVerificationCommand({
       status: () => verification.cmdVerificationStatus(cwd, args[2], raw),
       'resolve-file': () => verification.cmdVerificationResolveFile(cwd, args[2], raw),
       fingerprint: () => verification.cmdVerificationFingerprint(cwd, args[2], args.slice(3), raw),
+      'uat-evidence': () => uatEvidence.cmdVerificationUatEvidence(cwd, args[2], args.slice(3), raw),
+      'seed-uat': () => uatEvidence.cmdVerificationSeedUat(cwd, args[2], raw),
+      'canonicalize-uat': () => uatEvidence.cmdVerificationCanonicalizeUat(cwd, args[2], raw),
     },
   });
 }

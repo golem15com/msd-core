@@ -326,6 +326,7 @@ const evalMod = require('./lib/eval.cjs');
 const { routeVerificationCommand } = require('./lib/verification-command-router.cjs');
 const { routePlanningCommand } = require('./lib/planning-command-router.cjs');
 const verification = require('./lib/verification.cjs');
+const uatEvidence = require('./lib/uat-evidence.cjs');
 const { routeInitCommand } = require('./lib/init-command-router.cjs');
 // Stale-bake guard (#1688): warns once when model config changed since agents
 // were last baked on static-frontmatter runtimes (codex/opencode). Lazy-required
@@ -1094,6 +1095,7 @@ function dispatchOverlayCapabilityCommand({ command, args, cwd, raw, error, load
   function routeVerification({ args, cwd, raw, error }) {
     routeVerificationCommand({
             verification,
+            uatEvidence,
             args,
             cwd,
             raw,
