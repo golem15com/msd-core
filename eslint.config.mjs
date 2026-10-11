@@ -333,6 +333,7 @@ export default tseslint.config(
       'msd-core/bin/lib/uat.cjs',
       'msd-core/bin/lib/coverage.cjs',
       'msd-core/bin/lib/uat-predicate.cjs',
+      'msd-core/bin/lib/uat-evidence.cjs',
       'msd-core/bin/lib/workstream.cjs',
       'msd-core/bin/lib/roadmap.cjs',
       'msd-core/bin/lib/audit.cjs',

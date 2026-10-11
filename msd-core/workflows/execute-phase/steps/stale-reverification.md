@@ -1,9 +1,10 @@
 Apply response_language to all user-facing prose — narration between tool calls, status updates, progress notes, and findings included; preserve code, paths, and identifiers.
 
 <step name="stale_reverification">
-Covered source files changed after the verifier last ran — the recorded digest no longer
-matches, so the report cannot be trusted until the verifier re-runs (#4682). The plans are all
-summarized: there is no wave work to do.
+The report no longer matches the phase — a covered file changed, or the phase gained a
+PLAN/SUMMARY the report never declared (`verification.status` names which in `stale_reason`)
+— so it cannot be trusted until the verifier re-runs (#4682). The plans are all summarized:
+there is no wave work to do, and no plan will execute.
 
 Report:
 ```
@@ -18,6 +19,10 @@ steps re-run in their normal order (`aggregate_results` → `code_review_gate` �
 digest. This holds whether or not the phase was already marked complete — a stale report on a
 marked phase is refreshed the same way. `verification.status`'s `next_command` routes here for
 exactly this state.
+
+Recorded UAT results survive this re-run: the verifier reads `*-UAT.md` as evidence, and the
+`human_needed` branch merges into it (`verification.seed-uat`) instead of rewriting it — the
+shared procedure is `msd-core/references/stale-reverification.md`.
 
 Never silently proceed past a stale gate: if the re-run verifier still produces a stale report,
 stop and present it (#4623 covers what the digest hashes).

@@ -537,6 +537,10 @@ Merge those harvested items into the same human verification list as your own an
 **Why human:** {Why can't verify programmatically}
 ```
 
+## Step 8b: Apply Recorded UAT Evidence
+
+If the phase directory holds a `*-UAT.md`, read and follow `~/.claude/msd-core/references/verifier-uat-evidence.md` before Step 9. A human item whose UAT row already passed on unchanged code is verified by that row and leaves the human verification list; a re-listed row that had passed carries a `retest_reason`. Never re-request a UAT the change did not touch.
+
 ## Step 9: Determine Overall Status
 
 Classify status using this decision tree IN ORDER (most restrictive first):
@@ -722,6 +726,7 @@ coincidental_reliance_items: # Only if a ✓ VERIFIED truth holds incidentally �
   - truth: "Observable truth that holds incidentally"
     reason: undeclared-precondition | incidental-ordering | fixture-only
     harden: "Precondition/ordering to declare or enforce"
+human_verified: # Only if Step 8b settled items from *-UAT.md — shape in verifier-uat-evidence.md
 human_verification: # Only if status: human_needed
   - test: "What to do"
     expected: "What should happen"

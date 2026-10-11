@@ -321,7 +321,7 @@ VERIFICATION_STATUS=$(printf '%s' "$VERIFICATION" | jq -r '.status' 2>/dev/null 
 VERIFICATION_NEXT_ACTION=$(printf '%s' "$VERIFICATION" | jq -r '.next_action' 2>/dev/null || echo "")
 ```
 
-Track: `verification_status` — the `.status` field (`passed | stale | gaps_found | human_needed | missing | unknown`). The query/projection handles a missing VERIFICATION.md (`missing`), unexpected values, and stale verification (`stale`, when summaries are newer than verification). Only `passed` routes as phase complete (Step 3); every other status routes back to close verification debt (Step 2).
+Track: `verification_status` — the `.status` field (`passed | stale | gaps_found | human_needed | missing | unknown`). The query/projection handles a missing VERIFICATION.md (`missing`), unexpected values, and stale verification (`stale` — the report no longer matches the phase; `stale_reason` says why). Only `passed` routes as phase complete (Step 3); every other status routes back to close verification debt (Step 2).
 
 **Step 2: Route based on counts**
 
@@ -532,11 +532,21 @@ VERIFICATION.md has an unexpected status. The phase is implementation-complete, 
 
 **Route V.stale: verification is stale**
 
-VERIFICATION.md has `status: passed`, but one or more SUMMARY.md files are newer than the verification report. The phase is implementation-complete, not phase-complete.
+Every plan is summarized; the only open item is verification bookkeeping. The report no longer matches the phase — a gap-closure plan it never saw, or a covered file edited since (often by a LATER phase). No plan needs to execute, so do NOT route to `/msd:execute-phase`: re-run the verifier here.
+
+```bash
+REVERIFY=$(printf '%s' "$INIT" | jq -c '.reverify_phases // []')
+```
+
+`reverify_phases` lists EVERY phase in this state, not just the current one. Handle them as ONE action:
 
 ```
-`/msd:verify-work {phase} ${MSD_WS}` — re-run verification against the latest summaries
+## Re-verifying {N} phase(s): {numbers}
+
+Their reports are stale ({stale_reason per phase}). Re-running the verifier — no plans will execute, and recorded UAT results are kept.
 ```
+
+Read and follow `msd-core/references/stale-reverification.md` for each listed phase (verifiers in parallel). Then re-run `init.progress` and route again from Step 2 — a phase the verifier returned as `passed` is complete; one with rows genuinely needing a re-test goes to **Route V.human**, naming only those rows.
 
 ---
 
