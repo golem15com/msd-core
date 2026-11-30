@@ -34,6 +34,8 @@ const { getDirName } = runtimeNamePolicy;
 import capabilityRegistry = require('./capability-registry.cjs');
 import hostIntegration = require('./host-integration.cjs');
 import { posixNormalize } from './shell-command-projection.cjs';
+// runtime-homes.cjs is leaf-tier (node builtins only) — no cycle.
+import { resolveAntigravityGlobalDir } from './runtime-homes.cjs';
 import frontmatterModule = require('./frontmatter.cjs');
 import { escapeRegex as escapeRegExp } from './pattern.cjs';
 import { scanFencedBlocks } from './markdown-sectionizer.cjs';
@@ -396,10 +398,74 @@ function appendAgentTools(content: string, grants: string[]): string {
 }
 
 /**
+ * The Antigravity global configHome as it must be written into converted
+ * content, in both spellings the sources use (`~/…` and `$HOME/…`).
+ *
+ * MSD's engine (msd-core/, hooks/, settings) installs into whichever of
+ * ~/.gemini/antigravity{,-ide,-cli} the installer resolved. Content used to
+ * hardcode `~/.gemini/antigravity/`, so on a machine that only has the CLI's
+ * `antigravity-cli` dir every `@~/.gemini/antigravity/msd-core/…` reference
+ * pointed at a directory that does not exist.
+ *
+ * An installer that knows its exact target (including an explicit
+ * --config-dir) pins it with setAntigravityGlobalHomePrefix. Otherwise this
+ * asks the same resolver the installer uses.
+ */
+let antigravityGlobalHomeOverride = null;
+
+/** @param {string|null} pathPrefix e.g. '$HOME/.gemini/antigravity-cli/'; null clears the pin. */
+function setAntigravityGlobalHomePrefix(pathPrefix) {
+  antigravityGlobalHomeOverride = typeof pathPrefix === 'string' && pathPrefix.trim()
+    ? pathPrefix.replace(/\/+$/, '')
+    : null;
+}
+
+function antigravityGlobalHomeRefs() {
+  let prefix = antigravityGlobalHomeOverride;
+  if (prefix === null) {
+    const home = posixNormalize(os.homedir()).replace(/\/+$/, '');
+    const dir = posixNormalize(resolveAntigravityGlobalDir());
+    prefix = dir.startsWith(`${home}/`) ? `$HOME${dir.slice(home.length)}` : dir; // allow-handrolled-containment: display spelling only — picks the $HOME-relative form of an already-resolved path, no access decision
+  }
+  if (prefix.startsWith('$HOME/')) return { tilde: `~${prefix.slice('$HOME'.length)}`, home: prefix };
+  return { tilde: prefix, home: prefix };
+}
+
+function antigravityGlobalMsdCoreRefs() {
+  const refs = antigravityGlobalHomeRefs();
+  const isInsideGemini =
+    refs.home === '$HOME/.gemini' ||
+    refs.home.startsWith('$HOME/.gemini/') ||
+    refs.tilde === '~/.gemini' ||
+    refs.tilde.startsWith('~/.gemini/');
+  if (isInsideGemini) {
+    const msdHomeEnv = process.env['MSD_HOME'];
+    const home = posixNormalize(os.homedir()).replace(/\/+$/, '');
+    if (typeof msdHomeEnv === 'string' && msdHomeEnv.trim() !== '') {
+      const resolvedMsdHome = posixNormalize(msdHomeEnv).replace(/\/+$/, '');
+      if (resolvedMsdHome !== home) {
+        const corePath = `${resolvedMsdHome}/.msd/antigravity/msd-core`;
+        return { tilde: corePath, home: corePath };
+      }
+    }
+    return {
+      tilde: '~/.msd/antigravity/msd-core',
+      home: '$HOME/.msd/antigravity/msd-core',
+    };
+  }
+  return {
+    tilde: `${refs.tilde}/msd-core`,
+    home: `${refs.home}/msd-core`,
+  };
+}
+
+/**
  * Apply Antigravity-specific content conversion — path replacement + command name conversion.
  * Path mappings depend on install mode:
  *   Global: ~/.claude/skills/ → ~/.gemini/config/skills/ (#3738),
- *          ~/.claude/ → ~/.gemini/antigravity/, ./.claude/ → ./.agents/
+ *          ~/.claude/msd-core/ → ~/.msd/antigravity/msd-core/ (outside ~/.gemini/ protection boundary),
+ *          ~/.claude/ → the resolved configHome (~/.gemini/antigravity{,-ide,-cli}),
+ *          ./.claude/ → ./.agents/
  *   Local:  ~/.claude/ → .agents/, ./.claude/ → ./.agents/
  * Applied to ALL Antigravity content (skills, agents, engine files).
  * @param {string} content - Source content to convert
@@ -410,9 +476,7 @@ function convertClaudeToAntigravityContent(content, isGlobal = false) {
   if (isGlobal) {
     // #3738: global skills install under ~/.gemini/config/skills (the dir AGY
     // scans for global discovery), so skills-path references must divert there
-    // — BEFORE the configHome rewrite below, which is correct for msd-core
-    // runtime-file references (settings, workflows, VERSION) but wrong for the
-    // skills dir itself.
+    // — BEFORE the configHome rewrite below.
     c = c.replace(/\$HOME\/\.claude\/skills\//g, '$HOME/.gemini/config/skills/');
     c = c.replace(/~\/\.claude\/skills\//g, '~/.gemini/config/skills/');
     // Bare skills form (no trailing slash) — must also precede the generic
@@ -420,11 +484,21 @@ function convertClaudeToAntigravityContent(content, isGlobal = false) {
     // path ($HOME/.gemini/antigravity/skills).
     c = c.replace(/\$HOME\/\.claude\/skills\b/g, '$HOME/.gemini/config/skills');
     c = c.replace(/~\/\.claude\/skills\b/g, '~/.gemini/config/skills');
-    c = c.replace(/\$HOME\/\.claude\//g, '$HOME/.gemini/antigravity/');
-    c = c.replace(/~\/\.claude\//g, '~/.gemini/antigravity/');
+    // Global Antigravity msd-core/ lives outside ~/.gemini/ (~/.msd/antigravity/msd-core)
+    // because Antigravity CLI enforces a hardcoded protection boundary on ~/.gemini/**
+    // that blocks read_file even when permissions.allow permits it.
+    const coreRefs = antigravityGlobalMsdCoreRefs();
+    c = c.replace(/\$HOME\/\.claude\/msd-core\//g, () => `${coreRefs.home}/`);
+    c = c.replace(/~\/\.claude\/msd-core\//g, () => `${coreRefs.tilde}/`);
+    c = c.replace(/\$HOME\/\.claude\/msd-core\b/g, () => coreRefs.home);
+    c = c.replace(/~\/\.claude\/msd-core\b/g, () => coreRefs.tilde);
+    // Remaining ~/.claude/ references (settings.json, hooks/, etc.) go to configHome.
+    const refs = antigravityGlobalHomeRefs();
+    c = c.replace(/\$HOME\/\.claude\//g, () => `${refs.home}/`);
+    c = c.replace(/~\/\.claude\//g, () => `${refs.tilde}/`);
     // Bare form (no trailing slash) — must come after slash form to avoid double-replace
-    c = c.replace(/\$HOME\/\.claude\b/g, '$HOME/.gemini/antigravity');
-    c = c.replace(/~\/\.claude\b/g, '~/.gemini/antigravity');
+    c = c.replace(/\$HOME\/\.claude\b/g, () => refs.home);
+    c = c.replace(/~\/\.claude\b/g, () => refs.tilde);
   } else {
     c = c.replace(/\$HOME\/\.claude\//g, '.agents/');
     c = c.replace(/~\/\.claude\//g, '.agents/');
@@ -1012,21 +1086,24 @@ function convertClaudeToOpencodeFrontmatter(content, { isAgent = false, modelOve
 // Antigravity uses Gemini's snake_case built-in tool names
 // #4705: values are Antigravity-NATIVE tool names per the documented subagent
 // contract (antigravity.google/docs/subagents: view_file, replace_file_content,
-// grep_search, run_command are the documented examples; the catalog is
-// non-exhaustive, so unmapped entries keep their best-known grant rather than
-// being dropped — dropping would silently remove a restriction). The old
-// values were Gemini CLI dialect names, which Antigravity's tool validation
-// does not document and may hang the subagent on.
+// grep_search, run_command are the documented examples). The old values were
+// Gemini CLI dialect names, which Antigravity's tool validation does not
+// document and may hang the subagent on.
+// Every value here was checked against the Antigravity CLI 1.5.20 tool
+// registry by starting an agent that grants it. `glob`, `google_web_search`,
+// `web_fetch` and `write_todos` (the previous Glob/WebSearch/WebFetch/
+// TodoWrite values) are NOT registered there, and one unknown name stops the
+// whole agent from starting. TodoWrite has no registered equivalent, so it is
+// left unmapped and dropped by convertAntigravityToolName.
 const claudeToAntigravityTools = {
   Read: 'view_file',
   Write: 'write_file',
   Edit: 'replace_file_content',
   Bash: 'run_command',
-  Glob: 'glob',
+  Glob: 'find_by_name',
   Grep: 'grep_search',
-  WebSearch: 'google_web_search',
-  WebFetch: 'web_fetch',
-  TodoWrite: 'write_todos',
+  WebSearch: 'search_web',
+  WebFetch: 'read_url_content',
 };
 
 /**
@@ -1058,12 +1135,14 @@ function convertAntigravityToolName(claudeTool) {
   ) {
     return null;
   }
-  // Check for explicit mapping
-  if (claudeToAntigravityTools[claudeTool]) {
+  // Explicit mapping, or drop. Antigravity resolves every `tools:` entry
+  // against a strict registry and refuses to start the agent on the first
+  // unknown name ("unknown component: tool \"x\" not found in registry"), so a
+  // lowercased guess for an unmapped tool is worse than no grant at all.
+  if (Object.prototype.hasOwnProperty.call(claudeToAntigravityTools, claudeTool)) {
     return claudeToAntigravityTools[claudeTool];
   }
-  // Default: lowercase
-  return claudeTool.toLowerCase();
+  return null;
 }
 
 /**
@@ -2243,6 +2322,7 @@ export = {
   extractFrontmatterField,
   skillFrontmatterName,
   convertClaudeToAntigravityContent,
+  setAntigravityGlobalHomePrefix,
   convertClaudeCommandToAntigravitySkill,
   convertClaudeCommandToClaudeSkill,
   // #2873 (4b): pure, scope-free transform — applied by the one call site

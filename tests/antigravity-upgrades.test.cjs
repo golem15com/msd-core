@@ -74,13 +74,22 @@ test('toTildePosixPath leaves a non-homedir path as an absolute posix path', () 
   assert.equal(toTildePosixPath('/var/tmp/some-config-dir'), '/var/tmp/some-config-dir');
 });
 
-test('buildAntigravityAllowRules emits the 4 documented "action(target)" rule strings', () => {
+test('buildAntigravityAllowRules emits glob-free trailing-slash "action(target)" rule strings', () => {
   const rules = buildAntigravityAllowRules('/tmp/ag-config');
   assert.deepEqual(rules, [
-    'read_file(/tmp/ag-config/msd-core/*)',
-    'read_file(/tmp/ag-config/agents/msd-*)',
-    'read_file(/tmp/ag-config/skills/msd-*)',
-    'command(node /tmp/ag-config/hooks/*)',
+    'read_file(/tmp/ag-config/msd-core/)',
+    'command(node /tmp/ag-config/hooks/)',
+  ]);
+  for (const rule of rules) {
+    assert.ok(!rule.includes('*'), `Antigravity allow rule must not contain globs (breaks terminal sandbox): ${rule}`);
+  }
+});
+
+test('buildAntigravityAllowRules accepts a relocated msdCoreDir outside ~/.gemini/ and grants the engine root', () => {
+  const rules = buildAntigravityAllowRules('/home/u/.gemini/antigravity-cli', '/home/u/.msd/antigravity/msd-core');
+  assert.deepEqual(rules, [
+    'read_file(/home/u/.msd/antigravity/)',
+    'command(node /home/u/.gemini/antigravity-cli/hooks/)',
   ]);
 });
 
@@ -89,7 +98,7 @@ test('buildAntigravityAllowRules emits the 4 documented "action(target)" rule st
 // ---------------------------------------------------------------------------
 
 for (const scope of ['global', 'local']) {
-  test(`antigravity --${scope}: settings.json permissions.allow contains MSD's rules (UPGRADE 1)`, (t) => {
+  test(`antigravity --${scope}: settings.json permissions.allow contains MSD's glob-free rules (UPGRADE 1)`, (t) => {
     const { configDir, root } = runMinimalInstall({ runtime: 'antigravity', scope });
     t.after(() => cleanup(root));
 
@@ -99,31 +108,68 @@ for (const scope of ['global', 'local']) {
     const settings = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
     assert.ok(settings.permissions && Array.isArray(settings.permissions.allow), 'permissions.allow must be an array');
 
-    // Asserting on the exact rule strings here would require reproducing
-    // toTildePosixPath's os.homedir()-relative substitution from OUTSIDE the
-    // spawned installer subprocess: runMinimalInstall overrides that
-    // subprocess's HOME to `root`, so for --global (configDir === root ===
-    // that subprocess's HOME) every rule collapses to the bare `~/...` form,
-    // while THIS test process's own (unrelated, real) os.homedir() would
-    // reconstruct full absolute paths instead — a guaranteed mismatch that
-    // has nothing to do with correctness. Assert on the documented rule
-    // SHAPE (action + path suffix) instead, which holds regardless of
-    // whether the prefix collapsed to `~` or stayed a full absolute path.
     const expectedShapes = [
-      { action: 'read_file(', suffix: '/msd-core/*)' },
-      { action: 'read_file(', suffix: '/agents/msd-*)' },
-      { action: 'read_file(', suffix: '/skills/msd-*)' },
-      { action: 'command(node ', suffix: '/hooks/*)' },
+      { action: 'read_file(', suffix: scope === 'global' ? '/.msd/antigravity/)' : '/msd-core/)' },
+      { action: 'command(node ', suffix: '/hooks/)' },
     ];
     for (const { action, suffix } of expectedShapes) {
       const found = settings.permissions.allow.some((rule) => rule.startsWith(action) && rule.endsWith(suffix));
       assert.ok(found, `permissions.allow must include a rule shaped like "${action}...${suffix}" — got ${JSON.stringify(settings.permissions.allow)}`);
     }
+    // Terminal sandbox rejects both globs and ~-prefixed paths in readonly (read_file) allow rules.
+    for (const rule of settings.permissions.allow) {
+      assert.ok(!rule.includes('*'), `permissions.allow must never emit globbed rules — got ${rule}`);
+      if (rule.startsWith('read_file(')) {
+        assert.ok(!rule.startsWith('read_file(~'), `read_file() allow rule must be absolute (sandbox rejects ~): ${rule}`);
+      }
+    }
     // Priority-scoping (deny/ask) is a user-owned decision — MSD never writes it.
     assert.equal(settings.permissions.deny, undefined, 'MSD must never write permissions.deny');
     assert.equal(settings.permissions.ask, undefined, 'MSD must never write permissions.ask');
+
+    // Installed msd-tools.cjs must boot cleanly (sibling scripts/fix-slash-commands.cjs must land beside msd-core/).
+    const msdToolsPath = scope === 'global'
+      ? path.join(root, '.msd', 'antigravity', 'msd-core', 'bin', 'msd-tools.cjs')
+      : path.join(configDir, 'msd-core', 'bin', 'msd-tools.cjs');
+    const idRes = spawnSync(process.execPath, [msdToolsPath, 'runtime-identity', '--raw'], {
+      encoding: 'utf-8',
+      timeout: PROBE_TIMEOUT_MS,
+    });
+    assert.strictEqual(idRes.status, 0, `installed msd-tools.cjs must run cleanly; stderr: ${idRes.stderr}`);
+    assert.ok(idRes.stdout.includes(PACKAGE_NAME), `runtime-identity must report ${PACKAGE_NAME}, got: ${idRes.stdout}`);
   });
 }
+
+test('configureAntigravityPermissions strips legacy globbed and tilde-prefixed rules that break the terminal sandbox', (t) => {
+  const root = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'msd-ag-perm-legacy-'));
+  t.after(() => cleanup(root));
+
+  fs.writeFileSync(path.join(root, 'settings.json'), JSON.stringify({
+    permissions: {
+      allow: [
+        'command(git)',
+        'read_file(~/.gemini/antigravity-cli/msd-core/*)',
+        'read_file(~/.gemini/antigravity-cli/agents/msd-*)',
+        'read_file(~/.gemini/antigravity-cli/skills/msd-*)',
+        'command(node ~/.gemini/antigravity-cli/hooks/*)',
+        'read_file(~/.msd/antigravity/msd-core/)',
+        'command(node ~/.gemini/antigravity-cli/hooks/)',
+        `read_file(${root}/msd-core/*)`,
+      ],
+    },
+  }, null, 2));
+
+  configureAntigravityPermissions(true, root);
+
+  const settings = JSON.parse(fs.readFileSync(path.join(root, 'settings.json'), 'utf8'));
+  assert.ok(settings.permissions.allow.includes('command(git)'), 'unrelated user rule preserved');
+  for (const rule of settings.permissions.allow) {
+    assert.ok(!rule.includes('*'), `legacy glob rule must be stripped: ${rule}`);
+    assert.ok(!rule.includes('~/'), `legacy tilde rule must be stripped: ${rule}`);
+  }
+  assert.ok(settings.permissions.allow.includes(`read_file(${root}/msd-core/)`));
+  assert.ok(settings.permissions.allow.includes(`command(node ${root}/hooks/)`));
+});
 
 test('configureAntigravityPermissions is idempotent — a second call adds no duplicate rules', (t) => {
   const root = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'msd-ag-perm-idem-'));

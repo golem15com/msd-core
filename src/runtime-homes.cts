@@ -141,6 +141,9 @@ interface RuntimeDescriptor {
   artifactLayout?: {
     global?: RuntimeArtifactKindDescriptor[];
   };
+  hostBehaviors?: {
+    globalDirResolver?: string;
+  };
 }
 
 function resolveDescriptorWithOptions(configHome: ConfigHomeDescriptor): string {
@@ -532,4 +535,45 @@ export function getGlobalSkillDisplayPath(runtime: string, skillName: string): s
   // Replace homedir prefix with ~ for readability
   const home = os.homedir();
   return dir.startsWith(home) ? '~' + dir.slice(home.length) : dir;
+}
+
+/**
+ * Resolve the directory where `msd-core/` (workflows, references, templates,
+ * `bin/msd-tools.cjs`, `VERSION`, `CHANGELOG.md`, `.msd-runtime`) is installed.
+ *
+ * For Antigravity global installs whose `configDir` sits under `~/.gemini/`
+ * (`~/.gemini/antigravity{,-ide,-cli}`), Antigravity CLI enforces a hardcoded
+ * system protection boundary across `~/.gemini/**` that blocks `read_file`
+ * even when `permissions.allow` permits it. Relocating `msd-core/` outside
+ * `~/.gemini/` to `$MSD_HOME/.msd/antigravity/msd-core` (default
+ * `~/.msd/antigravity/msd-core`) keeps workflow/reference files readable and
+ * mountable read-only in the terminal sandbox via `read_file(~/.msd/antigravity/msd-core/)`.
+ *
+ * Local installs (`./.agents/msd-core`) and explicit `--config-dir` targets
+ * outside `~/.gemini/` keep `msd-core/` inside `configDir`.
+ */
+export function resolveMsdCoreDir(
+  configDir: string,
+  runtime: string,
+  isGlobal: boolean,
+  opts: { env?: Record<string, string | undefined>; home?: string } = {},
+): string {
+  const runtimeEntry = getRegistry().runtimes[runtime];
+  const isAntigravity = runtimeEntry?.runtime?.hostBehaviors?.globalDirResolver === 'antigravity';
+  if (isAntigravity && isGlobal) {
+    const env = opts.env ?? process.env;
+    const home = opts.home ?? os.homedir();
+    const resolvedTarget = path.resolve(configDir);
+    const geminiRoot = path.resolve(home, '.gemini');
+    const rel = path.relative(geminiRoot, resolvedTarget);
+    const isInsideGemini = rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
+    if (isInsideGemini) {
+      const msdHomeVal = env['MSD_HOME'];
+      const msdHome = hasNonBlankOverride(msdHomeVal)
+        ? expandTilde(msdHomeVal, home)
+        : home;
+      return path.join(msdHome, '.msd', 'antigravity', 'msd-core');
+    }
+  }
+  return path.join(configDir, 'msd-core');
 }

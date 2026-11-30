@@ -27,6 +27,7 @@ import { tryWithinRootLexical } from './security.cjs';
 import runtimeArtifactLayout = require('./runtime-artifact-layout.cjs');
 import runtimeArtifactInstallPlan = require('./runtime-artifact-install-plan.cjs');
 import runtimeNamePolicy = require('./runtime-name-policy.cjs');
+import runtimeHomes = require('./runtime-homes.cjs');
 import installProfiles = require('./install-profiles.cjs');
 import installerMigrations = require('./installer-migrations.cjs');
 import retiredArtifactCleanup = require('./retired-artifact-cleanup.cjs');
@@ -140,10 +141,16 @@ function pruneEmptyCorpusParents(start: string, stop: string): void {
   }
 }
 
-function syncRuntimeSurfaceCorpus(source: string, destination: string, configDir: string, manifestPrefix: string): void {
-  if (hasExistingSymlinkBetween(path.resolve(configDir), destination, { allowOptInFollow: isSymlinkedDestOptIn() })) {
+function syncRuntimeSurfaceCorpus(
+  source: string,
+  destination: string,
+  configDir: string,
+  manifestPrefix: string,
+  symlinkBase: string = configDir,
+): void {
+  if (hasExistingSymlinkBetween(path.resolve(symlinkBase), destination, { allowOptInFollow: isSymlinkedDestOptIn() })) {
     throw new Error(
-      `syncRuntimeSurfaceCorpus: destination "${destination}" contains a symlink the install root "${configDir}" does not trust — refusing to write.`,
+      `syncRuntimeSurfaceCorpus: destination "${destination}" contains a symlink the install root "${symlinkBase}" does not trust — refusing to write.`,
     );
   }
   assertCorpusTreeHasNoSymlinks(destination);
@@ -196,16 +203,25 @@ function provisionRuntimeSurfaceCorpus(
   }
   if (required.size === 0) return;
 
-  const corpusRoot = path.join(configDir, 'msd-core');
+  const corpusRoot = runtimeHomes.resolveMsdCoreDir(
+    configDir,
+    layout.runtime,
+    isGlobalScope(scope as InstallScope),
+  );
+  const resolvedConfigDir = path.resolve(configDir);
+  const resolvedCorpusRoot = path.resolve(corpusRoot);
+  const relCorpus = path.relative(resolvedConfigDir, resolvedCorpusRoot);
+  const corpusInsideConfig = relCorpus === '' || (!relCorpus.startsWith('..') && !path.isAbsolute(relCorpus));
+  const symlinkBase = corpusInsideConfig ? configDir : path.dirname(corpusRoot);
   if (required.has('commands')) {
     const source = runtimeArtifactLayout.findInstallSourceRoot();
     const destination = path.join(corpusRoot, 'commands', 'msd');
-    syncRuntimeSurfaceCorpus(source, destination, configDir, 'msd-core/commands/msd/');
+    syncRuntimeSurfaceCorpus(source, destination, configDir, 'msd-core/commands/msd/', symlinkBase);
   }
   if (required.has('agents')) {
     const source = path.join(executingPackageRoot(), 'agents');
     const destination = path.join(corpusRoot, 'agents');
-    syncRuntimeSurfaceCorpus(source, destination, configDir, 'msd-core/agents/');
+    syncRuntimeSurfaceCorpus(source, destination, configDir, 'msd-core/agents/', symlinkBase);
   }
 
   const markerFile = _hostBehaviors(layout.runtime).sourceMarkerFile;
