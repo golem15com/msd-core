@@ -35,6 +35,7 @@ import shellCommandProjection = require('./shell-command-projection.cjs');
 const { dispatchMsdCommand } = shellCommandProjection;
 import fs from 'node:fs';
 import path from 'node:path';
+import { tryWithinRoot, PathAcceptance } from './security.cjs';
 import {
   buildCatalog,
   readResource,
@@ -194,6 +195,25 @@ function wirePrompt(entry: { name: string; title: string; description: string })
   return { name: entry.name, title: entry.title, description: entry.description };
 }
 
+// Constant error message returned on any state-path confinement rejection so
+// the server never discloses the resolved path or its .planning root.
+const STATE_PATH_DENIED_MESSAGE = 'State path must be an absolute path within the project .planning/ directory.';
+
+function resolvePlanningRoot(cwd: string): string {
+  let canonicalCwd = path.resolve(cwd);
+  try {
+    canonicalCwd = fs.realpathSync(canonicalCwd);
+  } catch {
+    /* cwd does not exist on disk yet — fall back to lexical path.resolve */
+  }
+  return path.join(canonicalCwd, '.planning');
+}
+
+function confineMcpStatePath(candidate: string, planningRoot: string): string | null {
+  if (!path.isAbsolute(candidate)) return null;
+  return tryWithinRoot(candidate, planningRoot, PathAcceptance.AbsoluteInsideRoot);
+}
+
 function callTool(name: string, args: unknown, ctx: McpContext): { content: Array<{ type: string; text: string }>; isError?: boolean } {
   const a = (args && typeof args === 'object' ? args : {}) as Record<string, unknown>;
   const cwd = asString(ctx.cwd) || process.cwd();
@@ -213,15 +233,25 @@ function callTool(name: string, args: unknown, ctx: McpContext): { content: Arra
     if (name === 'msd_read_state') {
       const p = asString(a.path);
       if (!p) return { isError: true, content: [{ type: 'text', text: 'msd_read_state requires string "path".' }] };
-      const io = stateIo.createStateIO({ io: 'filesystem' });
-      return { content: [{ type: 'text', text: io.read(p) }] };
+      const planningRoot = resolvePlanningRoot(cwd);
+      const contained = confineMcpStatePath(p, planningRoot);
+      if (!contained) {
+        return { isError: true, content: [{ type: 'text', text: STATE_PATH_DENIED_MESSAGE }] };
+      }
+      const io = stateIo.createStateIO({ io: 'filesystem' }, { root: planningRoot });
+      return { content: [{ type: 'text', text: io.read(contained) }] };
     }
     if (name === 'msd_write_state') {
       const p = asString(a.path);
       const content = asString(a.content);
       if (!p || content === null) return { isError: true, content: [{ type: 'text', text: 'msd_write_state requires string "path" and "content".' }] };
-      const io = stateIo.createStateIO({ io: 'filesystem' });
-      io.write(p, content);
+      const planningRoot = resolvePlanningRoot(cwd);
+      const contained = confineMcpStatePath(p, planningRoot);
+      if (!contained) {
+        return { isError: true, content: [{ type: 'text', text: STATE_PATH_DENIED_MESSAGE }] };
+      }
+      const io = stateIo.createStateIO({ io: 'filesystem' }, { root: planningRoot });
+      io.write(contained, content);
       return { content: [{ type: 'text', text: JSON.stringify({ ok: true, path: p }) }] };
     }
     return { isError: true, content: [{ type: 'text', text: `Unknown tool: ${name}` }] };

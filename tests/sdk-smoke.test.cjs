@@ -11,6 +11,8 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const os = require('node:os');
+const path = require('node:path');
 
 // EXTERNAL-AUTHOR CONTRACT: import ONLY from the published SDK entry.
 const SDK = require('../msd-core/bin/lib/host-integration-sdk.cjs');
@@ -43,7 +45,7 @@ test('an external author can build a host-plugin against the SDK surface ONLY', 
   // an external author writes. No require() of any internal path succeeds here.
   const model = SDK.createModelAdapter({ modelMode: 'passive' });
   const bus = SDK.createHookBus({ bus: 'engine' });
-  const io = SDK.createStateIO({ io: 'filesystem' });
+  const io = SDK.createStateIO({ io: 'filesystem' }, { root: path.join(os.tmpdir(), 'msd-sdk-smoke', '.planning') });
   const adapter = SDK.createImperativeAdapter({ runtime: 'my-third-party-host' });
 
   // Negotiate this host's capabilities via the SDK handshake.

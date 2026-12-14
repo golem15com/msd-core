@@ -45,7 +45,7 @@ const hookBus = SDK.createHookBus({ bus: 'engine' });
 const model = SDK.createModelAdapter({ modelMode: 'active' }, { sendRequest: hostSendRequest });
 
 // State IO — filesystem for CLIs, sandboxed-storage for IDEs/web:
-const stateIO = SDK.createStateIO({ io: 'filesystem' });
+const stateIO = SDK.createStateIO({ io: 'filesystem' }, { root: '/abs/path/to/your/project/.planning' });
 
 // The engine-as-library adapter bound to your runtime id:
 const adapter = SDK.createImperativeAdapter({ runtime: 'my-host' });

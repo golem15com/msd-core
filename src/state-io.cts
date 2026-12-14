@@ -22,6 +22,8 @@
 'use strict';
 
 import fs from 'node:fs';
+import path from 'node:path';
+import { assertWithinRoot, PathAcceptance } from './security.cjs';
 
 export type StateIOMode = 'filesystem' | 'sandboxed-storage' | 'session-log-append';
 
@@ -37,8 +39,17 @@ export interface StateIOBackend {
 }
 
 export interface CreateStateIOOptions {
+  /** Required for filesystem mode: absolute root directory that all reads/writes must stay within. */
+  root?: string;
   /** Required for non-filesystem modes: the host's storage backend. */
   backend?: StateIOBackend;
+}
+
+function confineStatePath(filePath: unknown, root: string): string {
+  if (typeof filePath !== 'string' || !path.isAbsolute(filePath)) {
+    throw new Error('State path must be an absolute path.');
+  }
+  return assertWithinRoot(filePath, root, 'state path', PathAcceptance.AbsoluteInsideRoot);
 }
 
 export function createStateIO(
@@ -49,12 +60,21 @@ export function createStateIO(
     throw new TypeError(`createStateIO: io must be 'filesystem' | 'sandboxed-storage' | 'session-log-append' (got ${JSON.stringify(io)})`);
   }
   if (io === 'filesystem') {
-    // Today's behavior — straight fs. planning-workspace.cts keeps its routing;
-    // this is the swap-point a non-filesystem host replaces.
+    const root = options.root;
+    if (typeof root !== 'string' || !root || !path.isAbsolute(root)) {
+      throw new TypeError('createStateIO: filesystem mode requires options.root to be a non-empty absolute path');
+    }
+    const resolvedRoot = path.resolve(root);
     return Object.freeze({
       io: 'filesystem',
-      read(path: string) { return fs.readFileSync(path, 'utf-8'); },
-      write(path: string, content: string) { fs.writeFileSync(path, content, 'utf-8'); },
+      read(filePath: string) {
+        const contained = confineStatePath(filePath, resolvedRoot);
+        return fs.readFileSync(contained, 'utf-8');
+      },
+      write(filePath: string, content: string) {
+        const contained = confineStatePath(filePath, resolvedRoot);
+        fs.writeFileSync(contained, content, 'utf-8');
+      },
     });
   }
   // sandboxed-storage / session-log-append: host backend, fail-closed until bound.

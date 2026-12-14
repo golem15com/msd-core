@@ -12,15 +12,71 @@ const path = require('node:path');
 const { createStateIO } = require('../msd-core/bin/lib/state-io.cjs');
 const { createTempDir, cleanup } = require('./helpers.cjs');
 
-test('filesystem stateIO: read/write delegate to fs (today behavior)', () => {
-  const io = createStateIO({ io: 'filesystem' });
-  assert.strictEqual(io.io, 'filesystem');
+test('filesystem stateIO: read/write delegate to fs within root', () => {
   const dir = createTempDir();
   try {
+    const io = createStateIO({ io: 'filesystem' }, { root: dir });
+    assert.strictEqual(io.io, 'filesystem');
     const file = path.join(dir, 'STATE.md');
     io.write(file, '# State\n');
     assert.strictEqual(io.read(file), '# State\n');
     assert.strictEqual(fs.readFileSync(file, 'utf-8'), '# State\n', 'must write through to real fs');
+  } finally {
+    cleanup(dir);
+  }
+});
+
+test('filesystem stateIO: requires an absolute options.root (CVE-2026-150804)', () => {
+  assert.throws(() => createStateIO({ io: 'filesystem' }), TypeError, 'missing options.root must throw');
+  assert.throws(() => createStateIO({ io: 'filesystem' }, {}), TypeError, 'undefined root must throw');
+  assert.throws(() => createStateIO({ io: 'filesystem' }, { root: '' }), TypeError, 'empty root must throw');
+  assert.throws(() => createStateIO({ io: 'filesystem' }, { root: '.planning' }), TypeError, 'relative root must throw');
+});
+
+test('filesystem stateIO: rejects relative paths, traversal, sibling prefix, escaping symlinks, and dangling symlinks (CVE-2026-150804)', () => {
+  const dir = createTempDir();
+  const root = path.join(dir, '.planning');
+  const sibling = path.join(dir, '.planning-evil');
+  fs.mkdirSync(root, { recursive: true });
+  fs.mkdirSync(sibling, { recursive: true });
+  const outsideFile = path.join(dir, 'secret.txt');
+  const siblingFile = path.join(sibling, 'secret.txt');
+  fs.writeFileSync(outsideFile, 'TOP_SECRET', 'utf-8');
+  fs.writeFileSync(siblingFile, 'SIBLING_SECRET', 'utf-8');
+
+  const escapingLink = path.join(root, 'escape-link.md');
+  const danglingLink = path.join(root, 'dangling-link.md');
+  fs.symlinkSync(outsideFile, escapingLink);
+  fs.symlinkSync(path.join(dir, 'does-not-exist.txt'), danglingLink);
+
+  const io = createStateIO({ io: 'filesystem' }, { root });
+  try {
+    // Relative path
+    assert.throws(() => io.read('STATE.md'), /absolute path/i);
+    assert.throws(() => io.write('STATE.md', 'x'), /absolute path/i);
+
+    // Parent traversal
+    const traversal = path.join(root, '..', 'secret.txt');
+    assert.throws(() => io.read(traversal), /validation failed|escapes/i);
+    assert.throws(() => io.write(traversal, 'pwned'), /validation failed|escapes/i);
+    assert.strictEqual(fs.readFileSync(outsideFile, 'utf-8'), 'TOP_SECRET');
+
+    // Absolute path outside root
+    assert.throws(() => io.read(outsideFile), /validation failed|escapes/i);
+    assert.throws(() => io.write(outsideFile, 'pwned'), /validation failed|escapes/i);
+
+    // Sibling prefix bypass attempt
+    assert.throws(() => io.read(siblingFile), /validation failed|escapes/i);
+    assert.throws(() => io.write(siblingFile, 'pwned'), /validation failed|escapes/i);
+
+    // Symlink pointing outside root
+    assert.throws(() => io.read(escapingLink), /validation failed|escapes/i);
+    assert.throws(() => io.write(escapingLink, 'pwned'), /validation failed|escapes/i);
+    assert.strictEqual(fs.readFileSync(outsideFile, 'utf-8'), 'TOP_SECRET');
+
+    // Dangling symlink
+    assert.throws(() => io.read(danglingLink), /validation failed|symbolic link/i);
+    assert.throws(() => io.write(danglingLink, 'pwned'), /validation failed|symbolic link/i);
   } finally {
     cleanup(dir);
   }

@@ -37,12 +37,78 @@ test('tools/list: advertises the 3 interface-point tools', () => {
 test('tools/call msd_read_state + msd_write_state: round-trip through the stateIO seam (point 5)', () => {
   const dir = createTempDir();
   try {
-    const file = path.join(dir, 'STATE.md');
-    const writeRes = handleMessage({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'msd_write_state', arguments: { path: file, content: '# State\n' } } });
+    const planningDir = path.join(dir, '.planning');
+    fs.mkdirSync(planningDir, { recursive: true });
+    const file = path.join(planningDir, 'STATE.md');
+    const writeRes = handleMessage(
+      { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'msd_write_state', arguments: { path: file, content: '# State\n' } } },
+      { cwd: dir },
+    );
     assert.strictEqual(writeRes.result.isError, undefined, 'write must succeed');
     assert.strictEqual(fs.readFileSync(file, 'utf-8'), '# State\n', 'write went through to fs');
-    const readRes = handleMessage({ jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'msd_read_state', arguments: { path: file } } });
+    const readRes = handleMessage(
+      { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'msd_read_state', arguments: { path: file } } },
+      { cwd: dir },
+    );
     assert.strictEqual(readRes.result.content[0].text, '# State\n', 'read returns the written content');
+  } finally {
+    cleanup(dir);
+  }
+});
+
+test('tools/call msd_read_state + msd_write_state: REGRESSION CVE-2026-150804 — confines paths to <cwd>/.planning with constant error message', () => {
+  const dir = createTempDir();
+  try {
+    const planningDir = path.join(dir, '.planning');
+    const siblingDir = path.join(dir, '.planning-evil');
+    fs.mkdirSync(planningDir, { recursive: true });
+    fs.mkdirSync(siblingDir, { recursive: true });
+
+    const outsideFile = path.join(dir, 'outside.txt');
+    const siblingFile = path.join(siblingDir, 'STATE.md');
+    fs.writeFileSync(outsideFile, 'SECRET', 'utf-8');
+    fs.writeFileSync(siblingFile, 'SIBLING', 'utf-8');
+
+    const escapingLink = path.join(planningDir, 'link-out.md');
+    const danglingLink = path.join(planningDir, 'link-dangling.md');
+    fs.symlinkSync(outsideFile, escapingLink);
+    fs.symlinkSync(path.join(dir, 'nonexistent-target.txt'), danglingLink);
+
+    const badPaths = [
+      'STATE.md',
+      outsideFile,
+      path.join(planningDir, '..', 'outside.txt'),
+      siblingFile,
+      escapingLink,
+      danglingLink,
+    ];
+
+    const expectedErrorMessages = new Set();
+    for (const badPath of badPaths) {
+      const readRes = handleMessage(
+        { jsonrpc: '2.0', id: 10, method: 'tools/call', params: { name: 'msd_read_state', arguments: { path: badPath } } },
+        { cwd: dir },
+      );
+      assert.strictEqual(readRes.result.isError, true, `read must reject ${badPath}`);
+      const readMsg = readRes.result.content[0].text;
+      assert.ok(!readMsg.includes(dir), `read error must not leak cwd/root for ${badPath}`);
+      assert.ok(!readMsg.includes(outsideFile), `read error must not leak resolved path for ${badPath}`);
+      expectedErrorMessages.add(readMsg);
+
+      const writeRes = handleMessage(
+        { jsonrpc: '2.0', id: 11, method: 'tools/call', params: { name: 'msd_write_state', arguments: { path: badPath, content: 'PWNED' } } },
+        { cwd: dir },
+      );
+      assert.strictEqual(writeRes.result.isError, true, `write must reject ${badPath}`);
+      const writeMsg = writeRes.result.content[0].text;
+      assert.ok(!writeMsg.includes(dir), `write error must not leak cwd/root for ${badPath}`);
+      expectedErrorMessages.add(writeMsg);
+    }
+
+    // All rejections must return the exact same constant error message (no existence oracle).
+    assert.strictEqual(expectedErrorMessages.size, 1, 'all confinement denials must return a single constant message');
+    assert.strictEqual(fs.readFileSync(outsideFile, 'utf-8'), 'SECRET', 'outside file must remain unmodified');
+    assert.strictEqual(fs.readFileSync(siblingFile, 'utf-8'), 'SIBLING', 'sibling file must remain unmodified');
   } finally {
     cleanup(dir);
   }

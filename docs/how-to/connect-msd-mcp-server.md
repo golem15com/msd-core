@@ -148,7 +148,11 @@ rather than a real marker.
 - **`command not found: msd-mcp-server`** — invoke via `npx` as shown above, or
   install the package globally first (`npm i -g @golem15/msd-core`).
 - **`msd_read_state` fails with ENOENT** — the path is resolved literally; pass
-  an absolute path under the project's `.planning/`.
+  an absolute path under the project's `<cwd>/.planning/`.
+- **`msd_read_state` / `msd_write_state` refuses a path** — both tools confine
+  access strictly to `<cwd>/.planning/`. Relative paths, `..` traversal,
+  paths outside `<cwd>/.planning/`, escaping symlinks, and dangling symlinks
+  are rejected with a constant error message.
 - **The host lists no MSD tools** — confirm the server starts in isolation:
   `npx @golem15/msd-core msd-mcp-server` then send an `initialize` request on
   stdin; it writes a `protocolVersion` response and exits on EOF.
@@ -160,8 +164,8 @@ rather than a real marker.
 | Tool | Arguments | Returns |
 |------|-----------|---------|
 | `msd_invoke_command` | `{family: string, subcommand: string, args?: unknown[]}` | the command-routing hub result (`{ok, …}`) as JSON text |
-| `msd_read_state` | `{path: string}` | the file contents as text |
-| `msd_write_state` | `{path: string, content: string}` | `{ok: true, path}` as JSON text |
+| `msd_read_state` | `{path: string}` | the file contents as text (confined to `<cwd>/.planning/`) |
+| `msd_write_state` | `{path: string, content: string}` | `{ok: true, path}` as JSON text (confined to `<cwd>/.planning/`) |
 
 Errors from a tool are returned as MCP tool errors (`isError: true`), not as
 JSON-RPC protocol errors — the host surfaces them in its normal tool-failure UX.
