@@ -6,6 +6,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.0.2] - 2026-12-14
+
+### Security
+
+- **Confine MCP state IO to `.planning/` (CVE-2026-150804) and update `proxy-addr` (GHSA-jqcg-44mw-7w3h)** — `createStateIO({ io: 'filesystem' })` now requires an absolute `options.root` and validates every absolute target path via `assertWithinRoot` (blocking `..` traversal, escaping symlinks, and dangling links); `msd_read_state` and `msd_write_state` enforce `<cwd>/.planning/` confinement in MCP dispatch with a constant error message that never leaks resolved paths or roots. Updated `proxy-addr` to `>=2.0.8` via `overrides`.
+
+### Fixed
+
+- **Antigravity agents, workflows, and terminal sandbox work cleanly** — fixed four blockers on Antigravity CLI: (1) converted agents mapped `Glob`, `WebSearch` and `WebFetch` to names not in Antigravity's tool registry; they now map to `find_by_name`, `search_web` and `read_url_content`, and unmapped tools are dropped instead of lowercased; (2) `buildAntigravityAllowRules` emitted globbed `read_file(.../*)` / `msd-*` rules into `settings.json`, which Antigravity's terminal sandbox rejects (`globs not supported`), breaking every sandboxed command — rules now use glob-free trailing-slash directory paths (`read_file(<dir>/)`) and reinstall/uninstall strips legacy globbed rules automatically; (3) Antigravity CLI enforces a hardcoded system protection boundary across `~/.gemini/**` that blocks `read_file` on `~/.gemini/antigravity-cli/msd-core/` even when allowed in `settings.json` — global Antigravity `msd-core/` now installs outside `~/.gemini/` at `~/.msd/antigravity/msd-core/` (respecting `MSD_HOME`), with `read_file(~/.msd/antigravity/msd-core/)` in `settings.json` and matching `@~/.msd/antigravity/msd-core/...` rewrites; (4) `msd_run` and `/msd-update` now probe `~/.msd/antigravity/msd-core/` and `.agents/msd-core/`. Re-run the installer (`npx @golem15/msd-core --antigravity --global`) to heal `settings.json` and relocate `msd-core/`. (#4)
+
 ## [2.0.1] - 2026-10-11
 
 ### Fixed
