@@ -180,10 +180,10 @@ describe('Issue #498: deriveIdentity (pure, package.json -> coordinates)', () =>
     assert.equal(id.changelogRawUrl, 'https://git.golem15.com/golem15/msd-core/raw/branch/stable/CHANGELOG.md');
   });
 
-  test('changelogRawUrl points at raw.githubusercontent main CHANGELOG', () => {
+  test('changelogRawUrl points at raw.githubusercontent stable CHANGELOG', () => {
     assert.equal(
       deriveIdentity(FAKE_PKG).changelogRawUrl,
-      'https://raw.githubusercontent.com/acme/example-pkg/main/CHANGELOG.md',
+      'https://raw.githubusercontent.com/acme/example-pkg/stable/CHANGELOG.md',
     );
   });
 
@@ -192,7 +192,7 @@ describe('Issue #498: deriveIdentity (pure, package.json -> coordinates)', () =>
     const id = deriveIdentity(real);
     assert.equal(id.packageName, '@golem15/msd-core');
     assert.equal(id.binName, 'msd-core');
-    assert.equal(id.repoSlug, 'golem15/msd-core');
+    assert.equal(id.repoSlug, 'golem15com/msd-core');
   });
 
   test('deriveIdentity returns cacheSlug for @golem15/msd-core', () => {

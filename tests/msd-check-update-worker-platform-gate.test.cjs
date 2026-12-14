@@ -339,7 +339,7 @@ describe('Bug #2992: deterministic latest-version check', () => {
   });
 
   test('REPO_URL is the baked repository the release tags are read from', () => {
-    assert.equal(REPO_URL, 'https://git.golem15.com/golem15/msd-core');
+    assert.equal(REPO_URL, 'https://github.com/golem15com/msd-core');
   });
 
   test('CHECK_REASON enum exposes the documented codes', () => {
@@ -445,7 +445,7 @@ describe('Issue #815: --next channel support', () => {
   });
 
   test('buildLsRemoteArgs lists only tag refs of the baked repository', () => {
-    assert.deepEqual(buildLsRemoteArgs(), ['ls-remote', '--tags', '--refs', 'https://git.golem15.com/golem15/msd-core.git']);
+    assert.deepEqual(buildLsRemoteArgs(), ['ls-remote', '--tags', '--refs', 'https://github.com/golem15com/msd-core.git']);
   });
 
   test('resolveTag defaults to latest when no --tag flag', () => {

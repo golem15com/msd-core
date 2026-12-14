@@ -15,7 +15,7 @@
 main() {
   set -euo pipefail
 
-  local repo="${MSD_REPO:-https://git.golem15.com/golem15/msd-core.git}"
+  local repo="${MSD_REPO:-https://github.com/golem15com/msd-core.git}"
   local ref="${MSD_REF:-stable}"
   local home_dir="${MSD_HOME:-$HOME/.local/share/msd-core}"
   local profile="${MSD_PROFILE:-full}"
@@ -105,6 +105,7 @@ EOF
       echo "ERROR: $home_dir has local changes; commit or discard them first." >&2
       exit 1
     fi
+    git -C "$home_dir" remote set-url origin "$repo"
     git -C "$home_dir" fetch --quiet origin "$ref"
     git -C "$home_dir" checkout --quiet --detach FETCH_HEAD
   else

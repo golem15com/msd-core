@@ -37,7 +37,7 @@ function parseRepoSlug(repository) {
  */
 function changelogRawUrlFor(host, slug) {
   if (!slug) return '';
-  if (host === 'github.com') return `https://raw.githubusercontent.com/${slug}/main/CHANGELOG.md`;
+  if (host === 'github.com') return `https://raw.githubusercontent.com/${slug}/stable/CHANGELOG.md`;
   return `https://${host}/${slug}/raw/branch/stable/CHANGELOG.md`;
 }
 
