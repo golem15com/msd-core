@@ -262,6 +262,7 @@ module.exports = {
   "tests/workstream-inventory.test.cjs",
   "tests/workstream-scoped-paths.test.cjs",
   "tests/workstream.test.cjs",
+  "tests/worktree-base-ref.test.cjs",
   "tests/worktree-cleanup.test.cjs",
   "tests/worktree-safety.test.cjs",
   "tests/worktree.test.cjs",

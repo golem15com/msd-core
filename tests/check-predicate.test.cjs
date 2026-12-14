@@ -96,13 +96,30 @@ describe('evaluatePredicate + production deps — command-exit-zero e2e', () => 
     assert.match(res.message, /1/);
   });
 
-  test('interpolation reaches the real shell ($PHASE_NUMBER via flag context)', () => {
+  test('phase context reaches the real shell as MSD_GATE_PHASE_NUMBER env data (#5318)', () => {
     const res = evaluatePredicate(
-      { kind: 'command-exit-zero', command: 'test "${PHASE_NUMBER}" = "07" && true || false' },
+      { kind: 'command-exit-zero', command: 'test "$MSD_GATE_PHASE_NUMBER" = "07" && true || false' },
       { cwd: process.cwd(), phaseNumber: '07' },
       deps,
     );
     assert.equal(res.block, false);
+  });
+
+  test('shell metacharacters in phaseDir (quotes, backticks, $()) stay data and do not execute (#5318)', () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-gate-5318-'));
+    try {
+      const marker = path.join(tmpDir, 'injected.txt');
+      const evilPhaseDir = path.join(tmpDir, `01-"$(touch ${marker})"\`touch ${marker}\``);
+      const res = evaluatePredicate(
+        { kind: 'command-exit-zero', command: 'printf "%s" "$MSD_GATE_PHASE_DIR" >/dev/null' },
+        { cwd: tmpDir, phaseDir: evilPhaseDir, phaseNumber: '01' },
+        deps,
+      );
+      assert.equal(res.block, false);
+      assert.equal(fs.existsSync(marker), false, 'shell metacharacters in phaseDir must never execute');
+    } finally {
+      cleanup(tmpDir);
+    }
   });
 });
 
@@ -232,12 +249,12 @@ describe('check predicate --phase-dir — containment boundary (#4354)', () => {
     );
   });
 
-  test('[RED #4354] a command-exit-zero predicate interpolating ${PHASE_DIR} with an outside --phase-dir must also be rejected', () => {
+  test('[RED #4354] a command-exit-zero predicate using $MSD_GATE_PHASE_DIR with an outside --phase-dir must also be rejected', () => {
     fs.writeFileSync(path.join(outsideDir, 'marker.txt'), 'outside-marker\n');
 
     const predicate = JSON.stringify({
       kind: 'command-exit-zero',
-      command: 'test -f "${PHASE_DIR}/marker.txt"',
+      command: 'test -f "$MSD_GATE_PHASE_DIR/marker.txt"',
     });
 
     const result = runMsdTools(
@@ -349,13 +366,13 @@ describe('check predicate --phase-dir — containment boundary (#4354)', () => {
     );
   });
 
-  test('[#4652] a relative --phase-dir interpolates ${PHASE_DIR} as the resolved ABSOLUTE path, not the relative value', () => {
+  test('[#4652/#5318] a relative --phase-dir passes MSD_GATE_PHASE_DIR as the resolved ABSOLUTE path, not the relative value', () => {
     const phaseDir = path.join(projDir, '.planning', 'phases', '05-x');
     fs.writeFileSync(path.join(phaseDir, 'marker.txt'), 'marker\n');
 
     const predicate = JSON.stringify({
       kind: 'command-exit-zero',
-      command: 'echo "${PHASE_DIR}" > "${PHASE_DIR}/interpolated.txt"',
+      command: 'printf "%s" "$MSD_GATE_PHASE_DIR" > "$MSD_GATE_PHASE_DIR/interpolated.txt"',
     });
 
     const result = runMsdTools(
@@ -368,7 +385,7 @@ describe('check predicate --phase-dir — containment boundary (#4354)', () => {
     assert.strictEqual(
       interpolated,
       fs.realpathSync(phaseDir),
-      `${'${PHASE_DIR}'} must interpolate the resolved absolute path, not the relative --phase-dir value`,
+      'MSD_GATE_PHASE_DIR must pass the resolved absolute path, not the relative --phase-dir value',
     );
   });
 

@@ -4605,3 +4605,41 @@ describe('#4636 RED: capability-skill symlink escape (isPathConfined has no real
     }
   });
 });
+
+describe('installer symlink destination preflight (#5179)', () => {
+  test('refuses untrusted symlinked skills/ BEFORE overwriting existing msd-core/VERSION', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-5179-'));
+    const configDir = path.join(root, 'claude-home');
+    const outsideSkills = path.join(root, 'outside-skills');
+    const priorMsdCore = path.join(configDir, 'msd-core');
+    fs.mkdirSync(priorMsdCore, { recursive: true });
+    fs.mkdirSync(outsideSkills, { recursive: true });
+    const versionFile = path.join(priorMsdCore, 'VERSION');
+    fs.writeFileSync(versionFile, '1.0.0-sentinel\n', 'utf8');
+    fs.symlinkSync(outsideSkills, path.join(configDir, 'skills'), 'dir');
+
+    const prevEnv = process.env.CLAUDE_CONFIG_DIR;
+    const prevAllow = process.env.MSD_ALLOW_SYMLINKED_DEST;
+    process.env.CLAUDE_CONFIG_DIR = configDir;
+    delete process.env.MSD_ALLOW_SYMLINKED_DEST;
+    try {
+      assert.throws(
+        () => install(true, 'claude'),
+        /contains a symlink the install root .* does not trust/,
+        'install() must refuse untrusted symlinked skills/ destination',
+      );
+      assert.strictEqual(
+        fs.readFileSync(versionFile, 'utf8'),
+        '1.0.0-sentinel\n',
+        'preflight refusal must leave prior msd-core/VERSION completely untouched',
+      );
+      assert.deepStrictEqual(fs.readdirSync(outsideSkills), [], 'outside symlink target must remain untouched');
+    } finally {
+      if (prevEnv === undefined) delete process.env.CLAUDE_CONFIG_DIR;
+      else process.env.CLAUDE_CONFIG_DIR = prevEnv;
+      if (prevAllow === undefined) delete process.env.MSD_ALLOW_SYMLINKED_DEST;
+      else process.env.MSD_ALLOW_SYMLINKED_DEST = prevAllow;
+      cleanup(root);
+    }
+  });
+});

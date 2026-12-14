@@ -1280,14 +1280,14 @@ interface RouteCheckCommandOptions {
  */
 function buildPredicateDeps() {
   return {
-    runBoundedShell(opts: { command: string; cwd: string; timeoutMs: number }): {
+    runBoundedShell(opts: { command: string; cwd: string; timeoutMs: number; env?: Record<string, string> }): {
       exitCode: number | null;
       stdout: string;
       stderr: string;
       signal: NodeJS.Signals | null;
       timedOut: boolean;
     } {
-      const r = execTool('sh', ['-c', opts.command], { cwd: opts.cwd, timeout: opts.timeoutMs });
+      const r = execTool('sh', ['-c', opts.command], { cwd: opts.cwd, timeout: opts.timeoutMs, env: opts.env });
       return {
         exitCode: r.exitCode,
         stdout: r.stdout,
@@ -1387,8 +1387,9 @@ function parsePredicateFlags(args: string[]): Record<string, string> {
  *     [--phase-dir <dir>] [--phase-number <n>] [--phase-req-ids <ids>] --raw
  *
  * The subprocess runs at the runtime project root (the `cwd` passed to this
- * router), inheriting the process env. Interpolation placeholders
- * ${PHASE_NUMBER}/${PHASE_DIR}/${PHASE_REQ_IDS} are substituted from the flags.
+ * router), inheriting the process env. Phase flags are passed as
+ * MSD_GATE_PHASE_NUMBER / MSD_GATE_PHASE_DIR / MSD_GATE_PHASE_REQ_IDS
+ * environment data; command text is never rewritten.
  */
 function cmdCheckPredicate(projectDir: string, args: string[], raw: boolean): void {
   const flags = parsePredicateFlags(args);

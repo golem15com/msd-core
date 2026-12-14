@@ -160,30 +160,68 @@ describe('evaluatePredicate — command-exit-zero timeout', () => {
   });
 });
 
-// ─── interpolation ────────────────────────────────────────────────────────────
+// ─── phase context environment transport (#5318) ──────────────────────────────
 
-describe('evaluatePredicate — interpolation', () => {
-  test('${PHASE_DIR}, ${PHASE_NUMBER}, ${PHASE_REQ_IDS} are substituted', () => {
+describe('evaluatePredicate — phase context environment transport (#5318)', () => {
+  test('passes MSD_GATE_PHASE_DIR, MSD_GATE_PHASE_NUMBER, MSD_GATE_PHASE_REQ_IDS as env without rewriting command', () => {
     const shell = fakeShell({ exitCode: 0 });
     evaluatePredicate(
-      { kind: 'command-exit-zero', command: 'check ${PHASE_DIR} ${PHASE_NUMBER} ${PHASE_REQ_IDS}' },
+      { kind: 'command-exit-zero', command: 'check "$MSD_GATE_PHASE_DIR" "$MSD_GATE_PHASE_NUMBER" "$MSD_GATE_PHASE_REQ_IDS"' },
       baseCtx,
       { runBoundedShell: shell.run },
     );
     assert.equal(
       shell.calls[0].command,
-      'check /proj/.planning/phases/03-x 03 R-1',
+      'check "$MSD_GATE_PHASE_DIR" "$MSD_GATE_PHASE_NUMBER" "$MSD_GATE_PHASE_REQ_IDS"',
     );
+    assert.deepEqual(shell.calls[0].env, {
+      MSD_GATE_PHASE_DIR: '/proj/.planning/phases/03-x',
+      MSD_GATE_PHASE_NUMBER: '03',
+      MSD_GATE_PHASE_REQ_IDS: 'R-1',
+    });
   });
 
-  test('undefined context var => empty string (no leftover placeholder)', () => {
+  test('undefined context var => empty string in env', () => {
     const shell = fakeShell({ exitCode: 0 });
     evaluatePredicate(
-      { kind: 'command-exit-zero', command: 'check ${PHASE_REQ_IDS}' },
+      { kind: 'command-exit-zero', command: 'check "$MSD_GATE_PHASE_REQ_IDS"' },
       { cwd: '/proj' },
       { runBoundedShell: shell.run },
     );
-    assert.equal(shell.calls[0].command, 'check ');
+    assert.deepEqual(shell.calls[0].env, {
+      MSD_GATE_PHASE_DIR: '',
+      MSD_GATE_PHASE_NUMBER: '',
+      MSD_GATE_PHASE_REQ_IDS: '',
+    });
+  });
+
+  test('shell metacharacters in phaseDir stay data in env and never rewrite command', () => {
+    const shell = fakeShell({ exitCode: 0 });
+    const evilDir = '/proj/.planning/phases/01-"$(touch /tmp/pwned)"`id`';
+    evaluatePredicate(
+      { kind: 'command-exit-zero', command: 'test -d "$MSD_GATE_PHASE_DIR"' },
+      { cwd: '/proj', phaseDir: evilDir, phaseNumber: '01' },
+      { runBoundedShell: shell.run },
+    );
+    assert.equal(shell.calls[0].command, 'test -d "$MSD_GATE_PHASE_DIR"');
+    assert.equal(shell.calls[0].env.MSD_GATE_PHASE_DIR, evilDir);
+  });
+
+  test('refuses retired $PHASE_* / ${PHASE_*} spellings with LegacyContextPlaceholderError', () => {
+    const shell = fakeShell({ exitCode: 0 });
+    for (const cmd of [
+      'check ${PHASE_DIR}',
+      'check $PHASE_NUMBER',
+      'check ${PHASE_REQ_IDS:-none}',
+      'check ${#PHASE_DIR}',
+    ]) {
+      assert.throws(
+        () => evaluatePredicate({ kind: 'command-exit-zero', command: cmd }, baseCtx, { runBoundedShell: shell.run }),
+        (err) => err && err.name === 'LegacyContextPlaceholderError' && typeof err.retired === 'string' && err.replacement.startsWith('MSD_GATE_PHASE_'),
+        `must refuse retired spelling in ${cmd}`,
+      );
+    }
+    assert.equal(shell.calls.length, 0, 'retired spelling must never reach runBoundedShell');
   });
 
   test('foreign ${HOME} placeholder left untouched (shell interprets)', () => {
@@ -313,38 +351,41 @@ describe('evaluatePredicate — exported contract surface', () => {
   });
 });
 
-// ─── property-based: interpolation bijection on non-placeholder strings ───────
+// ─── property-based: command pass-through without interpolation (#5318) ───────
 
-describe('evaluatePredicate — interpolation property (fast-check)', () => {
-  test('strings without the 3 placeholders pass through unchanged', () => {
+describe('evaluatePredicate — command pass-through property (fast-check)', () => {
+  test('strings without retired $PHASE_* spellings pass through unchanged', () => {
     fc.assert(
       fc.property(
-        fc.string({ maxLength: 40 }).filter((s) => s.trim().length > 0 && !/\$\{(PHASE_NUMBER|PHASE_DIR|PHASE_REQ_IDS)\}/.test(s)),
+        fc.string({ maxLength: 40 }).filter((s) => s.trim().length > 0 && !/\$(?:\{[#!]?)?PHASE_(NUMBER|DIR|REQ_IDS)\b/.test(s)),
         (cmd) => {
-        const shell = fakeShell({ exitCode: 0 });
-        evaluatePredicate(
-          { kind: 'command-exit-zero', command: cmd },
-          baseCtx,
-          { runBoundedShell: shell.run },
-        );
-        // sh -c receives exactly the input; only the 3 known placeholders would have been rewritten.
-        assert.equal(shell.calls[0].command, cmd);
-      }),
+          const shell = fakeShell({ exitCode: 0 });
+          evaluatePredicate(
+            { kind: 'command-exit-zero', command: cmd },
+            baseCtx,
+            { runBoundedShell: shell.run },
+          );
+          assert.equal(shell.calls[0].command, cmd);
+        },
+      ),
       { numRuns: 100 },
     );
   });
 
-  test('every placeholder is fully replaced (no leftover ${PHASE_*})', () => {
+  test('any command containing a retired ${PHASE_*} spelling is refused before execution', () => {
     fc.assert(
       fc.property(fc.string({ maxLength: 20 }), (noise) => {
         const cmd = `${noise} ${noise}`;
         const shell = fakeShell({ exitCode: 0 });
-        evaluatePredicate(
-          { kind: 'command-exit-zero', command: `\${PHASE_DIR}${cmd}\${PHASE_NUMBER}` },
-          baseCtx,
-          { runBoundedShell: shell.run },
+        assert.throws(
+          () => evaluatePredicate(
+            { kind: 'command-exit-zero', command: `\${PHASE_DIR}${cmd}\${PHASE_NUMBER}` },
+            baseCtx,
+            { runBoundedShell: shell.run },
+          ),
+          /LegacyContextPlaceholderError|MSD_GATE_PHASE_/,
         );
-        assert.doesNotMatch(shell.calls[0].command, /\$\{PHASE_(DIR|NUMBER|REQ_IDS)\}/);
+        assert.equal(shell.calls.length, 0);
       }),
       { numRuns: 100 },
     );

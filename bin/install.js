@@ -7745,6 +7745,67 @@ function install(isGlobal, runtime = DEFAULT_RUNTIME, options = {}) {
     rollback();
   };
 
+/**
+ * Preflight every install destination for untrusted symlinks BEFORE install()
+ * performs its first write (#5179). If any destination contains a symlink that
+ * the install root does not trust (and MSD_ALLOW_SYMLINKED_DEST !== '1'), this
+ * throws before saveLocalPatches, migrations, or msd-core/ replacement can
+ * mutate the existing install.
+ */
+function preflightInstallSymlinkDestinations({ runtime, targetDir, isGlobal, isCodex }) {
+  const symlinkOptIn = isSymlinkedDestOptIn();
+  const resolvedTargetDir = path.resolve(targetDir);
+
+  // 1. msd-core/ tree (including relocated Antigravity msd-core outside targetDir)
+  const msdCoreDir = resolveMsdCoreDir(targetDir, runtime, isGlobal);
+  const legacyMsdCoreDir = path.join(targetDir, 'msd-core');
+  const msdCoreRoot =
+    path.resolve(msdCoreDir) === path.resolve(legacyMsdCoreDir)
+      ? resolvedTargetDir
+      : path.resolve(path.dirname(msdCoreDir));
+  if (hasExistingSymlinkBetween(msdCoreRoot, path.resolve(msdCoreDir), { allowOptInFollow: symlinkOptIn })) {
+    throw new Error(
+      `copyWithPathReplacement: destDir "${msdCoreDir}" contains a symlink the install root "${msdCoreRoot}" does not trust — refusing to write. If this is an intentional user-owned symlink layout, re-run with MSD_ALLOW_SYMLINKED_DEST=1.`,
+    );
+  }
+
+  // 2. Scoped artifactLayout destinations (skipped for legacy-flat local installs
+  //    that do not have a write-time refusal on commands/skills).
+  const isLegacyFlatLocal = _hostBehaviors(runtime).localInstallStyle === 'legacy-flat' && !isGlobal;
+  if (!isLegacyFlatLocal) {
+    const cap = _capabilityRegistry && _capabilityRegistry.runtimes && _capabilityRegistry.runtimes[runtime];
+    const layout = cap && cap.runtime && cap.runtime.artifactLayout;
+    const scopeLayout = layout ? (isGlobal ? layout.global : layout.local) : null;
+    if (Array.isArray(scopeLayout)) {
+      for (const kind of scopeLayout) {
+        if (!kind || typeof kind.destSubpath !== 'string' || !kind.destSubpath) continue;
+        const installRoot = path.resolve(typeof kind.home === 'string' && kind.home.trim() ? kind.home : targetDir);
+        const dest = path.resolve(installRoot, kind.destSubpath);
+        if (hasExistingSymlinkBetween(installRoot, dest, { allowOptInFollow: symlinkOptIn })) {
+          throw new Error(
+            `installRuntimeArtifacts: destDir "${dest}" contains a symlink the install root "${installRoot}" does not trust — refusing to create. If this is an intentional user-owned symlink layout (e.g. externalized skills/hooks dir, multi-account configHome, or a dotfiles-managed configHome), re-run with MSD_ALLOW_SYMLINKED_DEST=1.`,
+          );
+        }
+      }
+    }
+  }
+
+  // 3. Codex config.toml, agents/, and hooks.json destinations
+  if (isCodex) {
+    for (const rel of ['config.toml', 'agents', 'hooks.json']) {
+      const dest = path.resolve(targetDir, rel);
+      if (hasExistingSymlinkBetween(resolvedTargetDir, dest, { allowOptInFollow: symlinkOptIn })) {
+        throw new Error(
+          `installCodexConfig: a Codex config path under "${targetDir}" contains a symlink the install root does not trust — refusing to write. If this is an intentional user-owned symlink layout, re-run with MSD_ALLOW_SYMLINKED_DEST=1.`,
+        );
+      }
+    }
+  }
+}
+
+  // Preflight all install destinations for untrusted symlinks before any write (#5179).
+  preflightInstallSymlinkDestinations({ runtime, targetDir, isGlobal, isCodex });
+
   // Save any locally modified MSD files before they get wiped.
   // The pristine context lets saveLocalPatches populate msd-pristine/ via
   // the install transform pipeline, giving the reapply-patches Step 5

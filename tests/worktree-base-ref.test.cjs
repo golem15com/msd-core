@@ -2312,8 +2312,9 @@ describe('#4588 A2: a clean prior harness worktree at the orchestrator HEAD conf
     // approved mock mechanism and assert on the EMITTED payload too (the
     // workflow-facing contract), not just the return value.
     const emitted = [];
+    const origWriteSync = fs.writeSync.bind(fs);
     const writeSyncMock = t.mock.method(fs, 'writeSync', (fd, buf, ...rest) => {
-      void fd; void rest;
+      if (fd !== 1) return origWriteSync(fd, buf, ...rest);
       emitted.push(typeof buf === 'string' ? buf : Buffer.from(buf).toString('utf8'));
       return (typeof buf === 'string' ? buf : Buffer.from(buf)).length;
     });
@@ -2521,5 +2522,85 @@ describe('#4881: the baseRef:"head" trust and the prior-worktree observation com
       probeStateWrite: () => {},
     });
     assert.strictEqual(result.reason, 'fork-from-head-observed');
+  });
+});
+
+describe('observeHarnessForkFromHead — fork-probe cache symlink safety (#5757)', () => {
+  const os = require('node:os');
+  const { observeHarnessForkFromHead, ensureToolOwnedMsdDir, MSD_DIR_UNSAFE, MSD_IGNORE_SYMLINK } = require(MODULE_PATH);
+
+  const makeProbeGit = (headSha) => (args) => {
+    const key = args.join(' ');
+    if (key === 'worktree list --porcelain') {
+      return { exitCode: 0, stdout: 'worktree /repo/.claude/worktrees/agent-1\nHEAD ' + headSha + '\n\n', stderr: '' };
+    }
+    if (key.endsWith('status --porcelain')) return { exitCode: 0, stdout: '', stderr: '' };
+    if (key.endsWith('rev-parse HEAD')) return { exitCode: 0, stdout: headSha + '\n', stderr: '' };
+    return { exitCode: 1, stdout: '', stderr: '' };
+  };
+
+  test('refuses to write cache through a symlinked .msd pointing outside the project', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-5757-'));
+    const proj = path.join(root, 'proj');
+    const outside = path.join(root, 'outside');
+    fs.mkdirSync(proj, { recursive: true });
+    fs.mkdirSync(outside, { recursive: true });
+    fs.symlinkSync(outside, path.join(proj, '.msd'), 'dir');
+    try {
+      const res = observeHarnessForkFromHead({
+        execGit: makeProbeGit('aaaa1111aaaa1111aaaa1111aaaa1111aaaa1111'),
+        cwd: proj,
+        headSha: 'aaaa1111aaaa1111aaaa1111aaaa1111aaaa1111',
+      });
+      assert.strictEqual(res.confirmed, true);
+      assert.strictEqual(fs.existsSync(path.join(outside, 'harness-fork-probe.json')), false, 'must not write into outside target through symlinked .msd');
+      assert.throws(
+        () => ensureToolOwnedMsdDir(proj, { marker: '# test', rules: ['/x'] }),
+        (err) => err && err.code === MSD_DIR_UNSAFE,
+      );
+    } finally {
+      cleanup(root);
+    }
+  });
+
+  test('replaces a planted cache-file symlink atomically without writing to its outside target', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-5757-file-'));
+    const proj = path.join(root, 'proj');
+    const outsideFile = path.join(root, 'outside.txt');
+    fs.mkdirSync(path.join(proj, '.msd'), { recursive: true });
+    fs.writeFileSync(outsideFile, 'UNTOUCHED', 'utf8');
+    const cacheLink = path.join(proj, '.msd', 'harness-fork-probe.json');
+    fs.symlinkSync(outsideFile, cacheLink, 'file');
+    try {
+      const res = observeHarnessForkFromHead({
+        execGit: makeProbeGit('bbbb2222bbbb2222bbbb2222bbbb2222bbbb2222'),
+        cwd: proj,
+        headSha: 'bbbb2222bbbb2222bbbb2222bbbb2222bbbb2222',
+      });
+      assert.strictEqual(res.confirmed, true);
+      assert.strictEqual(fs.readFileSync(outsideFile, 'utf8'), 'UNTOUCHED', 'outside file must never be overwritten');
+      assert.strictEqual(fs.lstatSync(cacheLink).isSymbolicLink(), false, 'planted symlink must be replaced with a regular file');
+      assert.strictEqual(fs.existsSync(path.join(proj, '.msd', '.gitignore')), true, '.msd/.gitignore must be seeded');
+    } finally {
+      cleanup(root);
+    }
+  });
+
+  test('refuses a symlinked .msd/.gitignore', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'msd-5757-ign-'));
+    const proj = path.join(root, 'proj');
+    const outsideFile = path.join(root, 'outside-ignore');
+    fs.mkdirSync(path.join(proj, '.msd'), { recursive: true });
+    fs.writeFileSync(outsideFile, 'keep\n', 'utf8');
+    fs.symlinkSync(outsideFile, path.join(proj, '.msd', '.gitignore'), 'file');
+    try {
+      assert.throws(
+        () => ensureToolOwnedMsdDir(proj, { marker: '# test', rules: ['/x'] }),
+        (err) => err && err.code === MSD_IGNORE_SYMLINK,
+      );
+      assert.strictEqual(fs.readFileSync(outsideFile, 'utf8'), 'keep\n');
+    } finally {
+      cleanup(root);
+    }
   });
 });

@@ -10,11 +10,89 @@
  * tests can run without touching the real filesystem or spawning real git.
  */
 
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { execGit as execGitSeam, isSpawnTimeout } from './shell-command-projection.cjs';
+import { execGit as execGitSeam, isSpawnTimeout, retryRenameSync } from './shell-command-projection.cjs';
 import { getGlobalConfigDir } from './runtime-homes.cjs';
+
+const SYMLINK_IGNORE_MESSAGE = '.msd/.gitignore is a symlink';
+export const MSD_DIR_UNSAFE = 'MSD_DIR_UNSAFE';
+export const MSD_IGNORE_SYMLINK = 'MSD_IGNORE_SYMLINK';
+
+function codedError(message: string, code: string): Error {
+  return Object.assign(new Error(message), { code });
+}
+
+function hasLine(text: string, line: string): boolean {
+  return text.split('\n').some((l) => l.replace(/\r$/, '') === line);
+}
+
+export function ignoreAdditions(current: string, { marker, rules }: { marker: string; rules: readonly string[] }): string {
+  if (hasLine(current, '*')) return '';
+  const missing = rules.filter((rule) => !hasLine(current, rule));
+  if (missing.length === 0) return '';
+  const lead = current === '' || current.endsWith('\n') ? '' : '\n';
+  const markerLine = current.includes(marker) ? '' : `${marker}\n`;
+  return `${lead}${markerLine}${missing.join('\n')}\n`;
+}
+
+function mergeExistingIgnore(ignorePath: string, options: { marker: string; rules: readonly string[] }): void {
+  let fd: number | undefined;
+  let tmpPath: string | null = null;
+  try {
+    if (fs.lstatSync(ignorePath).isSymbolicLink()) throw new Error(SYMLINK_IGNORE_MESSAGE);
+    fd = fs.openSync(ignorePath, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0));
+    if (!fs.fstatSync(fd).isFile()) throw new Error('.msd/.gitignore is not a regular file');
+    const current = fs.readFileSync(fd, 'utf8');
+    fs.closeSync(fd);
+    fd = undefined;
+    const additions = ignoreAdditions(current, options);
+    if (additions === '') return;
+    const candidateTmp = `${ignorePath}.tmp-${process.pid}-${crypto.randomBytes(6).toString('hex')}`;
+    const tmpFd = fs.openSync(candidateTmp, 'wx');
+    tmpPath = candidateTmp;
+    try {
+      fs.writeFileSync(tmpFd, current + additions);
+    } finally {
+      fs.closeSync(tmpFd);
+    }
+    if (fs.lstatSync(ignorePath).isSymbolicLink()) throw new Error(SYMLINK_IGNORE_MESSAGE);
+    retryRenameSync(tmpPath, ignorePath);
+    tmpPath = null;
+  } catch (err) {
+    const e = err as { code?: string; message?: string } | null;
+    if (e && (e.code === 'ELOOP' || e.message === SYMLINK_IGNORE_MESSAGE)) {
+      throw codedError(SYMLINK_IGNORE_MESSAGE, MSD_IGNORE_SYMLINK);
+    }
+  } finally {
+    if (fd !== undefined) fs.closeSync(fd);
+    if (tmpPath) {
+      try { fs.unlinkSync(tmpPath); } catch { /* best-effort cleanup */ }
+    }
+  }
+}
+
+/**
+ * Ensure `<cwd>/.msd` exists as a real, project-contained, git-ignored directory (#5757).
+ * Throws when `.msd` is a symlink, resolves outside the project, or `.msd/.gitignore` is a symlink.
+ */
+export function ensureToolOwnedMsdDir(cwd: string, options: { marker: string; rules: readonly string[] }): string {
+  const dir = path.join(cwd, '.msd');
+  fs.mkdirSync(dir, { recursive: true });
+  if (fs.lstatSync(dir).isSymbolicLink() ||
+      path.relative(fs.realpathSync(cwd), fs.realpathSync(dir)) !== '.msd') {
+    throw codedError('.msd directory is a symlink or resolves outside the project', MSD_DIR_UNSAFE);
+  }
+  const ignorePath = path.join(dir, '.gitignore');
+  try {
+    fs.writeFileSync(ignorePath, '*\n', { flag: 'wx' });
+  } catch (err) {
+    if ((err as { code?: string }).code === 'EEXIST') mergeExistingIgnore(ignorePath, options);
+  }
+  return dir;
+}
 
 // ─── Internal helpers ─────────────────────────────────────────────────────────
 
@@ -631,11 +709,32 @@ export function observeHarnessForkFromHead(deps: {
     }
   });
   const stateWrite = deps.stateWrite ?? ((file: string, content: string) => {
+    let tmpPath: string | null = null;
     try {
-      fs.mkdirSync(path.dirname(file), { recursive: true });
-      fs.writeFileSync(file, content, 'utf8');
+      // #5757: refuse a symlinked/escaping .msd and keep it git-ignored;
+      // write via exclusive random tmp + rename so a planted cache-file
+      // symlink is replaced, never followed.
+      const dir = ensureToolOwnedMsdDir(cwd, {
+        marker: '# msd-core harness fork probe',
+        rules: ['/harness-fork-probe.json', '/harness-fork-probe.json.tmp-*', '/.gitignore'],
+      });
+      const target = path.join(dir, path.basename(file));
+      const candidateTmp = `${target}.tmp-${process.pid}-${crypto.randomBytes(6).toString('hex')}`;
+      const tmpFd = fs.openSync(candidateTmp, 'wx');
+      tmpPath = candidateTmp;
+      try {
+        fs.writeFileSync(tmpFd, content, 'utf8');
+      } finally {
+        fs.closeSync(tmpFd);
+      }
+      retryRenameSync(tmpPath, target);
+      tmpPath = null;
     } catch {
       // A cache write must never break the check that produced the verdict.
+    } finally {
+      if (tmpPath) {
+        try { fs.unlinkSync(tmpPath); } catch { /* best-effort cleanup */ }
+      }
     }
   });
 
