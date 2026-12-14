@@ -6,6 +6,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.0.3] - 2026-12-14
+
+### Security
+
+- **Backport `msd-secret-read-guard` bypass fixes (upstream v1.18.0–v1.25.0)** — closed secret-read guard bypasses including `git -c` command-valued config (`alias.*`, `diff.external`), bundled short flags and wrapper options (`sudo -a/-c`, `doas -a`), ANSI-C dollar-quoting (`$'...'`), fail-closed nesting limit, `cat <<EOF | bash`, `gh api -F` / `httpie`, `find -exec` / `xargs -a` / `watch`, braced parameter defaults (`${x:-$'.env'}`), lone braces, `env -S`, `MSD_SECRET_READ_GUARD_ON_CRASH=deny`, `flock -c`, `BASH_ENV`/`ENV`, GNU `parallel`/`sem`, `case` and heredocs inside `$()`/`<()`, `env -` in debugger-spawn guard, and `lean-ctx` shell tools (`ctx_shell`, `ctx_execute`, `ctx_call`).
+- **Prevent shell injection in gate commands** — `command-exit-zero` gate predicates no longer interpolate `${PHASE_*}` into `sh -c` command text; phase context is passed strictly as environment data (`MSD_GATE_PHASE_NUMBER`, `MSD_GATE_PHASE_DIR`, `MSD_GATE_PHASE_REQ_IDS`) and retired `$PHASE_*` / `${PHASE_*}` spellings are refused before execution.
+- **Symlink safety in fork-probe cache and installer preflight** — the harness fork-probe cache refuses symlinked/escaping `.msd` directories and `.msd/.gitignore` links, seeds `.msd/.gitignore`, and writes via exclusive random temp file + atomic rename; `bin/install.js` preflights all install destinations for untrusted symlinks before any write so refused upgrades leave existing installs untouched.
+
 ## [2.0.2] - 2026-12-14
 
 ### Security
