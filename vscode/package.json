@@ -2,7 +2,7 @@
   "name": "msd-core-vscode",
   "displayName": "MSD Core",
   "description": "MSD orchestration engine embedded in VS Code (ADR-1239 IDE profile).",
-  "version": "2.0.3",
+  "version": "2.0.4",
   "publisher": "opengsd",
   "engines": {
     "vscode": "^1.105.0"

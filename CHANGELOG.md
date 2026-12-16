@@ -6,6 +6,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.0.4] - 2026-12-16
+
+### Added
+
+- **Bulk phase UAT verification (`/msd:verify-phase-bulk`)** — triages and clears remaining UAT items across all `human_needed` phases in a single run without per-phase `/msd:verify-work` boilerplate. Classifies unresolved rows into four lanes (`auto-cli`, `auto-browser`, `decision`, `manual-live`), executes automated CLI/script checks directly, batches prohibition sign-offs and policy decisions into one prompt, groups live checks by target environment, and bulk-canonicalizes passed phases via `verification.canonicalize-uat`.
+
 ## [2.0.3] - 2026-12-14
 
 ### Security

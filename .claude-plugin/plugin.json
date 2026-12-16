@@ -1,7 +1,7 @@
 {
   "name": "msd-core",
   "displayName": "MSD Core",
-  "version": "2.0.3",
+  "version": "2.0.4",
   "description": "MSD Core is a meta-prompting, context engineering, and spec-driven development system for AI coding agents.",
   "author": {
     "name": "golem15",
