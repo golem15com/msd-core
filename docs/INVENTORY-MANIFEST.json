@@ -136,6 +136,7 @@
       "/msd-undo",
       "/msd-update",
       "/msd-validate-phase",
+      "/msd-verify-phase-bulk",
       "/msd-verify-work",
       "/msd-workspace",
       "/msd-workstreams"
@@ -229,6 +230,7 @@
       "undo.md",
       "update.md",
       "validate-phase.md",
+      "verify-phase-bulk.md",
       "verify-work.md"
     ],
     "references": [

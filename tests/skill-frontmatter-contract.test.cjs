@@ -516,6 +516,7 @@ const KNOWN_SKILLS = new Set([
   'undo.md',
   'update.md',
   'validate-phase.md',
+  'verify-phase-bulk.md',
   'verify-work.md',
   'workspace.md',
   'workstreams.md',

@@ -224,6 +224,7 @@
   "msd-core/commands/msd/undo.md",
   "msd-core/commands/msd/update.md",
   "msd-core/commands/msd/validate-phase.md",
+  "msd-core/commands/msd/verify-phase-bulk.md",
   "msd-core/commands/msd/verify-work.md",
   "msd-core/commands/msd/workspace.md",
   "msd-core/commands/msd/workstreams.md",
@@ -583,6 +584,7 @@
   "msd-core/workflows/update.md",
   "msd-core/workflows/update/steps/channel-banner.md",
   "msd-core/workflows/validate-phase.md",
+  "msd-core/workflows/verify-phase-bulk.md",
   "msd-core/workflows/verify-work.md",
   "msd-core/workflows/verify-work/detail/elaboration.md",
   "msd-core/workflows/verify-work/steps/automated-ui-verification.md",
@@ -679,6 +681,7 @@
   "skills/msd-undo/SKILL.md",
   "skills/msd-update/SKILL.md",
   "skills/msd-validate-phase/SKILL.md",
+  "skills/msd-verify-phase-bulk/SKILL.md",
   "skills/msd-verify-work/SKILL.md",
   "skills/msd-workspace/SKILL.md",
   "skills/msd-workstreams/SKILL.md"

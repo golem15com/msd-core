@@ -48,6 +48,7 @@ export const CLUSTERS: ClusterMap = Object.freeze({
     'audit-milestone',
     'audit-uat',
     'verify-work',
+    'verify-phase-bulk',
     'validate-phase',
     'plan-review-convergence',
     'eval-review',
